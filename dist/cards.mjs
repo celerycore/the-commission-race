@@ -62,16 +62,32 @@ export const cards = [
   interruptTactic("static", "Static Cut", "Lightning", 2, "Deal 2 to an enemy Unit.", "damage", 2, "enemyUnit"),
 
   unit("acolyte", "Lantern Acolyte", "Light", 1, 1, 2, "Cleric", "On deploy, heal your Workshop by 1.", { enter: { kind: "healWorkshop", amount: 1 } }),
+  unit("white-slime", "White Alchemy Slime", "Light", 2, 1, 2, "Slime", "On deploy, heal your Workshop by 2.",
+    { enter: { kind: "healWorkshop", amount: 2 } }),
   unit("celestine", "Sister Celestine", "Light", 3, 2, 3, "Cleric", "On deploy, heal your Workshop by 3.", { enter: { kind: "healWorkshop", amount: 3 } }),
   unit("paladin", "Elarion Paladin", "Light", 4, 3, 4, "Paladin", "On deploy, gain Ward 1 this turn.", { enter: { kind: "selfWard", amount: 1 } }),
+  unit("gart", "Gart Bernstein, Master Alchemist", "Light", 4, 2, 4, "Alchemist",
+    "On deploy, return your most recently discarded Item to your hand.",
+    { art: "./art/gart-bernstein.webp", enter: { kind: "lastItem" } }),
+  {
+    id: "defense-potion", name: "Gart’s Defense Potion", element: "Light", type: "Item", subtype: "Potion", cost: 1, interrupt: true,
+    rule: "Give an allied Unit or your Workshop Ward 2 this turn, then discard this Item.",
+    effect: { kind: "ward", amount: 2, target: "ally" },
+  },
   tactic("renewal", "Divine Renewal", "Light", 2, "Heal an allied Unit or your Workshop by 4.", "heal", 4, "ally"),
   interruptTactic("luminous", "Luminous Ward", "Light", 2, "Give an allied Unit or your Workshop Ward 3 this turn.", "ward", 3, "ally"),
 
   unit("informant", "Inkspire Informant", "Dark", 1, 1, 1, "Assassin", "When defeated, draw a card.", { fallen: "draw" }),
+  unit("black-slime", "Black Alchemy Slime", "Dark", 2, 1, 2, "Slime", "When defeated, draw a card.", { fallen: "draw" }),
   unit("revenant", "Bellgrave Revenant", "Dark", 2, 2, 1, "Undead", "When defeated, deploy a 1/1 Shade if there is space.", { fallen: "shade" }),
   unit("evelyne", "Evelyne Bellgrave", "Dark", 4, 3, 3, "Necromancer", "On deploy, return your most recently discarded Unit to hand.", { enter: { kind: "lastUnit" } }),
   tactic("offering", "Obsidian Offering", "Dark", 2, "Sacrifice an allied Unit. Draw two cards.", "sacrifice", 2, "allyUnit"),
   tactic("recall", "Grave Recall", "Dark", 1, "Return a Unit from your discard to your hand.", "recover", 0, "discardUnit"),
+  {
+    ...tactic("evocation-gravity", "Evocation Gravity", "Dark", 2,
+      "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
+    subtype: "Evocation",
+  },
   interruptTactic("void", "Void Screen", "Dark", 2, "Cancel the pending enemy Interrupt.", "cancel", 0, "pendingInterrupt"),
 ];
 
@@ -108,5 +124,14 @@ export const presets = [
     id: "toolbox", name: "Outlander Toolbox", role: "Eight-affinity brew",
     plan: "Lead with Lightning, then access all eight affinities for answers such as Backwash, Stasis, and Void Screen.",
     cards: expand([["spark",2],["riona",3],["arc",2],["static",1],["runner",2],["duelist",1],["lookout",1],["backwash",1],["sentry",1],["coil",1],["glider",2],["adept",1],["stasis",1],["celestine",1],["void",1]]),
+  },
+  {
+    id: "gart", name: "Gart’s Atelier", role: "Alchemy midrange",
+    plan: "Protect Slimes with Defense Potions and stun a blocker with Evocation Gravity. Deploy Gart to recover a spent Potion.",
+    cards: expand([
+      ["gart", 2], ["white-slime", 2], ["defense-potion", 3],
+      ["black-slime", 3], ["evocation-gravity", 2], ["recall", 1], ["void", 1],
+      ["sentry", 2], ["clayguard", 2], ["blueprint", 2], ["automaton", 1],
+    ]),
   },
 ];

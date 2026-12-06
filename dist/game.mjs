@@ -281,8 +281,10 @@ function effect(game, side, instruction, key = "") {
       }
       break;
     case "recover": recover(player, id); break;
-    case "lastUnit": {
-      const prior = player.discard.findLast((entry) => card(entry.id).type === "Unit");
+    case "lastUnit":
+    case "lastItem": {
+      const type = kind === "lastUnit" ? "Unit" : "Item";
+      const prior = player.discard.findLast((entry) => card(entry.id).type === type);
       if (prior) recover(player, prior.uid);
       break;
     }
@@ -314,7 +316,7 @@ function openWindow(game, lane) {
 function resolveCard(game, side, entry, definition, target) {
   if (definition.type === "Unit") {
     summon(game, side, entry);
-  } else if (definition.type === "Item") {
+  } else if (definition.type === "Item" && definition.effect.kind === "attach") {
     const bearer = findUnit(game, Number(target.slice(1))).unit;
     bearer.items.push(entry);
   } else {
