@@ -80,8 +80,10 @@ function bestPlay(game, side) {
     const impact = definition.type === "Unit"
       ? 3 + definition.attack * 0.75 + definition.hp * 0.3 + Number(Boolean(definition.rush)) / 2
       : rateEffect(game, side, option, target);
+    const removedEnemy = definition.enter?.kind === "removeExhaustedOrDraw"
+      && rival.board.includes(targetUnit(game, target));
     const leavesReserve = !reserve || mine.mana - option.cost >= reserve;
-    const score = impact - option.cost * 0.23 - (leavesReserve ? 0 : 1.6);
+    const score = impact + (removedEnemy ? 2 : 0) - option.cost * 0.23 - (leavesReserve ? 0 : 1.6);
     if (score > 0.9 && (!best || score > best.score)) best = { uid: option.entry.uid, target, score };
   }
   return best;

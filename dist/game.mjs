@@ -169,14 +169,21 @@ function findUnit(game, uid) {
   return null;
 }
 
+const DRAW_CARD = "draw-card";
+
 export function targetLabel(game, key, effect) {
   if (key === RANDOM_ENEMY_UNIT) return "Remove a random enemy Unit";
+  if (key === DRAW_CARD) return "Draw a card";
   const uid = Number(key.slice(1));
   switch (key[0]) {
     case "u": {
       const found = findUnit(game, uid);
       if (!found) return "Missing Unit";
-      const owner = effect?.target === "any" ? `${name(game, found.side)} · ` : "";
+      const owner = effect?.target === "any" || effect?.target === "exhaustedUnitOrDraw"
+        ? `${name(game, found.side)} · ` : "";
+      if (effect?.target === "exhaustedUnitOrDraw") {
+        return `Remove ${card(found.unit.id).name} · ${owner}${power(found.unit)}/${found.unit.hp}`;
+      }
       return `${owner}${card(found.unit.id).name} · ${power(found.unit)}/${found.unit.hp}`;
     }
     case "p": return `${name(game, uid)} · ${Math.max(0, game.players[uid].hp)} HP`;
@@ -201,6 +208,8 @@ function targets(game, side, effect) {
     case "any": return [...foe, workshopKey(other(side)), ...ally, workshopKey(side)];
     case "allyUnit": return ally;
     case "enemyUnit": return foe;
+    case "exhaustedUnitOrDraw": return [DRAW_CARD, ...game.players.flatMap((player) =>
+      player.board.filter((unit) => unit.exhausted).map((unit) => unitKey(unit.uid)))];
     case "enemyCombatUnit": return combatLanes(game).flatMap(({ attacker, blocker }) => {
       const target = game.active === side ? blocker : attacker;
       return target ? [unitKey(target.uid)] : [];
@@ -218,7 +227,7 @@ function targets(game, side, effect) {
 
 function cardTargets(game, side, definition) {
   if (definition.type === "Unit" && game.players[side].board.length >= FIELD_LIMIT) return [];
-  return targets(game, side, definition.effect);
+  return targets(game, side, definition.effect ?? definition.enter);
 }
 
 export function playable(game, side = actor(game)) {
@@ -235,13 +244,13 @@ export function playable(game, side = actor(game)) {
   });
 }
 
-function summon(game, side, entry) {
+function summon(game, side, entry, target) {
   const player = game.players[side];
   if (player.board.length >= FIELD_LIMIT) return;
   const definition = card(entry.id);
   const unit = { ...entry, hp: definition.hp, items: [], boost: 0, ward: 0, fresh: true, exhausted: false, stunned: false };
   player.board.push(unit);
-  if (definition.enter) effect(game, side, definition.enter, unitKey(unit.uid));
+  if (definition.enter) effect(game, side, definition.enter, target || unitKey(unit.uid));
 }
 
 function cleanDefeated(game) {
@@ -278,7 +287,8 @@ function effect(game, side, instruction, key = "") {
   const player = game.players[side];
   const enemy = game.players[other(side)];
   const id = Number(key.slice(1));
-  const unit = key[0] === "u" ? findUnit(game, id)?.unit : null;
+  const found = key[0] === "u" ? findUnit(game, id) : null;
+  const unit = found?.unit;
   const subject = key[0] === "p" ? game.players[id] : unit;
   const { kind, amount } = instruction;
   switch (kind) {
@@ -295,6 +305,15 @@ function effect(game, side, instruction, key = "") {
     case "heal": if (subject) subject.hp = Math.min(unit ? card(unit.id).hp : START_HP, subject.hp + amount); break;
     case "healWorkshop": player.hp = Math.min(START_HP, player.hp + amount); break;
     case "draw": draw(game, side, amount); break;
+    case "removeExhaustedOrDraw":
+      if (unit?.exhausted) {
+        const owner = game.players[found.side];
+        moveUnitOffField(owner, unit, owner.discard);
+        log(game, `${card(unit.id).name} is removed.`);
+      } else {
+        draw(game, side, 1);
+      }
+      break;
     case "ward": if (subject) subject.ward += amount; break;
     case "selfWard": if (unit) unit.ward += amount; break;
     case "boost": if (unit) unit.boost += amount; break;
@@ -362,7 +381,7 @@ function openWindow(game, lane, lead = null) {
 
 function resolveCard(game, side, entry, definition, target) {
   if (definition.type === "Unit") {
-    summon(game, side, entry);
+    summon(game, side, entry, target);
   } else if (definition.type === "Item" && definition.effect.kind === "attach") {
     const bearer = findUnit(game, Number(target.slice(1))).unit;
     bearer.items.push(entry);
@@ -399,8 +418,9 @@ export function play(game, uid, target = "") {
   if (!option || !option.targets.includes(target)) return false;
   const player = game.players[side];
   const { entry, definition, cost } = option;
-  const targetName = targetLabel(game, target, definition.effect);
-  const targetSeparator = definition.effect?.kind === "cancelOrRemove" ? " · " : " on ";
+  const targetEffect = definition.effect ?? definition.enter;
+  const targetName = targetLabel(game, target, targetEffect);
+  const targetSeparator = targetEffect?.kind === "cancelOrRemove" || definition.enter?.target ? " · " : " on ";
   const targetText = targetName ? `${targetSeparator}${targetName}` : "";
   const move = { side, entry, target, targetName, canceled: false };
   player.mana -= cost;
