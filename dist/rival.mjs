@@ -28,6 +28,13 @@ function rateEffect(game, side, option, key) {
       return target ? Math.min(amount, card(target.id).hp - target.hp) * (involved ? 1.1 : 0.7)
         : Math.min(amount, 20 - mine.hp) * (mine.hp <= 8 ? 1.5 : 0.6);
     case "ward": {
+      const lead = game.window?.lane === "tactic-response" ? game.window.queue[0] : null;
+      const threat = lead && card(lead.entry.id).effect;
+      if ((threat?.kind === "damage" && lead.target === key) || (threat?.kind === "sweep" && target)) {
+        const ward = (target ?? mine).ward;
+        const prevented = Math.min(amount, Math.max(0, threat.amount - ward));
+        return prevented ? 2 + prevented : 0;
+      }
       if (!target) return game.attacks.length && game.active !== side ? 2.4 : 0;
       const preparing = game.window?.lane === "deployment" && (game.active === side
         ? eligibleAttackers(game).includes(target) : !target.exhausted);

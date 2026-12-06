@@ -11,6 +11,7 @@ export const INTERRUPT_TITLES = {
   deployment: "Deployment Interrupt",
   clash: "Clash Interrupt",
   "post-deployment": "Post-Attack Interrupt",
+  "tactic-response": "Tactic Response",
 };
 export const hasCollectibleCards = (ids) => Array.isArray(ids) &&
   ids.every((id) => card(id) && !card(id).token);
@@ -179,7 +180,7 @@ export function targetLabel(game, key) {
     }
     case "i": {
       const pending = game.window?.queue.find((item) => item.entry.uid === uid);
-      return pending ? card(pending.entry.id).name : "Missing Interrupt";
+      return pending ? card(pending.entry.id).name : "Missing pending card";
     }
     default: return "";
   }
@@ -195,7 +196,7 @@ function targets(game, side, effect) {
     case "enemyUnit": return foe;
     case "discardUnit": return game.players[side].discard
       .filter((entry) => card(entry.id).type === "Unit").map((entry) => `d${entry.uid}`);
-    case "pendingInterrupt": return (game.window?.queue ?? [])
+    case "pendingCard": return (game.window?.queue ?? [])
       .filter((item) => item.side !== side && !item.canceled).map((item) => `i${item.entry.uid}`);
     default: return [""];
   }
@@ -307,9 +308,15 @@ function effect(game, side, instruction, key = "") {
   cleanDefeated(game);
 }
 
-function openWindow(game, lane) {
+function openWindow(game, lane, lead = null) {
+  game.window = {
+    lane,
+    actor: lead ? other(lead.side) : game.active,
+    used: [false, false],
+    queue: lead ? [lead] : [],
+    resumePhase: lead ? game.phase : null,
+  };
   game.phase = "interrupt";
-  game.window = { lane, actor: game.active, used: [false, false], queue: [] };
   log(game, `${INTERRUPT_TITLES[lane]} window opens.`);
 }
 
@@ -340,7 +347,8 @@ function closeWindow(game) {
   }
   game.window = null;
   if (checkWin(game)) return;
-  if (window.lane === "deployment") game.phase = "attack";
+  if (window.resumePhase) game.phase = window.resumePhase;
+  else if (window.lane === "deployment") game.phase = "attack";
   else if (window.lane === "clash") combat(game);
   else endTurn(game);
 }
@@ -352,19 +360,24 @@ export function play(game, uid, target = "") {
   const player = game.players[side];
   const { entry, definition, cost } = option;
   const targetName = targetLabel(game, target);
+  const move = { side, entry, target, targetName, canceled: false };
   player.mana -= cost;
   player.hand = player.hand.filter((item) => item.uid !== uid);
   if (game.phase === "interrupt") {
     game.window.used[side] = true;
-    game.window.queue.push({ side, entry, target, targetName, canceled: false });
+    game.window.queue.push(move);
     log(game, `${player.name} queues ${definition.name}${targetName ? ` on ${targetName}` : ""}.`, "interrupt");
     if (game.window.queue.length === 2) closeWindow(game);
     else game.window.actor = other(side);
   } else {
     log(game, `${player.name} plays ${definition.name}${targetName ? ` on ${targetName}` : ""}.`,
       definition.type === "Unit" ? "unit" : "tactic");
-    resolveCard(game, side, entry, definition, target);
-    checkWin(game);
+    if (definition.type === "Tactic" && !definition.interrupt) {
+      openWindow(game, "tactic-response", move);
+    } else {
+      resolveCard(game, side, entry, definition, target);
+      checkWin(game);
+    }
   }
   return true;
 }

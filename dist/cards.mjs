@@ -89,7 +89,7 @@ export const cards = [
       "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
     subtype: "Evocation",
   },
-  interruptTactic("void", "Void Screen", "Dark", 2, "Cancel the pending enemy Interrupt.", "cancel", 0, "pendingInterrupt"),
+  interruptTactic("void", "Void Screen", "Dark", 2, "Cancel the pending enemy Tactic or Interrupt.", "cancel", 0, "pendingCard"),
 ];
 
 const tokens = [

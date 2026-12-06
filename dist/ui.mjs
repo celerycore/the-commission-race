@@ -324,6 +324,8 @@ function playPanel() {
   const { definition, cost, targets } = chosen;
   return `<section class="selected-card">
     <p><strong>${escape(definition.name)}</strong> · ${typeLabel(definition)} · ${cost} mana</p>
+    ${definition.type === "Tactic" && !definition.interrupt
+      ? '<p class="muted">Your rival can respond with an Interrupt before this resolves.</p>' : ''}
     ${targets.length === 1 && targets[0] ? `<p class="muted">${escape(targetLabel(game, targets[0]))}</p>` : ""}
     ${targets.length > 1 ? `<div class="targets" aria-label="Pick a target">${targets.map((target) =>
       button("target", escape(targetLabel(game, target)), { value: target, pressed: input.target === target, key: `target-${target}` })).join("")}</div>` : ""}
@@ -395,13 +397,15 @@ function actionPanel(lanes) {
       }).join("")}</div>`;
       primary = button("blocks", input.blocks.length ? `Lock ${count(input.blocks.length, "block", "blocks")}` : "Take the attacks", { primary: true });
       break;
-    case "interrupt":
-      copy = pending ? `Answer ${card(pending.entry.id).name} or pass. The answer resolves first.`
+    case "interrupt": {
+      const leadAction = game.window.lane === "tactic-response" ? "played" : "queued";
+      copy = pending ? `Respond to ${card(pending.entry.id).name} with one Interrupt or pass. The response resolves first.`
         : "Do you wish to Interrupt or pass?";
-      extra = pending ? `<p class="pending"><strong>${escape(nameOf(pending.side))} queued ${escape(card(pending.entry.id).name)}</strong>
+      extra = pending ? `<p class="pending"><strong>${escape(nameOf(pending.side))} ${leadAction} ${escape(card(pending.entry.id).name)}</strong>
         <span>${typeLabel(card(pending.entry.id))}${pending.targetName ? ` · ${escape(pending.targetName)}` : ""}</span></p>` : "";
       primary = button("pass", "Pass", { primary: !selectedPlay() });
       break;
+    }
   }
   return `<section class="phase-panel ${game.phase === "interrupt" ? "reaction" : ""}">
     <div class="section-head"><div><p class="eyebrow">Turn ${Math.max(1, game.turn)} · ${escape(nameOf(driver))}</p><h2 id="phase-title" tabindex="-1">${title}</h2></div>
