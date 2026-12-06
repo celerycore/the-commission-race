@@ -58,7 +58,8 @@ export const cards = [
   interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 
   unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage", "On deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
-  unit("riona", "Riona, Volthazar Bearer", "Lightning", 3, 3, 2, "Brawler", rushRule, { rush: true }),
+  unit("riona", "Riona, Volthazar Bearer", "Lightning", 3, 3, 2, "Brawler", rushRule,
+    { art: "./art/riona-volthazar-bearer.webp", rush: true }),
   unit("conductor", "Astraeum Conductor", "Lightning", 4, 4, 2, "Mage", ""),
   item("coil", "Reactive Coil", "Lightning", 2, 2, { interrupt: true }),
   tactic("arc", "Arc Discharge", "Lightning", 3, "Deal 3 to an enemy Unit.", "damage", 3, "enemyUnit"),
