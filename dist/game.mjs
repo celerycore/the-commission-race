@@ -1,133 +1,392 @@
-export const cards = [
-  {
-    id: "ember",
-    name: "Ember Salt",
-    element: "fire",
-    technique: "Flash Boil",
-    rule: "+4 Quality if both workshops finish for the same order.",
-    bonus: { same: 4, different: 0 },
-  },
-  {
-    id: "azure",
-    name: "Azure Moss",
-    element: "water",
-    technique: "Specialty Brew",
-    rule: "+4 Quality if the workshops finish for different orders.",
-    bonus: { same: 0, different: 4 },
-  },
-  {
-    id: "moon",
-    name: "Moon Chalk",
-    element: "earth",
-    technique: "Stabilize",
-    rule: "+1 Quality with either outcome.",
-    bonus: { same: 1, different: 1 },
-  },
-];
+import { card, ELEMENTS, FIELD_LIMIT, MAX_MANA, MIN_DECK, START_HP } from "./cards.mjs";
 
-const orders = {
-  fire: { title: "Warming Draught", element: "fire" },
-  water: { title: "Cooling Tonic", element: "water" },
-  earth: { title: "Stone Sealant", element: "earth" },
-};
+export const unitKey = (id) => `u${id}`;
+export const workshopKey = (side) => `p${side}`;
+export const power = (unit) => Math.max(0, card(unit.id).attack + unit.boost);
+export const validDeck = (ids) => Array.isArray(ids) && ids.length >= MIN_DECK &&
+  ids.every((id) => card(id) && !card(id).token);
 
-export const markets = [
-  [orders.water, orders.earth],
-  [orders.earth, orders.fire],
-  [orders.fire, orders.water],
-];
+const other = (side) => 1 - side;
+const bare = ({ id, uid }) => ({ id, uid });
+const log = (game, text) => game.log.unshift({ turn: game.turn, text });
+const name = (game, side) => game.players[side].name;
 
-export function cardById(id) {
-  return cards.find((card) => card.id === id);
-}
-
-export function unusedCards(pitch) {
-  return cards.filter((card) => card.id !== pitch.card);
-}
-
-export function fallbackPitch(market) {
-  return { order: 0, card: cards.find((card) => card.element === market[0].element).id };
-}
-
-export function fallbackFinish(market, pitch) {
-  const available = unusedCards(pitch);
-  const preferred = available.find((card) => card.element === market[1 - pitch.order].element);
-  return { mode: "pivot", card: (preferred ?? available[0]).id };
-}
-
-export function deliveryOrder(pitch, finish) {
-  return finish.mode === "pivot" ? 1 - pitch.order : pitch.order;
-}
-
-export function brew(market, pitch, finish, rivalOrder) {
-  const orderIndex = deliveryOrder(pitch, finish);
-  const order = market[orderIndex];
-  const usedCard = cardById(finish.card);
-  const pivoted = finish.mode === "pivot";
-  const ingredient = pivoted ? usedCard : cardById(pitch.card);
-  const match = Number(ingredient.element === order.element);
-  const rush = pivoted ? 2 : 0;
-  const techniquePoints = pivoted ? 0 : usedCard.bonus[orderIndex === rivalOrder ? "same" : "different"];
-  return {
-    orderIndex,
-    order,
-    ingredient,
-    technique: pivoted ? null : usedCard.technique,
-    match,
-    rush,
-    techniquePoints,
-    quality: match + rush + techniquePoints,
-  };
-}
-
-export function resolveDeliveries(market, pitches, finishes) {
-  const destinations = pitches.map((pitch, index) => deliveryOrder(pitch, finishes[index]));
-  const deliveries = pitches.map((pitch, index) => brew(market, pitch, finishes[index], destinations[1 - index]));
-  const contested = destinations[0] === destinations[1];
-  return deliveries.map((delivery, index) => {
-    const customerBonus = contested && delivery.quality > deliveries[1 - index].quality ? 2 : 0;
-    return { ...delivery, customerBonus, score: delivery.quality + customerBonus };
-  });
-}
-
-export function scoreDay(day, seals, deliveries) {
-  const final = day === markets.length - 1;
-  const totals = deliveries.map((delivery, index) => delivery.score + (final ? seals[index] : 0));
-  const winner = totals[0] === totals[1] ? null : Number(totals[1] > totals[0]);
-  const nextSeals = seals.map((count, index) => count + Number(!final && winner === index));
-  return { final, totals, winner, nextSeals };
-}
-
-function candidateFinishes(pitch) {
-  return unusedCards(pitch).flatMap((card) =>
-    ["stay", "pivot"].map((mode) => ({ card: card.id, mode })),
-  );
-}
-
-export function rivalPitch(market, random = Math.random) {
-  const order = Math.floor(random() * market.length);
-  const preferred = cards.find((card) => card.element === market[order].element);
-  const alternatives = cards.filter((card) => card.id !== preferred.id);
-  const chosen = random() < 0.78 ? preferred : alternatives[Math.floor(random() * alternatives.length)];
-  return { order, card: chosen.id };
-}
-
-export function rivalFinish(market, pitches, day, seals, random = Math.random) {
-  const yours = candidateFinishes(pitches[0]);
-  const theirs = candidateFinishes(pitches[1]);
-  const weights = theirs.map((rivalMove) => {
-    const sum = yours.reduce((utility, yourMove) => {
-      const deliveries = resolveDeliveries(market, pitches, [yourMove, rivalMove]);
-      const { totals } = scoreDay(day, seals, deliveries);
-      const margin = totals[1] - totals[0];
-      return utility + 2 * Math.sign(margin) + 0.25 * margin;
-    }, 0);
-    return Math.exp(sum / yours.length);
-  });
-  let roll = random() * weights.reduce((total, weight) => total + weight, 0);
-  for (const [index, weight] of weights.entries()) {
-    roll -= weight;
-    if (roll < 0) return theirs[index];
+function shuffled(entries, random) {
+  const result = [...entries];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
   }
-  return theirs.at(-1);
+  return result;
+}
+
+export function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0, random = Math.random } = {}) {
+  if (decks.length !== 2 || !decks.every(validDeck)) throw new Error("Each deck needs at least 24 valid cards.");
+  const game = {
+    seq: 0, first, active: first, turn: 0, phase: "mulligan", choosing: first, winner: undefined,
+    attacks: [], blocks: [], window: null, log: [], players: [],
+  };
+  game.players = decks.map((ids, side) => ({
+    name: names[side], hp: START_HP, ward: 0, capacity: 0, mana: 0, fatigue: 0, affinities: [],
+    deck: shuffled(ids.map((id) => ({ id, uid: ++game.seq })), random),
+    hand: [], discard: [], board: [],
+  }));
+  game.players.forEach((player) => { player.hand = player.deck.splice(0, 5); });
+  log(game, `${name(game, first)} has the first turn.`);
+  return game;
+}
+
+export function actor(game) {
+  switch (game.phase) {
+    case "over": return null;
+    case "mulligan": return game.choosing;
+    case "interrupt": return game.window.actor;
+    case "block": return other(game.active);
+    default: return game.active;
+  }
+}
+
+function checkWin(game) {
+  const [a, b] = game.players.map((player) => player.hp <= 0);
+  if (!a && !b) return false;
+  game.winner = a && b ? null : a ? 1 : 0;
+  game.phase = "over";
+  game.window = null;
+  log(game, game.winner === null ? "Both Workshops fell. Draw." : `${name(game, game.winner)} wins the duel.`);
+  return true;
+}
+
+function hurt(target, amount) {
+  const absorbed = Math.min(target.ward, amount);
+  target.ward -= absorbed;
+  target.hp -= amount - absorbed;
+}
+
+function draw(game, side, count) {
+  const player = game.players[side];
+  for (let i = 0; i < count; i++) {
+    if (player.deck.length) player.hand.push(player.deck.shift());
+    else {
+      player.fatigue++;
+      hurt(player, player.fatigue);
+      log(game, `${player.name} takes ${player.fatigue} Fatigue damage.`);
+    }
+  }
+}
+
+function startTurn(game, side) {
+  game.active = side;
+  game.turn++;
+  game.attacks = [];
+  game.blocks = [];
+  const player = game.players[side];
+  player.capacity = Math.min(MAX_MANA, player.capacity + 1);
+  player.mana = player.capacity;
+  for (const unit of player.board) {
+    unit.exhausted = false;
+    unit.fresh = false;
+  }
+  if (game.turn > 1) draw(game, side, 1);
+  if (checkWin(game)) return;
+  game.phase = player.affinities.length < ELEMENTS.length ? "attune" : "deploy";
+  log(game, `${player.name} readies ${player.mana} mana.`);
+}
+
+export function mulligan(game, ids) {
+  if (game.phase !== "mulligan") return false;
+  const player = game.players[game.choosing];
+  const selected = new Set(ids);
+  if ([...selected].some((uid) => !player.hand.some((entry) => entry.uid === uid))) return false;
+  const replacements = player.hand.filter((entry) => selected.has(entry.uid));
+  player.hand = player.hand.filter((entry) => !selected.has(entry.uid));
+  draw(game, game.choosing, replacements.length);
+  player.deck.push(...replacements);
+  log(game, `${player.name} ${replacements.length ? `replaces ${replacements.length} opening cards` : "keeps the opening hand"}.`);
+  if (game.choosing === game.first) game.choosing = other(game.first);
+  else startTurn(game, game.first);
+  return true;
+}
+
+export function attune(game, element) {
+  const player = game.players[game.active];
+  if (game.phase !== "attune" || !ELEMENTS.includes(element) || player.affinities.includes(element)) return false;
+  player.affinities.push(element);
+  game.phase = "deploy";
+  log(game, `${player.name} attunes ${element}.`);
+  return true;
+}
+
+export const manaCost = (player, definition) => definition.cost + Number(!player.affinities.includes(definition.element));
+export const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
+  !unit.exhausted && !unit.stunned && (!unit.fresh || card(unit.id).rush));
+export const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && !unit.stunned);
+
+function findUnit(game, uid) {
+  for (const [side, player] of game.players.entries()) {
+    const unit = player.board.find((entry) => entry.uid === uid);
+    if (unit) return { side, unit };
+  }
+  return null;
+}
+
+export function targetLabel(game, key) {
+  const uid = Number(key.slice(1));
+  switch (key[0]) {
+    case "u": {
+      const found = findUnit(game, uid);
+      return found ? `${card(found.unit.id).name} · ${power(found.unit)}/${found.unit.hp}` : "Missing Unit";
+    }
+    case "p": return `${name(game, uid)} · ${Math.max(0, game.players[uid].hp)} HP`;
+    case "d": {
+      const entry = game.players.flatMap((player) => player.discard).find((item) => item.uid === uid);
+      return entry ? card(entry.id).name : "Missing discard";
+    }
+    case "i": {
+      const pending = game.window?.queue.find((item) => item.entry.uid === uid);
+      return pending ? card(pending.entry.id).name : "Missing Interrupt";
+    }
+    default: return "";
+  }
+}
+
+function targets(game, side, effect) {
+  const ally = game.players[side].board.map((unit) => unitKey(unit.uid));
+  const foe = game.players[other(side)].board.map((unit) => unitKey(unit.uid));
+  switch (effect?.target) {
+    case "ally": return [...ally, workshopKey(side)];
+    case "enemy": return [...foe, workshopKey(other(side))];
+    case "allyUnit": return ally;
+    case "enemyUnit": return foe;
+    case "discardUnit": return game.players[side].discard
+      .filter((entry) => card(entry.id).type === "Unit").map((entry) => `d${entry.uid}`);
+    case "pendingInterrupt": return (game.window?.queue ?? [])
+      .filter((item) => item.side !== side && !item.canceled).map((item) => `i${item.entry.uid}`);
+    default: return [""];
+  }
+}
+
+export function playable(game, side = actor(game)) {
+  if (side === null || side !== actor(game) || !["deploy", "interrupt"].includes(game.phase)) return [];
+  const player = game.players[side];
+  if (game.window?.used[side]) return [];
+  return player.hand.flatMap((entry) => {
+    const definition = card(entry.id);
+    if ((definition.type === "Interrupt") !== (game.phase === "interrupt")) return [];
+    if (definition.type === "Unit" && player.board.length >= FIELD_LIMIT) return [];
+    const cost = manaCost(player, definition);
+    if (cost > player.mana) return [];
+    const choices = targets(game, side, definition.effect);
+    return choices.length ? [{ entry, definition, cost, targets: choices }] : [];
+  });
+}
+
+function summon(game, side, entry) {
+  const player = game.players[side];
+  if (player.board.length >= FIELD_LIMIT) return;
+  const definition = card(entry.id);
+  const unit = { ...entry, hp: definition.hp, boost: 0, ward: 0, fresh: true, exhausted: false, stunned: false };
+  player.board.push(unit);
+  if (definition.enter) effect(game, side, definition.enter, unitKey(unit.uid));
+}
+
+function cleanDefeated(game) {
+  const fallen = [];
+  for (const [side, player] of game.players.entries()) {
+    const defeated = player.board.filter((entry) => entry.hp <= 0);
+    player.board = player.board.filter((entry) => entry.hp > 0);
+    for (const unit of defeated) {
+      const definition = card(unit.id);
+      if (!definition.token) player.discard.push(bare(unit));
+      fallen.push({ unit, definition, side });
+      log(game, `${definition.name} is defeated.`);
+    }
+  }
+  for (const { definition, side } of fallen) {
+    if (definition.fallen === "draw") draw(game, side, 1);
+    if (definition.fallen === "shade") summon(game, side, { id: "shade", uid: ++game.seq });
+  }
+}
+
+function recover(player, uid) {
+  const index = player.discard.findIndex((entry) => entry.uid === uid);
+  if (index >= 0) player.hand.push(...player.discard.splice(index, 1));
+}
+
+function effect(game, side, instruction, key = "") {
+  const player = game.players[side];
+  const enemy = game.players[other(side)];
+  const id = Number(key.slice(1));
+  const unit = key[0] === "u" ? findUnit(game, id)?.unit : null;
+  const subject = key[0] === "p" ? game.players[id] : unit;
+  const { kind, amount } = instruction;
+  switch (kind) {
+    case "damage": if (subject) hurt(subject, amount); break;
+    case "heal": if (subject) subject.hp = Math.min(unit ? card(unit.id).hp : START_HP, subject.hp + amount); break;
+    case "healWorkshop": player.hp = Math.min(START_HP, player.hp + amount); break;
+    case "draw": draw(game, side, amount); break;
+    case "ward": if (subject) subject.ward += amount; break;
+    case "selfWard": if (unit) unit.ward += amount; break;
+    case "boost": if (unit) unit.boost += amount; break;
+    case "stun": if (unit) unit.stunned = true; break;
+    case "tokens":
+      for (let i = 0; i < amount; i++) summon(game, side, { id: "clay", uid: ++game.seq });
+      break;
+    case "sweep": for (const defender of enemy.board) hurt(defender, amount); break;
+    case "sacrifice":
+      if (unit) {
+        unit.hp = 0;
+        cleanDefeated(game);
+        draw(game, side, amount);
+      }
+      break;
+    case "recover": recover(player, id); break;
+    case "lastUnit": {
+      const prior = player.discard.findLast((entry) => card(entry.id).type === "Unit");
+      if (prior) recover(player, prior.uid);
+      break;
+    }
+    case "bounce":
+      if (unit) {
+        enemy.board = enemy.board.filter((entry) => entry.uid !== unit.uid);
+        if (!card(unit.id).token) enemy.hand.push(bare(unit));
+      }
+      break;
+    case "cancel": {
+      const pending = game.window.queue.find((item) => item.entry.uid === id);
+      if (pending) {
+        pending.canceled = true;
+        log(game, `${card(pending.entry.id).name} is canceled.`);
+      }
+      break;
+    }
+  }
+  cleanDefeated(game);
+}
+
+function openWindow(game, lane) {
+  game.phase = "interrupt";
+  game.window = { lane, actor: game.active, used: [false, false], queue: [] };
+  log(game, `${lane === "deployment" ? "Deployment" : "Clash"} Interrupt window opens.`);
+}
+
+function closeWindow(game) {
+  const window = game.window;
+  for (const move of [...window.queue].reverse()) {
+    const definition = card(move.entry.id);
+    game.players[move.side].discard.push(move.entry);
+    if (move.canceled) continue;
+    if (!targets(game, move.side, definition.effect).includes(move.target)) {
+      log(game, `${definition.name} loses its target.`);
+      continue;
+    }
+    log(game, `${definition.name} resolves.`);
+    effect(game, move.side, definition.effect, move.target);
+  }
+  game.window = null;
+  if (checkWin(game)) return;
+  if (window.lane === "deployment") game.phase = "attack";
+  else combat(game);
+}
+
+export function play(game, uid, target = "") {
+  const side = actor(game);
+  const option = playable(game, side).find(({ entry }) => entry.uid === uid);
+  if (!option || !option.targets.includes(target)) return false;
+  const player = game.players[side];
+  const { entry, definition, cost } = option;
+  const targetName = targetLabel(game, target);
+  player.mana -= cost;
+  player.hand = player.hand.filter((item) => item.uid !== uid);
+  if (game.phase === "interrupt") {
+    game.window.used[side] = true;
+    game.window.queue.push({ side, entry, target, targetName, canceled: false });
+    log(game, `${player.name} queues ${definition.name}${targetName ? ` on ${targetName}` : ""}.`);
+    if (game.window.queue.length === 2) closeWindow(game);
+    else game.window.actor = other(side);
+  } else {
+    log(game, `${player.name} plays ${definition.name}${targetName ? ` on ${targetName}` : ""}.`);
+    if (definition.type === "Unit") summon(game, side, entry);
+    else {
+      player.discard.push(entry);
+      effect(game, side, definition.effect, target);
+    }
+    checkWin(game);
+  }
+  return true;
+}
+
+export function lockDeployment(game) {
+  if (game.phase !== "deploy") return false;
+  openWindow(game, "deployment");
+  return true;
+}
+
+export function passInterrupt(game) {
+  if (game.phase !== "interrupt") return false;
+  const window = game.window;
+  log(game, `${name(game, window.actor)} passes the Interrupt.`);
+  if (window.queue.length || window.actor !== game.active) closeWindow(game);
+  else window.actor = other(window.actor);
+  return true;
+}
+
+function endTurn(game) {
+  for (const player of game.players) {
+    player.ward = 0;
+    for (const unit of player.board) {
+      unit.ward = 0;
+      unit.boost = 0;
+      unit.stunned = false;
+    }
+  }
+  startTurn(game, other(game.active));
+}
+
+export function lockAttacks(game, ids) {
+  if (game.phase !== "attack") return false;
+  const legal = eligibleAttackers(game);
+  if (new Set(ids).size !== ids.length || ids.some((id) => !legal.some((unit) => unit.uid === id))) return false;
+  if (!ids.length) {
+    log(game, `${name(game, game.active)} skips the attack.`);
+    endTurn(game);
+  } else {
+    game.attacks = [...ids];
+    for (const unit of legal) if (ids.includes(unit.uid)) unit.exhausted = true;
+    game.phase = "block";
+    log(game, `${name(game, game.active)} declares ${ids.length} attacker${ids.length === 1 ? "" : "s"}.`);
+  }
+  return true;
+}
+
+export function lockBlocks(game, blocks) {
+  if (game.phase !== "block") return false;
+  const eligible = eligibleBlockers(game);
+  if (new Set(blocks.map(({ attack }) => attack)).size !== blocks.length ||
+      new Set(blocks.map(({ block }) => block)).size !== blocks.length ||
+      blocks.some((pair) => !game.attacks.includes(pair.attack) || !eligible.some((unit) => unit.uid === pair.block))) return false;
+  game.blocks = blocks.map((pair) => ({ ...pair }));
+  log(game, `${name(game, other(game.active))} assigns ${blocks.length} blocker${blocks.length === 1 ? "" : "s"}.`);
+  openWindow(game, "clash");
+  return true;
+}
+
+function combat(game) {
+  const enemy = game.players[other(game.active)];
+  const hits = [];
+  for (const id of game.attacks) {
+    const attacker = findUnit(game, id)?.unit;
+    if (!attacker || attacker.stunned) continue;
+    const pair = game.blocks.find(({ attack }) => attack === id);
+    const blocker = pair ? findUnit(game, pair.block)?.unit : null;
+    if (blocker && !blocker.stunned) {
+      hits.push([blocker, power(attacker)], [attacker, power(blocker)]);
+      log(game, `${card(attacker.id).name} clashes with ${card(blocker.id).name}.`);
+    } else {
+      hits.push([enemy, power(attacker)]);
+      log(game, `${card(attacker.id).name} strikes ${enemy.name} for ${power(attacker)}.`);
+    }
+  }
+  for (const [target, damage] of hits) hurt(target, damage);
+  cleanDefeated(game);
+  if (!checkWin(game)) endTurn(game);
 }

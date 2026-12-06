@@ -1,383 +1,547 @@
+import { card, cards, ELEMENTS, MIN_DECK, presets } from "./cards.mjs";
 import {
-  brew,
-  cardById,
-  cards,
-  deliveryOrder,
-  fallbackFinish,
-  fallbackPitch,
-  markets,
-  resolveDeliveries,
-  rivalFinish,
-  rivalPitch,
-  scoreDay,
+  actor, attune, eligibleAttackers, eligibleBlockers, lockAttacks, lockBlocks, lockDeployment,
+  manaCost, mulligan, newGame, passInterrupt, play, playable, power, targetLabel, validDeck,
 } from "./game.mjs";
+import { rivalStep } from "./rival.mjs";
 
-const board = document.querySelector("#table");
-const scoreboard = document.querySelector("#scoreboard");
-const ledger = document.querySelector("#ledger");
-const rulesDialog = document.querySelector("#rules");
-const setupDialog = document.querySelector("#setup");
-const form = document.querySelector("#match-settings");
-let match;
+const app = document.querySelector("#app");
+const rules = document.querySelector("#rules");
+const saveKey = "metarikor-decks-v2";
+const escape = (value) => String(value).replace(/[&<>"']/g, (char) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+const elementClass = (element) => element.toLowerCase();
+const other = (side) => 1 - side;
+const options = { yours: "rush", rival: "control", mode: "solo", first: "0", seconds: "0" };
+const emptyInput = () => ({ card: null, target: null, mulligan: [], attackers: [], blocks: [], lane: null });
 
-function names() {
-  return match.mode === "solo" ? ["You", "Rival"] : ["Workshop A", "Workshop B"];
-}
-
-function market() {
-  return markets[match.day];
-}
-
-function clearChoice() {
-  match.choice = { order: null, card: null, mode: "stay" };
-}
-
-function startClock() {
-  match.deadline = match.seconds ? Date.now() + match.seconds * 1000 : null;
-}
-
-function handoff(player) {
-  clearChoice();
-  match.player = player;
-  match.cover = player;
-  match.deadline = null;
-}
-
-function startDay() {
-  match.phase = "pitch";
-  match.player = 0;
-  match.pitches = [null, match.mode === "solo" ? rivalPitch(market()) : null];
-  match.finishes = [null, null];
-  clearChoice();
-  if (match.mode === "local") {
-    handoff(0);
-  } else {
-    match.cover = null;
-    startClock();
+function readDecks() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(saveKey) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((deck) =>
+      typeof deck.id === "string" && typeof deck.name === "string" && validDeck(deck.cards)) : [];
+  } catch {
+    return [];
   }
 }
 
-function newMatch(mode = "solo", seconds = 0) {
-  match = {
-    mode,
-    seconds,
-    day: 0,
-    seals: [0, 0],
-    history: [],
-    cover: null,
-    deadline: null,
-  };
-  startDay();
-  render({ heading: Boolean(document.activeElement?.closest("button, dialog")) });
+let custom = readDecks();
+let draft = { id: null, name: "Workshop brew", cards: [], source: "rush", query: "", element: "", type: "" };
+let notice = "";
+let view = "duel";
+let game;
+let mode = "solo";
+let input = emptyInput();
+let cover = null;
+let lastViewer = 0;
+let deadline = null;
+let aiTimer;
+let seconds = 0;
+
+const decks = () => [...presets, ...custom];
+const getDeck = (id) => decks().find((deck) => deck.id === id);
+const isHuman = () => game && actor(game) !== null && (mode === "local" || actor(game) === 0);
+const viewer = () => mode === "solo" ? 0 : actor(game) ?? lastViewer;
+const names = () => game.players.map((player) => player.name);
+const phaseTitle = {
+  mulligan: "Opening hand", attune: "Attune", deploy: "Deployment",
+  attack: "Declare attacks", block: "Assign blocks", over: "Duel result",
+};
+
+function button(action, label, { value, disabled = false, primary = false, pressed, key, accessible } = {}) {
+  return `<button type="button" data-action="${action}" ${value === undefined ? "" : `data-value="${escape(value)}"`}
+    ${key ? `data-key="${escape(key)}"` : ""} ${primary ? 'class="primary"' : ""} ${disabled ? "disabled" : ""}
+    ${accessible ? `aria-label="${escape(accessible)}"` : ""}
+    ${pressed === undefined ? "" : `aria-pressed="${pressed}"`}>${label}</button>`;
 }
 
-function advanceAfterPitch() {
-  match.phase = "finish";
-  clearChoice();
-  if (match.mode === "solo") {
-    match.finishes[1] = rivalFinish(market(), match.pitches, match.day, match.seals);
-    startClock();
-  } else {
-    handoff(0);
-  }
+function option(value, label, selected) {
+  return `<option value="${escape(value)}" ${value === selected ? "selected" : ""}>${escape(label)}</option>`;
 }
 
-function revealDeliveries() {
-  const deliveries = resolveDeliveries(market(), match.pitches, match.finishes);
-  const result = scoreDay(match.day, match.seals, deliveries);
-  match.history.push({ ...result, day: match.day, deliveries, sealsBefore: [...match.seals] });
-  match.seals = result.nextSeals;
-  match.phase = "result";
-  match.deadline = null;
+function deckOptions(selected) {
+  return decks().map((deck) => option(deck.id, deck.name, selected)).join("");
 }
 
-function canLock() {
-  if (match.cover !== null || !match.choice.card) return false;
-  if (match.phase === "pitch") return match.choice.order !== null;
-  return match.phase === "finish" && match.choice.card !== match.pitches[match.player].card;
+function mark(element) {
+  return `<span class="mark ${elementClass(element)}">${escape(element)}</span>`;
 }
 
-function lockChoice(timedOut = false) {
-  if (match.cover !== null || match.phase === "result") return;
-  const ready = canLock();
-  if (!ready && !timedOut) return;
-  match.deadline = null;
-  const { card, mode, order } = match.choice;
-  const { player } = match;
-  const needsHandoff = match.mode === "local" && player === 0;
-  if (match.phase === "pitch") {
-    match.pitches[player] = ready ? { order, card } : fallbackPitch(market());
-    if (needsHandoff) handoff(1);
-    else advanceAfterPitch();
-  } else {
-    match.finishes[player] = ready ? { mode, card } : fallbackFinish(market(), match.pitches[player]);
-    if (needsHandoff) handoff(1);
-    else revealDeliveries();
-  }
-  render({ heading: true });
+function cardFace(definition, price = definition.cost) {
+  return `<span class="card-top"><span class="gem" aria-label="${price} mana">${price}</span>${mark(definition.element)}</span>
+    <strong class="card-name">${escape(definition.name)}</strong>
+    <span class="card-type">${definition.type}${definition.subtype ? ` · ${definition.subtype}` : ""}</span>
+    ${definition.rule ? `<span class="card-rule">${escape(definition.rule)}</span>` : ""}
+    ${definition.type === "Unit" ? `<span class="base-stats"><b>${definition.attack}</b> ATK <b>${definition.hp}</b> HP</span>` : ""}`;
 }
 
-function renderScoreboard() {
-  const last = match.history.at(-1);
-  const final = match.phase === "result" && last.final;
-  const numbers = final ? last.totals : match.seals;
-  const labels = names();
-  const scored = (index) => `
-    <div class="score-side">
-      <span class="seal" aria-hidden="true">${numbers[index]}</span>
-      <div><strong>${labels[index]}</strong><small>${numbers[index]} ${final ? "pts" : numbers[index] === 1 ? "seal" : "seals"}</small></div>
-    </div>`;
-  const days = markets.map((_, index) => `
-    <li class="${index === match.day ? "current" : index < match.day ? "past" : ""}"
-      ${index === match.day ? 'aria-current="step"' : ""}>${index === 2 ? "Final" : `Day ${index + 1}`}</li>`).join("");
-  scoreboard.innerHTML = `${scored(0)}<ol class="day-rail" aria-label="Match days">${days}</ol>${scored(1)}`;
+function overview(ids) {
+  const definitions = ids.map(card);
+  const byElement = ELEMENTS.map((element) => [element, definitions.filter((entry) => entry.element === element).length]);
+  const byType = ["Unit", "Tactic", "Interrupt"].map((type) => [type, definitions.filter((entry) => entry.type === type).length]);
+  const counts = Array.from({ length: 5 }, (_, index) =>
+    definitions.filter((entry) => Math.min(entry.cost, 5) === index + 1).length);
+  return { byElement, byType, counts };
 }
 
-function renderLedger() {
-  const labels = names();
-  const list = match.history.map((result) => {
-    const outcome = result.winner === null
-      ? "Draw"
-      : result.final ? `${labels[result.winner]} ${result.winner === 0 && match.mode === "solo" ? "win" : "wins"}`
-        : `${labels[result.winner]} · +1 seal`;
-    return `<li class="log-item">
-      <div class="log-heading"><strong>${result.final ? "Final" : `Day ${result.day + 1}`}</strong>
-        <span class="log-score" aria-label="${labels[0]} ${result.totals[0]}, ${labels[1]} ${result.totals[1]}">${result.totals.join(" / ")}</span>
-      </div><span class="log-result">${outcome}</span>
-    </li>`;
-  }).join("");
-  ledger.innerHTML = `<h2>Match log</h2>${list ? `<ol>${list}</ol>` : '<p class="ledger-empty">Completed deliveries appear here.</p>'}`;
+function deckInfo(deck) {
+  if (!deck) return "";
+  const stats = overview(deck.cards);
+  return `<div class="deck-info"><p><strong>${escape(deck.role ?? "Custom deck")}</strong> · ${deck.cards.length} cards</p>
+    <div class="marks">${stats.byElement.filter(([, count]) => count > 0).map(([element]) => mark(element)).join("")}</div>
+    ${deck.plan ? `<p class="muted">${escape(deck.plan)}</p>` : ""}</div>`;
 }
 
-function renderHandoff() {
-  return `
-    <section class="handoff">
-      <span class="handoff-symbol" aria-hidden="true">◇</span>
-      <h2 id="phase-title" tabindex="-1">Pass to ${names()[match.cover]}</h2>
-      <p>${match.phase === "pitch" ? "Ready to pitch your recipe?" : "Ready to choose your finish?"}</p>
-      <button type="button" class="primary-button" data-action="ready">I’m ready</button>
-    </section>`;
-}
-
-function selectedOrder() {
-  if (match.phase === "pitch") return match.choice.order;
-  const pitch = match.pitches[match.player];
-  return deliveryOrder(pitch, match.choice);
-}
-
-function renderOrders() {
-  const pitching = match.phase === "pitch";
-  const target = selectedOrder();
-  const labels = names();
-  const items = market().map((order, index) => {
-    const chosen = target === index;
-    const pitches = pitching ? "" : match.pitches.map((pitch, player) => {
-      if (pitch.order !== index) return "";
-      return `<span class="pitch-tag ${player ? "rival" : ""}">${labels[player]} · ${cardById(pitch.card).name}</span>`;
-    }).join("");
-    const body = `
-      <span class="sigil" aria-hidden="true"></span>
-      <span class="order-copy">
-        <strong>${order.title}</strong>
-        <span class="order-preference">${order.element[0].toUpperCase() + order.element.slice(1)} preference</span>
-        ${pitches ? `<span class="order-clone">${pitches}</span>` : ""}
-        ${chosen && !pitching ? '<span class="selected-tag">Your target</span>' : ""}
-      </span>`;
-    const classes = `order ${order.element}${chosen ? " selected" : ""}`;
-    return pitching
-      ? `<button type="button" class="${classes}" data-action="order" data-value="${index}" data-key="order-${index}" aria-pressed="${chosen}">${body}</button>`
-      : `<div class="${classes}">${body}</div>`;
-  }).join("");
-  return `<div class="orders" role="group" aria-label="Available orders">${items}</div>`;
-}
-
-function renderHand() {
-  const committed = match.phase === "finish" ? match.pitches[match.player].card : null;
-  return `<div class="hand" role="group" aria-label="Your cards">${cards.map((card) => {
-    const used = card.id === committed;
-    const chosen = card.id === match.choice.card;
-    return `<button class="card ${card.element}" type="button" data-action="card" data-value="${card.id}"
-      data-key="card-${card.id}" aria-pressed="${chosen}" ${used ? "disabled" : ""}>
-      <span class="card-head">
-        <span class="sigil" aria-hidden="true"></span>
-        <span class="card-element">${card.element}</span>
-      </span>
-      <span class="card-name">${card.name}</span>
-      <span class="card-rule">${used
-        ? '<span class="card-status">Committed to your pitch</span>'
-        : `<b>${card.technique}</b><span>${card.rule}</span>`}</span>
-    </button>`;
-  }).join("")}</div>`;
-}
-
-function renderHint() {
-  if (!canLock()) {
-    if (match.phase === "finish") return "Pick an unused card to finish your brew.";
-    return match.choice.card ? "Choose an order." : match.choice.order === null ? "Choose an order and a card." : "Choose a card as your ingredient.";
-  }
-  if (match.phase === "pitch") {
-    return cardById(match.choice.card).element === market()[match.choice.order].element
-      ? "Preferred ingredient · <strong>+1 Quality</strong>"
-      : "This ingredient fulfills the order and earns 0 match points.";
-  }
-  const order = selectedOrder();
-  const pitch = match.pitches[match.player];
-  const same = brew(market(), pitch, match.choice, order).quality;
-  const separate = brew(market(), pitch, match.choice, 1 - order).quality;
-  return same === separate
-    ? `<strong>${same} Quality</strong> before the customer bonus`
-    : `Same order <strong>${same} Quality</strong> · Different orders <strong>${separate} Quality</strong>`;
-}
-
-function renderDecision() {
-  const pitching = match.phase === "pitch";
-  const phase = pitching ? "Pitch a recipe" : "Finish your brew";
-  const lead = match.mode === "local" ? `${names()[match.player]} · ` : "";
-  return `
-    <div class="phase-head">
-      <div>
-        <h2 id="phase-title" tabindex="-1">${lead}${phase}</h2>
-        <p class="phase-note">${pitching
-          ? "Commit an ingredient to one of the public orders."
-          : "Keep your order and use a technique, or pivot with a new ingredient."}</p>
-      </div>
-      ${match.seconds ? '<span id="clock-display" class="clock"></span>' : ""}
+function setup() {
+  return `<section class="setup panel">
+    <header class="section-head"><div><p class="eyebrow">Metarikor deck duel</p><h2>Set up a match</h2></div>
+      ${button("view", "Build a deck", { value: "builder" })}</header>
+    <div class="setup-grid">
+      <section><label for="yours">${options.mode === "local" ? "Workshop A deck" : "Your deck"}</label>
+        <select id="yours" data-setting="yours">${deckOptions(options.yours)}</select>${deckInfo(getDeck(options.yours))}</section>
+      <section><label for="rival">${options.mode === "local" ? "Workshop B deck" : "Rival deck"}</label>
+        <select id="rival" data-setting="rival">${deckOptions(options.rival)}</select>${deckInfo(getDeck(options.rival))}</section>
     </div>
-    ${renderOrders()}
-    ${pitching ? "" : `
-      <div class="finish-modes" role="group" aria-label="Finish mode">
-        <button type="button" class="mode-button" data-action="mode" data-value="stay" data-key="mode-stay"
-          aria-pressed="${match.choice.mode === "stay"}">Stay and use technique</button>
-        <button type="button" class="mode-button" data-action="mode" data-value="pivot" data-key="mode-pivot"
-          aria-pressed="${match.choice.mode === "pivot"}">Pivot for +2 Quality</button>
-      </div>`}
-    <div class="hand-title"><h3>Your kit</h3><small>${pitching ? "Pick an ingredient" : "Pick a finish card"}</small></div>
-    ${renderHand()}
-    <div class="actions">
-      <p class="choice-note" aria-live="polite">${renderHint()}</p>
-      <button type="button" class="primary-button" data-action="lock" data-key="lock" ${canLock() ? "" : "disabled"}>${pitching ? "Lock pitch" : "Lock finish"}</button>
-    </div>`;
-}
-
-function renderDelivery(delivery, index, result) {
-  const label = names()[index];
-  const description = match.mode === "solo" && index === 0 ? "Your delivery" : `${label} delivery`;
-  const rows = [
-    ["Ingredient match", delivery.match],
-    [delivery.technique ?? "Rush delivery", delivery.technique ? delivery.techniquePoints : delivery.rush],
-    ["Customer bonus", delivery.customerBonus],
-  ];
-  if (result.final) rows.push(["Earlier seals", result.sealsBefore[index]]);
-  return `<section class="delivery ${delivery.order.element}" aria-label="${description}">
-    <div class="delivery-header"><span class="sigil" aria-hidden="true"></span><h3>${label}</h3></div>
-    <div><p class="delivery-order">${delivery.order.title}</p>
-      <p class="delivery-recipe">${delivery.ingredient.name} · ${delivery.rush ? "Pivoted" : "Stayed"}</p></div>
-    <dl>
-      ${rows.map(([title, points]) => `<div><dt>${title}</dt><dd>+${points}</dd></div>`).join("")}
-      <div class="total-line"><dt>${result.final ? "Final total" : "Delivery score"}</dt><dd>${result.totals[index]}</dd></div>
-    </dl>
+    <div class="setup-options">
+      <label>Mode<select data-setting="mode">${option("solo", "Solo vs rival", options.mode)}${option("local", "Pass and play", options.mode)}</select></label>
+      <label>First turn<select data-setting="first">${option("0", options.mode === "solo" ? "You" : "Workshop A", options.first)}${option("1", options.mode === "solo" ? "Rival" : "Workshop B", options.first)}${option("random", "Random", options.first)}</select></label>
+      <label>Decision clock<select data-setting="seconds">${option("0", "Untimed", options.seconds)}${option("20", "20 seconds", options.seconds)}${option("40", "40 seconds", options.seconds)}</select></label>
+    </div>
+    <div class="action-row">${button("start", "Start duel", { primary: true })}</div>
   </section>`;
 }
 
-function renderResults() {
-  const result = match.history.at(-1);
-  const winner = result.winner === null ? "Draw" : result.winner === 0 && match.mode === "solo"
-    ? "You win" : `${names()[result.winner]} wins`;
-  const subtitle = result.final
-    ? "The final totals include the seals from Days 1 and 2."
-    : result.winner === null ? "Both deliveries scored the same. The day awards zero seals."
-      : `${names()[result.winner]} ${result.winner === 0 && match.mode === "solo" ? "earn" : "earns"} one seal.`;
-  return `<div class="phase-head"><div>
-    <h2 id="phase-title" tabindex="-1">${result.final ? "Match result" : `Day ${result.day + 1}`} · ${winner}</h2>
-    <p class="phase-note">${subtitle}</p>
-  </div></div>
-  <div class="delivery-grid">${result.deliveries.map((delivery, index) => renderDelivery(delivery, index, result)).join("")}</div>
-  <div class="result-button"><button type="button" class="primary-button" data-action="${result.final ? "replay" : "next"}">
-    ${result.final ? "Play again" : result.day === 1 ? "Go to final" : "Next day"}
-  </button></div>`;
+function collection() {
+  const query = draft.query.trim().toLowerCase();
+  const filtered = cards.filter((definition) =>
+    (!draft.element || definition.element === draft.element) &&
+    (!draft.type || definition.type === draft.type) &&
+    (!query || `${definition.name} ${definition.subtype ?? ""} ${definition.rule}`.toLowerCase().includes(query)));
+  if (!filtered.length) return '<p class="muted">No cards match these filters.</p>';
+  return filtered.map((definition) => `<article class="catalog-card ${elementClass(definition.element)}">
+    ${cardFace(definition)}
+    ${button("add", `+ Add <small>${draft.cards.filter((id) => id === definition.id).length}</small>`,
+      { value: definition.id, key: `add-${definition.id}`, accessible: `Add ${definition.name}` })}
+  </article>`).join("");
 }
 
-function updateClock() {
-  if (match.deadline === null) return;
-  const remaining = Math.ceil((match.deadline - Date.now()) / 1000);
+function deckLab() {
+  const stats = overview(draft.cards);
+  const counts = new Map();
+  for (const id of draft.cards) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const sorted = [...counts].sort(([a], [b]) => card(a).cost - card(b).cost || card(a).name.localeCompare(card(b).name));
+  const ready = validDeck(draft.cards) && draft.name.trim().length > 0;
+  return `<div class="lab">
+    <section class="panel builder-deck">
+      <header class="section-head"><h2>Deck Lab</h2><strong>${draft.cards.length} cards</strong></header>
+      <label>Load a list<select id="template">
+        ${option("", "Start with an empty list", draft.source)}${deckOptions(draft.source)}
+      </select></label>
+      <div class="action-row">${button("load", "Load list")}</div>
+      <label>Deck name<input id="deck-name" maxlength="44" value="${escape(draft.name)}" autocomplete="off"></label>
+      <p class="muted">24 or more cards. Mix any affinities and copies.</p>
+      <div class="type-totals">${stats.byType.map(([type, count]) => `<span>${count} ${type}s</span>`).join("")}</div>
+      <div class="marks">${stats.byElement.filter(([, count]) => count).map(([element, count]) =>
+        `<span class="element-count">${mark(element)} <b>${count}</b></span>`).join("")}</div>
+      <div class="curve" aria-label="Printed mana curve">
+        ${stats.counts.map((count, index) => `<div><b>${count}</b><span style="--bar:${Math.round(100 * count / Math.max(...stats.counts, 1))}%"></span><small>${index === 4 ? "5+" : index + 1} mana</small></div>`).join("")}
+      </div>
+      <div class="deck-list">${sorted.length ? sorted.map(([id, count]) => `<div class="deck-row">
+        ${mark(card(id).element)} <span>${escape(card(id).name)}</span><b>×${count}</b>
+        ${button("remove", "−", { value: id, key: `remove-${id}`, accessible: `Remove ${card(id).name}` })}
+      </div>`).join("") : '<p class="muted">Add cards from the collection.</p>'}</div>
+      <div class="action-row">
+        ${button("save", "Save deck", { disabled: !ready })}
+        ${button("use", "Use in next duel", { disabled: !ready, primary: true })}
+      </div>
+      <p class="notice" role="status">${escape(notice)}</p>
+    </section>
+    <section class="panel collection">
+      <header class="section-head"><h2>Collection</h2><span class="muted">${cards.length} cards</span></header>
+      <div class="filters">
+        <input id="search" type="search" aria-label="Search cards" placeholder="Search cards" value="${escape(draft.query)}">
+        <select id="element-filter" aria-label="Filter by affinity">${option("", "All affinities", draft.element)}
+          ${ELEMENTS.map((element) => option(element, element, draft.element)).join("")}</select>
+        <select id="type-filter" aria-label="Filter by card type">${option("", "All types", draft.type)}
+          ${["Unit", "Tactic", "Interrupt"].map((type) => option(type, type, draft.type)).join("")}</select>
+      </div>
+      <div class="catalog" id="catalog">${collection()}</div>
+    </section>
+  </div>`;
+}
+
+function saveDeck() {
+  if (!validDeck(draft.cards) || !draft.name.trim()) return null;
+  const id = draft.id ?? `deck-${Date.now()}-${custom.length}`;
+  const saved = { id, name: draft.name.trim(), cards: [...draft.cards] };
+  custom = [...custom.filter((deck) => deck.id !== id), saved];
+  draft.id = id;
+  draft.source = id;
+  try {
+    localStorage.setItem(saveKey, JSON.stringify(custom));
+    notice = `Saved ${saved.name}.`;
+  } catch {
+    notice = `${saved.name} is available for this session.`;
+  }
+  return id;
+}
+
+function loadDraft(source) {
+  const deck = getDeck(source);
+  draft = {
+    ...draft, id: custom.some((item) => item.id === source) ? source : null,
+    source, name: deck ? `${deck.name}${presets.includes(deck) ? " copy" : ""}` : "Workshop brew",
+    cards: deck ? [...deck.cards] : [],
+  };
+  notice = "";
+}
+
+function nameOf(side) {
+  return game.players[side].name;
+}
+
+function heading() {
+  if (game.phase === "interrupt") {
+    return `${game.window.lane === "deployment" ? "Deployment" : "Clash"} Interrupt`;
+  }
+  return phaseTitle[game.phase];
+}
+
+function workshop(side) {
+  const player = game.players[side];
+  return `<header class="workshop ${side === game.active && game.turn ? "turn-player" : ""}">
+    <div class="workshop-title"><h3>${escape(player.name)}</h3><small>${escape(getDeck(side === 0 ? options.yours : options.rival)?.name ?? "Deck")}</small></div>
+    <div class="metrics"><span><b>${Math.max(0, player.hp)}</b> HP</span><span class="mana"><b>${player.mana}/${player.capacity}</b> mana</span>
+      <span>${player.hand.length} hand</span><span>${player.deck.length} deck</span><span>${player.discard.length} discard</span>
+      ${player.ward ? `<span>${player.ward} ward</span>` : ""}</div>
+    <div class="marks">${player.affinities.map(mark).join("")}</div>
+  </header>`;
+}
+
+function battlefield(side) {
+  const player = game.players[side];
+  const attacks = game.phase === "attack" ? input.attackers : game.attacks;
+  const pairs = game.phase === "block" ? input.blocks : game.blocks;
+  const actorSide = actor(game);
+  const attackable = game.phase === "attack" && side === actorSide ? eligibleAttackers(game) : [];
+  const blockable = game.phase === "block" && side === actorSide ? eligibleBlockers(game) : [];
+  const body = player.board.map((unit) => {
+    const definition = card(unit.id);
+    const attacking = attacks.includes(unit.uid);
+    const blocking = pairs.find(({ block }) => block === unit.uid);
+    const action = isHuman() && attackable.includes(unit) ? "attack-unit" :
+      isHuman() && blockable.includes(unit) ? "block-unit" : null;
+    const statuses = [
+      attacking ? "Attacking" : blocking ? "Blocking" : "",
+      unit.stunned ? "Stunned" : unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
+      unit.ward ? `Ward ${unit.ward}` : "",
+    ].filter(Boolean);
+    const tag = action ? "button" : "article";
+    return `<${tag} class="field-card ${elementClass(definition.element)}"
+      ${action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${Boolean(attacking || blocking)}"` : ""}>
+      <span class="field-name">${escape(definition.name)}</span>${mark(definition.element)}
+      <span class="field-stats"><b>${power(unit)}</b> ATK <b>${unit.hp}</b> HP</span>
+      ${statuses.length ? `<small>${statuses.join(" · ")}</small>` : ""}
+    </${tag}>`;
+  }).join("");
+  return `<section class="battle-side">${workshop(side)}<div class="battlefield">${body || '<p class="muted">Field empty</p>'}</div></section>`;
+}
+
+function hand(side) {
+  const player = game.players[side];
+  const choices = playable(game, side);
+  const selectable = isHuman();
+  return `<section class="player-hand" aria-label="${mode === "solo" ? "Your hand" : escape(player.name) + " hand"}">
+    <header class="section-head"><h3>${mode === "solo" ? "Your hand" : escape(player.name) + " hand"}</h3><small class="muted">${player.hand.length} cards</small></header>
+    <div class="hand-scroll">${player.hand.length ? player.hand.map((entry) => {
+      const definition = card(entry.id);
+      const active = selectable && (game.phase === "mulligan" || choices.some((item) => item.entry.uid === entry.uid));
+      const chosen = game.phase === "mulligan" ? input.mulligan.includes(entry.uid) : input.card === entry.uid;
+      const price = game.phase === "mulligan" ? definition.cost : manaCost(player, definition);
+      return `<button type="button" class="hand-card ${elementClass(definition.element)}"
+        data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
+        aria-pressed="${chosen}" ${active ? "" : "disabled"}>${cardFace(definition, price)}</button>`;
+    }).join("") : '<p class="muted">Hand empty</p>'}</div>${selectable ? playPanel() : ""}
+  </section>`;
+}
+
+function selectedPlay() {
+  return playable(game).find((item) => item.entry.uid === input.card);
+}
+
+function playPanel() {
+  const chosen = selectedPlay();
+  if (!chosen) return "";
+  const { definition, cost, targets } = chosen;
+  return `<section class="selected-card">
+    <p><strong>${escape(definition.name)}</strong> · ${cost} mana</p>
+    ${targets.length === 1 && targets[0] ? `<p class="muted">${escape(targetLabel(game, targets[0]))}</p>` : ""}
+    ${targets.length > 1 ? `<div class="targets" aria-label="Pick a target">${targets.map((target) =>
+      button("target", escape(targetLabel(game, target)), { value: target, pressed: input.target === target, key: `target-${target}` })).join("")}</div>` : ""}
+    ${button("cast", definition.type === "Interrupt" ? "Queue Interrupt" : `Play ${definition.type}`, {
+      primary: true, disabled: !targets.includes(input.target), key: "cast",
+    })}
+  </section>`;
+}
+
+function actionPanel() {
+  if (game.phase === "over") {
+    const result = game.winner === null ? "Draw" : game.winner === 0 && mode === "solo" ? "You win" : `${nameOf(game.winner)} wins`;
+    return `<section class="phase-panel"><h2 id="phase-title" tabindex="-1">${escape(result)}</h2>
+      ${button("restart", "Set up another duel", { primary: true })}</section>`;
+  }
+  const driver = actor(game);
+  const title = heading();
+  const count = (value, singular, plural) => `${value} ${value === 1 ? singular : plural}`;
+  const pending = game.window?.queue[0];
+  let copy;
+  let extra = "";
+  let primary = "";
+  switch (game.phase) {
+    case "mulligan":
+      copy = "Select any cards to replace, or keep the five you drew.";
+      primary = button("mulligan", input.mulligan.length ? `Replace ${count(input.mulligan.length, "card", "cards")}` : "Keep hand", { primary: true });
+      break;
+    case "attune":
+      copy = "Attune one element. Its cards cost one less mana for the rest of this duel.";
+      extra = `<div class="targets">${ELEMENTS.map((element) => button("attune", mark(element), {
+        value: element, disabled: game.players[driver].affinities.includes(element), key: `attune-${element}`,
+      })).join("")}</div>`;
+      break;
+    case "deploy":
+      copy = "Play Units or Tactics from your hand. Save mana if you want to Interrupt later.";
+      primary = button("deploy", "Lock deployment", { primary: !selectedPlay() });
+      break;
+    case "attack":
+      copy = "Select ready Units to attack. Attacking leaves them exhausted until your next turn.";
+      primary = button("attacks", input.attackers.length ? `Lock ${count(input.attackers.length, "attack", "attacks")}` : "Skip attack", { primary: true });
+      break;
+    case "block":
+      copy = "Select an attacker, then tap a ready Unit to block it.";
+      extra = `<div class="targets" aria-label="Attacking lanes">${game.attacks.map((id) => {
+        const pair = input.blocks.find(({ attack }) => attack === id);
+        return button("lane", escape(targetLabel(game, `u${id}`)) + (pair ? ` · blocked by ${escape(targetLabel(game, `u${pair.block}`))}` : ""),
+          { value: id, pressed: (input.lane ?? game.attacks[0]) === id, key: `lane-${id}` });
+      }).join("")}</div>`;
+      primary = button("blocks", input.blocks.length ? `Lock ${count(input.blocks.length, "block", "blocks")}` : "Take the attacks", { primary: true });
+      break;
+    case "interrupt":
+      copy = pending ? `Answer ${card(pending.entry.id).name} or pass. The answer resolves first.`
+        : "Do you wish to Interrupt or pass?";
+      extra = pending ? `<p class="pending"><strong>${escape(nameOf(pending.side))} queued ${escape(card(pending.entry.id).name)}</strong>
+        ${pending.targetName ? `<span>${escape(pending.targetName)}</span>` : ""}</p>` : "";
+      primary = button("pass", "Pass", { primary: !selectedPlay() });
+      break;
+  }
+  return `<section class="phase-panel ${game.phase === "interrupt" ? "reaction" : ""}">
+    <div class="section-head"><div><p class="eyebrow">Turn ${Math.max(1, game.turn)} · ${escape(nameOf(driver))}</p><h2 id="phase-title" tabindex="-1">${title}</h2></div>
+      ${isHuman() && seconds && deadline !== null ? '<span id="clock" class="clock"></span>' : ""}</div>
+    ${isHuman() ? `<p class="muted">${escape(copy)}</p>${extra}<div class="action-row">${primary}</div>`
+      : `<p class="muted">${escape(nameOf(driver))} is choosing.</p>${pending ? `<p class="pending">${escape(card(pending.entry.id).name)} is pending.</p>` : ""}`}
+  </section>`;
+}
+
+function matchView() {
+  if (cover !== null) {
+    return `<section class="panel handoff"><h2 id="phase-title" tabindex="-1">Pass to ${escape(nameOf(cover))}</h2>
+      <p class="muted">${heading()}</p>${button("ready", "Ready", { primary: true })}</section>`;
+  }
+  const side = viewer();
+  return `<div class="duel-layout">
+    <div class="duel-board">${battlefield(other(side))}${actionPanel()}${battlefield(side)}${hand(side)}</div>
+    <aside class="panel match-log">
+      <header class="section-head"><h3>Match log</h3>${button("restart", "New match")}</header>
+      <ol>${game.log.slice(0, 22).map(({ turn, text }) => `<li><span>${turn || "–"}</span> ${escape(text)}</li>`).join("")}</ol>
+    </aside>
+  </div>`;
+}
+
+function render({ focus = false, resetHand = false } = {}) {
+  const key = document.activeElement?.dataset.key;
+  const priorScroll = resetHand ? 0 : (app.querySelector(".hand-scroll")?.scrollLeft ?? 0);
+  for (const tab of document.querySelectorAll('nav [data-action="view"]')) tab.setAttribute("aria-pressed", String(tab.dataset.value === view));
+  app.innerHTML = view === "builder" ? deckLab() : game ? matchView() : setup();
+  const rail = app.querySelector(".hand-scroll");
+  if (rail) rail.scrollLeft = priorScroll;
+  if (focus) app.querySelector("#phase-title")?.focus();
+  else if (key) {
+    [...app.querySelectorAll("[data-key]")].find((item) => item.dataset.key === key)?.focus({ preventScroll: true });
+  }
+  paintClock();
+}
+
+function armClock() {
+  deadline = view === "duel" && seconds > 0 && isHuman() && cover === null ? Date.now() + seconds * 1000 : null;
+}
+
+function scheduleRival() {
+  clearTimeout(aiTimer);
+  if (view !== "duel" || !game || mode !== "solo" || actor(game) !== 1) return;
+  aiTimer = setTimeout(() => advance(() => rivalStep(game)), 230);
+}
+
+function advance(change) {
+  const before = actor(game);
+  const previousPhase = game.phase;
+  if (!change()) return;
+  const after = actor(game);
+  lastViewer = after ?? lastViewer;
+  input = emptyInput();
+  cover = mode === "local" && after !== null && after !== before ? after : null;
+  armClock();
+  render({ focus: previousPhase !== game.phase || before !== after, resetHand: before !== after });
+  scheduleRival();
+}
+
+function start() {
+  const yours = getDeck(options.yours);
+  const theirs = getDeck(options.rival);
+  if (!yours || !theirs) return;
+  mode = options.mode;
+  seconds = Number(options.seconds);
+  cover = null;
+  input = emptyInput();
+  const first = options.first === "random" ? Number(Math.random() >= 0.5) : Number(options.first);
+  game = newGame([yours.cards, theirs.cards], {
+    first, names: mode === "solo" ? ["Your Workshop", "Rival Workshop"] : ["Workshop A", "Workshop B"],
+  });
+  lastViewer = actor(game);
+  if (mode === "local") cover = lastViewer;
+  armClock();
+  render({ focus: true });
+  scheduleRival();
+}
+
+function restartSetup() {
+  game = null;
+  cover = null;
+  deadline = null;
+  clearTimeout(aiTimer);
+  render();
+}
+
+function toggle(list, uid) {
+  return list.includes(uid) ? list.filter((id) => id !== uid) : [...list, uid];
+}
+
+function setBlock(uid) {
+  const attack = input.lane ?? game.attacks[0];
+  const current = input.blocks.find((pair) => pair.attack === attack);
+  input.blocks = input.blocks.filter((pair) => pair.attack !== attack && pair.block !== uid);
+  if (current?.block !== uid) {
+    input.blocks.push({ attack, block: uid });
+    input.lane = game.attacks.find((id) => !input.blocks.some((pair) => pair.attack === id)) ?? attack;
+  }
+}
+
+function expireDecision() {
+  if (!game || !isHuman() || cover !== null) return;
+  switch (game.phase) {
+    case "mulligan": advance(() => mulligan(game, input.mulligan)); break;
+    case "attune": advance(() => attune(game, ELEMENTS.find((element) => !game.players[game.active].affinities.includes(element)))); break;
+    case "deploy": advance(() => lockDeployment(game)); break;
+    case "attack": advance(() => lockAttacks(game, input.attackers)); break;
+    case "block": advance(() => lockBlocks(game, input.blocks)); break;
+    case "interrupt": advance(() => passInterrupt(game)); break;
+  }
+}
+
+function paintClock() {
+  if (deadline === null) return;
+  const remaining = Math.ceil((deadline - Date.now()) / 1000);
   if (remaining <= 0) {
-    lockChoice(true);
+    deadline = null;
+    expireDecision();
     return;
   }
-  const clock = document.querySelector("#clock-display");
-  if (clock && clock.textContent !== `${remaining}s`) {
-    clock.textContent = `${remaining}s`;
-    clock.setAttribute("aria-label", `${remaining} seconds left`);
-    clock.classList.toggle("low", remaining <= 5);
+  const el = document.querySelector("#clock");
+  if (el && el.textContent !== `${remaining}s`) {
+    el.textContent = `${remaining}s`;
+    el.setAttribute("aria-label", `${remaining} seconds left`);
   }
-}
-
-function render({ heading = false } = {}) {
-  const key = document.activeElement?.dataset.key;
-  renderScoreboard();
-  renderLedger();
-  if (match.cover !== null) board.innerHTML = renderHandoff();
-  else if (match.phase === "result") board.innerHTML = renderResults();
-  else board.innerHTML = renderDecision();
-  if (heading) document.querySelector("#phase-title")?.focus({ preventScroll: true });
-  else if (key) board.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
-  updateClock();
 }
 
 document.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-action]");
-  if (!button || button.disabled) return;
-  const { action, value } = button.dataset;
-  if (match.deadline !== null && Date.now() >= match.deadline && board.contains(button)) {
-    lockChoice(true);
+  const target = event.target.closest("button[data-action]");
+  if (!target || target.disabled) return;
+  const { action, value } = target.dataset;
+  const uid = Number(value);
+  switch (action) {
+    case "rules": rules.showModal(); return;
+    case "view":
+      view = value; armClock(); scheduleRival(); render(); return;
+    case "load": loadDraft(document.querySelector("#template").value); render(); return;
+    case "add": if (card(value)) draft.cards.push(value); notice = ""; render(); return;
+    case "remove": {
+      const index = draft.cards.indexOf(value);
+      if (index >= 0) draft.cards.splice(index, 1);
+      notice = ""; render(); return;
+    }
+    case "save": saveDeck(); render(); return;
+    case "use": {
+      const id = saveDeck();
+      if (id) { options.yours = id; view = "duel"; restartSetup(); }
+      return;
+    }
+    case "start": start(); return;
+    case "restart": restartSetup(); return;
+    case "ready": cover = null; armClock(); render({ focus: true }); return;
+  }
+  if (!isHuman() || cover !== null) return;
+  if (deadline !== null && Date.now() >= deadline) {
+    expireDecision();
     return;
   }
   switch (action) {
-    case "rules":
-      rulesDialog.showModal();
-      break;
-    case "setup":
-      form.elements.mode.value = match.mode;
-      form.elements.clock.value = String(match.seconds);
-      setupDialog.showModal();
-      break;
-    case "ready":
-      match.cover = null;
-      startClock();
-      render({ heading: true });
-      break;
-    case "order":
-      match.choice.order = Number(value);
-      render();
-      break;
-    case "mode":
-      match.choice.mode = value;
-      render();
-      break;
-    case "card":
-      match.choice.card = value;
-      render();
-      break;
-    case "lock":
-      lockChoice();
-      break;
-    case "next":
-      match.day += 1;
-      startDay();
-      render({ heading: true });
-      break;
-    case "replay":
-      newMatch(match.mode, match.seconds);
-      break;
+    case "choose-card": {
+      if (game.phase === "mulligan") input.mulligan = toggle(input.mulligan, uid);
+      else {
+        const option = playable(game).find(({ entry }) => entry.uid === uid);
+        if (!option) return;
+        input.card = uid;
+        input.target = option.targets.length === 1 ? option.targets[0] : null;
+      }
+      render(); break;
+    }
+    case "target": input.target = value; render(); break;
+    case "cast": advance(() => play(game, input.card, input.target)); break;
+    case "mulligan": advance(() => mulligan(game, input.mulligan)); break;
+    case "attune": advance(() => attune(game, value)); break;
+    case "deploy": advance(() => lockDeployment(game)); break;
+    case "pass": advance(() => passInterrupt(game)); break;
+    case "attack-unit": input.attackers = toggle(input.attackers, uid); render(); break;
+    case "attacks": advance(() => lockAttacks(game, input.attackers)); break;
+    case "lane": input.lane = uid; render(); break;
+    case "block-unit": setBlock(uid); render(); break;
+    case "blocks": advance(() => lockBlocks(game, input.blocks)); break;
   }
 });
 
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const settings = new FormData(form);
-  setupDialog.close();
-  newMatch(settings.get("mode"), Number(settings.get("clock")));
+app.addEventListener("input", (event) => {
+  const { id, value } = event.target;
+  if (id === "search") {
+    draft.query = value;
+    document.querySelector("#catalog").innerHTML = collection();
+  } else if (id === "deck-name") {
+    draft.name = value;
+    for (const button of app.querySelectorAll('[data-action="save"], [data-action="use"]')) {
+      button.disabled = !validDeck(draft.cards) || !draft.name.trim();
+    }
+  }
 });
 
-newMatch();
-window.setInterval(updateClock, 180);
+app.addEventListener("change", (event) => {
+  const { id, value, dataset } = event.target;
+  if (dataset.setting) {
+    options[dataset.setting] = value;
+    render();
+  } else if (id === "element-filter" || id === "type-filter") {
+    draft[id === "element-filter" ? "element" : "type"] = value;
+    document.querySelector("#catalog").innerHTML = collection();
+  } else if (id === "template") {
+    draft.source = value;
+  }
+});
+
+render();
+setInterval(paintClock, 160);

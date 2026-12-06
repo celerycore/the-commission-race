@@ -3,69 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101c1e">
-  <meta name="description" content="A three-day alchemy card duel. Pitch a brew, read your rival, and win the guild commissions.">
-  <title>The Commission Race</title>
+  <meta name="theme-color" content="#141b20">
+  <meta name="description" content="Build decks from Metarikor's eight affinities and duel with Units, Tactics, and phase-bound Interrupts.">
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
+  <title>The Commission Race · Metarikor Deck Duel</title>
 </head>
 <body>
-  <div class="workbench">
-    <header class="masthead">
-      <div class="wordmark">
-        <span class="workshop-mark" aria-hidden="true"></span>
-        <div>
-          <p class="world-name">Tales from the Atelier</p>
-          <h1>The Commission Race</h1>
-        </div>
-      </div>
-      <div class="header-actions">
-        <button type="button" class="quiet-button" data-action="rules">Rules</button>
-        <button type="button" class="quiet-button" data-action="setup">New match</button>
-      </div>
-    </header>
-    <section id="scoreboard" class="scoreboard" aria-label="Match status"></section>
-    <div class="layout">
-      <main id="table" class="table" aria-label="Commission board"></main>
-      <aside id="ledger" class="ledger" aria-label="Match log"></aside>
+  <header class="masthead">
+    <div class="wordmark">
+      <span class="emblem" aria-hidden="true">◇</span>
+      <div><p class="setting">Tales from the Atelier</p><h1>The Commission Race</h1></div>
     </div>
-  </div>
+    <nav aria-label="Game sections">
+      <button type="button" data-action="view" data-value="duel">Duel</button>
+      <button type="button" data-action="view" data-value="builder">Deck Lab</button>
+      <button type="button" data-action="rules">Rules</button>
+    </nav>
+  </header>
+  <main id="app"></main>
 
-  <dialog id="rules" aria-labelledby="rules-title">
-    <div class="dialog-header">
-      <h2 id="rules-title">How to play</h2>
-      <form method="dialog"><button class="quiet-button" value="close">Close</button></form>
-    </div>
-    <ol class="rules-list">
-      <li><strong>Pitch.</strong> Choose one of the two orders and any card as your ingredient. Both pitches reveal together.</li>
-      <li><strong>Finish.</strong> Choose an unused card. Stay to use its technique, or pivot to the other order with the new ingredient and a +2 Quality rush bonus. Both finishes reveal together.</li>
-      <li><strong>Deliver.</strong> A matching ingredient adds +1 Quality. Each workshop scores its Quality. If both deliver to the same order, the higher-Quality brew earns +2 points. Equal Quality earns each brew its own score.</li>
-      <li><strong>Win.</strong> Days 1 and 2 award one seal to the higher scorer. On Day 3, add your seals to your delivery score. A tied total ends in a draw.</li>
-    </ol>
-    <p class="dialog-note">Your full kit returns each day. In solo play, your rival commits privately and bases its finish on the revealed pitches.</p>
+  <dialog id="rules" aria-labelledby="rule-title">
+    <header class="section-head"><h2 id="rule-title">Duel rules</h2><form method="dialog"><button>Close</button></form></header>
+    <section class="rule-sections">
+      <h3>Decks and mana</h3>
+      <p>Build with 24 or more cards, mixing affinities and copies freely. Start at 20 HP with five cards and one partial mulligan. The starting player skips their first draw.</p>
+      <p>At the start of your turn, ready your Units, grow your mana capacity by one up to eight, and refill it. Then attune one new element permanently. Unattuned cards cost one extra mana. Mana left over lasts through the rival’s turn.</p>
+      <h3>Deploy and clash</h3>
+      <p>Play Units and Tactics during your Deployment. A field holds up to six Units. New Units can block and can attack on their next turn. Rush lets a new Unit attack immediately.</p>
+      <p>Ready Units may attack. The defender assigns one ready Unit per attacker. Pairs deal their ATK to each other simultaneously. An unblocked Unit hits the Workshop. An assigned blocker that leaves or is stunned opens the lane. Unit HP damage persists, and healing restores HP up to the starting value. Ward absorbs damage and expires at turn end, along with stun and temporary ATK changes.</p>
+      <h3>Two Interrupt windows</h3>
+      <p>The first opens when Deployment is locked. The second opens after attackers and blocks are locked. The turn player is offered the first play in each window.</p>
+      <p>If the first player passes, the other may lead. When either plays an Interrupt, the other gets one answer, even if they passed earlier. Each player can use at most one Interrupt per window. The answer resolves first, then the lead. Pay mana when you queue the card. A canceled card or a card whose target has left play goes to the discard without resolving.</p>
+      <h3>Winning</h3>
+      <p>Reduce the rival’s Workshop to zero HP. Simultaneous Workshop defeats are a draw. Drawing from an empty deck deals Fatigue damage starting at one and increasing by one each time.</p>
+    </section>
   </dialog>
-
-  <dialog id="setup" aria-labelledby="setup-title">
-    <div class="dialog-header">
-      <h2 id="setup-title">New match</h2>
-      <form method="dialog"><button class="quiet-button" value="close">Cancel</button></form>
-    </div>
-    <form id="match-settings">
-      <label for="mode">Players</label>
-      <select id="mode" name="mode">
-        <option value="solo">Solo vs rival</option>
-        <option value="local">Two players on this device</option>
-      </select>
-      <label for="clock">Time per decision</label>
-      <select id="clock" name="clock">
-        <option value="0">Untimed</option>
-        <option value="20">20 seconds</option>
-        <option value="40">40 seconds</option>
-      </select>
-      <button class="primary-button" type="submit">Start match</button>
-    </form>
-  </dialog>
-
-  <noscript><p class="noscript">Enable JavaScript to play The Commission Race.</p></noscript>
+  <noscript><p>Enable JavaScript to play the duel.</p></noscript>
   <script type="module" src="./ui.mjs"></script>
 </body>
 </html>
