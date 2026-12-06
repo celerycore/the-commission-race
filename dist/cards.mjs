@@ -59,7 +59,7 @@ export const cards = [
 
   unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage", "On deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
   unit("riona", "Riona, Volthazar Bearer", "Lightning", 4, 3, 2, "Brawler",
-    `${rushRule}\nOn Hit Workshop. Return your most recently discarded Lightning Interrupt Tactic to hand.`,
+    `${rushRule}\nOn Hit Workshop, return your most recently discarded Lightning Interrupt Tactic to hand.`,
     {
       art: "./art/riona-volthazar-bearer.webp", rush: true,
       onHit: { against: "Workshop", kind: "recoverLatest", cardType: "Tactic", element: "Lightning", interruptOnly: true },
