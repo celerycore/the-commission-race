@@ -66,7 +66,7 @@ export const cards = [
     { enter: { kind: "healWorkshop", amount: 2 } }),
   unit("celestine", "Sister Celestine", "Light", 3, 2, 3, "Cleric", "On deploy, heal your Workshop by 3.", { enter: { kind: "healWorkshop", amount: 3 } }),
   unit("paladin", "Elarion Paladin", "Light", 4, 3, 4, "Paladin", "On deploy, gain Ward 1 this turn.", { enter: { kind: "selfWard", amount: 1 } }),
-  unit("gart", "Gart Bernstein, Master Alchemist", "Light", 4, 2, 4, "Alchemist",
+  unit("gart", "Gart Bernstein, Master Alchemist", "Dark", 4, 2, 4, "Alchemist",
     "On deploy, return your most recently discarded Item to your hand.",
     { art: "./art/gart-bernstein.webp", enter: { kind: "lastItem" } }),
   {
