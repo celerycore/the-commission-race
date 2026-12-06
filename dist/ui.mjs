@@ -372,7 +372,7 @@ function actionPanel(lanes) {
       const afterAttack = game.phase === "post-deploy";
       copy = afterAttack
         ? "Spend remaining mana on Units, Tactics, or Items. Save mana for the Post-Attack Interrupt window."
-        : "Play Units, Tactics, or Items. Cards with Interrupt use the phase windows.";
+        : "Play Units, Tactics, or Items. You can also queue cards with Interrupt in the upcoming window.";
       primary = button("deploy", afterAttack ? "Lock post-attack deployment" : "Lock deployment",
         { primary: !selectedPlay() });
       break;

@@ -212,7 +212,7 @@ export function playable(game, side = actor(game)) {
   if (game.window?.used[side]) return [];
   return player.hand.flatMap((entry) => {
     const definition = card(entry.id);
-    if (Boolean(definition.interrupt) !== (game.phase === "interrupt")) return [];
+    if (game.phase === "interrupt" && !definition.interrupt) return [];
     const cost = manaCost(player, definition);
     if (cost > player.mana) return [];
     const choices = cardTargets(game, side, definition);
