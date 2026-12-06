@@ -9,11 +9,12 @@ const unit = (id, name, element, cost, attack, hp, subtype, rule, traits = {}) =
   ({ id, name, element, cost, attack, hp, subtype, rule, type: "Unit", ...traits });
 const spell = (id, name, element, type, cost, rule, kind, amount, target = "none") =>
   ({ id, name, element, type, cost, rule, effect: { kind, amount, target } });
+const rushRule = "Rush. Can attack this turn if deployed before combat.";
 
 export const cards = [
-  unit("runner", "Cinder Runner", "Fire", 1, 1, 1, "Scout", "Rush. Can attack this turn.", { rush: true }),
-  unit("duelist", "Cinerosa Duelist", "Fire", 2, 2, 2, "Beastkin", "Rush. Can attack this turn.", { rush: true }),
-  unit("aelune", "Aelune, Cinerosa Wielder", "Fire", 4, 3, 3, "Beastkin", "Rush. Can attack this turn.", { rush: true }),
+  unit("runner", "Cinder Runner", "Fire", 1, 1, 1, "Scout", rushRule, { rush: true }),
+  unit("duelist", "Cinerosa Duelist", "Fire", 2, 2, 2, "Beastkin", rushRule, { rush: true }),
+  unit("aelune", "Aelune, Cinerosa Wielder", "Fire", 4, 3, 3, "Beastkin", rushRule, { rush: true }),
   spell("volley", "Ember Volley", "Fire", "Tactic", 2, "Deal 2 to an enemy Unit or Workshop.", "damage", 2, "enemy"),
   spell("snap", "Cinder Snap", "Fire", "Interrupt", 1, "Deal 1 to an enemy Unit.", "damage", 1, "enemyUnit"),
 
@@ -31,7 +32,7 @@ export const cards = [
 
   unit("windrunner", "Capital Windrunner", "Wind", 1, 2, 1, "Scout", ""),
   unit("glider", "Falkirk Glider", "Wind", 2, 1, 2, "Scout", "On deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
-  unit("strider", "Azure Forest Strider", "Wind", 3, 2, 3, "Scout", "Rush. Can attack this turn.", { rush: true }),
+  unit("strider", "Azure Forest Strider", "Wind", 3, 2, 3, "Scout", rushRule, { rush: true }),
   spell("tailwind", "Tailwind", "Wind", "Tactic", 2, "Draw two cards.", "draw", 2),
   spell("slipstream", "Slipstream", "Wind", "Interrupt", 1, "Give an allied Unit +2 ATK this turn.", "boost", 2, "allyUnit"),
 
@@ -42,7 +43,7 @@ export const cards = [
   spell("stasis", "Frostbound Stasis", "Ice", "Interrupt", 2, "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 
   unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage", "On deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
-  unit("riona", "Riona, Volthazar Bearer", "Lightning", 3, 3, 2, "Brawler", "Rush. Can attack this turn.", { rush: true }),
+  unit("riona", "Riona, Volthazar Bearer", "Lightning", 3, 3, 2, "Brawler", rushRule, { rush: true }),
   unit("conductor", "Astraeum Conductor", "Lightning", 4, 4, 2, "Mage", ""),
   spell("arc", "Arc Discharge", "Lightning", "Tactic", 3, "Deal 3 to an enemy Unit.", "damage", 3, "enemyUnit"),
   spell("static", "Static Cut", "Lightning", "Interrupt", 2, "Deal 2 to an enemy Unit.", "damage", 2, "enemyUnit"),

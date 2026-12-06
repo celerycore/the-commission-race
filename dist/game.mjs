@@ -3,6 +3,12 @@ import { card, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA, MIN_DECK, START_HP }
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
 export const power = (unit) => Math.max(0, card(unit.id).attack + unit.boost);
+export const isDeploymentPhase = (phase) => phase === "deploy" || phase === "post-deploy";
+export const INTERRUPT_TITLES = {
+  deployment: "Deployment Interrupt",
+  clash: "Clash Interrupt",
+  "post-deployment": "Post-Attack Interrupt",
+};
 export const hasCollectibleCards = (ids) => Array.isArray(ids) &&
   ids.every((id) => card(id) && !card(id).token);
 
@@ -177,7 +183,7 @@ function targets(game, side, effect) {
 }
 
 export function playable(game, side = actor(game)) {
-  if (side === null || side !== actor(game) || !["deploy", "interrupt"].includes(game.phase)) return [];
+  if (side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
   const player = game.players[side];
   if (game.window?.used[side]) return [];
   return player.hand.flatMap((entry) => {
@@ -277,7 +283,7 @@ function effect(game, side, instruction, key = "") {
 function openWindow(game, lane) {
   game.phase = "interrupt";
   game.window = { lane, actor: game.active, used: [false, false], queue: [] };
-  log(game, `${lane === "deployment" ? "Deployment" : "Clash"} Interrupt window opens.`);
+  log(game, `${INTERRUPT_TITLES[lane]} window opens.`);
 }
 
 function closeWindow(game) {
@@ -296,7 +302,8 @@ function closeWindow(game) {
   game.window = null;
   if (checkWin(game)) return;
   if (window.lane === "deployment") game.phase = "attack";
-  else combat(game);
+  else if (window.lane === "clash") combat(game);
+  else endTurn(game);
 }
 
 export function play(game, uid, target = "") {
@@ -327,8 +334,8 @@ export function play(game, uid, target = "") {
 }
 
 export function lockDeployment(game) {
-  if (game.phase !== "deploy") return false;
-  openWindow(game, "deployment");
+  if (!isDeploymentPhase(game.phase)) return false;
+  openWindow(game, game.phase === "deploy" ? "deployment" : "post-deployment");
   return true;
 }
 
@@ -353,13 +360,20 @@ function endTurn(game) {
   startTurn(game, other(game.active));
 }
 
+function beginPostAttackDeployment(game) {
+  game.attacks = [];
+  game.blocks = [];
+  game.phase = "post-deploy";
+  log(game, "Post-Attack Deployment begins.");
+}
+
 export function lockAttacks(game, ids) {
   if (game.phase !== "attack") return false;
   const legal = eligibleAttackers(game);
   if (new Set(ids).size !== ids.length || ids.some((id) => !legal.some((unit) => unit.uid === id))) return false;
   if (!ids.length) {
     log(game, `${name(game, game.active)} skips the attack.`);
-    endTurn(game);
+    beginPostAttackDeployment(game);
   } else {
     game.attacks = [...ids];
     for (const unit of legal) if (ids.includes(unit.uid)) unit.exhausted = true;
@@ -405,5 +419,5 @@ function combat(game) {
   }
   for (const [target, damage] of hits) hurt(target, damage);
   cleanDefeated(game);
-  if (!checkWin(game)) endTurn(game);
+  if (!checkWin(game)) beginPostAttackDeployment(game);
 }

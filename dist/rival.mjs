@@ -1,6 +1,6 @@
 import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs";
 import {
-  actor, attune, eligibleAttackers, eligibleBlockers, lockAttacks, lockBlocks, lockDeployment,
+  actor, attune, eligibleAttackers, eligibleBlockers, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaCost, mulligan, passInterrupt, play, playable, power,
 } from "./game.mjs";
 
@@ -33,10 +33,13 @@ function rateEffect(game, side, option, key) {
         ? eligibleAttackers(game).includes(target) : !target.exhausted);
       return involved ? 3 + power(target) / 2 : preparing ? 1.7 : 0;
     }
-    case "boost":
-      return involved ? 4 : eligibleAttackers(game).includes(target) && game.active === side ? 2.4 : 0;
+    case "boost": {
+      const canAttackLater = game.window?.lane === "deployment" && game.active === side && eligibleAttackers(game).includes(target);
+      return involved ? 4 : canAttackLater ? 2.4 : 0;
+    }
     case "stun":
-      return target.stunned || (game.window?.lane === "deployment" && target.exhausted) ? 0
+      return game.window?.lane === "post-deployment" || target.stunned ||
+        (game.window?.lane === "deployment" && target.exhausted) ? 0
         : 1.5 + power(target) / 2 + involved;
     case "bounce": return 1.8 + card(target.id).cost * 0.6 + involved;
     case "sweep": return enemy.board.reduce((sum, unit) =>
@@ -55,7 +58,7 @@ function bestPlay(game, side) {
   const mine = game.players[side];
   const rival = game.players[1 - side];
   const choices = playable(game, side);
-  const reserve = game.phase === "deploy" && rival.board.length > 0 && mine.hand
+  const reserve = isDeploymentPhase(game.phase) && rival.board.length > 0 && mine.hand
     .filter((entry) => card(entry.id).type === "Interrupt")
     .map((entry) => manaCost(mine, card(entry.id)))
     .filter((cost) => cost <= mine.mana).sort((a, b) => a - b)[0];
@@ -108,10 +111,11 @@ export function rivalStep(game) {
       return attune(game, choices[0]);
     }
     case "deploy":
+    case "post-deploy":
     case "interrupt": {
       const best = bestPlay(game, side);
       if (best) return play(game, best.uid, best.target);
-      return game.phase === "deploy" ? lockDeployment(game) : passInterrupt(game);
+      return isDeploymentPhase(game.phase) ? lockDeployment(game) : passInterrupt(game);
     }
     case "attack": {
       const ready = eligibleAttackers(game);

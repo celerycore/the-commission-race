@@ -1,6 +1,6 @@
 import { card, cards, ELEMENTS, MAX_COPIES, MIN_DECK, presets } from "./cards.mjs";
 import {
-  actor, attune, combatLanes, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards,
+  actor, attune, combatLanes, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaCost, mulligan, newGame, passInterrupt, play, playable, power, targetLabel, validDeck,
 } from "./game.mjs";
@@ -51,7 +51,8 @@ const viewer = () => mode === "solo" ? 0 : actor(game) ?? lastViewer;
 const names = () => game.players.map((player) => player.name);
 const phaseTitle = {
   mulligan: "Opening hand", attune: "Attune", deploy: "Deployment",
-  attack: "Declare attacks", block: "Assign blocks", over: "Duel result",
+  attack: "Declare attacks", block: "Assign blocks", "post-deploy": "Post-Attack Deployment",
+  over: "Duel result",
 };
 
 function button(action, label, { value, disabled = false, primary = false, pressed, key, accessible } = {}) {
@@ -217,7 +218,7 @@ function nameOf(side) {
 
 function heading() {
   if (game.phase === "interrupt") {
-    return `${game.window.lane === "deployment" ? "Deployment" : "Clash"} Interrupt`;
+    return INTERRUPT_TITLES[game.window.lane];
   }
   return phaseTitle[game.phase];
 }
@@ -330,9 +331,15 @@ function actionPanel(lanes) {
       })).join("")}</div>`;
       break;
     case "deploy":
-      copy = "Play Units or Tactics from your hand. Save mana if you want to Interrupt later.";
-      primary = button("deploy", "Lock deployment", { primary: !selectedPlay() });
+    case "post-deploy": {
+      const afterAttack = game.phase === "post-deploy";
+      copy = afterAttack
+        ? "Spend remaining mana on Units or Tactics, or save it for Interrupts."
+        : "Play Units or Tactics from your hand. Save mana if you want to Interrupt later.";
+      primary = button("deploy", afterAttack ? "Lock post-attack deployment" : "Lock deployment",
+        { primary: !selectedPlay() });
       break;
+    }
     case "attack":
       copy = "Select ready Units to attack. Attacking leaves them exhausted until your next turn.";
       primary = button("attacks", input.attackers.length ? `Lock ${count(input.attackers.length, "attack", "attacks")}` : "Skip attack", { primary: true });
@@ -464,7 +471,8 @@ function expireDecision() {
   switch (game.phase) {
     case "mulligan": advance(() => mulligan(game, input.mulligan)); break;
     case "attune": advance(() => attune(game, ELEMENTS.find((element) => !game.players[game.active].affinities.includes(element)))); break;
-    case "deploy": advance(() => lockDeployment(game)); break;
+    case "deploy":
+    case "post-deploy": advance(() => lockDeployment(game)); break;
     case "attack": advance(() => lockAttacks(game, input.attackers)); break;
     case "block": advance(() => lockBlocks(game, input.blocks)); break;
     case "interrupt": advance(() => passInterrupt(game)); break;
