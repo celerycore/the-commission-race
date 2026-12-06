@@ -50,7 +50,8 @@ export const cards = [
 
   unit("familiar", "Frostline Familiar", "Ice", 1, 1, 2, "Elemental", ""),
   unit("adept", "Glacial Blade Adept", "Ice", 3, 2, 4, "Swordswoman", ""),
-  unit("edelweiss", "Edelweiss, Glacial Blade", "Ice", 5, 4, 4, "Assassin", "On deploy, gain Ward 2 this turn.", { enter: { kind: "selfWard", amount: 2 } }),
+  unit("edelweiss", "Edelweiss, Glacial Blade", "Ice", 5, 4, 4, "Assassin", "On deploy, gain Ward 2 this turn.",
+    { art: "./art/edelweiss-glacial-blade.webp", artScale: 1.72, enter: { kind: "selfWard", amount: 2 } }),
   tactic("icicle", "Icicle Disaster", "Ice", 4, "Deal 2 to every enemy Unit.", "sweep", 2),
   interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 

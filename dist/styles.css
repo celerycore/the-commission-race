@@ -113,7 +113,8 @@ main { padding-bottom: 1.4rem; }
 .card-art::before { content: ""; position: absolute; inset-inline: 0; top: 50%; transform: translateY(-50%);
   aspect-ratio: 1; background-image: var(--art-sheet); background-repeat: no-repeat;
   background-size: 400% 200%; background-position: var(--art-x) var(--art-y); }
-.card-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.card-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top;
+  transform: scale(var(--art-scale, 1)); transform-origin: top left; }
 .unit-art { --art-sheet: url("./art/units.webp"); }
 .unit-art::before { top: 26%; transform: translateY(-26%); }
 .tactic-art { --art-sheet: url("./art/tactics.webp"); }

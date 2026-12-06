@@ -78,7 +78,8 @@ function mark(element) {
 
 function cardArt(definition) {
   if (definition.art) {
-    return `<span class="card-art" aria-hidden="true"><img src="${escape(definition.art)}" alt="" draggable="false"></span>`;
+    return `<span class="card-art" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
+      <img src="${escape(definition.art)}" alt="" draggable="false"></span>`;
   }
   const index = ELEMENTS.indexOf(definition.element);
   const column = (index % 4) * (100 / 3);
