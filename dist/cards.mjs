@@ -58,6 +58,8 @@ export const cards = [
   interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 
   unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage", "On deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
+  unit("riona-brawler", "Riona, Guild Brawler", "Lightning", 2, 2, 1, "Brawler", rushRule,
+    { art: "./art/riona-volthazar-bearer.webp", rush: true }),
   unit("riona", "Riona, Volthazar Bearer", "Lightning", 4, 3, 2, "Brawler",
     `${rushRule}\nOn Hit Workshop, return your most recently discarded Lightning Interrupt Tactic to hand.`,
     {
@@ -65,7 +67,13 @@ export const cards = [
       onHit: { against: "Workshop", kind: "recoverLatest", cardType: "Tactic", element: "Lightning", interruptOnly: true },
     }),
   unit("conductor", "Astraeum Conductor", "Lightning", 4, 4, 2, "Mage", ""),
+  item("knuckle-dusters", "Chrome Knuckle Dusters", "Lightning", 1, 1),
   item("coil", "Reactive Coil", "Lightning", 2, 2, { interrupt: true }),
+  {
+    ...interruptTactic("lightning-punch", "Lightning Punch", "Lightning", 1,
+      "Deal 2 damage to an attacking or blocking enemy Unit.", "damage", 2, "enemyCombatUnit"),
+    subtype: "Technique",
+  },
   {
     ...interruptTactic("arc", "Lightning Bolt", "Lightning", 3,
       "Deal 3 damage to any Unit or Workshop.", "damage", 3, "any"),
@@ -120,9 +128,12 @@ export const presets = [
     cards: expand([["runner",3],["duelist",3],["aelune",2],["volley",2],["snap",2],["windrunner",3],["glider",2],["strider",1],["tailwind",1],["slipstream",2]]),
   },
   {
-    id: "workshop", name: "Falkirk Workshop", role: "Midrange",
-    plan: "Build a durable Construct line. Attach gear and hold Reactive Coil for a contested lane.",
-    cards: expand([["sentry",3],["clayguard",3],["automaton",2],["blueprint",2],["brace",2],["counterweight",1],["spark",2],["riona",2],["arc",2],["static",1],["coil",1]]),
+    id: "riona", name: "Riona’s Volthazar", role: "Lightning tempo",
+    plan: "Open with Guild Brawler and hold Lightning Punch for a blocker. Connect with Volthazar Bearer to recover a Lightning Interrupt Tactic. Aelune backs Riona up with Fire and Tactic recovery.",
+    cards: expand([
+      ["spark", 2], ["riona-brawler", 3], ["riona", 3], ["aelune", 2],
+      ["knuckle-dusters", 2], ["lightning-punch", 2], ["arc", 2], ["static", 2], ["volley", 3],
+    ]),
   },
   {
     id: "control", name: "Glacial Sanctuary", role: "Control",

@@ -201,6 +201,10 @@ function targets(game, side, effect) {
     case "any": return [...foe, workshopKey(other(side)), ...ally, workshopKey(side)];
     case "allyUnit": return ally;
     case "enemyUnit": return foe;
+    case "enemyCombatUnit": return combatLanes(game).flatMap(({ attacker, blocker }) => {
+      const target = game.active === side ? blocker : attacker;
+      return target ? [unitKey(target.uid)] : [];
+    });
     case "discardUnit": return game.players[side].discard
       .filter((entry) => card(entry.id).type === "Unit").map((entry) => `d${entry.uid}`);
     case "cancelOrRemove": {
