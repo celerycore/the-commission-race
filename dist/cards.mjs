@@ -23,7 +23,9 @@ const rushRule = "Rush. Can attack this turn if deployed before combat.";
 export const cards = [
   unit("runner", "Cinder Runner", "Fire", 1, 1, 1, "Scout", rushRule, { rush: true }),
   unit("duelist", "Cinerosa Duelist", "Fire", 2, 2, 2, "Beastkin", rushRule, { rush: true }),
-  unit("aelune", "Aelune, Cinerosa Wielder", "Fire", 4, 3, 3, "Beastkin", rushRule, { rush: true }),
+  unit("aelune", "Aelune, Battle Witch", "Fire", 4, 3, 2, "Beastkin",
+    `${rushRule} On deploy, return your most recently discarded Tactic to your hand.`,
+    { art: "./art/aelune-battle-witch.webp", rush: true, enter: { kind: "recoverLatest", cardType: "Tactic" } }),
   tactic("volley", "Ember Volley", "Fire", 2, "Deal 2 to an enemy Unit or Workshop.", "damage", 2, "enemy"),
   interruptTactic("snap", "Cinder Snap", "Fire", 1, "Deal 1 to an enemy Unit.", "damage", 1, "enemyUnit"),
 
@@ -69,7 +71,7 @@ export const cards = [
   unit("paladin", "Elarion Paladin", "Light", 4, 3, 4, "Paladin", "On deploy, gain Ward 1 this turn.", { enter: { kind: "selfWard", amount: 1 } }),
   unit("gart", "Gart Bernstein, Master Alchemist", "Dark", 4, 2, 4, "Alchemist",
     "On deploy, return your most recently discarded Item to your hand.",
-    { art: "./art/gart-bernstein.webp", enter: { kind: "lastItem" } }),
+    { art: "./art/gart-bernstein.webp", enter: { kind: "recoverLatest", cardType: "Item" } }),
   {
     id: "defense-potion", name: "Gart’s Defense Potion", element: "Light", type: "Item", subtype: "Potion", cost: 1, interrupt: true,
     rule: "Give an allied Unit or your Workshop Ward 2 this turn, then discard this Item.",
@@ -81,7 +83,8 @@ export const cards = [
   unit("informant", "Inkspire Informant", "Dark", 1, 1, 1, "Assassin", "When defeated, draw a card.", { fallen: "draw" }),
   unit("black-slime", "Black Alchemy Slime", "Dark", 2, 1, 2, "Slime", "When defeated, draw a card.", { fallen: "draw" }),
   unit("revenant", "Bellgrave Revenant", "Dark", 2, 2, 1, "Undead", "When defeated, deploy a 1/1 Shade if there is space.", { fallen: "shade" }),
-  unit("evelyne", "Evelyne Bellgrave", "Dark", 4, 3, 3, "Necromancer", "On deploy, return your most recently discarded Unit to hand.", { enter: { kind: "lastUnit" } }),
+  unit("evelyne", "Evelyne Bellgrave", "Dark", 4, 3, 3, "Necromancer", "On deploy, return your most recently discarded Unit to hand.",
+    { enter: { kind: "recoverLatest", cardType: "Unit" } }),
   tactic("offering", "Obsidian Offering", "Dark", 2, "Sacrifice an allied Unit. Draw two cards.", "sacrifice", 2, "allyUnit"),
   tactic("recall", "Grave Recall", "Dark", 1, "Return a Unit from your discard to your hand.", "recover", 0, "discardUnit"),
   {
@@ -104,7 +107,7 @@ const expand = (counts) => counts.flatMap(([id, count]) => Array(count).fill(id)
 export const presets = [
   {
     id: "rush", name: "Cinerosa Rush", role: "Aggro",
-    plan: "Deploy cheap Rush Units and turn open lanes into damage. Save Slipstream for a decisive clash.",
+    plan: "Deploy cheap Rush Units and turn open lanes into damage. Use Aelune to recover a spent Tactic.",
     cards: expand([["runner",3],["duelist",3],["aelune",2],["volley",2],["snap",2],["windrunner",3],["glider",2],["strider",1],["tailwind",1],["slipstream",2]]),
   },
   {

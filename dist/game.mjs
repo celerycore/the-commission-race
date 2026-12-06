@@ -293,11 +293,12 @@ function effect(game, side, instruction, key = "") {
       }
       break;
     case "recover": recover(player, id); break;
-    case "lastUnit":
-    case "lastItem": {
-      const type = kind === "lastUnit" ? "Unit" : "Item";
-      const prior = player.discard.findLast((entry) => card(entry.id).type === type);
-      if (prior) recover(player, prior.uid);
+    case "recoverLatest": {
+      const prior = player.discard.findLast((entry) => card(entry.id).type === instruction.cardType);
+      if (prior) {
+        recover(player, prior.uid);
+        log(game, `${player.name} returns ${card(prior.id).name} from discard to hand.`);
+      }
       break;
     }
     case "bounce":
