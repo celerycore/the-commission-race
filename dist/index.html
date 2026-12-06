@@ -19,6 +19,7 @@
       <button type="button" data-action="view" data-value="duel">Duel</button>
       <button type="button" data-action="view" data-value="builder">Deck Lab</button>
       <button type="button" data-action="rules">Rules</button>
+      <button type="button" data-action="glossary" aria-haspopup="dialog">Glossary</button>
     </nav>
   </header>
   <main id="app"></main>
@@ -38,6 +39,13 @@
       <h3>Winning</h3>
       <p>Reduce the rival’s Workshop to zero HP. Simultaneous Workshop defeats are a draw. Drawing from an empty deck deals Fatigue damage starting at one and increasing by one each time.</p>
     </section>
+  </dialog>
+  <dialog id="glossary" aria-labelledby="glossary-title">
+    <header class="section-head"><h2 id="glossary-title">Mechanics glossary</h2><form method="dialog"><button>Close</button></form></header>
+    <label for="glossary-query">Search mechanics</label>
+    <input type="search" id="glossary-query" placeholder="Ward, Block, Fatigue" autocomplete="off" aria-controls="glossary-list">
+    <p id="glossary-status" class="glossary-status muted" role="status"></p>
+    <dl id="glossary-list" class="glossary-list" aria-label="Glossary entries" tabindex="0"></dl>
   </dialog>
   <noscript><p>Enable JavaScript to play the duel.</p></noscript>
   <script type="module" src="./ui.mjs"></script>

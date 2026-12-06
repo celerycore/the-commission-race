@@ -5,9 +5,14 @@ import {
   manaCost, mulligan, newGame, passInterrupt, play, playable, power, targetLabel, validDeck,
 } from "./game.mjs";
 import { rivalStep } from "./rival.mjs";
+import { mechanics } from "./glossary.mjs";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
+const glossary = document.querySelector("#glossary");
+const glossaryQuery = document.querySelector("#glossary-query");
+const glossaryStatus = document.querySelector("#glossary-status");
+const glossaryList = document.querySelector("#glossary-list");
 const saveKey = "metarikor-decks-v2";
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -481,6 +486,23 @@ function paintClock() {
   }
 }
 
+function renderGlossary() {
+  const words = glossaryQuery.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = mechanics.filter(([term, definition]) => {
+    const text = `${term} ${definition}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+  glossaryList.innerHTML = matches.map(([term, definition]) =>
+    `<div class="glossary-entry"><dt>${escape(term)}</dt><dd>${escape(definition)}</dd></div>`).join("");
+  glossaryList.hidden = matches.length === 0;
+  glossaryStatus.textContent = matches.length
+    ? `${matches.length} ${matches.length === 1 ? "term" : "terms"}`
+    : "No matching terms.";
+  glossaryList.scrollTop = 0;
+}
+
+glossaryQuery.addEventListener("input", renderGlossary);
+
 document.addEventListener("click", (event) => {
   const target = event.target.closest("button[data-action]");
   if (!target || target.disabled) return;
@@ -488,6 +510,7 @@ document.addEventListener("click", (event) => {
   const uid = Number(value);
   switch (action) {
     case "rules": rules.showModal(); return;
+    case "glossary": renderGlossary(); glossary.showModal(); return;
     case "view":
       view = value; armClock(); scheduleRival(); render(); return;
     case "load": loadDraft(document.querySelector("#template").value); render(); return;

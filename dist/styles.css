@@ -169,6 +169,12 @@ dialog::backdrop { background: #030b0bba; }
 .rule-sections { display: grid; gap: .47rem; }
 .rule-sections h3 { color: var(--gold); margin-top: .24rem; }
 .rule-sections p { color: var(--muted); font-size: .94rem; }
+.glossary-status { margin: .4rem 0; font-size: .85rem; }
+.glossary-list { max-height: min(55dvh, 28rem); overflow-y: auto; overscroll-behavior: contain; margin: 0; }
+.glossary-list:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.glossary-entry { padding: .53rem .35rem .53rem 0; border-top: 1px solid var(--edge); }
+.glossary-entry dt { color: var(--gold); font-weight: 750; }
+.glossary-entry dd { margin: .13rem 0 0; color: var(--muted); font-size: .94rem; }
 
 @media (max-width: 52rem) {
   .duel-layout, .lab { grid-template-columns: minmax(0, 1fr); }
