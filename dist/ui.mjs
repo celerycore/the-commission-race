@@ -1,6 +1,6 @@
 import { card, cards, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs";
 import {
-  actor, attune, combatLanes, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
+  actor, attune, combatLanes, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, isDeploymentPhase,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passInterrupt, play, playable, power, targetLabel, validDeck,
 } from "./game.mjs";
@@ -325,7 +325,7 @@ function playPanel() {
   const choiceLabel = definition.effect?.kind === "cancelOrRemove" ? "Choose a mode" : "Pick a target";
   return `<section class="selected-card">
     <p><strong>${escape(definition.name)}</strong> · ${typeLabel(definition)} · ${cost} mana</p>
-    ${definition.type === "Tactic" && !definition.interrupt
+    ${definition.type === "Tactic" && isDeploymentPhase(game.phase)
       ? '<p class="muted">Your rival can respond with an Interrupt before this resolves.</p>' : ''}
     ${targets.length === 1 && targets[0] ? `<p class="muted">${escape(targetLabel(game, targets[0]))}</p>` : ""}
     ${targets.length > 1 ? `<div class="targets" aria-label="${choiceLabel}">${targets.map((target) =>

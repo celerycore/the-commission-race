@@ -390,7 +390,7 @@ export function play(game, uid, target = "") {
   } else {
     log(game, `${player.name} plays ${definition.name}${targetText}.`,
       definition.type === "Unit" ? "unit" : "tactic");
-    if (definition.type === "Tactic" && !definition.interrupt) {
+    if (definition.type === "Tactic") {
       openWindow(game, "tactic-response", move);
     } else {
       resolveCard(game, side, entry, definition, target);
