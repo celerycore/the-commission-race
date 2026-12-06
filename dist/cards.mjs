@@ -24,7 +24,7 @@ export const cards = [
   unit("runner", "Cinder Runner", "Fire", 1, 1, 1, "Scout", rushRule, { rush: true }),
   unit("duelist", "Cinerosa Duelist", "Fire", 2, 2, 2, "Beastkin", rushRule, { rush: true }),
   unit("aelune", "Aelune, Battle Witch", "Fire", 4, 3, 2, "Beastkin",
-    `${rushRule} On deploy, return your most recently discarded Tactic to your hand.`,
+    `${rushRule}\nOn deploy, return your most recently discarded Tactic to your hand.`,
     { art: "./art/aelune-battle-witch.webp", rush: true, enter: { kind: "recoverLatest", cardType: "Tactic" } }),
   tactic("volley", "Ember Volley", "Fire", 2, "Deal 2 to an enemy Unit or Workshop.", "damage", 2, "enemy"),
   interruptTactic("snap", "Cinder Snap", "Fire", 1, "Deal 1 to an enemy Unit.", "damage", 1, "enemyUnit"),
@@ -59,7 +59,7 @@ export const cards = [
 
   unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage", "On deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
   unit("riona", "Riona, Volthazar Bearer", "Lightning", 4, 3, 2, "Brawler",
-    `${rushRule} On Hit Workshop. Return the latest Lightning Interrupt Tactic from your discard to your hand.`,
+    `${rushRule}\nOn Hit Workshop. Return your most recently discarded Lightning Interrupt Tactic to hand.`,
     {
       art: "./art/riona-volthazar-bearer.webp", rush: true,
       onHit: { against: "Workshop", kind: "recoverLatest", cardType: "Tactic", element: "Lightning", interruptOnly: true },

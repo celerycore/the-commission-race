@@ -222,4 +222,7 @@ dialog::backdrop { background: #030b0bba; }
   .hand-card { flex-basis: 8.1rem; }
   .setup .action-row .primary { width: 100%; }
   .hand-card, .catalog-card { padding: .42rem; }
+  .rule-effect { display: block; }
+  .rule-effect + .rule-effect { margin-block-start: .22rem; }
+  .card-rule strong { white-space: nowrap; }
 }

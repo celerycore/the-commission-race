@@ -97,8 +97,11 @@ const ruleKeywordClass = {
   "on hit": "keyword-hit",
   "on hit workshop": "keyword-hit",
 };
-const formatCardRule = (rule) => escape(rule).replace(/\b(Rush|On deploy|On hit(?: Workshop)?)\b/gi,
-  (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
+const formatCardRule = (rule) => rule.split("\n").map((effect) => {
+  const text = escape(effect).replace(/\b(Rush|On deploy|On hit(?: Workshop)?)\b/gi,
+    (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
+  return `<span class="rule-effect">${text}</span>`;
+}).join(" ");
 
 function cardFace(definition, price = definition.cost) {
   return `<span class="card-top"><span class="gem" aria-label="${price} mana">${price}</span>${mark(definition.element)}</span>
@@ -156,7 +159,8 @@ function collection() {
     (!draft.element || definition.element === draft.element) &&
     (!draft.type || definition.type === draft.type) &&
     (!draft.interruptOnly || definition.interrupt) &&
-    (!query || `${definition.name} ${typeLabel(definition)} ${definition.subtype ?? ""} ${definition.rule}`.toLowerCase().includes(query)));
+    (!query || `${definition.name} ${typeLabel(definition)} ${definition.subtype ?? ""} ${definition.rule}`
+      .replaceAll("\n", " ").toLowerCase().includes(query)));
   if (!filtered.length) return '<p class="muted">No cards match these filters.</p>';
   return filtered.map((definition) => {
     const count = counts.get(definition.id) ?? 0;
