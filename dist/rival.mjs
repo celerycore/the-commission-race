@@ -126,7 +126,7 @@ export function rivalStep(game) {
       return isDeploymentPhase(game.phase) ? lockDeployment(game) : passInterrupt(game);
     }
     case "attack": {
-      const ready = eligibleAttackers(game);
+      const ready = eligibleAttackers(game).filter((unit) => power(unit) > 0);
       const rival = game.players[1 - side];
       const blocks = eligibleBlockers(game);
       const urgent = rival.hp <= ready.reduce((sum, unit) => sum + power(unit), 0) || ready.length > blocks.length;
