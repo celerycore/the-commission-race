@@ -26,8 +26,11 @@ const emptyInput = () => ({ card: null, target: null, mulligan: [], attackers: [
 function readDecks() {
   try {
     const saved = JSON.parse(localStorage.getItem(saveKey) ?? "[]");
-    return Array.isArray(saved) ? saved.filter((deck) =>
-      typeof deck?.id === "string" && typeof deck.name === "string" && hasCollectibleCards(deck.cards)) : [];
+    if (!Array.isArray(saved)) return [];
+    return saved
+      .filter((deck) => typeof deck?.id === "string" && typeof deck.name === "string" && Array.isArray(deck.cards))
+      .map((deck) => ({ ...deck, cards: deck.cards.filter((id) => id !== "riona-brawler") }))
+      .filter((deck) => hasCollectibleCards(deck.cards));
   } catch {
     return [];
   }

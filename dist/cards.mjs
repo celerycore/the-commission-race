@@ -58,8 +58,6 @@ export const cards = [
   interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 
   unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage", "On deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
-  unit("riona-brawler", "Riona, Guild Brawler", "Lightning", 2, 2, 1, "Brawler", rushRule,
-    { art: "./art/riona-volthazar-bearer.webp", rush: true }),
   unit("riona", "Riona, Volthazar Bearer", "Lightning", 4, 3, 2, "Brawler",
     `${rushRule}\nOn Hit Workshop, return your most recently discarded Lightning Interrupt Tactic to hand.`,
     {
@@ -129,10 +127,10 @@ export const presets = [
   },
   {
     id: "riona", name: "Riona’s Volthazar", role: "Lightning tempo",
-    plan: "Open with Guild Brawler and hold Lightning Punch for a blocker. Connect with Volthazar Bearer to recover a Lightning Interrupt Tactic. Aelune backs Riona up with Fire and Tactic recovery.",
+    plan: "Open with Spark Apprentice and hold Lightning Punch for a blocker. Connect with Volthazar Bearer to recover a Lightning Interrupt Tactic. Aelune backs Riona up with Fire and Tactic recovery.",
     cards: expand([
-      ["spark", 2], ["riona-brawler", 3], ["riona", 3], ["aelune", 2],
-      ["knuckle-dusters", 2], ["lightning-punch", 2], ["arc", 2], ["static", 2], ["volley", 3],
+      ["spark", 3], ["riona", 3], ["aelune", 2],
+      ["knuckle-dusters", 3], ["lightning-punch", 3], ["arc", 2], ["static", 2], ["volley", 3],
     ]),
   },
   {
