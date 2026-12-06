@@ -85,7 +85,7 @@ export const cards = [
   unit("revenant", "Bellgrave Revenant", "Dark", 2, 2, 1, "Undead", "When defeated, deploy a 1/1 Shade if there is space.", { fallen: "shade" }),
   unit("evelyne", "Evelyne Bellgrave", "Dark", 4, 3, 3, "Necromancer", "On deploy, return your most recently discarded Unit to hand.",
     { enter: { kind: "recoverLatest", cardType: "Unit" } }),
-  tactic("offering", "Obsidian Offering", "Dark", 2, "Sacrifice an allied Unit. Draw two cards.", "sacrifice", 2, "allyUnit"),
+  interruptTactic("offering", "Obsidian Offering", "Dark", 1, "Sacrifice an allied Unit. Draw two cards.", "sacrifice", 2, "allyUnit"),
   tactic("recall", "Grave Recall", "Dark", 1, "Return a Unit from your discard to your hand.", "recover", 0, "discardUnit"),
   {
     ...tactic("evocation-gravity", "Evocation Gravity", "Dark", 2,
