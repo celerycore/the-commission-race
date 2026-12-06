@@ -91,12 +91,21 @@ function cardArt(definition) {
 
 const typeLabel = (definition) => `${definition.interrupt ? "Interrupt " : ""}${definition.type}`;
 
+const ruleKeywordClass = {
+  rush: "keyword-rush",
+  "on deploy": "keyword-deploy",
+  "on hit": "keyword-hit",
+  "on hit workshop": "keyword-hit",
+};
+const formatCardRule = (rule) => escape(rule).replace(/\b(Rush|On deploy|On hit(?: Workshop)?)\b/gi,
+  (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
+
 function cardFace(definition, price = definition.cost) {
   return `<span class="card-top"><span class="gem" aria-label="${price} mana">${price}</span>${mark(definition.element)}</span>
     ${cardArt(definition)}
     <strong class="card-name">${escape(definition.name)}</strong>
     <span class="card-type">${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}</span>
-    ${definition.rule ? `<span class="card-rule">${escape(definition.rule)}</span>` : ""}
+    ${definition.rule ? `<span class="card-rule">${formatCardRule(definition.rule)}</span>` : ""}
     ${definition.type === "Unit" ? `<span class="base-stats"><b>${definition.attack}</b> ATK <b>${definition.hp}</b> HP</span>` : ""}`;
 }
 

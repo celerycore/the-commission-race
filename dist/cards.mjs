@@ -58,8 +58,12 @@ export const cards = [
   interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 
   unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage", "On deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
-  unit("riona", "Riona, Volthazar Bearer", "Lightning", 3, 3, 2, "Brawler", rushRule,
-    { art: "./art/riona-volthazar-bearer.webp", rush: true }),
+  unit("riona", "Riona, Volthazar Bearer", "Lightning", 4, 3, 2, "Brawler",
+    `${rushRule} On Hit Workshop. Return the latest Lightning Interrupt Tactic from your discard to your hand.`,
+    {
+      art: "./art/riona-volthazar-bearer.webp", rush: true,
+      onHit: { against: "Workshop", kind: "recoverLatest", cardType: "Tactic", element: "Lightning", interruptOnly: true },
+    }),
   unit("conductor", "Astraeum Conductor", "Lightning", 4, 4, 2, "Mage", ""),
   item("coil", "Reactive Coil", "Lightning", 2, 2, { interrupt: true }),
   {

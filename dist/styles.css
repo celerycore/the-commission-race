@@ -126,6 +126,10 @@ main { padding-bottom: 1.4rem; }
 .card-name { font: 600 1.04rem/1.18 var(--serif); overflow-wrap: anywhere; }
 .card-type { color: #514637; font-size: .76rem; font-weight: 700; }
 .card-rule { font-size: .81rem; line-height: 1.3; font-weight: 450; }
+.card-rule strong { font-weight: 750; }
+.keyword-rush { color: #9a231d; }
+.keyword-deploy { color: #185033; }
+.keyword-hit { color: #542b75; }
 .mana-choice { margin-top: .5rem; }
 .base-stats, .field-stats { font-size: .79rem; display: flex; align-items: baseline; gap: .25rem; }
 .base-stats b, .field-stats b { font-size: 1.05rem; }

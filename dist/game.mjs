@@ -80,8 +80,10 @@ function checkWin(game) {
 
 function hurt(target, amount) {
   const absorbed = Math.min(target.ward, amount);
+  const damage = amount - absorbed;
   target.ward -= absorbed;
-  target.hp -= amount - absorbed;
+  target.hp -= damage;
+  return damage;
 }
 
 function draw(game, side, count) {
@@ -297,7 +299,13 @@ function effect(game, side, instruction, key = "") {
       break;
     case "recover": recover(player, id); break;
     case "recoverLatest": {
-      const prior = player.discard.findLast((entry) => card(entry.id).type === instruction.cardType);
+      const { cardType, element, interruptOnly } = instruction;
+      const prior = player.discard.findLast(({ id }) => {
+        const definition = card(id);
+        return definition.type === cardType
+          && (!element || definition.element === element)
+          && (!interruptOnly || definition.interrupt);
+      });
       if (prior) {
         recover(player, prior.uid);
         log(game, `${player.name} returns ${card(prior.id).name} from discard to hand.`);
@@ -477,18 +485,28 @@ export function combatLanes(game, blocks = game.blocks) {
 }
 
 function combat(game) {
-  const enemy = game.players[other(game.active)];
+  const side = game.active;
+  const enemy = game.players[other(side)];
   const hits = [];
   for (const { attacker, blocker } of combatLanes(game)) {
-    if (blocker) {
-      hits.push([blocker, power(attacker)], [attacker, power(blocker)]);
-      log(game, `${card(attacker.id).name} clashes with ${card(blocker.id).name}.`, "impact");
-    } else {
-      hits.push([enemy, power(attacker)]);
-      log(game, `${card(attacker.id).name} strikes ${enemy.name} for ${power(attacker)}.`, "impact");
+    hits.push({ target: blocker ?? enemy, amount: power(attacker), source: card(attacker.id) });
+    if (blocker) hits.push({ target: attacker, amount: power(blocker) });
+  }
+  const onHitEffects = [];
+  for (const { target, amount, source } of hits) {
+    const damage = hurt(target, amount);
+    if (!source) continue;
+    const hitWorkshop = target === enemy;
+    log(game, hitWorkshop
+      ? `${source.name} strikes ${enemy.name} for ${damage}.`
+      : `${source.name} clashes with ${card(target.id).name}.`, "impact");
+    const targetType = hitWorkshop ? "Workshop" : "Unit";
+    const trigger = source.onHit;
+    if (damage > 0 && trigger && (!trigger.against || trigger.against === targetType)) {
+      onHitEffects.push(trigger);
     }
   }
-  for (const [target, damage] of hits) hurt(target, damage);
   cleanDefeated(game);
+  for (const trigger of onHitEffects) effect(game, side, trigger);
   if (!checkWin(game)) beginPostAttackDeployment(game);
 }
