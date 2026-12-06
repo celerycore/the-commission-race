@@ -327,9 +327,9 @@ function playPanel() {
     <p><strong>${escape(definition.name)}</strong> · ${typeLabel(definition)} · ${cost} mana</p>
     ${definition.type === "Tactic" && isDeploymentPhase(game.phase)
       ? '<p class="muted">Your rival can respond with an Interrupt before this resolves.</p>' : ''}
-    ${targets.length === 1 && targets[0] ? `<p class="muted">${escape(targetLabel(game, targets[0]))}</p>` : ""}
+    ${targets.length === 1 && targets[0] ? `<p class="muted">${escape(targetLabel(game, targets[0], definition.effect))}</p>` : ""}
     ${targets.length > 1 ? `<div class="targets" aria-label="${choiceLabel}">${targets.map((target) =>
-      button("target", escape(targetLabel(game, target)), { value: target, pressed: input.target === target, key: `target-${target}` })).join("")}</div>` : ""}
+      button("target", escape(targetLabel(game, target, definition.effect)), { value: target, pressed: input.target === target, key: `target-${target}` })).join("")}</div>` : ""}
     ${button("cast", game.phase === "interrupt" ? "Queue Interrupt" : `Play ${definition.type}`, {
       primary: true, disabled: !targets.includes(input.target), key: "cast",
     })}

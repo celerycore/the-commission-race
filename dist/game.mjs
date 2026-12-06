@@ -167,13 +167,15 @@ function findUnit(game, uid) {
   return null;
 }
 
-export function targetLabel(game, key) {
+export function targetLabel(game, key, effect) {
   if (key === RANDOM_ENEMY_UNIT) return "Remove a random enemy Unit";
   const uid = Number(key.slice(1));
   switch (key[0]) {
     case "u": {
       const found = findUnit(game, uid);
-      return found ? `${card(found.unit.id).name} · ${power(found.unit)}/${found.unit.hp}` : "Missing Unit";
+      if (!found) return "Missing Unit";
+      const owner = effect?.target === "any" ? `${name(game, found.side)} · ` : "";
+      return `${owner}${card(found.unit.id).name} · ${power(found.unit)}/${found.unit.hp}`;
     }
     case "p": return `${name(game, uid)} · ${Math.max(0, game.players[uid].hp)} HP`;
     case "d": {
@@ -194,6 +196,7 @@ function targets(game, side, effect) {
   switch (effect?.target) {
     case "ally": return [...ally, workshopKey(side)];
     case "enemy": return [...foe, workshopKey(other(side))];
+    case "any": return [...foe, workshopKey(other(side)), ...ally, workshopKey(side)];
     case "allyUnit": return ally;
     case "enemyUnit": return foe;
     case "discardUnit": return game.players[side].discard
@@ -375,7 +378,7 @@ export function play(game, uid, target = "") {
   if (!option || !option.targets.includes(target)) return false;
   const player = game.players[side];
   const { entry, definition, cost } = option;
-  const targetName = targetLabel(game, target);
+  const targetName = targetLabel(game, target, definition.effect);
   const targetSeparator = definition.effect?.kind === "cancelOrRemove" ? " · " : " on ";
   const targetText = targetName ? `${targetSeparator}${targetName}` : "";
   const move = { side, entry, target, targetName, canceled: false };

@@ -1,7 +1,7 @@
 import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs";
 import {
   actor, attune, eligibleAttackers, eligibleBlockers, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
-  manaBoostAmount, manaCost, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT,
+  manaBoostAmount, manaCost, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, workshopKey,
 } from "./game.mjs";
 
 function targetUnit(game, key) {
@@ -22,6 +22,7 @@ function rateEffect(game, side, option, key) {
   const involved = answerThreat(game, target);
   switch (kind) {
     case "damage":
+      if (key === workshopKey(side) || mine.board.includes(target)) return 0;
       if (!target) return enemy.hp + enemy.ward <= amount ? 30 : 1.8;
       return amount >= target.hp + target.ward ? 4 + power(target) + involved : 1 + amount / 2 + involved;
     case "heal":

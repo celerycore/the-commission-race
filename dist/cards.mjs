@@ -62,7 +62,11 @@ export const cards = [
     { art: "./art/riona-volthazar-bearer.webp", rush: true }),
   unit("conductor", "Astraeum Conductor", "Lightning", 4, 4, 2, "Mage", ""),
   item("coil", "Reactive Coil", "Lightning", 2, 2, { interrupt: true }),
-  tactic("arc", "Arc Discharge", "Lightning", 3, "Deal 3 to an enemy Unit.", "damage", 3, "enemyUnit"),
+  {
+    ...interruptTactic("arc", "Lightning Bolt", "Lightning", 3,
+      "Deal 3 damage to any Unit or Workshop.", "damage", 3, "any"),
+    subtype: "Evocation",
+  },
   interruptTactic("static", "Static Cut", "Lightning", 2, "Deal 2 to an enemy Unit.", "damage", 2, "enemyUnit"),
 
   unit("acolyte", "Lantern Acolyte", "Light", 1, 1, 2, "Cleric", "On deploy, heal your Workshop by 1.", { enter: { kind: "healWorkshop", amount: 1 } }),
