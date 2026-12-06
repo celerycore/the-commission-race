@@ -58,7 +58,7 @@ export const cards = [
   interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 
   unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage",
-    "On Deploy, deal 1 damage on random enemy unit or enemy workshop",
+    "On Deploy, deal 1 damage on random enemy unit or enemy workshop.",
     { enter: { kind: "randomEnemyDamage", amount: 1 } }),
   unit("riona", "Riona, Volthazar Bearer", "Lightning", 4, 3, 2, "Brawler",
     `${rushRule}\nOn Hit Workshop, return your most recently discarded Lightning Interrupt Tactic to hand.`,
