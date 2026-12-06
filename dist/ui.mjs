@@ -1,8 +1,8 @@
-import { card, cards, ELEMENTS, MAX_COPIES, MIN_DECK, presets } from "./cards.mjs";
+import { card, cards, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs";
 import {
   actor, attune, combatLanes, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
-  manaCost, mulligan, newGame, passInterrupt, play, playable, power, targetLabel, validDeck,
+  manaBoostAmount, manaCost, mulligan, newGame, passInterrupt, play, playable, power, targetLabel, validDeck,
 } from "./game.mjs";
 import { rivalStep } from "./rival.mjs";
 import { mechanics } from "./glossary.mjs";
@@ -34,7 +34,7 @@ function readDecks() {
 }
 
 let custom = readDecks();
-let draft = { id: null, name: "Workshop brew", cards: [], source: "rush", query: "", element: "", type: "" };
+let draft = { id: null, name: "Workshop brew", cards: [], source: "rush", query: "", element: "", type: "", interruptOnly: false };
 let notice = "";
 let view = "duel";
 let game;
@@ -80,15 +80,18 @@ function cardArt(definition) {
   const index = ELEMENTS.indexOf(definition.element);
   const column = (index % 4) * (100 / 3);
   const row = index < 4 ? 0 : 100;
-  return `<span class="card-art ${definition.type.toLowerCase()}-art" aria-hidden="true"
+  const sheet = definition.type === "Unit" ? "unit" : definition.interrupt ? "interrupt" : "tactic";
+  return `<span class="card-art ${sheet}-art" aria-hidden="true"
     style="--art-x: ${column}%; --art-y: ${row}%"></span>`;
 }
+
+const typeLabel = (definition) => `${definition.interrupt ? "Interrupt " : ""}${definition.type}`;
 
 function cardFace(definition, price = definition.cost) {
   return `<span class="card-top"><span class="gem" aria-label="${price} mana">${price}</span>${mark(definition.element)}</span>
     ${cardArt(definition)}
     <strong class="card-name">${escape(definition.name)}</strong>
-    <span class="card-type">${definition.type}${definition.subtype ? ` · ${definition.subtype}` : ""}</span>
+    <span class="card-type">${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}</span>
     ${definition.rule ? `<span class="card-rule">${escape(definition.rule)}</span>` : ""}
     ${definition.type === "Unit" ? `<span class="base-stats"><b>${definition.attack}</b> ATK <b>${definition.hp}</b> HP</span>` : ""}`;
 }
@@ -96,10 +99,11 @@ function cardFace(definition, price = definition.cost) {
 function overview(ids) {
   const definitions = ids.map(card);
   const byElement = ELEMENTS.map((element) => [element, definitions.filter((entry) => entry.element === element).length]);
-  const byType = ["Unit", "Tactic", "Interrupt"].map((type) => [type, definitions.filter((entry) => entry.type === type).length]);
+  const byType = CARD_TYPES.map((type) => [type, definitions.filter((entry) => entry.type === type).length]);
+  const interrupts = definitions.filter((entry) => entry.interrupt).length;
   const counts = Array.from({ length: 5 }, (_, index) =>
     definitions.filter((entry) => Math.min(entry.cost, 5) === index + 1).length);
-  return { byElement, byType, counts };
+  return { byElement, byType, counts, interrupts };
 }
 
 function deckInfo(deck) {
@@ -138,15 +142,17 @@ function collection() {
   const filtered = cards.filter((definition) =>
     (!draft.element || definition.element === draft.element) &&
     (!draft.type || definition.type === draft.type) &&
-    (!query || `${definition.name} ${definition.subtype ?? ""} ${definition.rule}`.toLowerCase().includes(query)));
+    (!draft.interruptOnly || definition.interrupt) &&
+    (!query || `${definition.name} ${typeLabel(definition)} ${definition.subtype ?? ""} ${definition.rule}`.toLowerCase().includes(query)));
   if (!filtered.length) return '<p class="muted">No cards match these filters.</p>';
   return filtered.map((definition) => {
     const count = counts.get(definition.id) ?? 0;
-    const full = count >= MAX_COPIES;
+    const copyLimit = count >= MAX_COPIES;
+    const deckFull = draft.cards.length >= DECK_SIZE;
     return `<article class="catalog-card ${elementClass(definition.element)}">
       ${cardFace(definition)}
-      ${button("add", `${full ? "At limit" : "+ Add"} <small>${count}/${MAX_COPIES}</small>`,
-        { value: definition.id, key: `add-${definition.id}`, accessible: `Add ${definition.name}`, disabled: full })}
+      ${button("add", `${copyLimit ? "At limit" : deckFull ? "Deck full" : "+ Add"} <small>${count}/${MAX_COPIES}</small>`,
+        { value: definition.id, key: `add-${definition.id}`, accessible: `Add ${definition.name}`, disabled: copyLimit || deckFull })}
     </article>`;
   }).join("");
 }
@@ -157,17 +163,20 @@ function deckLab() {
   const sorted = [...counts].sort(([a], [b]) => card(a).cost - card(b).cost || card(a).name.localeCompare(card(b).name));
   const ready = validDeck(draft.cards) && draft.name.trim().length > 0;
   const overLimit = sorted.some(([, count]) => count > MAX_COPIES);
+  const excess = draft.cards.length - DECK_SIZE;
   return `<div class="lab">
     <section class="panel builder-deck">
-      <header class="section-head"><h2>Deck Lab</h2><strong>${draft.cards.length} cards</strong></header>
+      <header class="section-head"><h2>Deck Lab</h2><strong>${draft.cards.length} / ${DECK_SIZE} cards</strong></header>
       <label>Load a list<select id="template">
         ${option("", "Start with an empty list", draft.source)}${deckOptions(draft.source)}
       </select></label>
       <div class="action-row">${button("load", "Load list")}</div>
       <label>Deck name<input id="deck-name" maxlength="44" value="${escape(draft.name)}" autocomplete="off"></label>
-      <p class="muted">${MIN_DECK} or more cards. Up to ${MAX_COPIES} copies of each card. Mix any affinities.</p>
+      <p class="muted">Exactly ${DECK_SIZE} cards. Up to ${MAX_COPIES} copies of each card. Mix any affinities.</p>
+      ${excess > 0 ? `<p class="deck-warning">Remove ${excess} ${excess === 1 ? "card" : "cards"} to reach ${DECK_SIZE}.</p>` : ""}
       ${overLimit ? `<p class="deck-warning">Reduce each highlighted card to ${MAX_COPIES} copies to save and play.</p>` : ""}
-      <div class="type-totals">${stats.byType.map(([type, count]) => `<span>${count} ${type}s</span>`).join("")}</div>
+      <div class="type-totals">${stats.byType.map(([type, count]) => `<span>${count} ${type}${count === 1 ? "" : "s"}</span>`).join("")}
+        <span>${stats.interrupts} with Interrupt</span></div>
       <div class="marks">${stats.byElement.filter(([, count]) => count).map(([element, count]) =>
         `<span class="element-count">${mark(element)} <b>${count}</b></span>`).join("")}</div>
       <div class="curve" aria-label="Printed mana curve">
@@ -190,7 +199,8 @@ function deckLab() {
         <select id="element-filter" aria-label="Filter by affinity">${option("", "All affinities", draft.element)}
           ${ELEMENTS.map((element) => option(element, element, draft.element)).join("")}</select>
         <select id="type-filter" aria-label="Filter by card type">${option("", "All types", draft.type)}
-          ${["Unit", "Tactic", "Interrupt"].map((type) => option(type, type, draft.type)).join("")}</select>
+          ${CARD_TYPES.map((type) => option(type, type, draft.type)).join("")}</select>
+        <label class="interrupt-filter"><input id="interrupt-filter" type="checkbox" ${draft.interruptOnly ? "checked" : ""}> Interrupt only</label>
       </div>
       <div class="catalog" id="catalog">${collection()}</div>
     </section>
@@ -274,6 +284,7 @@ function battlefield(side, lanes) {
       ${cardArt(definition)}
       <span class="field-name">${escape(definition.name)}</span>${mark(definition.element)}
       <span class="field-stats"><b>${power(unit)}</b> ATK <b>${unit.hp}</b> HP</span>
+      ${unit.items.map((item) => `<small>${escape(card(item.id).name)} · +${card(item.id).effect.amount} ATK</small>`).join("")}
       ${lane ? laneIndicator(lane, blocking) : ""}
       ${statuses.length ? `<small>${statuses.join(" · ")}</small>` : ""}
     </${tag}>`;
@@ -308,11 +319,11 @@ function playPanel() {
   if (!chosen) return "";
   const { definition, cost, targets } = chosen;
   return `<section class="selected-card">
-    <p><strong>${escape(definition.name)}</strong> · ${cost} mana</p>
+    <p><strong>${escape(definition.name)}</strong> · ${typeLabel(definition)} · ${cost} mana</p>
     ${targets.length === 1 && targets[0] ? `<p class="muted">${escape(targetLabel(game, targets[0]))}</p>` : ""}
     ${targets.length > 1 ? `<div class="targets" aria-label="Pick a target">${targets.map((target) =>
       button("target", escape(targetLabel(game, target)), { value: target, pressed: input.target === target, key: `target-${target}` })).join("")}</div>` : ""}
-    ${button("cast", definition.type === "Interrupt" ? "Queue Interrupt" : `Play ${definition.type}`, {
+    ${button("cast", game.phase === "interrupt" ? "Queue Interrupt" : `Play ${definition.type}`, {
       primary: true, disabled: !targets.includes(input.target), key: "cast",
     })}
   </section>`;
@@ -336,18 +347,32 @@ function actionPanel(lanes) {
       copy = "Select any cards to replace, or keep the five you drew.";
       primary = button("mulligan", input.mulligan.length ? `Replace ${count(input.mulligan.length, "card", "cards")}` : "Keep hand", { primary: true });
       break;
-    case "attune":
-      copy = "Attune one element. Its cards cost one less mana for the rest of this duel.";
+    case "attune": {
+      const player = game.players[driver];
+      const boost = manaBoostAmount(player);
+      const remaining = MAX_MANA_BOOSTS - player.manaBoosts;
+      const allAttuned = player.affinities.length === ELEMENTS.length;
+      copy = allAttuned
+        ? "All affinities are attuned. Raise your mana capacity or continue to Deployment."
+        : "Attune an affinity to save 1 mana on its cards, or raise your mana capacity and gain that mana now.";
+      const status = boost ? `${remaining} of ${MAX_MANA_BOOSTS} boosts left. Cap ${MAX_MANA} mana.`
+        : remaining ? `Your mana capacity is at ${MAX_MANA}.` : "Both mana boosts used.";
       extra = `<div class="targets">${ELEMENTS.map((element) => button("attune", mark(element), {
-        value: element, disabled: game.players[driver].affinities.includes(element), key: `attune-${element}`,
-      })).join("")}</div>`;
+        value: element, disabled: player.affinities.includes(element), key: `attune-${element}`,
+      })).join("")}</div>
+      <div class="targets mana-choice">
+        ${button("attune", `+${boost || MANA_BOOST} Mana`, { value: "mana", disabled: !boost })}
+        ${allAttuned ? button("attune", "Continue to Deployment", { value: "skip" }) : ""}
+        <small class="muted">${status}</small>
+      </div>`;
       break;
+    }
     case "deploy":
     case "post-deploy": {
       const afterAttack = game.phase === "post-deploy";
       copy = afterAttack
-        ? "Spend remaining mana on Units or Tactics, or save it for Interrupts."
-        : "Play Units or Tactics from your hand. Save mana if you want to Interrupt later.";
+        ? "Spend remaining mana on Units, Tactics, or Items. Save mana for the Post-Attack Interrupt window."
+        : "Play Units, Tactics, or Items. Cards with Interrupt use the phase windows.";
       primary = button("deploy", afterAttack ? "Lock post-attack deployment" : "Lock deployment",
         { primary: !selectedPlay() });
       break;
@@ -370,7 +395,7 @@ function actionPanel(lanes) {
       copy = pending ? `Answer ${card(pending.entry.id).name} or pass. The answer resolves first.`
         : "Do you wish to Interrupt or pass?";
       extra = pending ? `<p class="pending"><strong>${escape(nameOf(pending.side))} queued ${escape(card(pending.entry.id).name)}</strong>
-        ${pending.targetName ? `<span>${escape(pending.targetName)}</span>` : ""}</p>` : "";
+        <span>${typeLabel(card(pending.entry.id))}${pending.targetName ? ` · ${escape(pending.targetName)}` : ""}</span></p>` : "";
       primary = button("pass", "Pass", { primary: !selectedPlay() });
       break;
   }
@@ -493,7 +518,7 @@ function expireDecision() {
   if (!game || !isHuman() || cover !== null) return;
   switch (game.phase) {
     case "mulligan": advance(() => mulligan(game, input.mulligan)); break;
-    case "attune": advance(() => attune(game, ELEMENTS.find((element) => !game.players[game.active].affinities.includes(element)))); break;
+    case "attune": advance(() => attune(game, ELEMENTS.find((element) => !game.players[game.active].affinities.includes(element)) ?? "skip")); break;
     case "deploy":
     case "post-deploy": advance(() => lockDeployment(game)); break;
     case "attack": advance(() => lockAttacks(game, input.attackers)); break;
@@ -557,7 +582,8 @@ document.addEventListener("click", (event) => {
       view = value; armClock(); scheduleRival(); render(); return;
     case "load": loadDraft(document.querySelector("#template").value); render(); return;
     case "add":
-      if (!hasCollectibleCards([value]) || (deckCounts(draft.cards).get(value) ?? 0) >= MAX_COPIES) return;
+      if (draft.cards.length >= DECK_SIZE || !hasCollectibleCards([value]) ||
+          (deckCounts(draft.cards).get(value) ?? 0) >= MAX_COPIES) return;
       draft.cards.push(value);
       notice = "";
       render();
@@ -627,6 +653,9 @@ app.addEventListener("change", (event) => {
     render();
   } else if (id === "element-filter" || id === "type-filter") {
     draft[id === "element-filter" ? "element" : "type"] = value;
+    document.querySelector("#catalog").innerHTML = collection();
+  } else if (id === "interrupt-filter") {
+    draft.interruptOnly = event.target.checked;
     document.querySelector("#catalog").innerHTML = collection();
   } else if (id === "template") {
     draft.source = value;

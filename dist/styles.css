@@ -94,6 +94,8 @@ main { padding-bottom: 1.4rem; }
 .deck-warning { font-size: .87rem; margin-top: .38rem; }
 .notice { color: var(--green); min-height: 1.2rem; font-size: .85rem; margin-top: .35rem; }
 .filters { display: grid; grid-template-columns: 1.15fr 1fr .83fr; gap: .42rem; margin-bottom: .65rem; }
+.interrupt-filter { grid-column: 1/-1; display: flex; align-items: center; gap: .42rem; width: fit-content; padding-block: .22rem; cursor: pointer; }
+.interrupt-filter input { width: 1.05rem; height: 1.05rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--gold); }
 .catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.4rem, 1fr)); gap: .48rem; }
 .catalog-card, .hand-card {
   color: #241f1a; border: 1px solid #c2a67b; border-radius: .58rem;
@@ -122,6 +124,7 @@ main { padding-bottom: 1.4rem; }
 .card-name { font: 600 1.04rem/1.18 var(--serif); overflow-wrap: anywhere; }
 .card-type { color: #514637; font-size: .76rem; font-weight: 700; }
 .card-rule { font-size: .81rem; line-height: 1.3; font-weight: 450; }
+.mana-choice { margin-top: .5rem; }
 .base-stats, .field-stats { font-size: .79rem; display: flex; align-items: baseline; gap: .25rem; }
 .base-stats b, .field-stats b { font-size: 1.05rem; }
 .duel-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(13rem, .31fr); gap: .72rem; align-items: start; }
@@ -204,7 +207,7 @@ dialog::backdrop { background: #030b0bba; }
   .setup-grid { grid-template-columns: minmax(0,1fr); }
   .setup-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .filters input { grid-column: 1/-1; }
+  .filters input[type="search"] { grid-column: 1/-1; }
   .battle-side, .phase-panel, .player-hand { padding: .44rem; }
   .workshop { gap: .3rem; }
   .metrics { justify-content: flex-start; }

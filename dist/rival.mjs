@@ -1,7 +1,7 @@
 import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs";
 import {
   actor, attune, eligibleAttackers, eligibleBlockers, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
-  manaCost, mulligan, passInterrupt, play, playable, power,
+  manaBoostAmount, manaCost, mulligan, passInterrupt, play, playable, power,
 } from "./game.mjs";
 
 function targetUnit(game, key) {
@@ -37,6 +37,7 @@ function rateEffect(game, side, option, key) {
       const canAttackLater = game.window?.lane === "deployment" && game.active === side && eligibleAttackers(game).includes(target);
       return involved ? 4 : canAttackLater ? 2.4 : 0;
     }
+    case "attach": return 1.4 + amount * 0.75 + involved;
     case "stun":
       return game.window?.lane === "post-deployment" || target.stunned ||
         (game.window?.lane === "deployment" && target.exhausted) ? 0
@@ -59,7 +60,7 @@ function bestPlay(game, side) {
   const rival = game.players[1 - side];
   const choices = playable(game, side);
   const reserve = isDeploymentPhase(game.phase) && rival.board.length > 0 && mine.hand
-    .filter((entry) => card(entry.id).type === "Interrupt")
+    .filter((entry) => card(entry.id).interrupt)
     .map((entry) => manaCost(mine, card(entry.id)))
     .filter((cost) => cost <= mine.mana).sort((a, b) => a - b)[0];
   let best = null;
@@ -108,6 +109,13 @@ export function rivalStep(game) {
       }, 0);
       const choices = ELEMENTS.filter((element) => !player.affinities.includes(element));
       choices.sort((a, b) => value(b) - value(a));
+      const boost = manaBoostAmount(player);
+      const unlocksUnit = player.hand.some(({ id }) => {
+        const definition = card(id);
+        const cost = manaCost(player, definition);
+        return definition.type === "Unit" && definition.cost >= 2 && cost > player.mana && cost <= player.mana + boost;
+      });
+      if (boost && (unlocksUnit || !choices.length)) return attune(game, "mana");
       return attune(game, choices[0]);
     }
     case "deploy":

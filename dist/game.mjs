@@ -1,8 +1,11 @@
-import { card, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA, MIN_DECK, START_HP } from "./cards.mjs";
+import { card, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
-export const power = (unit) => Math.max(0, card(unit.id).attack + unit.boost);
+export function power(unit) {
+  const equippedAttack = unit.items.reduce((total, item) => total + card(item.id).effect.amount, 0);
+  return Math.max(0, card(unit.id).attack + unit.boost + equippedAttack);
+}
 export const isDeploymentPhase = (phase) => phase === "deploy" || phase === "post-deploy";
 export const INTERRUPT_TITLES = {
   deployment: "Deployment Interrupt",
@@ -18,7 +21,7 @@ export function deckCounts(ids) {
   return counts;
 }
 
-export const validDeck = (ids) => hasCollectibleCards(ids) && ids.length >= MIN_DECK &&
+export const validDeck = (ids) => hasCollectibleCards(ids) && ids.length === DECK_SIZE &&
   [...deckCounts(ids).values()].every((count) => count <= MAX_COPIES);
 
 const other = (side) => 1 - side;
@@ -37,14 +40,14 @@ function shuffled(entries, random) {
 
 export function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0, random = Math.random } = {}) {
   if (decks.length !== 2 || !decks.every(validDeck)) {
-    throw new Error(`Each deck needs at least ${MIN_DECK} valid cards and up to ${MAX_COPIES} copies of any card.`);
+    throw new Error(`Each deck needs exactly ${DECK_SIZE} valid cards and up to ${MAX_COPIES} copies of any card.`);
   }
   const game = {
     seq: 0, first, active: first, turn: 0, phase: "mulligan", choosing: first, winner: undefined,
     attacks: [], blocks: [], window: null, log: [], players: [],
   };
   game.players = decks.map((ids, side) => ({
-    name: names[side], hp: START_HP, ward: 0, capacity: 0, mana: 0, fatigue: 0, affinities: [],
+    name: names[side], hp: START_HP, ward: 0, capacity: 0, mana: 0, manaBoosts: 0, fatigue: 0, affinities: [],
     deck: shuffled(ids.map((id) => ({ id, uid: ++game.seq })), random),
     hand: [], discard: [], board: [],
   }));
@@ -105,7 +108,7 @@ function startTurn(game, side) {
   }
   if (game.turn > 1) draw(game, side, 1);
   if (checkWin(game)) return;
-  game.phase = player.affinities.length < ELEMENTS.length ? "attune" : "deploy";
+  game.phase = player.affinities.length < ELEMENTS.length || manaBoostAmount(player) > 0 ? "attune" : "deploy";
   log(game, `${player.name} readies ${player.mana} mana.`);
 }
 
@@ -124,12 +127,28 @@ export function mulligan(game, ids) {
   return true;
 }
 
-export function attune(game, element) {
+export function manaBoostAmount(player) {
+  if (player.manaBoosts >= MAX_MANA_BOOSTS) return 0;
+  return Math.min(MANA_BOOST, MAX_MANA - player.capacity);
+}
+
+export function attune(game, choice) {
+  if (game.phase !== "attune") return false;
   const player = game.players[game.active];
-  if (game.phase !== "attune" || !ELEMENTS.includes(element) || player.affinities.includes(element)) return false;
-  player.affinities.push(element);
+  if (choice === "mana") {
+    const amount = manaBoostAmount(player);
+    if (amount === 0) return false;
+    player.manaBoosts++;
+    player.capacity += amount;
+    player.mana += amount;
+    log(game, `${player.name} gains ${amount} mana and raises capacity to ${player.capacity}.`);
+  } else if (ELEMENTS.includes(choice) && !player.affinities.includes(choice)) {
+    player.affinities.push(choice);
+    log(game, `${player.name} attunes ${choice}.`);
+  } else if (choice !== "skip" || player.affinities.length < ELEMENTS.length) {
+    return false;
+  }
   game.phase = "deploy";
-  log(game, `${player.name} attunes ${element}.`);
   return true;
 }
 
@@ -182,17 +201,21 @@ function targets(game, side, effect) {
   }
 }
 
+function cardTargets(game, side, definition) {
+  if (definition.type === "Unit" && game.players[side].board.length >= FIELD_LIMIT) return [];
+  return targets(game, side, definition.effect);
+}
+
 export function playable(game, side = actor(game)) {
   if (side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
   const player = game.players[side];
   if (game.window?.used[side]) return [];
   return player.hand.flatMap((entry) => {
     const definition = card(entry.id);
-    if ((definition.type === "Interrupt") !== (game.phase === "interrupt")) return [];
-    if (definition.type === "Unit" && player.board.length >= FIELD_LIMIT) return [];
+    if (Boolean(definition.interrupt) !== (game.phase === "interrupt")) return [];
     const cost = manaCost(player, definition);
     if (cost > player.mana) return [];
-    const choices = targets(game, side, definition.effect);
+    const choices = cardTargets(game, side, definition);
     return choices.length ? [{ entry, definition, cost, targets: choices }] : [];
   });
 }
@@ -201,7 +224,7 @@ function summon(game, side, entry) {
   const player = game.players[side];
   if (player.board.length >= FIELD_LIMIT) return;
   const definition = card(entry.id);
-  const unit = { ...entry, hp: definition.hp, boost: 0, ward: 0, fresh: true, exhausted: false, stunned: false };
+  const unit = { ...entry, hp: definition.hp, items: [], boost: 0, ward: 0, fresh: true, exhausted: false, stunned: false };
   player.board.push(unit);
   if (definition.enter) effect(game, side, definition.enter, unitKey(unit.uid));
 }
@@ -214,6 +237,7 @@ function cleanDefeated(game) {
     for (const unit of defeated) {
       const definition = card(unit.id);
       if (!definition.token) player.discard.push(bare(unit));
+      player.discard.push(...unit.items);
       fallen.push({ unit, definition, side });
       log(game, `${definition.name} is defeated.`);
     }
@@ -266,6 +290,7 @@ function effect(game, side, instruction, key = "") {
       if (unit) {
         enemy.board = enemy.board.filter((entry) => entry.uid !== unit.uid);
         if (!card(unit.id).token) enemy.hand.push(bare(unit));
+        enemy.discard.push(...unit.items);
       }
       break;
     case "cancel": {
@@ -286,18 +311,30 @@ function openWindow(game, lane) {
   log(game, `${INTERRUPT_TITLES[lane]} window opens.`);
 }
 
+function resolveCard(game, side, entry, definition, target) {
+  if (definition.type === "Unit") {
+    summon(game, side, entry);
+  } else if (definition.type === "Item") {
+    const bearer = findUnit(game, Number(target.slice(1))).unit;
+    bearer.items.push(entry);
+  } else {
+    game.players[side].discard.push(entry);
+    effect(game, side, definition.effect, target);
+  }
+}
+
 function closeWindow(game) {
   const window = game.window;
   for (const move of [...window.queue].reverse()) {
     const definition = card(move.entry.id);
-    game.players[move.side].discard.push(move.entry);
-    if (move.canceled) continue;
-    if (!targets(game, move.side, definition.effect).includes(move.target)) {
-      log(game, `${definition.name} loses its target.`);
-      continue;
+    if (!move.canceled && cardTargets(game, move.side, definition).includes(move.target)) {
+      log(game, `${definition.name} resolves.`);
+      resolveCard(game, move.side, move.entry, definition, move.target);
+    } else {
+      game.players[move.side].discard.push(move.entry);
+      if (!move.canceled) log(game, definition.type === "Unit"
+        ? `${definition.name} has no space to deploy.` : `${definition.name} loses its target.`);
     }
-    log(game, `${definition.name} resolves.`);
-    effect(game, move.side, definition.effect, move.target);
   }
   game.window = null;
   if (checkWin(game)) return;
@@ -324,11 +361,7 @@ export function play(game, uid, target = "") {
   } else {
     log(game, `${player.name} plays ${definition.name}${targetName ? ` on ${targetName}` : ""}.`,
       definition.type === "Unit" ? "unit" : "tactic");
-    if (definition.type === "Unit") summon(game, side, entry);
-    else {
-      player.discard.push(entry);
-      effect(game, side, definition.effect, target);
-    }
+    resolveCard(game, side, entry, definition, target);
     checkWin(game);
   }
   return true;
