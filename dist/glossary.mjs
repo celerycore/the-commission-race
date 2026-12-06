@@ -27,7 +27,7 @@ export const mechanics = [
   ["Interrupt Window", "The turn player gets the first chance to play an Interrupt. If they pass, the rival can lead. The other player can answer a queued Interrupt even if they passed earlier."],
   ["Item", "A card that attaches to an allied Unit and grants its listed bonuses while attached. If the Unit leaves the field, its Items go to discard. An Interrupt Item attaches when the queued card resolves."],
   ["Mana", `Your mana capacity increases by 1 at the start of your turn, up to ${MAX_MANA}, and your pool refills to that capacity. Unspent mana is available during your rival’s turn.`],
-  ["Mana Boost", `An Attune option that raises your capacity by up to ${MANA_BOOST} and adds that much spendable mana immediately. Each player can use this option ${MAX_MANA_BOOSTS} times per duel. The capacity cap is ${MAX_MANA}.`],
+  ["Mana Boost", `An Attune option that permanently raises your capacity by ${MANA_BOOST} and adds that much spendable mana immediately. Each player can use this option ${MAX_MANA_BOOSTS} times per duel, up to the ${MAX_MANA} Mana cap.`],
   ["Mulligan", "Once before the duel, choose any of your five opening cards to replace. Draw the replacements, then put the selected cards on the bottom of your deck."],
   ["New Unit", "A newly deployed Unit can block while ready. It normally waits until your next turn to attack. A Unit with Rush can attack sooner if deployed before combat."],
   ["On Deploy", "An effect that happens as soon as the Unit enters the field."],

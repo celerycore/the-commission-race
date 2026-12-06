@@ -4,8 +4,8 @@ export const DECK_SIZE = 21;
 export const MAX_COPIES = 3;
 export const START_HP = 20;
 export const MAX_MANA = 12;
-export const MANA_BOOST = 2;
-export const MAX_MANA_BOOSTS = 2;
+export const MANA_BOOST = 1;
+export const MAX_MANA_BOOSTS = 4;
 export const FIELD_LIMIT = 6;
 
 const unit = (id, name, element, cost, attack, hp, subtype, rule, traits = {}) =>

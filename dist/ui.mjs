@@ -356,7 +356,7 @@ function actionPanel(lanes) {
         ? "All affinities are attuned. Raise your mana capacity or continue to Deployment."
         : "Attune an affinity to save 1 mana on its cards, or raise your mana capacity and gain that mana now.";
       const status = boost ? `${remaining} of ${MAX_MANA_BOOSTS} boosts left. Cap ${MAX_MANA} mana.`
-        : remaining ? `Your mana capacity is at ${MAX_MANA}.` : "Both mana boosts used.";
+        : remaining ? `Your mana capacity is at ${MAX_MANA}.` : `All ${MAX_MANA_BOOSTS} mana boosts used.`;
       extra = `<div class="targets">${ELEMENTS.map((element) => button("attune", mark(element), {
         value: element, disabled: player.affinities.includes(element), key: `attune-${element}`,
       })).join("")}</div>
