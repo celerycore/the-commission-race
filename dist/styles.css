@@ -101,11 +101,21 @@ main { padding-bottom: 1.4rem; }
   box-shadow: inset 0 0 0 2px #fff5dd70;
   display: grid; align-content: start; gap: .23rem; text-align: start; min-width: 0; padding: .5rem;
 }
-.catalog-card { grid-template-rows: auto auto auto 1fr auto auto; }
-.catalog-card > button { color: var(--ink); margin-top: .25rem; display: flex; align-items: center; justify-content: space-between; }
+.catalog-card { display: flex; flex-direction: column; }
+.catalog-card > button { color: var(--ink); margin-top: auto; display: flex; align-items: center; justify-content: space-between; }
 .catalog-card > button small { color: var(--gold); }
 .catalog-card > button:disabled { opacity: 1; background: #344043; cursor: not-allowed; }
 .card-top { display: flex; justify-content: space-between; align-items: center; gap: .22rem; }
+.card-art { display: block; position: relative; overflow: hidden; aspect-ratio: 16 / 9;
+  border-radius: .33rem; border: 1px solid var(--line); background: var(--tint); }
+.card-art::before { content: ""; position: absolute; inset-inline: 0; top: 50%; transform: translateY(-50%);
+  aspect-ratio: 1; background-image: var(--art-sheet); background-repeat: no-repeat;
+  background-size: 400% 200%; background-position: var(--art-x) var(--art-y); }
+.unit-art { --art-sheet: url("./art/units.webp"); }
+.unit-art::before { top: 26%; transform: translateY(-26%); }
+.tactic-art { --art-sheet: url("./art/tactics.webp"); }
+.interrupt-art { --art-sheet: url("./art/interrupts.webp"); }
+[data-action="sound"][aria-pressed="true"] { color: var(--ink); background: #203032; border-color: var(--edge); }
 .gem { display: inline-grid; place-items: center; height: 1.7rem; width: 1.7rem; flex: none;
   border: 1px solid #86593a; border-radius: 45%; background: #38261d; color: #fff1cd; font-size: .84rem; font-weight: 780;
 }
@@ -136,6 +146,7 @@ main { padding-bottom: 1.4rem; }
   background: linear-gradient(145deg, var(--tint), #1b2427); color: var(--ink); }
 .field-card[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: -2px; background: var(--tint); color: var(--ink); }
 .field-card .mark { justify-self: start; }
+.field-card .card-art { height: 2.65rem; aspect-ratio: auto; }
 .field-name { font: 600 .95rem/1.14 var(--serif); overflow-wrap: anywhere; }
 .field-card small { color: var(--gold); font-size: .73rem; }
 .combat-link { display: grid; gap: .12rem; padding: .26rem .34rem; border-radius: .3rem;
@@ -188,7 +199,8 @@ dialog::backdrop { background: #030b0bba; }
   .wordmark { gap: .45rem; }
   .emblem { width: 2rem; height: 2rem; font-size: 1.12rem; }
   .setting { font-size: .72rem; letter-spacing: .03em; }
-  .masthead button { min-height: 2.4rem; padding-inline: .57rem; }
+  .masthead nav { gap: .32rem; }
+  .masthead button { min-height: 2.4rem; padding-inline: .4rem; }
   .setup-grid { grid-template-columns: minmax(0,1fr); }
   .setup-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .filters { grid-template-columns: repeat(2,minmax(0,1fr)); }

@@ -6,6 +6,7 @@ import {
 } from "./game.mjs";
 import { rivalStep } from "./rival.mjs";
 import { mechanics } from "./glossary.mjs";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -13,6 +14,7 @@ const glossary = document.querySelector("#glossary");
 const glossaryQuery = document.querySelector("#glossary-query");
 const glossaryStatus = document.querySelector("#glossary-status");
 const glossaryList = document.querySelector("#glossary-list");
+const soundButton = document.querySelector('[data-action="sound"]');
 const saveKey = "metarikor-decks-v2";
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -74,8 +76,17 @@ function mark(element) {
   return `<span class="mark ${elementClass(element)}">${escape(element)}</span>`;
 }
 
+function cardArt(definition) {
+  const index = ELEMENTS.indexOf(definition.element);
+  const column = (index % 4) * (100 / 3);
+  const row = index < 4 ? 0 : 100;
+  return `<span class="card-art ${definition.type.toLowerCase()}-art" aria-hidden="true"
+    style="--art-x: ${column}%; --art-y: ${row}%"></span>`;
+}
+
 function cardFace(definition, price = definition.cost) {
   return `<span class="card-top"><span class="gem" aria-label="${price} mana">${price}</span>${mark(definition.element)}</span>
+    ${cardArt(definition)}
     <strong class="card-name">${escape(definition.name)}</strong>
     <span class="card-type">${definition.type}${definition.subtype ? ` · ${definition.subtype}` : ""}</span>
     ${definition.rule ? `<span class="card-rule">${escape(definition.rule)}</span>` : ""}
@@ -260,6 +271,7 @@ function battlefield(side, lanes) {
     const tag = action ? "button" : "article";
     return `<${tag} class="field-card ${elementClass(definition.element)}"
       ${action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${Boolean(attacking || blocking)}"` : ""}>
+      ${cardArt(definition)}
       <span class="field-name">${escape(definition.name)}</span>${mark(definition.element)}
       <span class="field-stats"><b>${power(unit)}</b> ATK <b>${unit.hp}</b> HP</span>
       ${lane ? laneIndicator(lane, blocking) : ""}
@@ -415,7 +427,17 @@ function scheduleRival() {
 function advance(change) {
   const before = actor(game);
   const previousPhase = game.phase;
+  const previousLog = game.log[0];
   if (!change()) return;
+  for (const event of game.log) {
+    if (event === previousLog) break;
+    if (!event.sound) continue;
+    const cue = event.sound === "result" && mode === "solo" && game.winner !== null
+      ? game.winner === 0 ? "victory" : "defeat"
+      : event.sound;
+    playSound(cue);
+    break;
+  }
   const after = actor(game);
   lastViewer = after ?? lastViewer;
   input = emptyInput();
@@ -429,6 +451,7 @@ function start() {
   const yours = getDeck(options.yours);
   const theirs = getDeck(options.rival);
   if (!validDeck(yours?.cards) || !validDeck(theirs?.cards)) return;
+  unlockSound();
   mode = options.mode;
   seconds = Number(options.seconds);
   cover = null;
@@ -511,6 +534,13 @@ function renderGlossary() {
 
 glossaryQuery.addEventListener("input", renderGlossary);
 
+function updateSoundButton() {
+  soundButton.textContent = soundEnabled() ? "Sound on" : "Sound off";
+  soundButton.setAttribute("aria-pressed", String(soundEnabled()));
+}
+
+updateSoundButton();
+
 document.addEventListener("click", (event) => {
   const target = event.target.closest("button[data-action]");
   if (!target || target.disabled) return;
@@ -519,6 +549,10 @@ document.addEventListener("click", (event) => {
   switch (action) {
     case "rules": rules.showModal(); return;
     case "glossary": renderGlossary(); glossary.showModal(); return;
+    case "sound":
+      setSoundEnabled(!soundEnabled());
+      updateSoundButton();
+      return;
     case "view":
       view = value; armClock(); scheduleRival(); render(); return;
     case "load": loadDraft(document.querySelector("#template").value); render(); return;

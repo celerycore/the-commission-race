@@ -23,7 +23,7 @@ export const validDeck = (ids) => hasCollectibleCards(ids) && ids.length >= MIN_
 
 const other = (side) => 1 - side;
 const bare = ({ id, uid }) => ({ id, uid });
-const log = (game, text) => game.log.unshift({ turn: game.turn, text });
+const log = (game, text, sound) => game.log.unshift({ turn: game.turn, text, sound });
 const name = (game, side) => game.players[side].name;
 
 function shuffled(entries, random) {
@@ -69,7 +69,7 @@ function checkWin(game) {
   game.winner = a && b ? null : a ? 1 : 0;
   game.phase = "over";
   game.window = null;
-  log(game, game.winner === null ? "Both Workshops fell. Draw." : `${name(game, game.winner)} wins the duel.`);
+  log(game, game.winner === null ? "Both Workshops fell. Draw." : `${name(game, game.winner)} wins the duel.`, "result");
   return true;
 }
 
@@ -86,7 +86,7 @@ function draw(game, side, count) {
     else {
       player.fatigue++;
       hurt(player, player.fatigue);
-      log(game, `${player.name} takes ${player.fatigue} Fatigue damage.`);
+      log(game, `${player.name} takes ${player.fatigue} Fatigue damage.`, "impact");
     }
   }
 }
@@ -272,7 +272,7 @@ function effect(game, side, instruction, key = "") {
       const pending = game.window.queue.find((item) => item.entry.uid === id);
       if (pending) {
         pending.canceled = true;
-        log(game, `${card(pending.entry.id).name} is canceled.`);
+        log(game, `${card(pending.entry.id).name} is canceled.`, "counter");
       }
       break;
     }
@@ -318,11 +318,12 @@ export function play(game, uid, target = "") {
   if (game.phase === "interrupt") {
     game.window.used[side] = true;
     game.window.queue.push({ side, entry, target, targetName, canceled: false });
-    log(game, `${player.name} queues ${definition.name}${targetName ? ` on ${targetName}` : ""}.`);
+    log(game, `${player.name} queues ${definition.name}${targetName ? ` on ${targetName}` : ""}.`, "interrupt");
     if (game.window.queue.length === 2) closeWindow(game);
     else game.window.actor = other(side);
   } else {
-    log(game, `${player.name} plays ${definition.name}${targetName ? ` on ${targetName}` : ""}.`);
+    log(game, `${player.name} plays ${definition.name}${targetName ? ` on ${targetName}` : ""}.`,
+      definition.type === "Unit" ? "unit" : "tactic");
     if (definition.type === "Unit") summon(game, side, entry);
     else {
       player.discard.push(entry);
@@ -378,7 +379,7 @@ export function lockAttacks(game, ids) {
     game.attacks = [...ids];
     for (const unit of legal) if (ids.includes(unit.uid)) unit.exhausted = true;
     game.phase = "block";
-    log(game, `${name(game, game.active)} declares ${ids.length} attacker${ids.length === 1 ? "" : "s"}.`);
+    log(game, `${name(game, game.active)} declares ${ids.length} attacker${ids.length === 1 ? "" : "s"}.`, "attack");
   }
   return true;
 }
@@ -390,7 +391,8 @@ export function lockBlocks(game, blocks) {
       new Set(blocks.map(({ block }) => block)).size !== blocks.length ||
       blocks.some((pair) => !game.attacks.includes(pair.attack) || !eligible.some((unit) => unit.uid === pair.block))) return false;
   game.blocks = blocks.map((pair) => ({ ...pair }));
-  log(game, `${name(game, other(game.active))} assigns ${blocks.length} blocker${blocks.length === 1 ? "" : "s"}.`);
+  log(game, `${name(game, other(game.active))} assigns ${blocks.length} blocker${blocks.length === 1 ? "" : "s"}.`,
+    blocks.length ? "block" : undefined);
   openWindow(game, "clash");
   return true;
 }
@@ -411,10 +413,10 @@ function combat(game) {
   for (const { attacker, blocker } of combatLanes(game)) {
     if (blocker) {
       hits.push([blocker, power(attacker)], [attacker, power(blocker)]);
-      log(game, `${card(attacker.id).name} clashes with ${card(blocker.id).name}.`);
+      log(game, `${card(attacker.id).name} clashes with ${card(blocker.id).name}.`, "impact");
     } else {
       hits.push([enemy, power(attacker)]);
-      log(game, `${card(attacker.id).name} strikes ${enemy.name} for ${power(attacker)}.`);
+      log(game, `${card(attacker.id).name} strikes ${enemy.name} for ${power(attacker)}.`, "impact");
     }
   }
   for (const [target, damage] of hits) hurt(target, damage);
