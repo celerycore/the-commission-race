@@ -57,7 +57,9 @@ export const cards = [
   tactic("icicle", "Icicle Disaster", "Ice", 4, "Deal 2 to every enemy Unit.", "sweep", 2),
   interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 
-  unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage", "On deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
+  unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage",
+    "On Deploy, deal 1 damage to a random target among enemy Units and the enemy Workshop.",
+    { enter: { kind: "randomEnemyDamage", amount: 1 } }),
   unit("riona", "Riona, Volthazar Bearer", "Lightning", 4, 3, 2, "Brawler",
     `${rushRule}\nOn Hit Workshop, return your most recently discarded Lightning Interrupt Tactic to hand.`,
     {

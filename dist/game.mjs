@@ -283,6 +283,15 @@ function effect(game, side, instruction, key = "") {
   const { kind, amount } = instruction;
   switch (kind) {
     case "damage": if (subject) hurt(subject, amount); break;
+    case "randomEnemyDamage": {
+      const candidates = [...enemy.board, enemy];
+      const target = candidates[Math.floor(game.random() * candidates.length)];
+      const damage = hurt(target, amount);
+      const targetName = target === enemy ? enemy.name : card(target.id).name;
+      const source = unit ? card(unit.id).name : player.name;
+      log(game, `${source} deals ${damage} damage to ${targetName}.`, "impact");
+      break;
+    }
     case "heal": if (subject) subject.hp = Math.min(unit ? card(unit.id).hp : START_HP, subject.hp + amount); break;
     case "healWorkshop": player.hp = Math.min(START_HP, player.hp + amount); break;
     case "draw": draw(game, side, amount); break;
