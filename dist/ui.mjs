@@ -322,12 +322,13 @@ function playPanel() {
   const chosen = selectedPlay();
   if (!chosen) return "";
   const { definition, cost, targets } = chosen;
+  const choiceLabel = definition.effect?.kind === "cancelOrRemove" ? "Choose a mode" : "Pick a target";
   return `<section class="selected-card">
     <p><strong>${escape(definition.name)}</strong> · ${typeLabel(definition)} · ${cost} mana</p>
     ${definition.type === "Tactic" && !definition.interrupt
       ? '<p class="muted">Your rival can respond with an Interrupt before this resolves.</p>' : ''}
     ${targets.length === 1 && targets[0] ? `<p class="muted">${escape(targetLabel(game, targets[0]))}</p>` : ""}
-    ${targets.length > 1 ? `<div class="targets" aria-label="Pick a target">${targets.map((target) =>
+    ${targets.length > 1 ? `<div class="targets" aria-label="${choiceLabel}">${targets.map((target) =>
       button("target", escape(targetLabel(game, target)), { value: target, pressed: input.target === target, key: `target-${target}` })).join("")}</div>` : ""}
     ${button("cast", game.phase === "interrupt" ? "Queue Interrupt" : `Play ${definition.type}`, {
       primary: true, disabled: !targets.includes(input.target), key: "cast",

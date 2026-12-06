@@ -89,7 +89,8 @@ export const cards = [
       "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
     subtype: "Evocation",
   },
-  interruptTactic("void", "Void Screen", "Dark", 2, "Cancel the pending enemy Tactic or Interrupt.", "cancel", 0, "pendingCard"),
+  interruptTactic("void", "Void Screen", "Dark", 2,
+    "Choose one. Cancel a pending enemy Tactic or Interrupt, or Remove a random enemy Unit.", "cancelOrRemove", 0, "cancelOrRemove"),
 ];
 
 const tokens = [
@@ -118,8 +119,8 @@ export const presets = [
   },
   {
     id: "reclaim", name: "Bellgrave Reclamation", role: "Sacrifice",
-    plan: "Trade or sacrifice expendable Units, then turn their defeat effects and Grave Recall into another wave.",
-    cards: expand([["informant",3],["revenant",3],["evelyne",2],["offering",2],["recall",2],["void",2],["sentry",2],["blueprint",1],["brace",2],["backwash",1],["keeper",1]]),
+    plan: "Hold lanes with Clayguards while the Revenants trade. Recover fallen Units with Evelyne and Grave Recall.",
+    cards: expand([["informant",3],["revenant",3],["evelyne",2],["offering",2],["recall",2],["void",2],["sentry",2],["clayguard",2],["brace",1],["backwash",1],["keeper",1]]),
   },
   {
     id: "toolbox", name: "Outlander Toolbox", role: "Eight-affinity brew",
@@ -128,11 +129,11 @@ export const presets = [
   },
   {
     id: "gart", name: "Gart’s Atelier", role: "Alchemy midrange",
-    plan: "Protect Slimes with Defense Potions and stun a blocker with Evocation Gravity. Deploy Gart to recover a spent Potion.",
+    plan: "Open with an Informant or Acolyte, then add Clayguards and Slimes. Use Void Screen to clear a lane and Gart to recover a spent Potion.",
     cards: expand([
-      ["gart", 2], ["white-slime", 2], ["defense-potion", 3],
-      ["black-slime", 3], ["evocation-gravity", 2], ["recall", 1], ["void", 1],
-      ["sentry", 2], ["clayguard", 2], ["blueprint", 2], ["automaton", 1],
+      ["gart", 2], ["black-slime", 2], ["informant", 1], ["void", 3], ["evocation-gravity", 1],
+      ["white-slime", 2], ["acolyte", 2], ["defense-potion", 2],
+      ["sentry", 1], ["clayguard", 3], ["automaton", 2],
     ]),
   },
 ];

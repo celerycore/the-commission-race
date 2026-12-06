@@ -1,7 +1,7 @@
 import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs";
 import {
   actor, attune, eligibleAttackers, eligibleBlockers, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
-  manaBoostAmount, manaCost, mulligan, passInterrupt, play, playable, power,
+  manaBoostAmount, manaCost, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT,
 } from "./game.mjs";
 
 function targetUnit(game, key) {
@@ -57,7 +57,10 @@ function rateEffect(game, side, option, key) {
       Number(Boolean(card(target.id).fallen)) * 1.7 - power(target) / 2 - target.hp / 3;
     case "tokens": return Math.min(FIELD_LIMIT - mine.board.length, amount) * 2.5;
     case "recover": return mine.hand.length < 4 ? 3.4 : 1.7;
-    case "cancel": return 5;
+    case "cancelOrRemove":
+      if (key !== RANDOM_ENEMY_UNIT) return 5;
+      return enemy.board.reduce((sum, unit) =>
+        sum + 2.5 + card(unit.id).cost * 0.6 + power(unit) * 0.6 + answerThreat(game, unit), 0) / enemy.board.length;
     default: return 0;
   }
 }

@@ -2,6 +2,7 @@ import { card, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MAN
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
+export const RANDOM_ENEMY_UNIT = "random-enemy-unit";
 export function power(unit) {
   const equippedAttack = unit.items.reduce((total, item) => total + card(item.id).effect.amount, 0);
   return Math.max(0, card(unit.id).attack + unit.boost + equippedAttack);
@@ -44,7 +45,7 @@ export function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0
     throw new Error(`Each deck needs exactly ${DECK_SIZE} valid cards and up to ${MAX_COPIES} copies of any card.`);
   }
   const game = {
-    seq: 0, first, active: first, turn: 0, phase: "mulligan", choosing: first, winner: undefined,
+    seq: 0, first, active: first, turn: 0, phase: "mulligan", choosing: first, winner: undefined, random,
     attacks: [], blocks: [], window: null, log: [], players: [],
   };
   game.players = decks.map((ids, side) => ({
@@ -167,6 +168,7 @@ function findUnit(game, uid) {
 }
 
 export function targetLabel(game, key) {
+  if (key === RANDOM_ENEMY_UNIT) return "Remove a random enemy Unit";
   const uid = Number(key.slice(1));
   switch (key[0]) {
     case "u": {
@@ -180,7 +182,7 @@ export function targetLabel(game, key) {
     }
     case "i": {
       const pending = game.window?.queue.find((item) => item.entry.uid === uid);
-      return pending ? card(pending.entry.id).name : "Missing pending card";
+      return pending ? `Cancel ${card(pending.entry.id).name}` : "Missing pending card";
     }
     default: return "";
   }
@@ -196,8 +198,11 @@ function targets(game, side, effect) {
     case "enemyUnit": return foe;
     case "discardUnit": return game.players[side].discard
       .filter((entry) => card(entry.id).type === "Unit").map((entry) => `d${entry.uid}`);
-    case "pendingCard": return (game.window?.queue ?? [])
-      .filter((item) => item.side !== side && !item.canceled).map((item) => `i${item.entry.uid}`);
+    case "cancelOrRemove": {
+      const pending = (game.window?.queue ?? [])
+        .filter((item) => item.side !== side && !item.canceled).map((item) => `i${item.entry.uid}`);
+      return foe.length ? [...pending, RANDOM_ENEMY_UNIT] : pending;
+    }
     default: return [""];
   }
 }
@@ -254,6 +259,12 @@ function recover(player, uid) {
   if (index >= 0) player.hand.push(...player.discard.splice(index, 1));
 }
 
+function moveUnitOffField(player, unit, destination) {
+  player.board = player.board.filter((entry) => entry.uid !== unit.uid);
+  if (!card(unit.id).token) destination.push(bare(unit));
+  player.discard.push(...unit.items);
+}
+
 function effect(game, side, instruction, key = "") {
   const player = game.players[side];
   const enemy = game.players[other(side)];
@@ -290,17 +301,21 @@ function effect(game, side, instruction, key = "") {
       break;
     }
     case "bounce":
-      if (unit) {
-        enemy.board = enemy.board.filter((entry) => entry.uid !== unit.uid);
-        if (!card(unit.id).token) enemy.hand.push(bare(unit));
-        enemy.discard.push(...unit.items);
-      }
+      if (unit) moveUnitOffField(enemy, unit, enemy.hand);
       break;
-    case "cancel": {
-      const pending = game.window.queue.find((item) => item.entry.uid === id);
-      if (pending) {
-        pending.canceled = true;
-        log(game, `${card(pending.entry.id).name} is canceled.`, "counter");
+    case "cancelOrRemove": {
+      if (key === RANDOM_ENEMY_UNIT) {
+        const removed = enemy.board[Math.floor(game.random() * enemy.board.length)];
+        if (removed) {
+          moveUnitOffField(enemy, removed, enemy.discard);
+          log(game, `${card(removed.id).name} is removed.`);
+        }
+      } else {
+        const pending = game.window?.queue.find((item) => item.entry.uid === id);
+        if (pending) {
+          pending.canceled = true;
+          log(game, `${card(pending.entry.id).name} is canceled.`, "counter");
+        }
       }
       break;
     }
@@ -360,17 +375,19 @@ export function play(game, uid, target = "") {
   const player = game.players[side];
   const { entry, definition, cost } = option;
   const targetName = targetLabel(game, target);
+  const targetSeparator = definition.effect?.kind === "cancelOrRemove" ? " · " : " on ";
+  const targetText = targetName ? `${targetSeparator}${targetName}` : "";
   const move = { side, entry, target, targetName, canceled: false };
   player.mana -= cost;
   player.hand = player.hand.filter((item) => item.uid !== uid);
   if (game.phase === "interrupt") {
     game.window.used[side] = true;
     game.window.queue.push(move);
-    log(game, `${player.name} queues ${definition.name}${targetName ? ` on ${targetName}` : ""}.`, "interrupt");
+    log(game, `${player.name} queues ${definition.name}${targetText}.`, "interrupt");
     if (game.window.queue.length === 2) closeWindow(game);
     else game.window.actor = other(side);
   } else {
-    log(game, `${player.name} plays ${definition.name}${targetName ? ` on ${targetName}` : ""}.`,
+    log(game, `${player.name} plays ${definition.name}${targetText}.`,
       definition.type === "Unit" ? "unit" : "tactic");
     if (definition.type === "Tactic" && !definition.interrupt) {
       openWindow(game, "tactic-response", move);
