@@ -1,5 +1,6 @@
 export const ELEMENTS = ["Fire", "Water", "Earth", "Wind", "Ice", "Lightning", "Light", "Dark"];
 export const MIN_DECK = 24;
+export const MAX_COPIES = 3;
 export const START_HP = 20;
 export const MAX_MANA = 8;
 export const FIELD_LIMIT = 6;
@@ -41,7 +42,7 @@ export const cards = [
   spell("stasis", "Frostbound Stasis", "Ice", "Interrupt", 2, "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 
   unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage", "On deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
-  unit("riona", "Riona, Volthazar Bearer", "Lightning", 3, 3, 2, "Swordswoman", "Rush. Can attack this turn.", { rush: true }),
+  unit("riona", "Riona, Volthazar Bearer", "Lightning", 3, 3, 2, "Brawler", "Rush. Can attack this turn.", { rush: true }),
   unit("conductor", "Astraeum Conductor", "Lightning", 4, 4, 2, "Mage", ""),
   spell("arc", "Arc Discharge", "Lightning", "Tactic", 3, "Deal 3 to an enemy Unit.", "damage", 3, "enemyUnit"),
   spell("static", "Static Cut", "Lightning", "Interrupt", 2, "Deal 2 to an enemy Unit.", "damage", 2, "enemyUnit"),

@@ -1,10 +1,19 @@
-import { card, ELEMENTS, FIELD_LIMIT, MAX_MANA, MIN_DECK, START_HP } from "./cards.mjs";
+import { card, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA, MIN_DECK, START_HP } from "./cards.mjs";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
 export const power = (unit) => Math.max(0, card(unit.id).attack + unit.boost);
-export const validDeck = (ids) => Array.isArray(ids) && ids.length >= MIN_DECK &&
+export const hasCollectibleCards = (ids) => Array.isArray(ids) &&
   ids.every((id) => card(id) && !card(id).token);
+
+export function deckCounts(ids) {
+  const counts = new Map();
+  for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return counts;
+}
+
+export const validDeck = (ids) => hasCollectibleCards(ids) && ids.length >= MIN_DECK &&
+  [...deckCounts(ids).values()].every((count) => count <= MAX_COPIES);
 
 const other = (side) => 1 - side;
 const bare = ({ id, uid }) => ({ id, uid });
@@ -21,7 +30,9 @@ function shuffled(entries, random) {
 }
 
 export function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0, random = Math.random } = {}) {
-  if (decks.length !== 2 || !decks.every(validDeck)) throw new Error("Each deck needs at least 24 valid cards.");
+  if (decks.length !== 2 || !decks.every(validDeck)) {
+    throw new Error(`Each deck needs at least ${MIN_DECK} valid cards and up to ${MAX_COPIES} copies of any card.`);
+  }
   const game = {
     seq: 0, first, active: first, turn: 0, phase: "mulligan", choosing: first, winner: undefined,
     attacks: [], blocks: [], window: null, log: [], players: [],
@@ -370,15 +381,21 @@ export function lockBlocks(game, blocks) {
   return true;
 }
 
+export function combatLanes(game, blocks = game.blocks) {
+  return game.attacks.flatMap((id, index) => {
+    const attacker = findUnit(game, id)?.unit;
+    if (!attacker || attacker.stunned) return [];
+    const pair = blocks.find(({ attack }) => attack === id);
+    const blocker = pair ? findUnit(game, pair.block)?.unit : null;
+    return [{ number: index + 1, attacker, blocker: blocker?.stunned ? null : blocker ?? null }];
+  });
+}
+
 function combat(game) {
   const enemy = game.players[other(game.active)];
   const hits = [];
-  for (const id of game.attacks) {
-    const attacker = findUnit(game, id)?.unit;
-    if (!attacker || attacker.stunned) continue;
-    const pair = game.blocks.find(({ attack }) => attack === id);
-    const blocker = pair ? findUnit(game, pair.block)?.unit : null;
-    if (blocker && !blocker.stunned) {
+  for (const { attacker, blocker } of combatLanes(game)) {
+    if (blocker) {
       hits.push([blocker, power(attacker)], [attacker, power(blocker)]);
       log(game, `${card(attacker.id).name} clashes with ${card(blocker.id).name}.`);
     } else {

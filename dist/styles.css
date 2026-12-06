@@ -89,6 +89,9 @@ main { padding-bottom: 1.4rem; }
   padding: .18rem .22rem; border-bottom: 1px solid #334849; font-size: .88rem; }
 .deck-row .mark { justify-self: start; }
 .deck-row button { padding: .2rem .61rem; min-height: 2.25rem; }
+.deck-row.over-limit { background: #49352c; }
+.deck-row.over-limit > b, .deck-warning { color: #ffd5a0; }
+.deck-warning { font-size: .87rem; margin-top: .38rem; }
 .notice { color: var(--green); min-height: 1.2rem; font-size: .85rem; margin-top: .35rem; }
 .filters { display: grid; grid-template-columns: 1.15fr 1fr .83fr; gap: .42rem; margin-bottom: .65rem; }
 .catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.4rem, 1fr)); gap: .48rem; }
@@ -101,6 +104,7 @@ main { padding-bottom: 1.4rem; }
 .catalog-card { grid-template-rows: auto auto auto 1fr auto auto; }
 .catalog-card > button { color: var(--ink); margin-top: .25rem; display: flex; align-items: center; justify-content: space-between; }
 .catalog-card > button small { color: var(--gold); }
+.catalog-card > button:disabled { opacity: 1; background: #344043; cursor: not-allowed; }
 .card-top { display: flex; justify-content: space-between; align-items: center; gap: .22rem; }
 .gem { display: inline-grid; place-items: center; height: 1.7rem; width: 1.7rem; flex: none;
   border: 1px solid #86593a; border-radius: 45%; background: #38261d; color: #fff1cd; font-size: .84rem; font-weight: 780;
@@ -134,6 +138,10 @@ main { padding-bottom: 1.4rem; }
 .field-card .mark { justify-self: start; }
 .field-name { font: 600 .95rem/1.14 var(--serif); overflow-wrap: anywhere; }
 .field-card small { color: var(--gold); font-size: .73rem; }
+.combat-link { display: grid; gap: .12rem; padding: .26rem .34rem; border-radius: .3rem;
+  border: 1px solid #59766a; background: #142b28; color: #c9f0dc; font-size: .77rem;
+  font-weight: 650; line-height: 1.22; overflow-wrap: anywhere; }
+.combat-link.paired { border-color: #ad8655; background: #463220; color: #ffe5be; }
 .phase-panel { background: linear-gradient(120deg, #203535, #232d2a); }
 .phase-panel .section-head { margin-bottom: .28rem; }
 .phase-panel > .muted { font-size: .89rem; }

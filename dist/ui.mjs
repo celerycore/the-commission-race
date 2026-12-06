@@ -1,6 +1,7 @@
-import { card, cards, ELEMENTS, MIN_DECK, presets } from "./cards.mjs";
+import { card, cards, ELEMENTS, MAX_COPIES, MIN_DECK, presets } from "./cards.mjs";
 import {
-  actor, attune, eligibleAttackers, eligibleBlockers, lockAttacks, lockBlocks, lockDeployment,
+  actor, attune, combatLanes, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards,
+  lockAttacks, lockBlocks, lockDeployment,
   manaCost, mulligan, newGame, passInterrupt, play, playable, power, targetLabel, validDeck,
 } from "./game.mjs";
 import { rivalStep } from "./rival.mjs";
@@ -19,7 +20,7 @@ function readDecks() {
   try {
     const saved = JSON.parse(localStorage.getItem(saveKey) ?? "[]");
     return Array.isArray(saved) ? saved.filter((deck) =>
-      typeof deck.id === "string" && typeof deck.name === "string" && validDeck(deck.cards)) : [];
+      typeof deck?.id === "string" && typeof deck.name === "string" && hasCollectibleCards(deck.cards)) : [];
   } catch {
     return [];
   }
@@ -59,8 +60,8 @@ function option(value, label, selected) {
   return `<option value="${escape(value)}" ${value === selected ? "selected" : ""}>${escape(label)}</option>`;
 }
 
-function deckOptions(selected) {
-  return decks().map((deck) => option(deck.id, deck.name, selected)).join("");
+function deckOptions(selected, lists = decks()) {
+  return lists.map((deck) => option(deck.id, validDeck(deck.cards) ? deck.name : `${deck.name} · needs edits`, selected)).join("");
 }
 
 function mark(element) {
@@ -93,15 +94,18 @@ function deckInfo(deck) {
 }
 
 function setup() {
+  const lists = decks().filter((deck) => validDeck(deck.cards));
+  const needsEdits = custom.some((deck) => !validDeck(deck.cards));
   return `<section class="setup panel">
     <header class="section-head"><div><p class="eyebrow">Metarikor deck duel</p><h2>Set up a match</h2></div>
       ${button("view", "Build a deck", { value: "builder" })}</header>
     <div class="setup-grid">
       <section><label for="yours">${options.mode === "local" ? "Workshop A deck" : "Your deck"}</label>
-        <select id="yours" data-setting="yours">${deckOptions(options.yours)}</select>${deckInfo(getDeck(options.yours))}</section>
+        <select id="yours" data-setting="yours">${deckOptions(options.yours, lists)}</select>${deckInfo(getDeck(options.yours))}</section>
       <section><label for="rival">${options.mode === "local" ? "Workshop B deck" : "Rival deck"}</label>
-        <select id="rival" data-setting="rival">${deckOptions(options.rival)}</select>${deckInfo(getDeck(options.rival))}</section>
+        <select id="rival" data-setting="rival">${deckOptions(options.rival, lists)}</select>${deckInfo(getDeck(options.rival))}</section>
     </div>
+    ${needsEdits ? '<p class="deck-warning">Some saved decks need edits before a duel. Open Deck Lab to repair them.</p>' : ""}
     <div class="setup-options">
       <label>Mode<select data-setting="mode">${option("solo", "Solo vs rival", options.mode)}${option("local", "Pass and play", options.mode)}</select></label>
       <label>First turn<select data-setting="first">${option("0", options.mode === "solo" ? "You" : "Workshop A", options.first)}${option("1", options.mode === "solo" ? "Rival" : "Workshop B", options.first)}${option("random", "Random", options.first)}</select></label>
@@ -113,24 +117,29 @@ function setup() {
 
 function collection() {
   const query = draft.query.trim().toLowerCase();
+  const counts = deckCounts(draft.cards);
   const filtered = cards.filter((definition) =>
     (!draft.element || definition.element === draft.element) &&
     (!draft.type || definition.type === draft.type) &&
     (!query || `${definition.name} ${definition.subtype ?? ""} ${definition.rule}`.toLowerCase().includes(query)));
   if (!filtered.length) return '<p class="muted">No cards match these filters.</p>';
-  return filtered.map((definition) => `<article class="catalog-card ${elementClass(definition.element)}">
-    ${cardFace(definition)}
-    ${button("add", `+ Add <small>${draft.cards.filter((id) => id === definition.id).length}</small>`,
-      { value: definition.id, key: `add-${definition.id}`, accessible: `Add ${definition.name}` })}
-  </article>`).join("");
+  return filtered.map((definition) => {
+    const count = counts.get(definition.id) ?? 0;
+    const full = count >= MAX_COPIES;
+    return `<article class="catalog-card ${elementClass(definition.element)}">
+      ${cardFace(definition)}
+      ${button("add", `${full ? "At limit" : "+ Add"} <small>${count}/${MAX_COPIES}</small>`,
+        { value: definition.id, key: `add-${definition.id}`, accessible: `Add ${definition.name}`, disabled: full })}
+    </article>`;
+  }).join("");
 }
 
 function deckLab() {
   const stats = overview(draft.cards);
-  const counts = new Map();
-  for (const id of draft.cards) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const counts = deckCounts(draft.cards);
   const sorted = [...counts].sort(([a], [b]) => card(a).cost - card(b).cost || card(a).name.localeCompare(card(b).name));
   const ready = validDeck(draft.cards) && draft.name.trim().length > 0;
+  const overLimit = sorted.some(([, count]) => count > MAX_COPIES);
   return `<div class="lab">
     <section class="panel builder-deck">
       <header class="section-head"><h2>Deck Lab</h2><strong>${draft.cards.length} cards</strong></header>
@@ -139,14 +148,15 @@ function deckLab() {
       </select></label>
       <div class="action-row">${button("load", "Load list")}</div>
       <label>Deck name<input id="deck-name" maxlength="44" value="${escape(draft.name)}" autocomplete="off"></label>
-      <p class="muted">24 or more cards. Mix any affinities and copies.</p>
+      <p class="muted">${MIN_DECK} or more cards. Up to ${MAX_COPIES} copies of each card. Mix any affinities.</p>
+      ${overLimit ? `<p class="deck-warning">Reduce each highlighted card to ${MAX_COPIES} copies to save and play.</p>` : ""}
       <div class="type-totals">${stats.byType.map(([type, count]) => `<span>${count} ${type}s</span>`).join("")}</div>
       <div class="marks">${stats.byElement.filter(([, count]) => count).map(([element, count]) =>
         `<span class="element-count">${mark(element)} <b>${count}</b></span>`).join("")}</div>
       <div class="curve" aria-label="Printed mana curve">
         ${stats.counts.map((count, index) => `<div><b>${count}</b><span style="--bar:${Math.round(100 * count / Math.max(...stats.counts, 1))}%"></span><small>${index === 4 ? "5+" : index + 1} mana</small></div>`).join("")}
       </div>
-      <div class="deck-list">${sorted.length ? sorted.map(([id, count]) => `<div class="deck-row">
+      <div class="deck-list">${sorted.length ? sorted.map(([id, count]) => `<div class="deck-row${count > MAX_COPIES ? " over-limit" : ""}">
         ${mark(card(id).element)} <span>${escape(card(id).name)}</span><b>×${count}</b>
         ${button("remove", "−", { value: id, key: `remove-${id}`, accessible: `Remove ${card(id).name}` })}
       </div>`).join("") : '<p class="muted">Add cards from the collection.</p>'}</div>
@@ -218,21 +228,26 @@ function workshop(side) {
   </header>`;
 }
 
-function battlefield(side) {
+function laneIndicator(lane, blocking) {
+  const label = blocking ? `Blocking ${card(lane.attacker.id).name}` :
+    lane.blocker ? `Blocked by ${card(lane.blocker.id).name}` : "Unblocked";
+  return `<span class="combat-link ${lane.blocker ? "paired" : "open"}"><b>Lane ${lane.number}</b><span>${escape(label)}</span></span>`;
+}
+
+function battlefield(side, lanes) {
   const player = game.players[side];
-  const attacks = game.phase === "attack" ? input.attackers : game.attacks;
-  const pairs = game.phase === "block" ? input.blocks : game.blocks;
   const actorSide = actor(game);
   const attackable = game.phase === "attack" && side === actorSide ? eligibleAttackers(game) : [];
   const blockable = game.phase === "block" && side === actorSide ? eligibleBlockers(game) : [];
   const body = player.board.map((unit) => {
     const definition = card(unit.id);
-    const attacking = attacks.includes(unit.uid);
-    const blocking = pairs.find(({ block }) => block === unit.uid);
+    const lane = lanes.find(({ attacker, blocker }) => attacker.uid === unit.uid || blocker?.uid === unit.uid);
+    const attacking = lane?.attacker.uid === unit.uid || game.phase === "attack" && input.attackers.includes(unit.uid);
+    const blocking = lane?.blocker?.uid === unit.uid;
     const action = isHuman() && attackable.includes(unit) ? "attack-unit" :
       isHuman() && blockable.includes(unit) ? "block-unit" : null;
     const statuses = [
-      attacking ? "Attacking" : blocking ? "Blocking" : "",
+      attacking && !lane ? "Attacking" : "",
       unit.stunned ? "Stunned" : unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
       unit.ward ? `Ward ${unit.ward}` : "",
     ].filter(Boolean);
@@ -241,6 +256,7 @@ function battlefield(side) {
       ${action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${Boolean(attacking || blocking)}"` : ""}>
       <span class="field-name">${escape(definition.name)}</span>${mark(definition.element)}
       <span class="field-stats"><b>${power(unit)}</b> ATK <b>${unit.hp}</b> HP</span>
+      ${lane ? laneIndicator(lane, blocking) : ""}
       ${statuses.length ? `<small>${statuses.join(" · ")}</small>` : ""}
     </${tag}>`;
   }).join("");
@@ -284,7 +300,7 @@ function playPanel() {
   </section>`;
 }
 
-function actionPanel() {
+function actionPanel(lanes) {
   if (game.phase === "over") {
     const result = game.winner === null ? "Draw" : game.winner === 0 && mode === "solo" ? "You win" : `${nameOf(game.winner)} wins`;
     return `<section class="phase-panel"><h2 id="phase-title" tabindex="-1">${escape(result)}</h2>
@@ -318,9 +334,10 @@ function actionPanel() {
       break;
     case "block":
       copy = "Select an attacker, then tap a ready Unit to block it.";
-      extra = `<div class="targets" aria-label="Attacking lanes">${game.attacks.map((id) => {
-        const pair = input.blocks.find(({ attack }) => attack === id);
-        return button("lane", escape(targetLabel(game, `u${id}`)) + (pair ? ` · blocked by ${escape(targetLabel(game, `u${pair.block}`))}` : ""),
+      extra = `<div class="targets" aria-label="Attacking lanes">${lanes.map(({ number, attacker, blocker }) => {
+        const id = attacker.uid;
+        const status = blocker ? `Blocked by ${card(blocker.id).name}` : "Unblocked";
+        return button("lane", escape(`Lane ${number} · ${targetLabel(game, `u${id}`)} · ${status}`),
           { value: id, pressed: (input.lane ?? game.attacks[0]) === id, key: `lane-${id}` });
       }).join("")}</div>`;
       primary = button("blocks", input.blocks.length ? `Lock ${count(input.blocks.length, "block", "blocks")}` : "Take the attacks", { primary: true });
@@ -347,8 +364,11 @@ function matchView() {
       <p class="muted">${heading()}</p>${button("ready", "Ready", { primary: true })}</section>`;
   }
   const side = viewer();
+  const assigning = game.phase === "block";
+  const lanes = assigning || game.window?.lane === "clash"
+    ? combatLanes(game, assigning ? input.blocks : game.blocks) : [];
   return `<div class="duel-layout">
-    <div class="duel-board">${battlefield(other(side))}${actionPanel()}${battlefield(side)}${hand(side)}</div>
+    <div class="duel-board">${battlefield(other(side), lanes)}${actionPanel(lanes)}${battlefield(side, lanes)}${hand(side)}</div>
     <aside class="panel match-log">
       <header class="section-head"><h3>Match log</h3>${button("restart", "New match")}</header>
       <ol>${game.log.slice(0, 22).map(({ turn, text }) => `<li><span>${turn || "–"}</span> ${escape(text)}</li>`).join("")}</ol>
@@ -396,7 +416,7 @@ function advance(change) {
 function start() {
   const yours = getDeck(options.yours);
   const theirs = getDeck(options.rival);
-  if (!yours || !theirs) return;
+  if (!validDeck(yours?.cards) || !validDeck(theirs?.cards)) return;
   mode = options.mode;
   seconds = Number(options.seconds);
   cover = null;
@@ -471,7 +491,12 @@ document.addEventListener("click", (event) => {
     case "view":
       view = value; armClock(); scheduleRival(); render(); return;
     case "load": loadDraft(document.querySelector("#template").value); render(); return;
-    case "add": if (card(value)) draft.cards.push(value); notice = ""; render(); return;
+    case "add":
+      if (!hasCollectibleCards([value]) || (deckCounts(draft.cards).get(value) ?? 0) >= MAX_COPIES) return;
+      draft.cards.push(value);
+      notice = "";
+      render();
+      return;
     case "remove": {
       const index = draft.cards.indexOf(value);
       if (index >= 0) draft.cards.splice(index, 1);
