@@ -86,7 +86,7 @@ export const cards = [
   },
   unit("number-five", "Number Five, Slime-Sicle", "Ice", 3, 2, 5, "Slime",
     "On Deploy, Freeze this Unit.\nOn Thaw, Freeze one target enemy Unit and draw a card.",
-    { art: "./art/number-five-slime-sicle.webp", unique: true, legendary: true,
+    { art: "./art/number-five-slime-sicle.webp",
       flavor: "All it wanted was a cuddle.", enter: { kind: "freeze" }, onThaw: true }),
   interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 

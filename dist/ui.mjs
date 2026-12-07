@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=number-five";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=number-five-slime";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=number-five";
-import { rivalStep } from "./rival.mjs?v=number-five";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=number-five";
-import { mechanics } from "./glossary.mjs?v=number-five";
+} from "./game.mjs?v=number-five-slime";
+import { rivalStep } from "./rival.mjs?v=number-five-slime";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=number-five-slime";
+import { mechanics } from "./glossary.mjs?v=number-five-slime";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -216,7 +216,6 @@ function showCardDetails(id) {
     <div class="details-body">
       <div class="details-meta">${mark(definition.element)}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
         ${entry ? `<span class="catalog-number">#${catalogNumber(entry.number)}</span>` : ""}
-        ${definition.legendary ? "<span>Legendary</span>" : ""}
         <span>${escape(typeLabel(definition))}${definition.subtype ? ` · ${escape(definition.subtype)}` : ""}${definition.token && definition.subtype !== "Token" ? " · Token" : ""}</span>
         ${definition.type === "Unit" ? `<span>${definition.attack} ATK / ${definition.hp} HP</span>` : ""}</div>
       <h3>Card effect</h3>
@@ -237,7 +236,7 @@ function cardFace(definition, price = definition.cost) {
   return `<span class="card-top">${price === null ? "" : `<span class="gem" aria-label="${price} mana">${price}</span>`}${mark(definition.element)}</span>
     ${cardArt(definition)}
     <strong class="card-name">${escape(definition.name)}</strong>
-    <span class="card-type">${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}${definition.legendary ? " · Legendary" : ""}</span>
+    <span class="card-type">${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}</span>
     ${definition.rule ? `<span class="card-rule">${formatCardRule(definition.rule)}</span>` : ""}
     ${definition.type === "Unit" ? `<span class="base-stats"><b>${definition.attack}</b> ATK <b>${definition.hp}</b> HP</span>` : ""}`;
 }
