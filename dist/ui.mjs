@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=vanguard-unit";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=vanguard-warrior";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=vanguard-unit";
-import { rivalStep } from "./rival.mjs?v=vanguard-unit";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=vanguard-unit";
-import { mechanics } from "./glossary.mjs?v=vanguard-unit";
+} from "./game.mjs?v=vanguard-warrior";
+import { rivalStep } from "./rival.mjs?v=vanguard-warrior";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=vanguard-warrior";
+import { mechanics } from "./glossary.mjs?v=vanguard-warrior";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");

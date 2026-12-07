@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=vanguard-unit";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=vanguard-warrior";
 import {
   actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, workshopKey,
-} from "./game.mjs?v=vanguard-unit";
+} from "./game.mjs?v=vanguard-warrior";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
