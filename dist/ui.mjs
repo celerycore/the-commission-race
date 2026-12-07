@@ -1,12 +1,12 @@
-import { card, cards, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=aelune-strategems";
+import { card, cards, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=immolation-enchant";
 import {
   fireballDamage, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=aelune-strategems";
-import { rivalStep } from "./rival.mjs?v=aelune-strategems";
-import { mechanics } from "./glossary.mjs?v=aelune-strategems";
+} from "./game.mjs?v=immolation-enchant";
+import { rivalStep } from "./rival.mjs?v=immolation-enchant";
+import { mechanics } from "./glossary.mjs?v=immolation-enchant";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -129,10 +129,11 @@ const ruleKeywordClass = {
   rush: "keyword-rush",
   "on deploy": "keyword-deploy",
   "on hit": "keyword-hit",
+  "on leave": "keyword-hit",
   "on hit workshop": "keyword-hit",
 };
 const formatCardRule = (rule) => rule.split("\n").map((effect) => {
-  const text = escape(effect).replace(/\b(Rush|On deploy|On hit(?: Workshop)?)\b/gi,
+  const text = escape(effect).replace(/\b(Rush|On deploy|On leave|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -161,6 +162,8 @@ function cardExplanation(definition) {
     notes.push("Choose either to cancel a pending enemy card or to Remove a random enemy Unit. Random selection happens when this card resolves.");
   } else if (definition.effect?.target === "enemyCombatUnit") {
     notes.push("The enemy target must currently be attacking or blocking. A defeated blocker leaves its lane open.");
+  } else if (definition.onBearerLeaveDamage) {
+    notes.push("Choose any Unit on either side. Its side takes the On Leave damage if it is defeated, sacrificed, Removed, or returned to hand. Ward can absorb this damage.");
   } else if (definition.effect?.target === "any") {
     notes.push("Choose any Unit or either Workshop, including your own.");
   } else if (definition.effect?.kind === "recover") {
@@ -175,7 +178,7 @@ function relatedMechanics(definition) {
   const text = `${definition.rule} ${definition.subtype ?? ""}`;
   const terms = [
     ["Rush", /\brush\b/i], ["On Deploy", /\bon deploy\b/i],
-    ["On Hit Workshop", /\bon hit workshop\b/i], ["When Defeated", /\bwhen defeated\b/i],
+    ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
     ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i],
     ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i],
     ["Stun", /\bstun\b/i], ["Sacrifice", /\bsacrifice\b/i],
@@ -436,6 +439,11 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
       unit.ward ? `Ward ${unit.ward}` : "",
     ].filter(Boolean);
     const tag = canTarget || action ? "button" : "article";
+    const attachments = unit.items.map(({ id }) => {
+      const attached = card(id);
+      const bonus = attached.hpBonus ? `+${attached.hpBonus} HP · On Leave` : `+${attached.effect.amount} ATK`;
+      return `<small>${escape(attached.name)} · ${bonus}</small>`;
+    }).join(" ");
     const targetName = `${definition.name}, ${power(unit)} ATK, ${unit.hp} HP, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : "";
@@ -446,7 +454,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
           <span class="field-badges">${mark(definition.element)}${fieldAbilityIcons(definition)}</span>
         </span>
         <span class="field-name" title="${escape(definition.name)}">${escape(definition.name)}</span>
-        ${unit.items.length ? `<span class="field-items">${unit.items.map((item) => `<small>${escape(card(item.id).name)} · +${card(item.id).effect.amount} ATK</small>`).join(" ")}</span>` : ""}
+        ${attachments ? `<span class="field-items">${attachments}</span>` : ""}
         ${lane || statuses.length ? `<span class="field-status">
           ${lane ? laneIndicator(lane, blocking, liveCombat) : ""}
           ${statuses.length ? `<small>${statuses.join(" · ")}</small>` : ""}

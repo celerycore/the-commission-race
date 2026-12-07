@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=aelune-strategems";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=immolation-enchant";
 import {
   actor, attune, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
-  manaBoostAmount, manaCost, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, workshopKey,
-} from "./game.mjs?v=aelune-strategems";
+  manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, workshopKey,
+} from "./game.mjs?v=immolation-enchant";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -31,13 +31,13 @@ function rateEffect(game, side, option, key) {
       return damage >= target.hp + target.ward ? 4 + power(target) + involved : 1 + damage / 2 + involved;
     }
     case "heal":
-      return target ? Math.min(amount, card(target.id).hp - target.hp) * (involved ? 1.1 : 0.7)
+      return target ? Math.min(amount, maxHp(target) - target.hp) * (involved ? 1.1 : 0.7)
         : Math.min(amount, 20 - mine.hp) * (mine.hp <= 8 ? 1.5 : 0.6);
     case "ward": {
       const lead = game.window?.lane === "tactic-response" ? game.window.queue[0] : null;
       const threat = lead && card(lead.entry.id).effect;
       const direct = ["damage", "fireball"].includes(threat?.kind) && lead.target === key;
-      const sweep = ["sweep", "fireWall", "immolation"].includes(threat?.kind) && target;
+      const sweep = ["sweep", "fireWall"].includes(threat?.kind) && target;
       if (direct || sweep) {
         const ward = (target ?? mine).ward;
         const damage = threat.kind === "fireball" ? fireballDamage(game.players[lead.side].mana) : threat.amount;
@@ -53,7 +53,21 @@ function rateEffect(game, side, option, key) {
       const canAttackLater = game.window?.lane === "deployment" && game.active === side && eligibleAttackers(game).includes(target);
       return involved ? 4 : canAttackLater ? 2.4 : 0;
     }
-    case "attach": return 1.4 + amount * 0.75 + involved;
+    case "attach": {
+      const { hpBonus, onBearerLeaveDamage } = option.definition;
+      if (!hpBonus) return 1.4 + amount * 0.75 + involved;
+      if (!mine.board.includes(target)) {
+        const canDefeat = eligibleAttackers(game).some((unit) => power(unit) >= maxHp(target) + hpBonus + target.ward);
+        if (!canDefeat) return 0;
+        const vulnerable = enemy.board.filter((unit) =>
+          unit !== target && unit.hp + unit.ward <= onBearerLeaveDamage).length;
+        return vulnerable * 2 + (enemy.hp + enemy.ward <= onBearerLeaveDamage ? 8 : 0);
+      }
+      const collateral = mine.board.filter((unit) =>
+        unit !== target && unit.hp + unit.ward <= onBearerLeaveDamage).length;
+      return mine.hp + mine.ward <= onBearerLeaveDamage ? 0
+        : 1 + (maxHp(target) - target.hp) * 1.5 + power(target) / 2 - collateral;
+    }
     case "stun":
       return game.window?.lane === "post-deployment" || target.stunned ||
         (game.window?.lane === "deployment" && target.exhausted) ? 0
@@ -63,7 +77,6 @@ function rateEffect(game, side, option, key) {
     case "fireWall": return sweepValue + (game.phase === "deploy" && eligibleAttackers(game).length
       ? Math.min(enemy.board.filter((unit) => !unit.exhausted && !unit.stunned && !unit.cannotBlock).length,
         eligibleAttackers(game).length) * 1.5 : 0);
-    case "immolation": return sweepValue + (target.id === "burning-shield" ? 1.5 : 0) - power(target) / 2 - target.hp / 3;
     case "draw": return mine.deck.length < amount ? 0 : mine.hand.length < 4 ? 4.3 : 2.1;
     case "sacrifice": return mine.deck.length < amount ? 0 : 3.1 +
       Number(Boolean(card(target.id).fallen)) * 1.7 - power(target) / 2 - target.hp / 3;

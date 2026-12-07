@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=aelune-strategems";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=immolation-enchant";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -10,7 +10,7 @@ export const mechanics = [
   ["Block", "Assign a ready Unit to an attacking Unit. Each blocker covers one attacker. A blocker that leaves play or is stunned opens its lane."],
   ["Cancel", "An effect such as Void Screen can cancel a pending Tactic or Interrupt. The canceled card is discarded with its mana already spent."],
   ["Can’t block", "The Unit cannot block for the rest of the turn. It can still attack if otherwise eligible."],
-  ["Enchant", "An attached Tactic grants its stated effect while its bearer remains on the field. The Tactic goes to discard when the bearer leaves."],
+  ["Enchant", "An attached Tactic grants its stated effect while its bearer remains on the field. When the bearer leaves, the Tactic goes to its owner’s discard."],
   ["Clash Interrupt", "The Interrupt window that opens after attackers and blocks are locked, before combat damage."],
   ["Combat Damage", "A blocked attacker and its blocker deal their ATK to each other simultaneously. An unblocked attacker hits the defending Workshop."],
   ["Combat Lane", "A numbered pairing between an attacker and its blocker. Matching lane labels show which Units will fight each other."],
@@ -19,7 +19,7 @@ export const mechanics = [
   ["Delete", "Take a card out of the current duel. It stays out of play for the rest of that duel."],
   ["Deployment", "The pre-combat phase when you play Units, Tactics, and Items. Lock Deployment to open the Deployment Interrupt window."],
   ["Deployment Interrupt", "The Interrupt window after Deployment is locked and before attackers are chosen."],
-  ["Discard", "The pile for resolved Tactics, canceled cards, removed or defeated Units, and Items whose bearer left the field. Grave Recall can return a Unit from your discard to your hand."],
+  ["Discard", "The pile for resolved Tactics, canceled cards, removed or defeated Units, and attachments whose bearer left the field. Grave Recall can return a Unit from your discard to your hand."],
   ["Draw", "Move the top card of your deck into your hand. You draw one at the start of your turn. The starting player skips their first draw."],
   ["Exhausted", "Attacking exhausts a Unit. It waits until its controller’s next turn to ready and take part in combat again."],
   ["Fatigue", "Drawing from an empty deck deals damage to your Workshop. The damage starts at 1 and increases by 1 with each failed draw."],
@@ -57,6 +57,7 @@ export const mechanics = [
   ["Unblocked", "An attacker with an open combat lane. Its combat damage goes directly to the defending Workshop."],
   ["Unit", "A card that stays on the field after Deployment. Its ATK and HP govern how it fights and how much damage it can take."],
   ["Ward", "A temporary shield for a Unit or Workshop. Ward 2 absorbs up to 2 incoming damage in total. Any leftover Ward expires at turn end."],
+  ["On Leave", "Triggers when the Unit leaves the field for any reason, including defeat, sacrifice, Remove, Delete, or returning to hand."],
   ["When Defeated", "An effect that triggers when a Unit is defeated by damage or an effect such as sacrifice."],
   ["Workshop", `Your side of the duel starts with ${START_HP} HP. Reduce the rival Workshop to zero to win. Simultaneous Workshop defeats are a draw.`],
 ];

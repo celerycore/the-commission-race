@@ -37,7 +37,12 @@ export const cards = [
     ...fireTactic("flame-shield", "Flame Shield", 4, "Deploy two 1/1 Fire Burning Shield tokens, as space allows.", "tokens", 2),
     effect: { kind: "tokens", amount: 2, token: "burning-shield" },
   },
-  fireTactic("immolation-circle", "Immolation Circle", 3, "Sacrifice an allied Fire Unit. Deal 2 damage to all enemy Units.", "immolation", 2, "allyFireUnit"),
+  {
+    ...fireTactic("immolation-circle", "Immolation Circle", 3,
+      "Attach to any Unit. Heal all damage on it, then give it +2 HP.\nOn Leave, deal 2 damage to each Unit and the Workshop of the enchanted Unit’s owner.",
+      "attach", 0, "anyUnit", "Evocation Enchant"),
+    hpBonus: 2, onBearerLeaveDamage: 2,
+  },
   fireTactic("fireball", "Fireball", 2, "Deal 1 damage plus your remaining mana to any Unit or Workshop. Set your mana to 0 as this resolves.", "fireball", 1, "any"),
 
   unit("tidemote", "Tidemote", "Water", 1, 1, 2, "Elemental", ""),
@@ -139,7 +144,7 @@ const expand = (counts) => counts.flatMap(([id, count]) => Array(count).fill(id)
 export const presets = [
   {
     id: "aelune-strategems", name: "Aelune’s Strategems", role: "Fire tactics",
-    plan: "Use Fire Wall to open a lane for Rush Units. Sacrifice Burning Shields to Immolation Circle, and save mana for Fireball.",
+    plan: "Use Fire Wall to open a lane for Rush Units. Use Immolation Circle to heal a key Unit or threaten an enemy field, and save mana for Fireball.",
     cards: expand([
       ["aelune", 3], ["runner", 3], ["duelist", 3], ["snap", 1],
       ["fire-wall", 2], ["flame-javelin", 3], ["flame-shield", 2], ["immolation-circle", 2], ["fireball", 2],

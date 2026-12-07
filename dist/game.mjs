@@ -1,8 +1,10 @@
-import { card, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=aelune-strategems";
+import { card, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=immolation-enchant";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
 export const RANDOM_ENEMY_UNIT = "random-enemy-unit";
+export const maxHp = (unit) => card(unit.id).hp +
+  unit.items.reduce((total, item) => total + (card(item.id).hpBonus ?? 0), 0);
 export const fireballDamage = (mana) => 1 + mana;
 export function power(unit) {
   const equippedAttack = unit.items.reduce((total, item) => total + card(item.id).effect.amount, 0);
@@ -183,7 +185,7 @@ export function targetLabel(game, key, effect) {
     case "u": {
       const found = findUnit(game, uid);
       if (!found) return "Missing Unit";
-      const owner = effect?.target === "any" || effect?.target === "exhaustedUnitOrDraw"
+      const owner = effect?.target === "any" || effect?.target === "anyUnit" || effect?.target === "exhaustedUnitOrDraw"
         ? `${name(game, found.side)} · ` : "";
       if (effect?.target === "exhaustedUnitOrDraw") {
         return `Remove ${card(found.unit.id).name} · ${owner}${power(found.unit)}/${found.unit.hp}`;
@@ -210,6 +212,7 @@ function targets(game, side, effect) {
     case "ally": return [...ally, workshopKey(side)];
     case "enemy": return [...foe, workshopKey(other(side))];
     case "any": return [...foe, workshopKey(other(side)), ...ally, workshopKey(side)];
+    case "anyUnit": return [...foe, ...ally];
     case "allyUnit": return ally;
     case "allyFireUnit": return game.players[side].board
       .filter((unit) => card(unit.id).element === "Fire").map((unit) => unitKey(unit.uid));
@@ -267,7 +270,7 @@ function cleanDefeated(game) {
     for (const unit of defeated) {
       const definition = card(unit.id);
       if (!definition.token) player.discard.push(bare(unit));
-      player.discard.push(...unit.items);
+      discardAttachments(game, side, unit);
       fallen.push({ unit, definition, side });
       log(game, `${definition.name} is defeated.`);
     }
@@ -280,6 +283,11 @@ function cleanDefeated(game) {
       cleanDefeated(game);
     }
   }
+  let triggered = false;
+  for (const { unit, side } of fallen) {
+    if (triggerBearerLeave(game, side, unit)) triggered = true;
+  }
+  if (triggered) cleanDefeated(game);
 }
 
 function recover(player, uid) {
@@ -287,10 +295,33 @@ function recover(player, uid) {
   if (index >= 0) player.hand.push(...player.discard.splice(index, 1));
 }
 
-function moveUnitOffField(player, unit, destination) {
+function discardAttachments(game, side, unit) {
+  for (const { id, uid, owner = side } of unit.items) {
+    game.players[owner].discard.push({ id, uid });
+  }
+}
+
+function triggerBearerLeave(game, side, unit) {
+  const player = game.players[side];
+  let triggered = false;
+  for (const item of unit.items) {
+    const definition = card(item.id);
+    const amount = definition.onBearerLeaveDamage;
+    if (!amount) continue;
+    triggered = true;
+    log(game, `${definition.name} triggers as ${card(unit.id).name} leaves, dealing ${amount} damage to each Unit and the Workshop of ${player.name}.`, "impact");
+    for (const ally of player.board) hurt(ally, amount);
+    hurt(player, amount);
+  }
+  return triggered;
+}
+
+function moveUnitOffField(game, side, unit, destination) {
+  const player = game.players[side];
   player.board = player.board.filter((entry) => entry.uid !== unit.uid);
   if (!card(unit.id).token) destination.push(bare(unit));
-  player.discard.push(...unit.items);
+  discardAttachments(game, side, unit);
+  triggerBearerLeave(game, side, unit);
 }
 
 function randomEnemyDamage(game, side, amount, source) {
@@ -319,14 +350,14 @@ function effect(game, side, instruction, key = "") {
     case "randomEnemyDamage":
       randomEnemyDamage(game, side, amount, unit ? card(unit.id).name : player.name);
       break;
-    case "heal": if (subject) subject.hp = Math.min(unit ? card(unit.id).hp : START_HP, subject.hp + amount); break;
+    case "heal": if (subject) subject.hp = Math.min(unit ? maxHp(unit) : START_HP, subject.hp + amount); break;
     case "healWorkshop": player.hp = Math.min(START_HP, player.hp + amount); break;
     case "draw": draw(game, side, amount); break;
     case "removeExhaustedOrDraw":
       if (unit?.exhausted) {
         const owner = game.players[found.side];
-        moveUnitOffField(owner, unit, owner.discard);
         log(game, `${card(unit.id).name} is removed.`);
+        moveUnitOffField(game, found.side, unit, owner.discard);
       } else {
         draw(game, side, 1);
       }
@@ -344,11 +375,6 @@ function effect(game, side, instruction, key = "") {
         hurt(defender, amount);
         defender.cannotBlock = true;
       }
-      break;
-    case "immolation":
-      unit.hp = 0;
-      cleanDefeated(game);
-      for (const defender of enemy.board) hurt(defender, amount);
       break;
     case "sacrifice":
       if (unit) {
@@ -373,14 +399,14 @@ function effect(game, side, instruction, key = "") {
       break;
     }
     case "bounce":
-      if (unit) moveUnitOffField(enemy, unit, enemy.hand);
+      if (unit) moveUnitOffField(game, found.side, unit, enemy.hand);
       break;
     case "cancelOrRemove": {
       if (key === RANDOM_ENEMY_UNIT) {
         const removed = enemy.board[Math.floor(game.random() * enemy.board.length)];
         if (removed) {
-          moveUnitOffField(enemy, removed, enemy.discard);
           log(game, `${card(removed.id).name} is removed.`);
+          moveUnitOffField(game, other(side), removed, enemy.discard);
         }
       } else {
         const pending = game.window?.queue.find((item) => item.entry.uid === id);
@@ -412,7 +438,8 @@ function resolveCard(game, side, entry, definition, target) {
     summon(game, side, entry, target);
   } else if (definition.effect.kind === "attach") {
     const bearer = findUnit(game, Number(target.slice(1))).unit;
-    bearer.items.push(entry);
+    bearer.items.push({ ...entry, owner: side });
+    if (definition.hpBonus) bearer.hp = maxHp(bearer);
   } else {
     game.players[side].discard.push(entry);
     effect(game, side, definition.effect, target);
