@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=shiori-fireball";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=shiori-calligraphy-brush";
 import {
   actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
-} from "./game.mjs?v=shiori-fireball";
+} from "./game.mjs?v=shiori-calligraphy-brush";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -42,6 +42,15 @@ function rateEffect(game, side, option, key) {
     case "heal":
       return target ? Math.min(amount, maxHp(target) - target.hp) * (involved ? 1.1 : 0.7)
         : Math.min(amount, 20 - mine.hp) * (mine.hp <= 8 ? 1.5 : 0.6);
+    case "protectWorkshop": {
+      const lead = game.window?.queue[0];
+      const direct = lead?.target === workshopKey(side) && ["damage", "fireball"].includes(card(lead.entry.id).effect?.kind);
+      const incoming = direct || (game.window?.lane === "clash" && game.active !== side && game.attacks.length > game.blocks.length);
+      const wardValue = incoming && mine.protectedThroughTurn == null ? 4 : 0;
+      const fullProtection = mine.affinities.length === ELEMENTS.length && mine.protectedThroughTurn == null;
+      const affinity = key ? 1 + affinityValue(mine, key.slice(1), mine.mana - option.cost) / 4 : 0;
+      return wardValue + (fullProtection && (incoming || mine.hp <= 8) ? 5 : 0) + affinity;
+    }
     case "ward": {
       const lead = game.window?.lane === "tactic-response" ? game.window.queue[0] : null;
       const threat = lead && card(lead.entry.id).effect;

@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=shiori-fireball";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=shiori-calligraphy-brush";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=shiori-fireball";
-import { rivalStep } from "./rival.mjs?v=shiori-fireball";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=shiori-fireball";
-import { mechanics } from "./glossary.mjs?v=shiori-fireball";
+} from "./game.mjs?v=shiori-calligraphy-brush";
+import { rivalStep } from "./rival.mjs?v=shiori-calligraphy-brush";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=shiori-calligraphy-brush";
+import { mechanics } from "./glossary.mjs?v=shiori-calligraphy-brush";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -135,13 +135,14 @@ const ruleKeywordClass = {
   "on deploy": "keyword-deploy",
   regenerate: "keyword-deploy",
   "+edelweiss": "keyword-hit",
+  "+shiori": "keyword-hit",
   "on hit": "keyword-hit",
   "on leave": "keyword-hit",
   "on thaw": "keyword-hit",
   "on hit workshop": "keyword-hit",
 };
 const formatCardRule = (rule) => rule.split("\n").map((effect) => {
-  const text = escape(effect).replace(/\+Edelweiss|\b(Rush|Regenerate|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
+  const text = escape(effect).replace(/\+(?:Edelweiss|Shiori)|\b(Rush|Regenerate|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -162,7 +163,9 @@ function cardExplanation(definition) {
   if (definition.interrupt) {
     notes.push("You may also use this card in an Interrupt window by paying its mana cost and choosing a legal target.");
   }
-  if (definition.deploySacrifice) {
+  if (definition.effect?.kind === "protectWorkshop") {
+    notes.push("The Brush checks your affinities before +Shiori. Full protection covers the rest of the current turn through your rival’s next turn, even if you play it during their turn.");
+  } else if (definition.deploySacrifice) {
     notes.push("Pay the usual mana cost. You can also select two allied Units on the field to sacrifice and draw two cards. Frozen Units cannot be sacrificed.");
   } else if (definition.enter?.kind === "attune") {
     notes.push("Choose an affinity you haven’t attuned yet. This is in addition to your turn’s Attune choice and doesn’t spend a Mana Boost.");
@@ -471,7 +474,8 @@ function workshop(side, boardTargets) {
     <div class="workshop-title"><h3>${escape(player.name)}</h3><small>${escape(getDeck(side === 0 ? options.yours : options.rival)?.name ?? "Deck")}</small></div>
     <div class="metrics"><span><b>${Math.max(0, player.hp)}</b> HP</span><span class="mana"><b>${player.mana}/${player.capacity}</b> mana</span>
       <span>${player.hand.length} hand</span><span>${player.deck.length} deck</span><span>${player.discard.length} discard</span>
-      ${player.ward ? `<span>${player.ward} ward</span>` : ""}</div>
+      ${player.ward ? `<span>${player.ward} ward</span>` : ""}
+      ${player.protectedThroughTurn != null ? `<span>Damage prevented through turn ${player.protectedThroughTurn}</span>` : ""}</div>
     <div class="marks">${player.affinities.map(mark).join("")}</div>
     ${canTarget ? `<button class="workshop-target board-target" ${boardTargetAttrs(key)}
       aria-label="Target ${escape(targetLabel(game, key))}"></button>` : ""}

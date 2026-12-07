@@ -1,4 +1,4 @@
-import { card, copyLimit, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=shiori-fireball";
+import { card, copyLimit, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=shiori-calligraphy-brush";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -21,6 +21,8 @@ const canFight = (unit) => !unit.stunned && !isFrozen(unit) && !isBound(unit);
 export const isFrozen = (unit) => unit?.frozenBy != null;
 export const controlsEdelweiss = (game, side) => game.players[side].board.some((unit) =>
   unit.hp > 0 && card(unit.id).name.split(",")[0] === "Edelweiss");
+const controlsShiori = (game, side) => game.players[side].board.some((unit) =>
+  unit.hp > 0 && card(unit.id).name.split(",")[0] === "Shiori");
 export const isDeploymentPhase = (phase) => phase === "deploy" || phase === "post-deploy";
 export const INTERRUPT_TITLES = {
   deployment: "Deployment Interrupt",
@@ -96,6 +98,7 @@ function checkWin(game) {
 const damageAfterWard = (amount, ward) => Math.max(0, amount - ward);
 
 function hurt(target, amount) {
+  if (target.protectedThroughTurn != null) return 0;
   const damage = damageAfterWard(amount, target.ward);
   target.ward -= amount - damage;
   target.hp -= damage;
@@ -299,6 +302,7 @@ function targets(game, side, effect) {
       .filter((unit) => card(unit.id).element === "Fire").map((unit) => unitKey(unit.uid));
     case "enemyUnit": return foe;
     case "missingAffinity": {
+      if (effect.kind === "protectWorkshop" && !controlsShiori(game, side)) return [""];
       const missing = missingAffinities(game.players[side]);
       return missing.length ? missing.map((element) => `a${element}`) : [""];
     }
@@ -456,6 +460,16 @@ function effect(game, side, instruction, key = "", source) {
         draw(game, side, 1);
       }
       break;
+    case "protectWorkshop": {
+      player.ward += amount;
+      if (missingAffinities(player).length === 0) {
+        const throughTurn = game.turn + (game.active === side ? 1 : 2);
+        player.protectedThroughTurn = throughTurn;
+        log(game, `${player.name} is protected from damage through turn ${throughTurn}.`);
+      }
+      if (key[0] === "a" && controlsShiori(game, side)) gainAffinity(game, side, key.slice(1));
+      break;
+    }
     case "ward": if (subject) subject.ward += amount; break;
     case "selfWard": if (unit) unit.ward += amount; break;
     case "freeze": if (unit) unit.frozenBy = side; break;
@@ -555,7 +569,9 @@ function closeWindow(game) {
   const window = game.window;
   for (const move of [...window.queue].reverse()) {
     const definition = card(move.entry.id);
-    if (!move.canceled && cardTargets(game, move.side, definition).includes(move.target)) {
+    // The Brush's affinity choice is conditional. Losing Shiori leaves its Ward intact.
+    if (!move.canceled && (definition.effect?.kind === "protectWorkshop" ||
+        cardTargets(game, move.side, definition).includes(move.target))) {
       log(game, `${definition.name} resolves.`);
       resolveCard(game, move.side, move.entry, definition, move.target);
     } else {
@@ -645,6 +661,7 @@ export function passEmptyInterrupts(game) {
 function endTurn(game) {
   for (const player of game.players) {
     player.ward = 0;
+    if (player.protectedThroughTurn === game.turn) delete player.protectedThroughTurn;
     for (const unit of player.board) {
       if (card(unit.id).regenerate && unit.hp < maxHp(unit)) {
         unit.hp = maxHp(unit);
@@ -706,11 +723,13 @@ export function combatLanes(game, blocks = game.blocks) {
 }
 
 export function combatPreview(game, blocks = game.blocks) {
-  let workshopWard = game.players[other(game.active)].ward;
+  const defender = game.players[other(game.active)];
+  let workshopWard = defender.ward;
   return combatLanes(game, blocks).map((lane) => {
     const { attacker, blocker } = lane;
     const strike = power(attacker, game);
-    const damageToDefender = damageAfterWard(strike, blocker?.ward ?? workshopWard);
+    const damageToDefender = !blocker && defender.protectedThroughTurn != null
+      ? 0 : damageAfterWard(strike, blocker?.ward ?? workshopWard);
     const damageToAttacker = blocker ? damageAfterWard(power(blocker, game), attacker.ward) : 0;
     if (!blocker) workshopWard -= strike - damageToDefender;
     return { ...lane, damageToDefender, damageToAttacker };

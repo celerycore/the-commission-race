@@ -75,6 +75,12 @@ export const cards = [
   unit("marble-golem", "Falkirk Marble Golem", "Earth", 7, 6, 7, "Construct",
     "As you deploy this Unit, you may sacrifice two allied Units as an additional cost. If you do, draw two cards.",
     { art: "./art/falkirk-marble-golem.webp", deploySacrifice: { count: 2, draw: 2 } }),
+  {
+    id: "shiori-brush", name: "Shiori’s Calligraphy Brush", element: "Earth", type: "Item",
+    cost: 3, unique: true, interrupt: true,
+    rule: "Give your Workshop Ward 3 this turn. If you have all eight affinities attuned, also prevent all damage to your Workshop until the end of your rival’s next turn.\n+Shiori: If you control a Unit named Shiori, attune a missing affinity of your choice.\nThen discard this Item.",
+    effect: { kind: "protectWorkshop", amount: 3, target: "missingAffinity" },
+  },
   item("counterweight", "Falkirk Counterweight", "Earth", 1, 1),
   tactic("blueprint", "Workshop Blueprint", "Earth", 3, "Deploy two 1/1 Clay Constructs, as space allows.", "tokens", 2),
   interruptTactic("brace", "Stone Brace", "Earth", 1, "Give an allied Unit Ward 2 this turn.", "ward", 2, "allyUnit"),
@@ -188,7 +194,7 @@ export const presets = [
       ["sol-slime", 1], ["astra-slime", 1], ["terra-slime", 1], ["codex-slime", 2],
       ["lookout", 1], ["white-slime", 2], ["black-slime", 2], ["number-five", 1],
       ["shiori-pictomancer", 2], ["windrunner", 1], ["spark", 1], ["sentry", 2],
-      ["void", 1], ["stasis", 1], ["defense-potion", 1], ["brace", 1],
+      ["void", 1], ["stasis", 1], ["defense-potion", 1], ["shiori-brush", 1],
     ]),
   },
   {

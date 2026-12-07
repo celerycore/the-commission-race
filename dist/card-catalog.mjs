@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=shiori-fireball";
+import { card } from "./cards.mjs?v=shiori-calligraphy-brush";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.
@@ -71,6 +71,7 @@ const slots = [
   [65, "terra-slime", "2026-12-07"],
   [66, "codex-slime", "2026-12-07"],
   [67, "marble-golem", "2026-12-07"],
+  [68, "shiori-brush", "2026-12-07"],
   [69, "shiori-pictomancer", "2026-12-07"],
 ];
 
