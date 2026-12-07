@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=card-gallery";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=capital-guild-vanguard";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=card-gallery";
-import { rivalStep } from "./rival.mjs?v=card-gallery";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=card-gallery";
-import { mechanics } from "./glossary.mjs?v=card-gallery";
+} from "./game.mjs?v=capital-guild-vanguard";
+import { rivalStep } from "./rival.mjs?v=capital-guild-vanguard";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=capital-guild-vanguard";
+import { mechanics } from "./glossary.mjs?v=capital-guild-vanguard";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");

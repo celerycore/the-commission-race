@@ -24,7 +24,8 @@ const rushRule = "Rush. Can attack this turn if deployed before combat.";
 
 export const cards = [
   unit("runner", "Cinder Runner", "Fire", 1, 1, 1, "Scout", rushRule, { rush: true }),
-  unit("duelist", "Cinerosa Duelist", "Fire", 2, 2, 2, "Beastkin", rushRule, { rush: true }),
+  unit("duelist", "Capital Guild Vanguard", "Fire", 2, 2, 2, "Beastkin", rushRule,
+    { rush: true, art: "./art/capital-guild-vanguard.webp" }),
   unit("aelune", "Aelune, Battle Witch", "Fire", 4, 3, 2, "Beastkin",
     `${rushRule}\nOn deploy, return your most recently discarded Tactic to your hand.`,
     { art: "./art/aelune-battle-witch.webp", rush: true, enter: { kind: "recoverLatest", cardType: "Tactic" } }),
@@ -172,7 +173,7 @@ export const presets = [
   },
   {
     id: "riona", name: "Riona’s Volthazar", role: "Lightning tempo",
-    plan: "Open with Spark Apprentice and Cinerosa Duelists. Hold Lightning Punch for a blocker so Riona can hit the Workshop and recover a Lightning Interrupt Tactic.",
+    plan: "Open with Spark Apprentice and the Capital Guild Vanguard. Hold Lightning Punch for a blocker so Riona can hit the Workshop and recover a Lightning Interrupt Tactic.",
     cards: expand([
       ["spark", 3], ["riona", 3], ["aelune", 2], ["duelist", 3],
       ["knuckle-dusters", 2], ["lightning-punch", 2], ["arc", 2], ["static", 2], ["volley", 2],

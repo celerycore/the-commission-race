@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=card-gallery";
+import { card } from "./cards.mjs?v=capital-guild-vanguard";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.
