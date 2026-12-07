@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=blue-slime-ward";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=number-five";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
-  manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, unitKey, validDeck,
+  manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=blue-slime-ward";
-import { rivalStep } from "./rival.mjs?v=blue-slime-ward";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=blue-slime-ward";
-import { mechanics } from "./glossary.mjs?v=blue-slime-ward";
+} from "./game.mjs?v=number-five";
+import { rivalStep } from "./rival.mjs?v=number-five";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=number-five";
+import { mechanics } from "./glossary.mjs?v=number-five";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -64,7 +64,7 @@ const names = () => game.players.map((player) => player.name);
 const phaseTitle = {
   mulligan: "Opening hand", attune: "Attune", deploy: "Deployment",
   attack: "Declare attacks", block: "Assign blocks", "post-deploy": "Post-Attack Deployment",
-  over: "Duel result",
+  thaw: "On Thaw", over: "Duel result",
 };
 
 function button(action, label, { value, disabled = false, primary = false, pressed, key, accessible } = {}) {
@@ -102,6 +102,7 @@ function fieldAbilityList(definition) {
     definition.enter && ["deploy", "On Deploy", "↓"],
     definition.regenerate && ["deploy", "Regenerate", "✚"],
     definition.onHit && ["hit", "On Hit", "◎"],
+    definition.onThaw && ["deploy", "On Thaw", "❄"],
     definition.fallen && ["defeated", "When Defeated", "☠"],
     definition.interrupt && ["interrupt", "Interrupt", "↯"],
   ].filter(Boolean);
@@ -136,10 +137,11 @@ const ruleKeywordClass = {
   "+edelweiss": "keyword-hit",
   "on hit": "keyword-hit",
   "on leave": "keyword-hit",
+  "on thaw": "keyword-hit",
   "on hit workshop": "keyword-hit",
 };
 const formatCardRule = (rule) => rule.split("\n").map((effect) => {
-  const text = escape(effect).replace(/\+Edelweiss|\b(Rush|Regenerate|On deploy|On leave|On hit(?: Workshop)?)\b/gi,
+  const text = escape(effect).replace(/\+Edelweiss|\b(Rush|Regenerate|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -160,7 +162,9 @@ function cardExplanation(definition) {
   if (definition.interrupt) {
     notes.push("You may also use this card in an Interrupt window by paying its mana cost and choosing a legal target.");
   }
-  if (definition.effect?.kind === "icicleDisaster") {
+  if (definition.onThaw) {
+    notes.push("Number Five thaws when its Freeze expires or when a Fire Tactic or Item would damage it. Choose an enemy Unit when prompted. If the enemy field is empty, draw a card immediately.");
+  } else if (definition.effect?.kind === "icicleDisaster") {
     notes.push("The damage always applies. If you control a Unit named Edelweiss when this Tactic resolves, the surviving enemy Units become Frozen until your next turn.");
   } else if (definition.enter?.kind === "removeExhaustedOrDraw") {
     notes.push("Choose an Exhausted Unit on either side to Remove, or choose to draw. If no Unit is Exhausted, draw a card.");
@@ -190,7 +194,7 @@ function relatedMechanics(definition) {
   const text = `${definition.rule} ${typeLabel(definition)} ${definition.subtype ?? ""}`;
   const terms = [
     ["Rush", /\brush\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
-    ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
+    ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["On Thaw", /\bon thaw\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
     ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i],
     ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i],
     ["Stun", /\bstun\b/i], ["Frozen", /\b(?:freeze|frozen)\b/i], ["Unique", /\bunique\b/i], ["Sacrifice", /\bsacrifice\b/i],
@@ -212,10 +216,12 @@ function showCardDetails(id) {
     <div class="details-body">
       <div class="details-meta">${mark(definition.element)}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
         ${entry ? `<span class="catalog-number">#${catalogNumber(entry.number)}</span>` : ""}
+        ${definition.legendary ? "<span>Legendary</span>" : ""}
         <span>${escape(typeLabel(definition))}${definition.subtype ? ` · ${escape(definition.subtype)}` : ""}${definition.token && definition.subtype !== "Token" ? " · Token" : ""}</span>
         ${definition.type === "Unit" ? `<span>${definition.attack} ATK / ${definition.hp} HP</span>` : ""}</div>
       <h3>Card effect</h3>
       <p class="details-rule">${definition.rule ? formatCardRule(definition.rule) : "This Unit has no additional effect."}</p>
+      ${definition.flavor ? `<p><em>“${escape(definition.flavor)}”</em></p>` : ""}
       <h3>How to use it</h3>
       ${cardExplanation(definition).map((note) => `<p>${escape(note)}</p>`).join("")}
       ${!definition.token ? '<p class="details-cost">Attune this element to pay the printed mana cost. Without that affinity, the card costs 1 extra mana.</p>' : ""}
@@ -231,7 +237,7 @@ function cardFace(definition, price = definition.cost) {
   return `<span class="card-top">${price === null ? "" : `<span class="gem" aria-label="${price} mana">${price}</span>`}${mark(definition.element)}</span>
     ${cardArt(definition)}
     <strong class="card-name">${escape(definition.name)}</strong>
-    <span class="card-type">${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}</span>
+    <span class="card-type">${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}${definition.legendary ? " · Legendary" : ""}</span>
     ${definition.rule ? `<span class="card-rule">${formatCardRule(definition.rule)}</span>` : ""}
     ${definition.type === "Unit" ? `<span class="base-stats"><b>${definition.attack}</b> ATK <b>${definition.hp}</b> HP</span>` : ""}`;
 }
@@ -632,6 +638,9 @@ function actionPanel(chosen, boardTargeting) {
   let extra = "";
   let primary = "";
   switch (game.phase) {
+    case "thaw":
+      copy = `${card(game.thaws[0].id).name} thawed. Tap an enemy Unit to Freeze it and draw a card.`;
+      break;
     case "mulligan":
       copy = "Select any cards to replace, or keep the five you drew.";
       primary = button("mulligan", input.mulligan.length ? `Replace ${count(input.mulligan.length, "card", "cards")}` : "Keep hand", { primary: true });
@@ -695,20 +704,21 @@ function matchView() {
   const side = viewer();
   const choices = isHuman() ? playable(game, side) : [];
   const chosen = selectedPlay(choices);
-  const boardTargets = new Set(chosen?.targets.filter(isBoardTarget));
+  const choosingThaw = game.phase === "thaw" && isHuman();
+  const boardTargets = new Set(choosingThaw ? thawTargets(game) : chosen?.targets.filter(isBoardTarget));
   const boardTargeting = boardTargets.size > 0;
   const assigning = game.phase === "block";
   const humanBlocking = assigning && isHuman();
-  const liveCombat = assigning || game.window?.lane === "clash";
+  const liveCombat = assigning || game.window?.lane === "clash" || game.thawResume === "combat";
   const lanes = liveCombat ? combatPreview(game, assigning ? input.blocks : game.blocks) : game.lastClash;
   const shortcuts = `<nav class="duel-shortcuts" aria-label="Duel shortcuts">
     <a class="battlefield-shortcut" href="#battlefields">Field</a><a href="#phase-title">Current phase</a><a href="#your-hand">Hand</a><a href="#match-log">Match log</a>
   </nav>`;
   return `<div class="duel-layout">
-    ${humanBlocking ? blockPanel(lanes) : boardTargeting ? playPanel(chosen, true) : shortcuts}
+    ${humanBlocking ? blockPanel(lanes) : choosingThaw ? actionPanel(null, false) : boardTargeting ? playPanel(chosen, true) : shortcuts}
     <div class="duel-board">
       ${battlefield(other(side), lanes, boardTargets, { liveCombat, opposing: true })}
-      ${humanBlocking ? "" : actionPanel(chosen, boardTargeting)}
+      ${humanBlocking || choosingThaw ? "" : actionPanel(chosen, boardTargeting)}
       ${battlefield(side, lanes, boardTargets, { liveCombat })}
       ${hand(side, choices, boardTargeting ? null : chosen)}
     </div>
@@ -843,6 +853,7 @@ function expireDecision() {
     case "attack": advance(() => lockAttacks(game, input.attackers)); break;
     case "block": advance(() => lockBlocks(game, input.blocks)); break;
     case "interrupt": advance(() => passInterrupt(game)); break;
+    case "thaw": advance(() => resolveThaw(game, thawTargets(game)[0])); break;
   }
 }
 
@@ -953,7 +964,10 @@ document.addEventListener("click", (event) => {
       }
       break;
     }
-    case "target": choosePlayTarget(value); break;
+    case "target":
+      if (game.phase === "thaw") advance(() => resolveThaw(game, value));
+      else choosePlayTarget(value);
+      break;
     case "cancel-play": cancelPlay(); break;
     case "cast": advance(() => play(game, input.card, input.target)); break;
     case "mulligan": advance(() => mulligan(game, input.mulligan)); break;

@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=blue-slime-ward";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=number-five";
 import {
   actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
-  manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, workshopKey,
-} from "./game.mjs?v=blue-slime-ward";
+  manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
+} from "./game.mjs?v=number-five";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -175,6 +175,14 @@ export function rivalStep(game) {
       const best = bestPlay(game, side);
       if (best) return play(game, best.uid, best.target);
       return isDeploymentPhase(game.phase) ? lockDeployment(game) : passInterrupt(game);
+    }
+    case "thaw": {
+      const value = (key) => {
+        const unit = targetUnit(game, key);
+        return (isFrozen(unit) ? -6 : 0) + power(unit) + answerThreat(game, unit);
+      };
+      const [target] = thawTargets(game).sort((a, b) => value(b) - value(a));
+      return resolveThaw(game, target);
     }
     case "attack": {
       const ready = eligibleAttackers(game).filter((unit) => power(unit) > 0);

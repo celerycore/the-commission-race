@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=blue-slime-ward";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=number-five";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -60,6 +60,7 @@ export const mechanics = [
   ["Unique", "Include at most one copy of this card in each deck."],
   ["Unit", "A card that stays on the field after Deployment. Its ATK and HP govern how it fights and how much damage it can take."],
   ["Ward", "A temporary shield for a Unit or Workshop. Ward 2 absorbs up to 2 incoming damage in total. Any leftover Ward expires at turn end."],
+  ["On Thaw", "An effect that triggers when this Unit’s Frozen status expires or is removed by a Fire Tactic or Item. Choose any required target when prompted."],
   ["On Leave", "Triggers when the Unit leaves the field for any reason, including defeat, sacrifice, Remove, Delete, or returning to hand."],
   ["When Defeated", "An effect that triggers when a Unit is defeated by damage or an effect such as sacrifice."],
   ["Workshop", `Your side of the duel starts with ${START_HP} HP. Reduce the rival Workshop to zero to win. Simultaneous Workshop defeats are a draw.`],

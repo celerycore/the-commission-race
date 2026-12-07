@@ -1,4 +1,4 @@
-import { card, copyLimit, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=blue-slime-ward";
+import { card, copyLimit, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=number-five";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -54,7 +54,7 @@ export function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0
   }
   const game = {
     seq: 0, first, active: first, turn: 0, phase: "mulligan", choosing: first, winner: undefined, random,
-    attacks: [], blocks: [], lastClash: [], window: null, log: [], players: [],
+    attacks: [], blocks: [], lastClash: [], window: null, thaws: [], thawResume: null, log: [], players: [],
   };
   game.players = decks.map((ids, side) => ({
     name: names[side], hp: START_HP, ward: 0, capacity: 0, mana: 0, manaBoosts: 0, fatigue: 0, affinities: [],
@@ -72,6 +72,7 @@ export function actor(game) {
     case "mulligan": return game.choosing;
     case "interrupt": return game.window.actor;
     case "block": return other(game.active);
+    case "thaw": return game.thaws[0].side;
     default: return game.active;
   }
 }
@@ -98,7 +99,7 @@ function hurt(target, amount) {
 function hitWithCard(game, target, amount, source) {
   if (amount > 0 && isFrozen(target) && source?.element === "Fire" &&
       (source.type === "Tactic" || source.type === "Item")) {
-    delete target.frozenBy;
+    thawUnit(game, findUnit(game, target.uid).side, target);
     log(game, `${source.name} thaws ${card(target.id).name}. The damage is prevented.`, "impact");
     return 0;
   }
@@ -117,14 +118,56 @@ function draw(game, side, count) {
   }
 }
 
+function thawUnit(game, side, unit) {
+  delete unit.frozenBy;
+  const definition = card(unit.id);
+  if (definition.onThaw) {
+    game.thaws.push({ side, id: unit.id });
+    log(game, `${definition.name} triggers On Thaw.`);
+  }
+}
+
+export function thawTargets(game) {
+  const pending = game.thaws[0];
+  if (!pending) return [];
+  return game.players[other(pending.side)].board.map((unit) => unitKey(unit.uid));
+}
+
+function resumeAfterThaw(game, next) {
+  while (game.thaws.length) {
+    if (thawTargets(game).length) {
+      game.thawResume = next;
+      game.phase = "thaw";
+      return;
+    }
+    draw(game, game.thaws.shift().side, 1);
+    if (checkWin(game)) return;
+  }
+  game.thawResume = null;
+  if (next === "combat") combat(game);
+  else if (next === "end-turn") endTurn(game);
+  else game.phase = next;
+}
+
+export function resolveThaw(game, target) {
+  if (game.phase !== "thaw" || !thawTargets(game).includes(target)) return false;
+  const { side, id } = game.thaws.shift();
+  const unit = findUnit(game, Number(target.slice(1))).unit;
+  unit.frozenBy = side;
+  log(game, `${card(id).name} freezes ${card(unit.id).name} and draws a card.`, "impact");
+  draw(game, side, 1);
+  if (!checkWin(game)) resumeAfterThaw(game, game.thawResume);
+  return true;
+}
+
 function startTurn(game, side) {
   game.active = side;
   game.turn++;
   game.attacks = [];
   game.blocks = [];
-  for (const { board } of game.players) {
+  for (const [owner, { board }] of game.players.entries()) {
     for (const unit of board) {
-      if (unit.frozenBy === side) delete unit.frozenBy;
+      if (unit.frozenBy === side) thawUnit(game, owner, unit);
     }
   }
   const player = game.players[side];
@@ -139,6 +182,7 @@ function startTurn(game, side) {
   game.phase = player.affinities.length < ELEMENTS.length || manaBoostAmount(player) > 0 ? "attune" : "deploy";
   if (game.phase === "deploy") game.lastClash = [];
   log(game, `${player.name} readies ${player.mana} mana.`);
+  if (game.thaws.length) resumeAfterThaw(game, game.phase);
 }
 
 export function mulligan(game, ids) {
@@ -387,6 +431,7 @@ function effect(game, side, instruction, key = "", source) {
       break;
     case "ward": if (subject) subject.ward += amount; break;
     case "selfWard": if (unit) unit.ward += amount; break;
+    case "freeze": if (unit) unit.frozenBy = side; break;
     case "boost": if (unit) unit.boost += amount; break;
     case "stun": if (unit) unit.stunned = true; break;
     case "tokens":
@@ -494,10 +539,9 @@ function closeWindow(game) {
   }
   game.window = null;
   if (checkWin(game)) return;
-  if (window.resumePhase) game.phase = window.resumePhase;
-  else if (window.lane === "deployment") game.phase = "attack";
-  else if (window.lane === "clash") combat(game);
-  else endTurn(game);
+  const next = window.resumePhase ??
+    (window.lane === "deployment" ? "attack" : window.lane === "clash" ? "combat" : "end-turn");
+  resumeAfterThaw(game, next);
 }
 
 export function play(game, uid, target = "") {
@@ -526,7 +570,7 @@ export function play(game, uid, target = "") {
       openWindow(game, "tactic-response", move);
     } else {
       resolveCard(game, side, entry, definition, target);
-      checkWin(game);
+      if (!checkWin(game) && game.thaws.length) resumeAfterThaw(game, game.phase);
     }
   }
   return true;

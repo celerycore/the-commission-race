@@ -84,6 +84,10 @@ export const cards = [
       "icicleDisaster", 2),
     unique: true, subtype: "Evocation Conjuration",
   },
+  unit("number-five", "Number Five, Slime-Sicle", "Ice", 3, 2, 5, "Slime",
+    "On Deploy, Freeze this Unit.\nOn Thaw, Freeze one target enemy Unit and draw a card.",
+    { art: "./art/number-five-slime-sicle.webp", unique: true, legendary: true,
+      flavor: "All it wanted was a cuddle.", enter: { kind: "freeze" }, onThaw: true }),
   interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 
   unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage",
@@ -182,8 +186,8 @@ export const presets = [
   },
   {
     id: "control", name: "Glacial Sanctuary", role: "Control",
-    plan: "Use Blue Alchemy Slime and healing to stabilize. Deploy Edelweiss before Icicle Disaster to Freeze the enemy field.",
-    cards: expand([["familiar",2],["adept",2],["edelweiss",2],["icicle",1],["stasis",3],["tidemote",2],["keeper",1],["lookout",2],["backwash",2],["celestine",2],["renewal",1],["luminous",1]]),
+    plan: "Stabilize with Blue Alchemy Slime and use Number Five’s On Thaw to freeze a threat. Deploy Edelweiss before Icicle Disaster to Freeze the enemy field.",
+    cards: expand([["familiar",2],["adept",2],["edelweiss",2],["icicle",1],["stasis",2],["number-five",1],["tidemote",2],["keeper",1],["lookout",2],["backwash",2],["celestine",2],["renewal",1],["luminous",1]]),
   },
   {
     id: "reclaim", name: "Bellgrave Reclamation", role: "Sacrifice",
