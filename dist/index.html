@@ -55,6 +55,13 @@
     <p id="glossary-status" class="glossary-status muted" role="status"></p>
     <dl id="glossary-list" class="glossary-list" aria-label="Glossary entries" tabindex="0"></dl>
   </dialog>
+  <dialog id="card-details" class="card-details-dialog" aria-labelledby="card-details-title">
+    <header class="section-head card-details-header">
+      <div><p class="eyebrow">Card details</p><h2 id="card-details-title"></h2></div>
+      <form method="dialog"><button aria-label="Close card details">Close</button></form>
+    </header>
+    <div id="card-details-content"></div>
+  </dialog>
   <noscript><p>Enable JavaScript to play the duel.</p></noscript>
   <script type="module" src="./ui.mjs"></script>
 </body>

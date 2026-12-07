@@ -14,6 +14,9 @@ const glossary = document.querySelector("#glossary");
 const glossaryQuery = document.querySelector("#glossary-query");
 const glossaryStatus = document.querySelector("#glossary-status");
 const glossaryList = document.querySelector("#glossary-list");
+const cardDetails = document.querySelector("#card-details");
+const cardDetailsTitle = document.querySelector("#card-details-title");
+const cardDetailsContent = document.querySelector("#card-details-content");
 const soundButton = document.querySelector('[data-action="sound"]');
 const saveKey = "metarikor-decks-v2";
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) =>
@@ -75,8 +78,18 @@ function deckOptions(selected, lists = decks()) {
   return lists.map((deck) => option(deck.id, validDeck(deck.cards) ? deck.name : `${deck.name} · needs edits`, selected)).join("");
 }
 
+const elementIcons = {
+  Fire: "🔥", Water: "💧", Earth: "🪨", Wind: "🍃",
+  Ice: "❄", Lightning: "⚡", Light: "☀", Dark: "☾",
+};
+
 function mark(element) {
-  return `<span class="mark ${elementClass(element)}">${escape(element)}</span>`;
+  return `<span class="mark ${elementClass(element)}"><span class="element-icon" aria-hidden="true">${elementIcons[element] ?? "◇"}</span><span>${escape(element)}</span></span>`;
+}
+
+function detailsButton(definition) {
+  return `<button type="button" class="card-info-button" data-action="card-details"
+    data-value="${escape(definition.id)}" aria-label="Details for ${escape(definition.name)}"><span aria-hidden="true">ⓘ</span> Details</button>`;
 }
 
 function cardArt(definition) {
@@ -105,6 +118,77 @@ const formatCardRule = (rule) => rule.split("\n").map((effect) => {
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
+
+function cardExplanation(definition) {
+  const notes = [];
+  if (definition.token) {
+    notes.push("This Unit is created by an effect and disappears when it leaves the field.");
+  } else if (definition.type === "Unit") {
+    notes.push("A Unit stays on your field. Its ATK is combat damage and its HP is how much damage it can take.");
+  } else if (definition.type === "Tactic") {
+    notes.push("Play this Tactic during either Deployment phase. Your opponent can respond before it resolves.");
+  } else if (definition.effect?.kind === "attach") {
+    notes.push("Choose an allied Unit for this Item. Its bonus lasts while it is attached, and the Item goes to discard when that Unit leaves the field.");
+  } else {
+    notes.push("This Item applies its effect, then goes to discard.");
+  }
+  if (definition.interrupt) {
+    notes.push("You may also use this card in an Interrupt window by paying its mana cost and choosing a legal target.");
+  }
+  if (definition.enter?.kind === "removeExhaustedOrDraw") {
+    notes.push("Choose an Exhausted Unit on either side to Remove, or choose to draw. If no Unit is Exhausted, draw a card.");
+  } else if (definition.enter?.kind === "randomEnemyDamage") {
+    notes.push("Each enemy Unit and the enemy Workshop is a possible random target. If the enemy field is empty, the Workshop is hit.");
+  } else if (definition.effect?.kind === "cancelOrRemove") {
+    notes.push("Choose either to cancel a pending enemy card or to Remove a random enemy Unit. Random selection happens when this card resolves.");
+  } else if (definition.effect?.target === "enemyCombatUnit") {
+    notes.push("The enemy target must currently be attacking or blocking. A defeated blocker leaves its lane open.");
+  } else if (definition.effect?.target === "any") {
+    notes.push("Choose any Unit or either Workshop, including your own.");
+  } else if (definition.effect?.kind === "recover") {
+    notes.push("Choose a Unit in your discard pile and put it back into your hand.");
+  } else if (definition.onHit?.against === "Workshop") {
+    notes.push("Riona must deal at least 1 attack damage to the opposing Workshop after Ward. The most recently discarded matching Tactic returns to your hand.");
+  }
+  return notes;
+}
+
+function relatedMechanics(definition) {
+  const text = `${definition.rule} ${definition.subtype ?? ""}`;
+  const terms = [
+    ["Rush", /\brush\b/i], ["On Deploy", /\bon deploy\b/i],
+    ["On Hit Workshop", /\bon hit workshop\b/i], ["When Defeated", /\bwhen defeated\b/i],
+    ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i],
+    ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i],
+    ["Stun", /\bstun\b/i], ["Sacrifice", /\bsacrifice\b/i],
+    ["Return to Hand", /return an enemy unit to its owner/i],
+    ["Fatigue", /\bdraw\b/i],
+  ];
+  return terms.filter(([, pattern]) => pattern.test(text))
+    .map(([term]) => mechanics.find(([name]) => name === term)).filter(Boolean);
+}
+
+function showCardDetails(id) {
+  const definition = card(id);
+  if (!definition) return;
+  cardDetailsTitle.textContent = definition.name;
+  const terms = relatedMechanics(definition);
+  cardDetailsContent.innerHTML = `<div class="details-layout">
+    <div class="details-portrait ${elementClass(definition.element)}">${cardArt(definition)}</div>
+    <div class="details-body">
+      <div class="details-meta">${mark(definition.element)}<span>${definition.cost} mana</span>
+        <span>${escape(typeLabel(definition))}${definition.subtype ? ` · ${escape(definition.subtype)}` : ""}</span>
+        ${definition.type === "Unit" ? `<span>${definition.attack} ATK / ${definition.hp} HP</span>` : ""}</div>
+      <h3>Card effect</h3>
+      <p class="details-rule">${definition.rule ? formatCardRule(definition.rule) : "This Unit has no additional effect."}</p>
+      <h3>How to use it</h3>
+      ${cardExplanation(definition).map((note) => `<p>${escape(note)}</p>`).join("")}
+      ${!definition.token ? '<p class="details-cost">Attune this element to pay the printed mana cost. Without that affinity, the card costs 1 extra mana.</p>' : ""}
+    </div></div>
+    ${terms.length ? `<section class="details-terms"><h3>Related rules</h3><dl>${terms.map(([term, meaning]) =>
+      `<div><dt>${escape(term)}</dt><dd>${escape(meaning)}</dd></div>`).join("")}</dl></section>` : ""}`;
+  cardDetails.showModal();
+}
 
 function cardFace(definition, price = definition.cost) {
   return `<span class="card-top"><span class="gem" aria-label="${price} mana">${price}</span>${mark(definition.element)}</span>
@@ -171,8 +255,11 @@ function collection() {
     const deckFull = draft.cards.length >= DECK_SIZE;
     return `<article class="catalog-card ${elementClass(definition.element)}">
       ${cardFace(definition)}
-      ${button("add", `${copyLimit ? "At limit" : deckFull ? "Deck full" : "+ Add"} <small>${count}/${MAX_COPIES}</small>`,
-        { value: definition.id, key: `add-${definition.id}`, accessible: `Add ${definition.name}`, disabled: copyLimit || deckFull })}
+      <div class="catalog-actions">
+        ${detailsButton(definition)}
+        ${button("add", `${copyLimit ? "At limit" : deckFull ? "Deck full" : "+ Add"} <small>${count}/${MAX_COPIES}</small>`,
+          { value: definition.id, key: `add-${definition.id}`, accessible: `Add ${definition.name}`, disabled: copyLimit || deckFull })}
+      </div>
     </article>`;
   }).join("");
 }
@@ -185,7 +272,10 @@ function deckLab() {
   const overLimit = sorted.some(([, count]) => count > MAX_COPIES);
   const excess = draft.cards.length - DECK_SIZE;
   return `<div class="lab">
-    <section class="panel builder-deck">
+    <nav class="lab-shortcuts" aria-label="Deck Lab shortcuts">
+      <a href="#builder-deck">Deck list</a><a href="#card-collection">Collection</a>
+    </nav>
+    <section class="panel builder-deck" id="builder-deck">
       <header class="section-head"><h2>Deck Lab</h2><strong>${draft.cards.length} / ${DECK_SIZE} cards</strong></header>
       <label>Load a list<select id="template">
         ${option("", "Start with an empty list", draft.source)}${deckOptions(draft.source)}
@@ -203,7 +293,8 @@ function deckLab() {
         ${stats.counts.map((count, index) => `<div><b>${count}</b><span style="--bar:${Math.round(100 * count / Math.max(...stats.counts, 1))}%"></span><small>${index === 4 ? "5+" : index + 1} mana</small></div>`).join("")}
       </div>
       <div class="deck-list">${sorted.length ? sorted.map(([id, count]) => `<div class="deck-row${count > MAX_COPIES ? " over-limit" : ""}">
-        ${mark(card(id).element)} <span>${escape(card(id).name)}</span><b>×${count}</b>
+        ${mark(card(id).element)} <button type="button" class="deck-card-name" data-action="card-details" data-value="${escape(id)}"
+          aria-label="Details for ${escape(card(id).name)}">${escape(card(id).name)}</button><b>×${count}</b>
         ${button("remove", "−", { value: id, key: `remove-${id}`, accessible: `Remove ${card(id).name}` })}
       </div>`).join("") : '<p class="muted">Add cards from the collection.</p>'}</div>
       <div class="action-row">
@@ -212,7 +303,7 @@ function deckLab() {
       </div>
       <p class="notice" role="status">${escape(notice)}</p>
     </section>
-    <section class="panel collection">
+    <section class="panel collection" id="card-collection">
       <header class="section-head"><h2>Collection</h2><span class="muted">${cards.length} cards</span></header>
       <div class="filters">
         <input id="search" type="search" aria-label="Search cards" placeholder="Search cards" value="${escape(draft.query)}">
@@ -299,7 +390,7 @@ function battlefield(side, lanes) {
       unit.ward ? `Ward ${unit.ward}` : "",
     ].filter(Boolean);
     const tag = action ? "button" : "article";
-    return `<${tag} class="field-card ${elementClass(definition.element)}"
+    return `<div class="field-entry"><${tag} class="field-card ${elementClass(definition.element)}"
       ${action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${Boolean(attacking || blocking)}"` : ""}>
       ${cardArt(definition)}
       <span class="field-name">${escape(definition.name)}</span>${mark(definition.element)}
@@ -307,7 +398,7 @@ function battlefield(side, lanes) {
       ${unit.items.map((item) => `<small>${escape(card(item.id).name)} · +${card(item.id).effect.amount} ATK</small>`).join("")}
       ${lane ? laneIndicator(lane, blocking) : ""}
       ${statuses.length ? `<small>${statuses.join(" · ")}</small>` : ""}
-    </${tag}>`;
+    </${tag}>${detailsButton(definition)}</div>`;
   }).join("");
   return `<section class="battle-side">${workshop(side)}<div class="battlefield">${body || '<p class="muted">Field empty</p>'}</div></section>`;
 }
@@ -316,16 +407,16 @@ function hand(side) {
   const player = game.players[side];
   const choices = playable(game, side);
   const selectable = isHuman();
-  return `<section class="player-hand" aria-label="${mode === "solo" ? "Your hand" : escape(player.name) + " hand"}">
+  return `<section class="player-hand" id="your-hand" aria-label="${mode === "solo" ? "Your hand" : escape(player.name) + " hand"}">
     <header class="section-head"><h3>${mode === "solo" ? "Your hand" : escape(player.name) + " hand"}</h3><small class="muted">${player.hand.length} cards</small></header>
     <div class="hand-scroll">${player.hand.length ? player.hand.map((entry) => {
       const definition = card(entry.id);
       const active = selectable && (game.phase === "mulligan" || choices.some((item) => item.entry.uid === entry.uid));
       const chosen = game.phase === "mulligan" ? input.mulligan.includes(entry.uid) : input.card === entry.uid;
       const price = game.phase === "mulligan" ? definition.cost : manaCost(player, definition);
-      return `<button type="button" class="hand-card ${elementClass(definition.element)}"
+      return `<div class="hand-entry"><button type="button" class="hand-card ${elementClass(definition.element)}"
         data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
-        aria-pressed="${chosen}" ${active ? "" : "disabled"}>${cardFace(definition, price)}</button>`;
+        aria-pressed="${chosen}" ${active ? "" : "disabled"}>${cardFace(definition, price)}</button>${detailsButton(definition)}</div>`;
     }).join("") : '<p class="muted">Hand empty</p>'}</div>${selectable ? playPanel() : ""}
   </section>`;
 }
@@ -443,8 +534,11 @@ function matchView() {
   const lanes = assigning || game.window?.lane === "clash"
     ? combatLanes(game, assigning ? input.blocks : game.blocks) : [];
   return `<div class="duel-layout">
+    <nav class="duel-shortcuts" aria-label="Duel shortcuts">
+      <a href="#phase-title">Current phase</a><a href="#your-hand">Hand</a><a href="#match-log">Match log</a>
+    </nav>
     <div class="duel-board">${battlefield(other(side), lanes)}${actionPanel(lanes)}${battlefield(side, lanes)}${hand(side)}</div>
-    <aside class="panel match-log">
+    <aside class="panel match-log" id="match-log">
       <header class="section-head"><h3>Match log</h3>${button("restart", "New match")}</header>
       <ol>${game.log.slice(0, 22).map(({ turn, text }) => `<li><span>${turn || "–"}</span> ${escape(text)}</li>`).join("")}</ol>
     </aside>
@@ -598,6 +692,7 @@ document.addEventListener("click", (event) => {
   const { action, value } = target.dataset;
   const uid = Number(value);
   switch (action) {
+    case "card-details": showCardDetails(value); return;
     case "rules": rules.showModal(); return;
     case "glossary": renderGlossary(); glossary.showModal(); return;
     case "sound":
