@@ -92,6 +92,23 @@ function detailsButton(definition) {
     data-value="${escape(definition.id)}" aria-label="Details for ${escape(definition.name)}"><span class="info-icon" aria-hidden="true">ⓘ</span> <span class="info-label">Details</span></button>`;
 }
 
+function fieldAbilityList(definition) {
+  return [
+    definition.rush && ["rush", "Rush", "➟"],
+    definition.enter && ["deploy", "On Deploy", "↓"],
+    definition.onHit && ["hit", "On Hit", "◎"],
+    definition.fallen && ["defeated", "When Defeated", "☠"],
+    definition.interrupt && ["interrupt", "Interrupt", "↯"],
+  ].filter(Boolean);
+}
+
+function fieldAbilityIcons(definition, showLabels = false) {
+  return fieldAbilityList(definition).map(([kind, label, symbol]) => {
+    const icon = `<span class="field-ability field-ability-${kind}" role="img" aria-label="${label}" title="${label}">${symbol}</span>`;
+    return showLabels ? `<span class="field-legend-item">${icon}<span>${label}</span></span>` : icon;
+  }).join("");
+}
+
 function cardArt(definition) {
   if (definition.art) {
     return `<span class="card-art" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
@@ -184,6 +201,8 @@ function showCardDetails(id) {
       <h3>How to use it</h3>
       ${cardExplanation(definition).map((note) => `<p>${escape(note)}</p>`).join("")}
       ${!definition.token ? '<p class="details-cost">Attune this element to pay the printed mana cost. Without that affinity, the card costs 1 extra mana.</p>' : ""}
+      ${definition.type === "Unit" && fieldAbilityList(definition).length
+        ? `<h3>Field icons</h3><div class="field-legend">${fieldAbilityIcons(definition, true)}</div>` : ""}
     </div></div>
     ${terms.length ? `<section class="details-terms"><h3>Related rules</h3><dl>${terms.map(([term, meaning]) =>
       `<div><dt>${escape(term)}</dt><dd>${escape(meaning)}</dd></div>`).join("")}</dl></section>` : ""}`;
@@ -393,17 +412,26 @@ function battlefield(side, lanes, opposing = false) {
       unit.ward ? `Ward ${unit.ward}` : "",
     ].filter(Boolean);
     const tag = action ? "button" : "article";
-    return `<div class="field-entry"><${tag} class="field-card ${elementClass(definition.element)}"
-      ${action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${Boolean(attacking || blocking)}"` : ""}>
-      ${cardArt(definition)}
-      <span class="field-name">${escape(definition.name)}</span>
-      <div class="field-meta">${mark(definition.element)}<span class="field-stats"><b>${power(unit)}</b> ATK <b>${unit.hp}</b> HP</span></div>
-      ${unit.items.map((item) => `<small>${escape(card(item.id).name)} · +${card(item.id).effect.amount} ATK</small>`).join("")}
-      ${lane || statuses.length ? `<div class="field-status">
-        ${lane ? laneIndicator(lane, blocking) : ""}
-        ${statuses.length ? `<small>${statuses.join(" · ")}</small>` : ""}
-      </div>` : ""}
-    </${tag}>${detailsButton(definition)}</div>`;
+    return `<div class="field-entry">
+      <${tag} class="field-card ${elementClass(definition.element)} ${unit.exhausted && !attacking ? "is-exhausted" : ""}"
+        ${action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${Boolean(attacking || blocking)}"` : ""}>
+        <span class="field-artwork">
+          ${cardArt(definition)}
+          <span class="field-badges">${mark(definition.element)}${fieldAbilityIcons(definition)}</span>
+        </span>
+        <span class="field-name" title="${escape(definition.name)}">${escape(definition.name)}</span>
+        ${unit.items.length ? `<span class="field-items">${unit.items.map((item) => `<small>${escape(card(item.id).name)} · +${card(item.id).effect.amount} ATK</small>`).join(" ")}</span>` : ""}
+        ${lane || statuses.length ? `<span class="field-status">
+          ${lane ? laneIndicator(lane, blocking) : ""}
+          ${statuses.length ? `<small>${statuses.join(" · ")}</small>` : ""}
+        </span>` : ""}
+        <span class="field-stats">
+          <span><b>${power(unit)}</b> <span>ATK</span></span>
+          <span><b>${unit.hp}</b> <span>HP</span></span>
+        </span>
+      </${tag}>
+      ${detailsButton(definition)}
+    </div>`;
   }).join("");
   return `<section class="battle-side"${opposing ? ' id="battlefields"' : ""}>${workshop(side)}<div class="battlefield">${body || '<p class="muted">Field empty</p>'}</div></section>`;
 }
