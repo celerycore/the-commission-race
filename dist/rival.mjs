@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=icicle-disaster";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=aelune-fire-preset";
 import {
   actor, attune, controlsEdelweiss, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, workshopKey,
-} from "./game.mjs?v=icicle-disaster";
+} from "./game.mjs?v=aelune-fire-preset";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;

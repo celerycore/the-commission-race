@@ -159,10 +159,10 @@ const expand = (counts) => counts.flatMap(([id, count]) => Array(count).fill(id)
 export const presets = [
   {
     id: "aelune-strategems", name: "Aelune’s Strategems", role: "Fire tactics",
-    plan: "Use Fire Wall to open a lane for Rush Units. Use Immolation Circle to heal a key Unit or threaten an enemy field, and save mana for Fireball.",
+    plan: "Open with Rush Units and use Foxfire to hold the field. Clear a lane with Fire Wall, then finish with Fireball.",
     cards: expand([
-      ["aelune", 3], ["runner", 3], ["duelist", 2], ["snap", 1], ["foxfire", 1],
-      ["fire-wall", 2], ["flame-javelin", 3], ["flame-shield", 2], ["immolation-circle", 2], ["fireball", 2],
+      ["aelune", 3], ["runner", 3], ["duelist", 3], ["snap", 1], ["foxfire", 3],
+      ["fire-wall", 2], ["flame-javelin", 1], ["flame-shield", 2], ["fireball", 2], ["volley", 1],
     ]),
   },
   {
