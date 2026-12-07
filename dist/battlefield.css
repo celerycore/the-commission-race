@@ -180,13 +180,12 @@ main:has(.battlefield-screen) { width: min(100% - 1rem, 93rem); padding-block: .
 
 .card-inspector {
   grid-area: inspector;
-  display: flex;
-  flex-direction: column;
+  display: grid;
   min-width: 0;
   padding: clamp(.42rem, 1.05vw, .95rem);
   background: radial-gradient(ellipse at bottom, #17845d, #073c31 60%, #031c1a);
 }
-.inspector-art { position: relative; flex: 1; min-height: clamp(8rem, 17vw, 20rem); }
+.inspector-art { position: relative; min-height: 0; }
 .inspector-art > .card-art {
   position: absolute;
   inset: 0;
@@ -200,10 +199,10 @@ main:has(.battlefield-screen) { width: min(100% - 1rem, 93rem); padding-block: .
 }
 .inspector-art > .card-art::before {
   inset: 50% auto auto 50%;
-  width: max(100cqw, 100cqh);
+  width: min(100cqw, 100cqh);
   transform: translate(-50%, -50%);
 }
-.inspector-art img { object-position: center 30%; }
+.inspector-art img { object-fit: contain; object-position: center; transform: none; }
 .battlefield-screen .portrait-cost {
   position: absolute;
   z-index: 1;
@@ -525,15 +524,12 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
 .arena-center { grid-template-rows: minmax(0, 1fr) auto; }
 .alchemy-sigil { width: 100%; height: 100%; }
 
-.card-inspector { display: grid; place-items: center; container-type: size; }
 .inspector-card {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto minmax(0, 39%);
-  width: min(100cqw, calc(100cqh * var(--card-width-factor)));
-  aspect-ratio: var(--card-ratio);
+  grid-template-rows: minmax(0, 1fr) auto clamp(6rem, 24%, 11rem);
+  min-width: 0;
   min-height: 0;
 }
-.inspector-art { min-height: 0; }
 .card-inspector h2 {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -654,6 +650,7 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   .arena .field-card .field-status { position: absolute; inset: auto .08rem 1rem; }
   .arena .field-card .field-status small { display: none; }
   .inspector-copy .inspector-type, .inspector-copy .card-rule { display: none; }
+  .inspector-card { grid-template-rows: minmax(0, 1fr) auto auto; }
   .card-inspector h2 { font-size: .78rem; }
   .inspector-copy { padding: .08rem; font-size: .65rem; }
   .inspector-copy .card-info-button { min-height: 1.14rem; font-size: .61rem; padding: 0; }
