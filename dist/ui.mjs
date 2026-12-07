@@ -1,12 +1,12 @@
-import { card, cards, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=foxfire";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=icicle-disaster";
 import {
-  fireballDamage, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
+  fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=foxfire";
-import { rivalStep } from "./rival.mjs?v=foxfire";
-import { mechanics } from "./glossary.mjs?v=foxfire";
+} from "./game.mjs?v=icicle-disaster";
+import { rivalStep } from "./rival.mjs?v=icicle-disaster";
+import { mechanics } from "./glossary.mjs?v=icicle-disaster";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -124,18 +124,19 @@ function cardArt(definition) {
     style="--art-x: ${column}%; --art-y: ${row}%"></span>`;
 }
 
-const typeLabel = (definition) => `${definition.interrupt ? "Interrupt " : ""}${definition.type}`;
+const typeLabel = (definition) => `${definition.unique ? "Unique " : ""}${definition.interrupt ? "Interrupt " : ""}${definition.type}`;
 
 const ruleKeywordClass = {
   rush: "keyword-rush",
   "on deploy": "keyword-deploy",
   regenerate: "keyword-deploy",
+  "+edelweiss": "keyword-hit",
   "on hit": "keyword-hit",
   "on leave": "keyword-hit",
   "on hit workshop": "keyword-hit",
 };
 const formatCardRule = (rule) => rule.split("\n").map((effect) => {
-  const text = escape(effect).replace(/\b(Rush|Regenerate|On deploy|On leave|On hit(?: Workshop)?)\b/gi,
+  const text = escape(effect).replace(/\+Edelweiss|\b(Rush|Regenerate|On deploy|On leave|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -156,7 +157,9 @@ function cardExplanation(definition) {
   if (definition.interrupt) {
     notes.push("You may also use this card in an Interrupt window by paying its mana cost and choosing a legal target.");
   }
-  if (definition.enter?.kind === "removeExhaustedOrDraw") {
+  if (definition.effect?.kind === "icicleDisaster") {
+    notes.push("The damage always applies. If you control a Unit named Edelweiss when this Tactic resolves, the surviving enemy Units become Frozen until your next turn.");
+  } else if (definition.enter?.kind === "removeExhaustedOrDraw") {
     notes.push("Choose an Exhausted Unit on either side to Remove, or choose to draw. If no Unit is Exhausted, draw a card.");
   } else if (definition.enter?.kind === "randomEnemyDamage") {
     notes.push("Each enemy Unit and the enemy Workshop is a possible random target. If the enemy field is empty, the Workshop is hit.");
@@ -177,13 +180,13 @@ function cardExplanation(definition) {
 }
 
 function relatedMechanics(definition) {
-  const text = `${definition.rule} ${definition.subtype ?? ""}`;
+  const text = `${definition.rule} ${typeLabel(definition)} ${definition.subtype ?? ""}`;
   const terms = [
     ["Rush", /\brush\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
     ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
     ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i],
     ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i],
-    ["Stun", /\bstun\b/i], ["Sacrifice", /\bsacrifice\b/i],
+    ["Stun", /\bstun\b/i], ["Frozen", /\b(?:freeze|frozen)\b/i], ["Unique", /\bunique\b/i], ["Sacrifice", /\bsacrifice\b/i],
     ["Return to Hand", /return an enemy unit to its owner/i],
     ["Fatigue", /\bdraw\b/i],
   ];
@@ -276,14 +279,15 @@ function collection() {
   if (!filtered.length) return '<p class="muted">No cards match these filters.</p>';
   return filtered.map((definition) => {
     const count = counts.get(definition.id) ?? 0;
-    const copyLimit = count >= MAX_COPIES;
+    const limit = copyLimit(definition.id);
+    const atLimit = count >= limit;
     const deckFull = draft.cards.length >= DECK_SIZE;
     return `<article class="catalog-card ${elementClass(definition.element)}">
       ${cardFace(definition)}
       <div class="catalog-actions">
         ${detailsButton(definition)}
-        ${button("add", `${copyLimit ? "At limit" : deckFull ? "Deck full" : "+ Add"} <small>${count}/${MAX_COPIES}</small>`,
-          { value: definition.id, key: `add-${definition.id}`, accessible: `Add ${definition.name}`, disabled: copyLimit || deckFull })}
+        ${button("add", `${atLimit ? "At limit" : deckFull ? "Deck full" : "+ Add"} <small>${count}/${limit}</small>`,
+          { value: definition.id, key: `add-${definition.id}`, accessible: `Add ${definition.name}`, disabled: atLimit || deckFull })}
       </div>
     </article>`;
   }).join("");
@@ -294,7 +298,7 @@ function deckLab() {
   const counts = deckCounts(draft.cards);
   const sorted = [...counts].sort(([a], [b]) => card(a).cost - card(b).cost || card(a).name.localeCompare(card(b).name));
   const ready = validDeck(draft.cards) && draft.name.trim().length > 0;
-  const overLimit = sorted.some(([, count]) => count > MAX_COPIES);
+  const overLimit = sorted.some(([id, count]) => count > copyLimit(id));
   const excess = draft.cards.length - DECK_SIZE;
   return `<div class="lab">
     <nav class="lab-shortcuts" aria-label="Deck Lab shortcuts">
@@ -307,9 +311,9 @@ function deckLab() {
       </select></label>
       <div class="action-row">${button("load", "Load list")}</div>
       <label>Deck name<input id="deck-name" maxlength="44" value="${escape(draft.name)}" autocomplete="off"></label>
-      <p class="muted">Exactly ${DECK_SIZE} cards. Up to ${MAX_COPIES} copies of each card. Mix any affinities.</p>
+      <p class="muted">Exactly ${DECK_SIZE} cards. Up to ${MAX_COPIES} copies of each card, or one for Unique cards. Mix any affinities.</p>
       ${excess > 0 ? `<p class="deck-warning">Remove ${excess} ${excess === 1 ? "card" : "cards"} to reach ${DECK_SIZE}.</p>` : ""}
-      ${overLimit ? `<p class="deck-warning">Reduce each highlighted card to ${MAX_COPIES} copies to save and play.</p>` : ""}
+      ${overLimit ? `<p class="deck-warning">Reduce each highlighted card to its copy limit to save and play.</p>` : ""}
       <div class="type-totals">${stats.byType.map(([type, count]) => `<span>${count} ${type}${count === 1 ? "" : "s"}</span>`).join("")}
         <span>${stats.interrupts} with Interrupt</span></div>
       <div class="marks">${stats.byElement.filter(([, count]) => count).map(([element, count]) =>
@@ -317,7 +321,7 @@ function deckLab() {
       <div class="curve" aria-label="Printed mana curve">
         ${stats.counts.map((count, index) => `<div><b>${count}</b><span style="--bar:${Math.round(100 * count / Math.max(...stats.counts, 1))}%"></span><small>${index === 4 ? "5+" : index + 1} mana</small></div>`).join("")}
       </div>
-      <div class="deck-list">${sorted.length ? sorted.map(([id, count]) => `<div class="deck-row${count > MAX_COPIES ? " over-limit" : ""}">
+      <div class="deck-list">${sorted.length ? sorted.map(([id, count]) => `<div class="deck-row${count > copyLimit(id) ? " over-limit" : ""}">
         ${mark(card(id).element)} <button type="button" class="deck-card-name" data-action="card-details" data-value="${escape(id)}"
           aria-label="Details for ${escape(card(id).name)}">${escape(card(id).name)}</button><b>×${count}</b>
         ${button("remove", "−", { value: id, key: `remove-${id}`, accessible: `Remove ${card(id).name}` })}
@@ -437,7 +441,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
       action === "block-unit" ? blocking && selectedLane : attacking;
     const statuses = [
       attacking && !lane ? "Attacking" : "",
-      unit.stunned ? "Stunned" : unit.cannotBlock ? "Can’t block" : unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
+      isFrozen(unit) ? "Frozen" : unit.stunned ? "Stunned" : unit.cannotBlock ? "Can’t block" : unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
       unit.ward ? `Ward ${unit.ward}` : "",
     ].filter(Boolean);
     const tag = canTarget || action ? "button" : "article";
@@ -446,7 +450,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
       const bonus = attached.hpBonus ? `+${attached.hpBonus} HP · On Leave` : `+${attached.effect.amount} ATK`;
       return `<small>${escape(attached.name)} · ${bonus}</small>`;
     }).join(" ");
-    const targetName = `${definition.name}, ${power(unit)} ATK, ${unit.hp} HP, ${player.name}, slot ${index + 1}`;
+    const targetName = `${definition.name}, ${power(unit)} ATK, ${unit.hp} HP${isFrozen(unit) ? ", Frozen" : ""}, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : "";
     return `<div class="field-entry">
@@ -835,7 +839,7 @@ document.addEventListener("click", (event) => {
     case "load": loadDraft(document.querySelector("#template").value); render(); return;
     case "add":
       if (draft.cards.length >= DECK_SIZE || !hasCollectibleCards([value]) ||
-          (deckCounts(draft.cards).get(value) ?? 0) >= MAX_COPIES) return;
+          (deckCounts(draft.cards).get(value) ?? 0) >= copyLimit(value)) return;
       draft.cards.push(value);
       notice = "";
       render();

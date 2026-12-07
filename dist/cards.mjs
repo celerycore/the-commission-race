@@ -77,7 +77,12 @@ export const cards = [
   unit("edelweiss", "Edelweiss, Glacial Blade", "Ice", 5, 4, 4, "Assassin",
     "On Deploy, you may Remove one Exhausted Unit. If you don’t, draw a card.",
     { art: "./art/edelweiss-glacial-blade.webp", artScale: 1.72, enter: { kind: "removeExhaustedOrDraw", target: "exhaustedUnitOrDraw" } }),
-  tactic("icicle", "Icicle Disaster", "Ice", 4, "Deal 2 to every enemy Unit.", "sweep", 2),
+  {
+    ...tactic("icicle", "Icicle Disaster", "Ice", 4,
+      "Deal 2 damage to all enemy Units.\n+Edelweiss: Freeze all enemy Units.",
+      "icicleDisaster", 2),
+    unique: true, subtype: "Evocation Conjuration",
+  },
   interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 
   unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage",
@@ -148,6 +153,7 @@ const tokens = [
 ];
 const registry = new Map([...cards, ...tokens].map((card) => [card.id, card]));
 export const card = (id) => registry.get(id);
+export const copyLimit = (id) => card(id)?.unique ? 1 : MAX_COPIES;
 const expand = (counts) => counts.flatMap(([id, count]) => Array(count).fill(id));
 
 export const presets = [
@@ -174,7 +180,7 @@ export const presets = [
   },
   {
     id: "control", name: "Glacial Sanctuary", role: "Control",
-    plan: "Deploy Veylport Lookout in the Deployment Interrupt window to set up a block. Use healing, Stasis, and Backwash to stabilize for Edelweiss.",
+    plan: "Use Veylport Lookout and healing to stabilize. Deploy Edelweiss before Icicle Disaster to Freeze the enemy field.",
     cards: expand([["familiar",2],["adept",2],["edelweiss",2],["icicle",1],["stasis",3],["tidemote",2],["keeper",1],["lookout",2],["backwash",2],["celestine",2],["renewal",1],["luminous",1]]),
   },
   {

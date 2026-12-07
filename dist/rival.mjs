@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=foxfire";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=icicle-disaster";
 import {
-  actor, attune, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
+  actor, attune, controlsEdelweiss, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, workshopKey,
-} from "./game.mjs?v=foxfire";
+} from "./game.mjs?v=icicle-disaster";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -27,6 +27,7 @@ function rateEffect(game, side, option, key) {
     case "damage": {
       if (key === workshopKey(side) || mine.board.includes(target)) return 0;
       const damage = kind === "fireball" ? fireballDamage(mine.mana - option.cost) : amount;
+      if (isFrozen(target) && option.definition.element === "Fire") return 0;
       if (!target) return enemy.hp + enemy.ward <= damage ? 30 : kind === "fireball" ? damage * 0.68 : 1.8;
       return damage >= target.hp + target.ward ? 4 + power(target) + involved : 1 + damage / 2 + involved;
     }
@@ -37,8 +38,9 @@ function rateEffect(game, side, option, key) {
       const lead = game.window?.lane === "tactic-response" ? game.window.queue[0] : null;
       const threat = lead && card(lead.entry.id).effect;
       const direct = ["damage", "fireball"].includes(threat?.kind) && lead.target === key;
-      const sweep = ["sweep", "fireWall"].includes(threat?.kind) && target;
+      const sweep = ["icicleDisaster", "fireWall"].includes(threat?.kind) && target;
       if (direct || sweep) {
+        if (isFrozen(target) && card(lead.entry.id).element === "Fire") return 0;
         const ward = (target ?? mine).ward;
         const damage = threat.kind === "fireball" ? fireballDamage(game.players[lead.side].mana) : threat.amount;
         const prevented = Math.min(amount, Math.max(0, damage - ward));
@@ -69,13 +71,15 @@ function rateEffect(game, side, option, key) {
         : 1 + (maxHp(target) - target.hp) * 1.5 + power(target) / 2 - collateral;
     }
     case "stun":
-      return game.window?.lane === "post-deployment" || target.stunned ||
+      return game.window?.lane === "post-deployment" || target.stunned || isFrozen(target) ||
         (game.window?.lane === "deployment" && target.exhausted) ? 0
         : 1.5 + power(target) / 2 + involved;
     case "bounce": return 1.8 + card(target.id).cost * 0.6 + involved;
-    case "sweep": return sweepValue;
-    case "fireWall": return sweepValue + (game.phase === "deploy" && eligibleAttackers(game).length
-      ? Math.min(enemy.board.filter((unit) => !unit.exhausted && !unit.stunned && !unit.cannotBlock).length,
+    case "icicleDisaster": return sweepValue + (controlsEdelweiss(game, side) ? enemy.board.reduce((sum, unit) =>
+      sum + (unit.hp + unit.ward > amount && !isFrozen(unit) ? 1.5 + power(unit) * 0.5 : 0), 0) : 0);
+    case "fireWall": return enemy.board.reduce((sum, unit) =>
+      sum + (isFrozen(unit) ? -1 : unit.hp + unit.ward <= amount ? 3 + power(unit) / 2 : 0.5), 0) + (game.phase === "deploy" && eligibleAttackers(game).length
+      ? Math.min(enemy.board.filter((unit) => !unit.exhausted && !unit.stunned && !isFrozen(unit) && !unit.cannotBlock).length,
         eligibleAttackers(game).length) * 1.5 : 0);
     case "draw": return mine.deck.length < amount ? 0 : mine.hand.length < 4 ? 4.3 : 2.1;
     case "sacrifice": return mine.deck.length < amount ? 0 : 3.1 +

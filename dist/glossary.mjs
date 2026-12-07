@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=foxfire";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=icicle-disaster";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -14,7 +14,7 @@ export const mechanics = [
   ["Clash Interrupt", "The Interrupt window that opens after attackers and blocks are locked, before combat damage."],
   ["Combat Damage", "A blocked attacker and its blocker deal their ATK to each other simultaneously. An unblocked attacker hits the defending Workshop."],
   ["Combat Lane", "A numbered pairing between an attacker and its blocker. Matching lane labels show which Units will fight each other."],
-  ["Copy Limit", `You can include up to ${MAX_COPIES} copies of the same card in a deck.`],
+  ["Copy Limit", `You can include up to ${MAX_COPIES} copies of the same card in a deck. Unique cards are limited to one copy.`],
   ["Deck", `The cards you bring to the duel become your draw pile. A deck contains exactly ${DECK_SIZE} cards.`],
   ["Delete", "Take a card out of the current duel. It stays out of play for the rest of that duel."],
   ["Deployment", "The pre-combat phase when you play Units, Tactics, and Items. Lock Deployment to open the Deployment Interrupt window."],
@@ -24,6 +24,7 @@ export const mechanics = [
   ["Exhausted", "Attacking exhausts a Unit. It waits until its controller’s next turn to ready and take part in combat again."],
   ["Fatigue", "Drawing from an empty deck deals damage to your Workshop. The damage starts at 1 and increases by 1 with each failed draw."],
   ["Field", `The area where deployed Units stay. Each Workshop has room for up to ${FIELD_LIMIT} Units.`],
+  ["Frozen", "A Frozen Unit cannot attack, block, or be sacrificed. Frozen expires at the start of the turn of the player who froze it. If a Fire Tactic or Item would damage it first, prevent that damage and thaw the Unit."],
   ["Heal", "Restore lost HP on a Unit or Workshop, up to its current maximum HP."],
   ["HP", "Hit points. Damage lowers HP and normally persists between turns. A Unit is defeated at zero HP."],
   ["Interrupt", "A supertype that lets you queue a Unit, Tactic, or Item in an Interrupt window as well as play it during either Deployment phase. Each player may queue one card per window and pays its mana when queuing it."],
@@ -56,6 +57,7 @@ export const mechanics = [
   ["Target", "What a card’s effect is aimed at. A pending card that loses its target before it resolves goes to discard."],
   ["Token", "A Unit created by another card’s effect. It occupies a field slot and disappears when it leaves the field."],
   ["Unblocked", "An attacker with an open combat lane. Its combat damage goes directly to the defending Workshop."],
+  ["Unique", "Include at most one copy of this card in each deck."],
   ["Unit", "A card that stays on the field after Deployment. Its ATK and HP govern how it fights and how much damage it can take."],
   ["Ward", "A temporary shield for a Unit or Workshop. Ward 2 absorbs up to 2 incoming damage in total. Any leftover Ward expires at turn end."],
   ["On Leave", "Triggers when the Unit leaves the field for any reason, including defeat, sacrifice, Remove, Delete, or returning to hand."],

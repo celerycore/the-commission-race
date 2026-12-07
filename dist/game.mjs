@@ -1,4 +1,4 @@
-import { card, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=foxfire";
+import { card, copyLimit, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=icicle-disaster";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -10,6 +10,9 @@ export function power(unit) {
   const equippedAttack = unit.items.reduce((total, item) => total + card(item.id).effect.amount, 0);
   return Math.max(0, card(unit.id).attack + unit.boost + equippedAttack);
 }
+export const isFrozen = (unit) => unit?.frozenBy != null;
+export const controlsEdelweiss = (game, side) => game.players[side].board.some((unit) =>
+  unit.hp > 0 && card(unit.id).name.split(",")[0] === "Edelweiss");
 export const isDeploymentPhase = (phase) => phase === "deploy" || phase === "post-deploy";
 export const INTERRUPT_TITLES = {
   deployment: "Deployment Interrupt",
@@ -27,7 +30,7 @@ export function deckCounts(ids) {
 }
 
 export const validDeck = (ids) => hasCollectibleCards(ids) && ids.length === DECK_SIZE &&
-  [...deckCounts(ids).values()].every((count) => count <= MAX_COPIES);
+  [...deckCounts(ids)].every(([id, count]) => count <= copyLimit(id));
 
 const other = (side) => 1 - side;
 const bare = ({ id, uid }) => ({ id, uid });
@@ -45,7 +48,7 @@ function shuffled(entries, random) {
 
 export function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0, random = Math.random } = {}) {
   if (decks.length !== 2 || !decks.every(validDeck)) {
-    throw new Error(`Each deck needs exactly ${DECK_SIZE} valid cards and up to ${MAX_COPIES} copies of any card.`);
+    throw new Error(`Each deck needs exactly ${DECK_SIZE} valid cards and up to ${MAX_COPIES} copies of each card, or one for Unique cards.`);
   }
   const game = {
     seq: 0, first, active: first, turn: 0, phase: "mulligan", choosing: first, winner: undefined, random,
@@ -90,6 +93,16 @@ function hurt(target, amount) {
   return damage;
 }
 
+function hitWithCard(game, target, amount, source) {
+  if (amount > 0 && isFrozen(target) && source?.element === "Fire" &&
+      (source.type === "Tactic" || source.type === "Item")) {
+    delete target.frozenBy;
+    log(game, `${source.name} thaws ${card(target.id).name}. The damage is prevented.`, "impact");
+    return 0;
+  }
+  return hurt(target, amount);
+}
+
 function draw(game, side, count) {
   const player = game.players[side];
   for (let i = 0; i < count; i++) {
@@ -107,6 +120,11 @@ function startTurn(game, side) {
   game.turn++;
   game.attacks = [];
   game.blocks = [];
+  for (const { board } of game.players) {
+    for (const unit of board) {
+      if (unit.frozenBy === side) delete unit.frozenBy;
+    }
+  }
   const player = game.players[side];
   player.capacity = Math.min(MAX_MANA, player.capacity + 1);
   player.mana = player.capacity;
@@ -164,8 +182,8 @@ export function attune(game, choice) {
 
 export const manaCost = (player, definition) => definition.cost + Number(!player.affinities.includes(definition.element));
 export const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
-  !unit.exhausted && !unit.stunned && (!unit.fresh || card(unit.id).rush));
-export const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && !unit.stunned && !unit.cannotBlock);
+  !unit.exhausted && !unit.stunned && !isFrozen(unit) && (!unit.fresh || card(unit.id).rush));
+export const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && !unit.stunned && !isFrozen(unit) && !unit.cannotBlock);
 
 function findUnit(game, uid) {
   for (const [side, player] of game.players.entries()) {
@@ -208,6 +226,9 @@ export function targetLabel(game, key, effect) {
 function targets(game, side, effect) {
   const ally = game.players[side].board.map((unit) => unitKey(unit.uid));
   const foe = game.players[other(side)].board.map((unit) => unitKey(unit.uid));
+  if (effect?.kind === "sacrifice") {
+    return game.players[side].board.filter((unit) => !isFrozen(unit)).map((unit) => unitKey(unit.uid));
+  }
   switch (effect?.target) {
     case "ally": return [...ally, workshopKey(side)];
     case "enemy": return [...foe, workshopKey(other(side))];
@@ -310,7 +331,7 @@ function triggerBearerLeave(game, side, unit) {
     if (!amount) continue;
     triggered = true;
     log(game, `${definition.name} triggers as ${card(unit.id).name} leaves, dealing ${amount} damage to each Unit and the Workshop of ${player.name}.`, "impact");
-    for (const ally of player.board) hurt(ally, amount);
+    for (const ally of player.board) hitWithCard(game, ally, amount, definition);
     hurt(player, amount);
   }
   return triggered;
@@ -333,7 +354,7 @@ function randomEnemyDamage(game, side, amount, source) {
   log(game, `${source} deals ${damage} damage to ${targetName}.`, "impact");
 }
 
-function effect(game, side, instruction, key = "") {
+function effect(game, side, instruction, key = "", source) {
   const player = game.players[side];
   const enemy = game.players[other(side)];
   const id = Number(key.slice(1));
@@ -342,9 +363,9 @@ function effect(game, side, instruction, key = "") {
   const subject = key[0] === "p" ? game.players[id] : unit;
   const { kind, amount } = instruction;
   switch (kind) {
-    case "damage": if (subject) hurt(subject, amount); break;
+    case "damage": if (subject) hitWithCard(game, subject, amount, source); break;
     case "fireball":
-      hurt(subject, fireballDamage(player.mana));
+      hitWithCard(game, subject, fireballDamage(player.mana), source);
       player.mana = 0;
       break;
     case "randomEnemyDamage":
@@ -369,10 +390,20 @@ function effect(game, side, instruction, key = "") {
     case "tokens":
       for (let i = 0; i < amount; i++) summon(game, side, { id: instruction.token ?? "clay", uid: ++game.seq });
       break;
-    case "sweep": for (const defender of enemy.board) hurt(defender, amount); break;
+    case "icicleDisaster": {
+      const freeze = controlsEdelweiss(game, side);
+      for (const defender of enemy.board) {
+        hitWithCard(game, defender, amount, source);
+        if (freeze && defender.hp > 0) defender.frozenBy = side;
+      }
+      if (freeze && enemy.board.some((unit) => unit.hp > 0)) {
+        log(game, `${source.name} freezes the surviving Units of ${enemy.name}.`, "impact");
+      }
+      break;
+    }
     case "fireWall":
       for (const defender of enemy.board) {
-        hurt(defender, amount);
+        hitWithCard(game, defender, amount, source);
         defender.cannotBlock = true;
       }
       break;
@@ -442,7 +473,7 @@ function resolveCard(game, side, entry, definition, target) {
     if (definition.hpBonus) bearer.hp = maxHp(bearer);
   } else {
     game.players[side].discard.push(entry);
-    effect(game, side, definition.effect, target);
+    effect(game, side, definition.effect, target, definition);
   }
 }
 
@@ -576,10 +607,10 @@ export function lockBlocks(game, blocks) {
 export function combatLanes(game, blocks = game.blocks) {
   return game.attacks.flatMap((id, index) => {
     const attacker = findUnit(game, id)?.unit;
-    if (!attacker || attacker.stunned) return [];
+    if (!attacker || attacker.stunned || isFrozen(attacker)) return [];
     const pair = blocks.find(({ attack }) => attack === id);
     const blocker = pair ? findUnit(game, pair.block)?.unit : null;
-    return [{ number: index + 1, attacker, blocker: blocker?.stunned || blocker?.cannotBlock ? null : blocker ?? null }];
+    return [{ number: index + 1, attacker, blocker: blocker?.stunned || isFrozen(blocker) || blocker?.cannotBlock ? null : blocker ?? null }];
   });
 }
 
