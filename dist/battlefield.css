@@ -124,7 +124,7 @@ main:has(.battlefield-screen) { width: min(100% - 1rem, 93rem); padding-block: .
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: .11rem;
-  min-height: 3.5rem;
+  min-height: 4.15rem;
   align-content: center;
   margin: 0;
   padding: .23rem .24rem;
@@ -190,11 +190,19 @@ main:has(.battlefield-screen) { width: min(100% - 1rem, 93rem); padding-block: .
 .inspector-art > .card-art {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  container-type: size;
   border: 2px solid #e2b662;
   border-radius: 1rem .9rem .5rem .55rem;
   background-color: #245443;
 }
-.inspector-art > .card-art::before { inset: 0; transform: none; aspect-ratio: auto; }
+.inspector-art > .card-art::before {
+  inset: 50% auto auto 50%;
+  width: max(100cqw, 100cqh);
+  transform: translate(-50%, -50%);
+}
 .inspector-art img { object-position: center 30%; }
 .battlefield-screen .portrait-cost {
   position: absolute;
@@ -337,7 +345,12 @@ main:has(.battlefield-screen) { width: min(100% - 1rem, 93rem); padding-block: .
 .battlefield-screen .hand-card.inspect-only .card-art { filter: saturate(.74); }
 .battlefield-screen .hand-card[aria-pressed="true"] { border-color: #fff8a4; outline-color: #ffec53; box-shadow: 0 0 .65rem #ffc72d; }
 .hand-card .card-art { width: 100%; aspect-ratio: .87; border-color: #c39245; }
-.hand-card .card-art::before { inset: 0; transform: none; aspect-ratio: auto; }
+.hand-card .card-art { container-type: size; }
+.hand-card .card-art::before {
+  inset: 50% auto auto 50%;
+  width: max(100cqw, 100cqh);
+  transform: translate(-50%, -50%);
+}
 .hand-card .card-name {
   display: block;
   max-width: 100%;
@@ -393,7 +406,7 @@ main:has(.battlefield-screen) { width: min(100% - 1rem, 93rem); padding-block: .
 .affinity-state { position: relative; opacity: .48; }
 .affinity-state.attuned { opacity: 1; }
 .affinity-state .mark { padding: 0; border: 0; background: transparent; }
-.affinity-state .element-icon { width: clamp(.94rem, 1.6vw, 1.6rem); height: auto; aspect-ratio: 1; }
+.affinity-state .element-icon { width: clamp(.94rem, 1.94vw, 1.75rem); height: auto; aspect-ratio: 1; }
 .affinity-check {
   position: absolute;
   bottom: -.12rem;
