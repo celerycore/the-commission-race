@@ -7,6 +7,7 @@
   <meta name="description" content="Build decks from Metarikor's eight affinities and duel with Units, Tactics, and Items.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css?v=element-art">
+  <link rel="stylesheet" href="./battlefield.css?v=1">
   <title>The Commission Race · Metarikor Deck Duel</title>
 </head>
 <body>
@@ -66,6 +67,21 @@
     <div id="card-details-content"></div>
   </dialog>
   <noscript><p>Enable JavaScript to play the duel.</p></noscript>
-  <script type="module" src="./ui.mjs?v=element-art"></script>
+  <dialog id="battle-log" class="match-log" aria-labelledby="battle-log-title">
+    <header class="section-head"><h2 id="battle-log-title">Battle Log</h2><form method="dialog"><button autofocus>Close</button></form></header>
+    <ol aria-label="Battle events"></ol>
+  </dialog>
+  <dialog id="duel-menu" aria-labelledby="duel-menu-title">
+    <header class="section-head"><h2 id="duel-menu-title">Duel menu</h2><form method="dialog"><button autofocus>Resume</button></form></header>
+    <nav aria-label="Duel menu options">
+      <button type="button" data-action="rules">Rules</button>
+      <button type="button" data-action="glossary">Glossary</button>
+      <button type="button" data-action="view" data-value="builder">Deck Lab</button>
+      <button type="button" data-action="view" data-value="gallery">Card Gallery</button>
+      <button type="button" data-action="sound" aria-pressed="true">Sound on</button>
+      <button type="button" data-action="restart">New duel</button>
+    </nav>
+  </dialog>
+  <script type="module" src="./ui.mjs?v=battlefield-1"></script>
 </body>
 </html>

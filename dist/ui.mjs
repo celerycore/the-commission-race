@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=luna-slime";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=luna-slime";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
@@ -19,14 +19,19 @@ const glossaryList = document.querySelector("#glossary-list");
 const cardDetails = document.querySelector("#card-details");
 const cardDetailsTitle = document.querySelector("#card-details-title");
 const cardDetailsContent = document.querySelector("#card-details-content");
-const soundButton = document.querySelector('[data-action="sound"]');
+const battleLog = document.querySelector("#battle-log");
+const duelMenu = document.querySelector("#duel-menu");
+const soundButtons = document.querySelectorAll('[data-action="sound"]');
 const saveKey = "metarikor-decks-v2";
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const elementClass = (element) => element.toLowerCase();
 const other = (side) => 1 - side;
 const options = { yours: "rush", rival: "control", mode: "solo", first: "0", seconds: "0" };
-const emptyInput = () => ({ card: null, target: null, sacrifices: [], mulligan: [], attackers: [], blocks: [], lane: null });
+const emptyInput = () => ({
+  card: null, preview: null, target: null, sacrifices: [], mulligan: [],
+  attackers: [], blocks: [], lane: null, blocksConfirmed: false, showAttunement: false,
+});
 
 function readDecks() {
   try {
@@ -470,12 +475,21 @@ function workshop(side, boardTargets) {
   const key = workshopKey(side);
   const canTarget = boardTargets.has(key);
   return `<header class="workshop ${side === game.active && game.turn ? "turn-player" : ""}${canTarget ? " can-target" : ""}">
-    <div class="workshop-title"><h3>${escape(player.name)}</h3><small>${escape(getDeck(side === 0 ? options.yours : options.rival)?.name ?? "Deck")}</small></div>
-    <div class="metrics"><span><b>${Math.max(0, player.hp)}</b> HP</span><span class="mana"><b>${player.mana}/${player.capacity}</b> mana</span>
-      <span>${player.hand.length} hand</span><span>${player.deck.length} deck</span><span>${player.discard.length} discard</span>
-      ${player.ward ? `<span>${player.ward} ward</span>` : ""}
-      ${player.protectedThroughTurn != null ? `<span>Damage prevented through turn ${player.protectedThroughTurn}</span>` : ""}</div>
-    <div class="marks">${player.affinities.map(mark).join("")}</div>
+    <div class="workshop-title"><h3>${escape(player.name)}</h3>
+      <span class="workshop-hp" aria-label="${Math.max(0, player.hp)} HP">♥ ${Math.max(0, player.hp)}</span></div>
+    <div class="workshop-counts">
+      <span title="Cards in hand" aria-label="${player.hand.length} cards in hand">▤ ${player.hand.length}</span>
+      <span title="Cards in deck" aria-label="${player.deck.length} cards in deck">▰ ${player.deck.length}</span>
+      <span title="Cards in discard" aria-label="${player.discard.length} cards in discard">▿ ${player.discard.length}</span>
+      <span title="Mana remaining / capacity" aria-label="${player.mana} mana, ${player.capacity} capacity">◆ ${player.mana}/${player.capacity}</span>
+    </div>
+    ${player.affinities.length ? `<div class="workshop-affinities" aria-label="Attuned elements">
+      ${player.affinities.map((element) => mark(element, { iconOnly: true })).join("")}
+    </div>` : ""}
+    ${player.ward || player.protectedThroughTurn != null ? `<div class="workshop-protection">
+      ${player.ward ? `<span>Ward ${player.ward}</span>` : ""}
+      ${player.protectedThroughTurn != null ? `<span>Damage prevented through turn ${player.protectedThroughTurn}</span>` : ""}
+    </div>` : ""}
     ${canTarget ? `<button class="workshop-target board-target" ${boardTargetAttrs(key)}
       aria-label="Target ${escape(targetLabel(game, key))}"></button>` : ""}
   </header>`;
@@ -503,7 +517,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
   const player = game.players[side];
   const actorSide = actor(game);
   const attackable = game.phase === "attack" && isHuman() && side === actorSide ? eligibleAttackers(game) : [];
-  const blockers = game.phase === "block" && isHuman() ? eligibleBlockers(game) : [];
+  const blockers = game.phase === "block" && isHuman() && !input.blocksConfirmed ? eligibleBlockers(game) : [];
   const blockable = input.lane !== null && side === actorSide ? blockers : [];
   const body = player.board.map((unit, index) => {
     const definition = card(unit.id);
@@ -523,7 +537,6 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
       unit.ward ? `Ward ${unit.ward}` : "",
       definition.allAffinitySlimeAttack ? `${player.affinities.length}/${ELEMENTS.length} affinities` : "",
     ].filter(Boolean);
-    const tag = canTarget || action ? "button" : "article";
     const attachments = unit.items.map(({ id }) => {
       const attached = card(id);
       const bonus = attached.preventsCombat ? "Can’t attack or block" : attached.hpBonus ? `+${attached.hpBonus} HP · On Leave` : `+${attached.effect.amount} ATK`;
@@ -532,9 +545,9 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
     const attack = power(unit, game);
     const targetName = `${definition.name}, ${attack} ATK, ${unit.hp} HP${isFrozen(unit) ? ", Frozen" : ""}, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
-      action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : "";
-    return `<div class="field-entry">
-      <${tag} class="field-card ${elementClass(definition.element)}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls}>
+      action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : `type="button" data-action="inspect-unit" data-value="${unit.uid}" data-key="unit-${unit.uid}"`;
+    return `<div class="field-entry${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem">
+      <button class="field-card ${elementClass(definition.element)}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls}>
         <span class="field-artwork">
           ${cardArt(definition)}
           <span class="field-badges">${mark(definition.element, { iconOnly: true })}${fieldAbilityIcons(definition)}</span>
@@ -549,28 +562,87 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
           <span><b>${attack}</b> <span>ATK</span></span>
           <span><b>${unit.hp}</b> <span>HP</span></span>
         </span>
-      </${tag}>
+      </button>
       ${detailsButton(definition)}
     </div>`;
   }).join("");
-  return `<section class="battle-side"${opposing ? ' id="battlefields"' : ""}>${workshop(side, boardTargets)}<div class="battlefield">${body || '<p class="muted">Field empty</p>'}</div></section>`;
+  const emptySlots = '<div class="empty-slot" role="listitem" aria-label="Empty slot"></div>'.repeat(FIELD_LIMIT - player.board.length);
+  return `<section class="battle-side ${opposing ? "rival-side" : "viewer-side"}" aria-label="${escape(player.name)} battlefield">
+    <div class="battlefield" role="list">${body}${emptySlots}</div>${workshop(side, boardTargets)}
+  </section>`;
 }
 
-function hand(side, choices, chosen) {
+function cardStats(attack, hp) {
+  return `<span class="portrait-stats">
+    <span aria-label="${attack} attack"><span aria-hidden="true">⚔</span> ${attack}</span>
+    <span aria-label="${hp} HP"><span aria-hidden="true">♥</span> ${hp}</span>
+  </span>`;
+}
+
+function hand(side, choices) {
   const player = game.players[side];
-  const selectable = isHuman();
-  return `<section class="player-hand" id="your-hand" aria-label="${mode === "solo" ? "Your hand" : escape(player.name) + " hand"}">
-    ${chosen ? playPanel(chosen) : ""}
-    <header class="section-head"><h3>${mode === "solo" ? "Your hand" : escape(player.name) + " hand"}</h3><small class="muted">${player.hand.length} cards</small></header>
-    <div class="hand-scroll">${player.hand.length ? player.hand.map((entry) => {
+  const opening = game.phase === "mulligan";
+  return `<section class="player-hand" id="your-hand" aria-label="${escape(player.name)} hand">
+    <header class="hand-label"><h3>Hand</h3><small>${player.hand.length}</small></header>
+    <div class="hand-scroll" id="hand-cards" tabindex="0" aria-label="Cards in hand">${player.hand.length ? player.hand.map((entry) => {
       const definition = card(entry.id);
-      const active = selectable && (game.phase === "mulligan" || choices.some((item) => item.entry.uid === entry.uid));
-      const chosen = game.phase === "mulligan" ? input.mulligan.includes(entry.uid) : input.card === entry.uid;
-      const price = game.phase === "mulligan" ? definition.cost : manaCost(player, definition);
-      return `<div class="hand-entry"><button type="button" class="hand-card ${elementClass(definition.element)}"
-        data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
-        aria-pressed="${chosen}" ${active ? "" : "disabled"}>${cardFace(definition, price)}</button>${detailsButton(definition)}</div>`;
-    }).join("") : '<p class="muted">Hand empty</p>'}</div>
+      const active = isHuman() && (opening || choices.some((item) => item.entry.uid === entry.uid));
+      const picked = opening ? input.mulligan.includes(entry.uid) : input.card === entry.uid;
+      const price = opening ? definition.cost : manaCost(player, definition);
+      return `<div class="hand-entry${input.preview === entry.uid ? " is-inspected" : ""}">
+        <button type="button" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
+          data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
+          aria-label="${escape(definition.name)}, ${price} mana" aria-pressed="${picked}">
+          ${cardArt(definition)}
+          <span class="portrait-cost"><b>${price}</b>${mark(definition.element, { iconOnly: true })}</span>
+          <strong class="card-name" title="${escape(definition.name)}">${escape(definition.name)}</strong>
+          ${definition.type === "Unit" ? cardStats(definition.attack, definition.hp) : `<span class="portrait-type">${escape(typeLabel(definition))}</span>`}
+        </button>${detailsButton(definition)}</div>`;
+    }).join("") : '<p class="empty-hand">Your hand is empty.</p>'}</div>
+    <div class="hand-paging">
+      ${button("scroll-hand", "‹", { value: -1, accessible: "Scroll hand left" })}
+      ${button("scroll-hand", "›", { value: 1, accessible: "Scroll hand right" })}
+    </div>
+  </section>`;
+}
+
+function inspector(side, chosen) {
+  const player = game.players[side];
+  const unit = game.players.flatMap(({ board }) => board).find(({ uid }) => uid === input.preview);
+  const entry = chosen?.entry ?? unit ?? player.hand.find(({ uid }) => uid === input.preview) ?? player.hand[0];
+  if (!entry) return '<aside class="card-inspector empty-inspector"><p>Select a card or Unit to inspect it.</p></aside>';
+  const definition = card(entry.id);
+  const price = chosen?.cost ?? (game.phase === "mulligan" || unit ? definition.cost : manaCost(player, definition));
+  return `<aside class="card-inspector ${elementClass(definition.element)}" aria-label="Card preview">
+    <div class="inspector-art">
+      ${cardArt(definition)}
+      <span class="portrait-cost"><b aria-label="${price} mana">${price}</b>${mark(definition.element, { iconOnly: true })}</span>
+    </div>
+    <h2>${escape(definition.name)}</h2>
+    <div class="inspector-copy">
+      <p class="inspector-type">${escape(typeLabel(definition))}${definition.subtype ? ` · ${escape(definition.subtype)}` : ""}</p>
+      ${definition.type === "Unit" ? cardStats(unit ? power(unit, game) : definition.attack, unit?.hp ?? definition.hp) : ""}
+      ${definition.rule ? `<p class="card-rule">${formatCardRule(definition.rule)}</p>` : ""}
+      ${detailsButton(definition)}
+    </div>
+  </aside>`;
+}
+
+function resources(side) {
+  const player = game.players[side];
+  const pips = Array.from({ length: player.capacity }, (_, i) =>
+    `<span class="mana-pip${i < player.mana ? " filled" : ""}"></span>`).join("");
+  return `<section class="duel-resources" aria-label="${escape(player.name)} resources">
+    <div class="resource-panel"><h3>Element attunement</h3>
+      <div class="affinity-rail">${ELEMENTS.map((element) => {
+        const attuned = player.affinities.includes(element);
+        return `<span class="affinity-state${attuned ? " attuned" : ""}" title="${element}: ${attuned ? "attuned" : "unattuned"}">
+          ${mark(element, { iconOnly: true })}<span class="affinity-check" aria-label="${attuned ? "Attuned" : "Unattuned"}">${attuned ? "✓" : ""}</span></span>`;
+      }).join("")}</div>
+    </div>
+    <div class="resource-panel mana-panel"><h3>Mana capacity</h3><strong>${player.mana}<small>/${player.capacity}</small></strong>
+      <div class="mana-pips" aria-hidden="true">${pips}</div>
+    </div>
   </section>`;
 }
 
@@ -580,7 +652,7 @@ function selectedPlay(choices = playable(game)) {
 
 const isBoardTarget = (key) => /^[up]\d+$/.test(key);
 
-function playPanel(chosen, boardTargeting = false) {
+function playPanel(chosen, boardTargeting) {
   const { definition, cost, targets } = chosen;
   const sacrificeCount = definition.deploySacrifice?.count ?? 0;
   const selectedSacrifices = input.sacrifices.length;
@@ -602,172 +674,194 @@ function playPanel(chosen, boardTargeting = false) {
     : fireball ? `${fireballDamage(game.players[actor(game)].mana - cost)} damage · ${targetPrompt}` : targetPrompt;
   const interrupt = game.phase === "interrupt";
   const caption = selectedSacrifices || chosen.canDeployNormally === false ? "Sacrifice & deploy"
-    : interrupt ? (boardTargeting ? "Queue" : "Queue Interrupt") : `Deploy ${definition.type}`;
-  return `<section class="selected-card${boardTargeting ? " target-bar" : ""}" aria-label="${interrupt ? "Queue" : "Deploy"} ${escape(definition.name)}">
-    <div class="cast-caption"${boardTargeting ? ' tabindex="-1"' : ""}>
-      <p class="cast-name"><strong>${escape(definition.name)}</strong><small>${fireball ? "All mana" : `${cost} mana`}</small></p>
-      ${prompt ? `<p class="target-prompt" role="status" title="${escape(prompt)}">${escape(prompt)}</p>` : ""}
-    </div>
-    <div class="cast-actions">
-      ${button("cast", caption, { accessible: `${caption} · ${definition.name}`,
-        primary: true, disabled: !canConfirm, key: "cast",
-      })}
-      ${button("cancel-play", "Cancel", { accessible: "Cancel card selection" })}
-      ${boardTargeting ? decisionClock() : ""}
-    </div>
-    ${otherTargets.length ? (discardChoice
-      ? `<select id="discard-target" data-key="discard-target" aria-label="Choose a Unit from your discard">
-        <option value="" disabled ${input.target === null ? "selected" : ""}>Choose from discard</option>
-        ${otherTargets.map((key) => option(key, targetLabel(game, key, targetEffect), input.target)).join("")}
-      </select>`
-      : `<div class="cast-choices" aria-label="${affinityChoice ? "Missing affinities" : "Other choices"}">${otherTargets.map((key) =>
-        button("target", escape(targetLabel(game, key, targetEffect)), { value: key, pressed: input.target === key, key: `target-${key}` })).join("")}</div>`) : ""}
-  </section>`;
+    : interrupt ? "Play Interrupt" : "Deploy";
+  return {
+    command: button("cast", caption, { accessible: `${caption} · ${definition.name}`,
+      primary: true, disabled: !canConfirm, key: "cast" }),
+    controls: `<section class="selected-card battlefield-cast" aria-label="${interrupt ? "Queue" : "Deploy"} ${escape(definition.name)}">
+      <div class="cast-caption"${boardTargeting ? ' tabindex="-1"' : ""}>
+        <p class="cast-name"><strong>${escape(definition.name)}</strong><small>${fireball ? "All mana" : `${cost} mana`}</small></p>
+        ${prompt ? `<p class="target-prompt" role="status" title="${escape(prompt)}">${escape(prompt)}</p>` : ""}
+      </div>
+      <div class="cast-actions">${button("cancel-play", "Cancel", { accessible: "Cancel card selection" })}</div>
+      ${otherTargets.length ? (discardChoice
+        ? `<select id="discard-target" data-key="discard-target" aria-label="Choose a Unit from your discard">
+          <option value="" disabled ${input.target === null ? "selected" : ""}>Choose from discard</option>
+          ${otherTargets.map((key) => option(key, targetLabel(game, key, targetEffect), input.target)).join("")}
+        </select>`
+        : `<div class="cast-choices" aria-label="${affinityChoice ? "Missing affinities" : "Other choices"}">${otherTargets.map((key) =>
+          button("target", escape(targetLabel(game, key, targetEffect)), { value: key, pressed: input.target === key, key: `target-${key}` })).join("")}</div>`) : ""}
+    </section>`,
+  };
 }
 
 function decisionClock() {
   return isHuman() && seconds && deadline !== null ? '<span id="clock" class="clock"></span>' : "";
 }
 
-function blockPanel(lanes) {
-  const lane = lanes.find(({ attacker }) => attacker.uid === input.lane);
-  let prompt = "Tap an attacker, then a blocker.";
-  if (!eligibleBlockers(game).length) prompt = "No ready Units to block.";
-  else if (lane?.blocker) prompt = `Lane ${lane.number} · Tap the blocker again to clear.`;
-  else if (lane) prompt = `Lane ${lane.number} · Tap a ready Unit.`;
-  const count = input.blocks.length;
-  const label = count ? `Lock ${count} block${count === 1 ? "" : "s"}` : "Take the attacks";
-  return `<section class="selected-card target-bar block-bar" aria-labelledby="phase-title">
-    <div>
-      <h2 id="phase-title" tabindex="-1">Assign blocks</h2>
-      <p class="target-prompt" role="status">${escape(prompt)}</p>
-    </div>
-    <div class="cast-actions">${button("blocks", label, { primary: true })}${decisionClock()}</div>
-  </section>`;
-}
-
-function actionPanel(chosen, boardTargeting) {
-  if (game.phase === "over") {
-    const result = game.winner === null ? "Draw" : game.winner === 0 && mode === "solo" ? "You win" : `${nameOf(game.winner)} wins`;
-    return `<section class="phase-panel"><h2 id="phase-title" tabindex="-1">${escape(result)}</h2>
-      ${button("restart", "Set up another duel", { primary: true })}</section>`;
-  }
-  const driver = actor(game);
-  const title = heading();
-  const count = (value, singular, plural) => `${value} ${value === 1 ? singular : plural}`;
+function actionPanel(chosen, boardTargeting, lanes, choices) {
+  const phase = game.phase;
+  const title = phase === "over"
+    ? game.winner === null ? "Draw" : game.winner === 0 && mode === "solo" ? "You win" : `${nameOf(game.winner)} wins`
+    : heading();
   const pending = game.window?.queue[0];
-  let copy;
-  let extra = "";
-  let primary = "";
-  switch (game.phase) {
-    case "thaw":
-      copy = `${card(game.thaws[0].id).name} thawed. Tap an enemy Unit to Freeze it and draw a card.`;
-      break;
-    case "mulligan":
-      copy = "Select any cards to replace, or keep the five you drew.";
-      primary = button("mulligan", input.mulligan.length ? `Replace ${count(input.mulligan.length, "card", "cards")}` : "Keep hand", { primary: true });
-      break;
-    case "attune": {
-      const player = game.players[driver];
-      const boost = manaBoostAmount(player);
-      const remaining = MAX_MANA_BOOSTS - player.manaBoosts;
-      const allAttuned = player.affinities.length === ELEMENTS.length;
-      copy = allAttuned
-        ? "All affinities are attuned. Raise your mana capacity or continue to Deployment."
-        : "Attune an affinity to save 1 mana on its cards, or raise your mana capacity and gain that mana now.";
-      const status = boost ? `${remaining} of ${MAX_MANA_BOOSTS} boosts left. Cap ${MAX_MANA} mana.`
-        : remaining ? `Your mana capacity is at ${MAX_MANA}.` : `All ${MAX_MANA_BOOSTS} mana boosts used.`;
-      extra = `<div class="targets">${ELEMENTS.map((element) => button("attune", mark(element), {
-        value: element, disabled: player.affinities.includes(element), key: `attune-${element}`,
-      })).join("")}</div>
-      <div class="targets mana-choice">
-        ${button("attune", `+${boost || MANA_BOOST} Mana`, { value: "mana", disabled: !boost })}
-        ${allAttuned ? button("attune", "Continue to Deployment", { value: "skip" }) : ""}
-        <small class="muted">${status}</small>
-      </div>`;
-      break;
-    }
-    case "deploy":
-    case "post-deploy": {
-      const afterAttack = game.phase === "post-deploy";
-      copy = afterAttack
-        ? "Play cards or save mana for the final Interrupt window."
-        : "Play cards from your hand.";
-      primary = button("deploy", afterAttack ? "Lock post-attack deployment" : "Lock deployment",
-        { primary: !chosen });
-      break;
-    }
-    case "attack":
-      copy = "Select ready Units to attack. Attacking leaves them exhausted until your next turn.";
-      primary = button("attacks", input.attackers.length ? `Lock ${count(input.attackers.length, "attack", "attacks")}` : "Skip attack", { primary: true });
-      break;
-    case "interrupt": {
-      const leadAction = game.window.lane === "tactic-response" ? "played" : "queued";
-      copy = pending ? "Respond with an Interrupt or pass." : "Play an Interrupt or pass.";
-      extra = pending ? `<p class="pending"><strong>${escape(nameOf(pending.side))} ${leadAction} ${escape(card(pending.entry.id).name)}</strong>
-        ${pending.targetName ? `<span>→ ${escape(pending.targetName)}</span>` : ""}</p>` : "";
-      primary = button("pass", "Pass", { primary: !chosen });
-      break;
+  const cast = chosen ? playPanel(chosen, boardTargeting) : null;
+  const canChoose = isHuman() && cover === null;
+  const logControl = button("battle-log", "Battle Log", { key: "open-battle-log" });
+  let prompt = "";
+  let controls = "";
+  let choicesPanel = "";
+  if (phase === "over") {
+    controls = button("restart", "New duel", { primary: true });
+  } else if (cover !== null) {
+    prompt = `Pass to ${nameOf(cover)}.`;
+    controls = button("ready", "Ready", { primary: true }) + button("duel-menu", "Menu", { key: "open-duel-menu" });
+  } else if (!canChoose) {
+    prompt = `${nameOf(actor(game))} is choosing.`;
+  } else {
+    switch (phase) {
+      case "mulligan":
+        prompt = input.mulligan.length ? `${input.mulligan.length} selected for replacement.` : "Select cards to replace, or keep your hand.";
+        controls = button("mulligan", input.mulligan.length ? "Replace selected" : "Keep hand", { primary: true });
+        break;
+      case "attune": {
+        const player = game.players[actor(game)];
+        const boost = manaBoostAmount(player);
+        const allAttuned = player.affinities.length === ELEMENTS.length;
+        prompt = boost ? `${MAX_MANA_BOOSTS - player.manaBoosts} mana boosts left · cap ${MAX_MANA}.`
+          : allAttuned ? "Continue to Deployment." : "Choose an unattuned element.";
+        controls = button("show-attunement", "Attune", { key: "show-attunement", pressed: input.showAttunement, disabled: allAttuned }) +
+          button("attune", `+${boost || MANA_BOOST} Mana`, { value: "mana", disabled: !boost }) +
+          (allAttuned ? button("attune", "Continue to Deployment", { value: "skip", primary: true }) : "");
+        if (input.showAttunement) {
+          choicesPanel = `<div class="battle-affinity-picker" aria-label="Choose an element">${ELEMENTS.map((element) =>
+            button("attune", mark(element), { value: element, disabled: player.affinities.includes(element), key: `attune-${element}` })).join("")}</div>`;
+        }
+        break;
+      }
+      case "deploy":
+      case "post-deploy":
+        prompt = chosen ? "Review the selected card." : choices.length ? "Select a playable card from your hand." : "No cards can be played.";
+        controls = (cast?.command ?? button("choose-playable", "Deploy", { disabled: !choices.length, key: "choose-playable" })) +
+          (phase === "deploy" ? button("show-attunement", "Attune", { disabled: true }) +
+            button("attune", `+${MANA_BOOST} Mana`, { value: "mana", disabled: true }) : "") +
+          button("deploy", "Lock Deployment", { primary: !chosen });
+        break;
+      case "interrupt":
+        prompt = pending ? "Respond with an Interrupt or pass." : "Select an Interrupt or pass.";
+        controls = (cast?.command ?? button("choose-playable", "Play Interrupt", { disabled: !choices.length, key: "choose-playable" })) +
+          button("pass", "Pass", { primary: !chosen });
+        break;
+      case "attack":
+        prompt = eligibleAttackers(game).length ? `Select ready Units · ${input.attackers.length} selected.` : "No ready Units can attack.";
+        controls = button("attacks", input.attackers.length ? "Declare Attackers" : "Skip Attack", { primary: true });
+        break;
+      case "block": {
+        const lane = lanes.find(({ attacker }) => attacker.uid === input.lane);
+        prompt = input.blocksConfirmed ? `${input.blocks.length} blockers confirmed.`
+          : !eligibleBlockers(game).length ? "No ready Units to block."
+          : lane?.blocker ? `Lane ${lane.number} · Tap the blocker again to clear.`
+          : lane ? `Lane ${lane.number} · Tap a ready Unit.` : "Tap an attacker, then a blocker.";
+        controls = input.blocksConfirmed
+          ? button("confirm-blocks", "Edit Blockers", { value: "edit" }) + button("blocks", "Lock Combat", { primary: true })
+          : button("confirm-blocks", "Confirm Blockers", { primary: true }) + button("blocks", "Lock Combat", { disabled: true });
+        break;
+      }
+      case "thaw":
+        prompt = `${card(game.thaws[0].id).name} thawed. Tap an enemy Unit to Freeze it and draw a card.`;
+        break;
     }
   }
-  return `<section class="phase-panel ${game.phase === "interrupt" ? "reaction" : ""}">
-    <div class="section-head"><div><p class="eyebrow">Turn ${Math.max(1, game.turn)} · ${escape(nameOf(driver))}</p><h2 id="phase-title" tabindex="-1">${title}</h2></div>
-      ${boardTargeting ? "" : decisionClock()}</div>
-    ${isHuman() ? `<p class="muted">${escape(copy)}</p>${extra}<div class="action-row">${primary}</div>`
-      : `<p class="muted">${escape(nameOf(driver))} is choosing.</p>${pending ? `<p class="pending">${escape(card(pending.entry.id).name)} is pending.</p>` : ""}`}
+  return `<section class="battle-actions" aria-labelledby="phase-title">
+    <div class="phase-strip">
+      <div class="phase-label"><h2 id="phase-title" tabindex="-1">${escape(title)}</h2>
+        ${prompt ? `<p role="status">${escape(prompt)}</p>` : ""}</div>
+      <div class="phase-commands">${controls}${logControl}${decisionClock()}</div>
+    </div>
+    ${pending ? `<p class="pending"><strong>${escape(nameOf(pending.side))}: ${escape(card(pending.entry.id).name)}</strong>
+      ${pending.targetName ? `<span>→ ${escape(pending.targetName)}</span>` : ""}</p>` : ""}
+    ${choicesPanel}${cast?.controls ?? ""}
   </section>`;
 }
 
 function matchView() {
   if (cover !== null) {
-    return `<section class="panel handoff"><h2 id="phase-title" tabindex="-1">Pass to ${escape(nameOf(cover))}</h2>
-      <p class="muted">${heading()}</p>${button("ready", "Ready", { primary: true })}</section>`;
+    return `<div class="duel-layout battlefield-screen handoff-screen">
+      ${actionPanel(null, false, [], [])}
+      <section class="handoff battlefield-frame"><h3>Pass to ${escape(nameOf(cover))}</h3><p>Choose Ready to reveal your hand.</p></section>
+    </div>`;
   }
   const side = viewer();
   const choices = isHuman() ? playable(game, side) : [];
   const chosen = selectedPlay(choices);
   const choosingThaw = game.phase === "thaw" && isHuman();
   const boardTargets = new Set(choosingThaw ? thawTargets(game)
-    : chosen?.sacrifices ?? chosen?.targets.filter(isBoardTarget));
-  const boardTargeting = boardTargets.size > 0;
+    : [...(chosen?.sacrifices ?? []), ...(chosen?.targets.filter(isBoardTarget) ?? [])]);
   const assigning = game.phase === "block";
-  const humanBlocking = assigning && isHuman();
   const liveCombat = assigning || game.window?.lane === "clash" || game.thawResume === "combat";
   const lanes = liveCombat ? combatPreview(game, assigning ? input.blocks : game.blocks) : game.lastClash;
-  const shortcuts = `<nav class="duel-shortcuts" aria-label="Duel shortcuts">
-    <a class="battlefield-shortcut" href="#battlefields">Field</a><a href="#phase-title">Current phase</a><a href="#your-hand">Hand</a><a href="#match-log">Match log</a>
-  </nav>`;
-  return `<div class="duel-layout">
-    ${humanBlocking ? blockPanel(lanes) : choosingThaw ? actionPanel(null, false) : boardTargeting ? playPanel(chosen, true) : shortcuts}
-    <div class="duel-board">
-      ${battlefield(other(side), lanes, boardTargets, { liveCombat, opposing: true })}
-      ${humanBlocking || choosingThaw ? "" : actionPanel(chosen, boardTargeting)}
+  const message = game.log[0]?.text;
+  const canEndTurn = isHuman() && game.phase === "post-deploy";
+  return `<div class="duel-layout battlefield-screen">
+    ${inspector(side, chosen)}
+    <section class="arena battlefield-frame" id="battlefields" aria-label="Battlefield">
+      ${message ? `<p class="arena-message">${escape(message)}</p>` : ""}
       ${battlefield(side, lanes, boardTargets, { liveCombat })}
-      ${hand(side, choices, boardTargeting ? null : chosen)}
-    </div>
-    <aside class="panel match-log" id="match-log">
-      <header class="section-head"><h3>Match log</h3>${button("restart", "New match")}</header>
-      <ol>${game.log.slice(0, 22).map(({ turn, text }) => `<li><span>${turn || "–"}</span> ${escape(text)}</li>`).join("")}</ol>
-    </aside>
+      <div class="arena-center"><div class="alchemy-sigil" aria-hidden="true"></div>
+        <div class="turn-medallion" title="${game.turn ? escape(nameOf(game.active)) : "Opening hand"}">
+          <b>${String(game.turn).padStart(2, "0")}</b><small>Turn</small></div>
+      </div>
+      ${battlefield(other(side), lanes, boardTargets, { liveCombat, opposing: true })}
+    </section>
+    ${actionPanel(chosen, boardTargets.size > 0, lanes, choices)}
+    ${hand(side, choices)}
+    ${resources(side)}
+    <section class="duel-tools battlefield-frame" aria-label="Duel controls">
+      ${button("deploy", "End Turn", { primary: true, disabled: !canEndTurn, accessible: "End turn by locking post-attack deployment" })}
+      ${button("mulligan", "Shuffle", { disabled: !isHuman() || game.phase !== "mulligan" || !input.mulligan.length,
+        accessible: "Replace selected opening cards" })}
+      ${button("duel-menu", "Menu", { key: "open-duel-menu" })}
+    </section>
   </div>`;
+}
+
+function updateBattleLog() {
+  battleLog.querySelector("ol").innerHTML = (game?.log ?? []).map(({ turn, text }) =>
+    `<li><span>${turn || "–"}</span> ${escape(text)}</li>`).join("");
+}
+
+function selectHandCard(uid) {
+  if (!game.players[viewer()].hand.some((entry) => entry.uid === uid)) return;
+  const choice = isHuman() ? playable(game).find(({ entry }) => entry.uid === uid) : null;
+  const previous = input.card;
+  input.preview = uid;
+  input.card = null;
+  input.target = null;
+  input.sacrifices = [];
+  if (isHuman() && game.phase === "mulligan") input.mulligan = toggle(input.mulligan, uid);
+  else if (choice && previous !== uid) {
+    input.card = uid;
+    const [onlyTarget] = choice.targets;
+    input.target = choice.targets.length === 1 && !isBoardTarget(onlyTarget) ? onlyTarget : null;
+  }
+  render();
+  if (choice && input.card !== null) {
+    app.querySelector(".battlefield-cast")?.scrollIntoView({ block: "nearest" });
+    app.querySelector(".battlefield-cast .cast-caption[tabindex]")?.focus({ preventScroll: true });
+  }
 }
 
 function render({ focus = false, resetHand = false } = {}) {
   const key = document.activeElement?.dataset.key;
   const priorScroll = resetHand ? 0 : (app.querySelector(".hand-scroll")?.scrollLeft ?? 0);
-  const fieldScroll = resetHand ? [] : Array.from(app.querySelectorAll(".battlefield"), (field) => field.scrollLeft);
   for (const tab of document.querySelectorAll('nav [data-action="view"]')) tab.setAttribute("aria-pressed", String(tab.dataset.value === view));
   app.innerHTML = view === "gallery" ? galleryView() : view === "builder" ? deckLab() : game ? matchView() : setup();
   if (view === "gallery") renderGalleryResults();
   const rail = app.querySelector(".hand-scroll");
   if (rail) rail.scrollLeft = priorScroll;
-  app.querySelectorAll(".battlefield").forEach((field, index) => { field.scrollLeft = fieldScroll[index] ?? 0; });
-  if (focus) {
-    const duel = app.querySelector(".duel-layout");
-    const blocking = Boolean(duel?.querySelector(".block-bar"));
-    const compactDuel = duel && matchMedia("(max-width: 35rem) and (orientation: portrait)").matches;
-    if (blocking) duel.scrollIntoView({ block: "start" });
-    app.querySelector("#phase-title")?.focus({ preventScroll: Boolean(compactDuel || blocking) });
+  if (battleLog.open) updateBattleLog();
+  if (focus && !document.querySelector("dialog[open]")) {
+    app.querySelector("#phase-title")?.focus({ preventScroll: true });
   }
   else if (key) {
     [...app.querySelectorAll("[data-key]")].find((item) => item.dataset.key === key)?.focus({ preventScroll: true });
@@ -864,7 +958,7 @@ function toggle(list, uid) {
 
 function setBlock(uid) {
   const attack = input.lane;
-  if (game.phase !== "block" || !game.attacks.includes(attack) ||
+  if (game.phase !== "block" || input.blocksConfirmed || !game.attacks.includes(attack) ||
       !eligibleBlockers(game).some((unit) => unit.uid === uid)) return;
   const current = input.blocks.find((pair) => pair.attack === attack);
   input.blocks = input.blocks.filter((pair) => pair.attack !== attack && pair.block !== uid);
@@ -919,9 +1013,15 @@ function renderGlossary() {
 
 glossaryQuery.addEventListener("input", renderGlossary);
 
+for (const [dialog, key] of [[battleLog, "open-battle-log"], [duelMenu, "open-duel-menu"]]) {
+  dialog.addEventListener("close", () => app.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true }));
+}
+
 function updateSoundButton() {
-  soundButton.textContent = soundEnabled() ? "Sound on" : "Sound off";
-  soundButton.setAttribute("aria-pressed", String(soundEnabled()));
+  for (const control of soundButtons) {
+    control.textContent = soundEnabled() ? "Sound on" : "Sound off";
+    control.setAttribute("aria-pressed", String(soundEnabled()));
+  }
 }
 
 updateSoundButton();
@@ -940,6 +1040,7 @@ document.addEventListener("click", (event) => {
       updateSoundButton();
       return;
     case "view":
+      if (duelMenu.open) duelMenu.close();
       view = value; armClock(); scheduleRival(); render(); return;
     case "gallery-layout": gallery.layout = value; render(); return;
     case "load": loadDraft(document.querySelector("#template").value); render(); return;
@@ -962,39 +1063,55 @@ document.addEventListener("click", (event) => {
       return;
     }
     case "start": start(); return;
-    case "restart": restartSetup(); return;
+    case "restart": if (duelMenu.open) duelMenu.close(); restartSetup(); return;
     case "ready": cover = null; armClock(); render({ focus: true }); return;
+    case "battle-log": updateBattleLog(); battleLog.showModal(); return;
+    case "duel-menu": duelMenu.showModal(); return;
+    case "scroll-hand": {
+      const rail = app.querySelector(".hand-scroll");
+      rail?.scrollBy({ left: uid * rail.clientWidth, behavior: "auto" });
+      return;
+    }
+    case "inspect-unit":
+      if (input.card !== null) return;
+      input.preview = uid;
+      render();
+      return;
   }
-  if (!isHuman() || cover !== null) return;
+  if (!isHuman() || cover !== null) {
+    if (action === "choose-card" && cover === null && game) selectHandCard(uid);
+    return;
+  }
   if (deadline !== null && Date.now() >= deadline) {
     expireDecision();
     return;
   }
   switch (action) {
-    case "choose-card": {
-      if (game.phase === "mulligan") input.mulligan = toggle(input.mulligan, uid);
-      else {
-        if (input.card === uid) {
-          cancelPlay();
-          break;
-        }
-        const option = playable(game).find(({ entry }) => entry.uid === uid);
-        if (!option) return;
-        const [onlyTarget] = option.targets;
-        input.card = uid;
-        input.sacrifices = [];
-        input.target = option.targets.length === 1 && !isBoardTarget(onlyTarget) ? onlyTarget : null;
-      }
-      render();
-      const targetPrompt = app.querySelector(".target-bar .cast-caption");
-      if (targetPrompt) {
-        app.querySelector(".duel-layout").scrollIntoView({ block: "start" });
-        targetPrompt.focus({ preventScroll: true });
-      } else {
-        app.querySelector(".player-hand .selected-card")?.scrollIntoView({ block: "nearest" });
+    case "choose-card": selectHandCard(uid); break;
+    case "choose-playable": {
+      const first = playable(game)[0];
+      if (first) {
+        selectHandCard(first.entry.uid);
+        app.querySelector(`[data-key="card-${first.entry.uid}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
       }
       break;
     }
+    case "show-attunement":
+      if (game.phase === "attune") {
+        input.showAttunement = !input.showAttunement;
+        render();
+        if (input.showAttunement) app.querySelector(".battle-affinity-picker button:not(:disabled)")?.focus();
+      }
+      break;
+    case "confirm-blocks":
+      if (game.phase === "block") {
+        input.blocksConfirmed = value !== "edit";
+        if (input.blocksConfirmed) input.lane = null;
+        render();
+        app.querySelector(input.blocksConfirmed ? '.phase-commands [data-action="blocks"]'
+          : '.phase-commands [data-action="confirm-blocks"]')?.focus({ preventScroll: true });
+      }
+      break;
     case "target":
       if (game.phase === "thaw") advance(() => resolveThaw(game, value));
       else choosePlayTarget(value);
@@ -1005,16 +1122,25 @@ document.addEventListener("click", (event) => {
     case "attune": advance(() => attune(game, value)); break;
     case "deploy": advance(() => lockDeployment(game)); break;
     case "pass": advance(() => passInterrupt(game)); break;
-    case "attack-unit": input.attackers = toggle(input.attackers, uid); render(); break;
+    case "attack-unit":
+      input.preview = uid;
+      input.attackers = toggle(input.attackers, uid);
+      render();
+      break;
     case "attacks": advance(() => lockAttacks(game, input.attackers)); break;
     case "lane":
-      if (game.phase === "block" && game.attacks.includes(uid)) {
+      if (game.phase === "block" && !input.blocksConfirmed && game.attacks.includes(uid)) {
+        input.preview = uid;
         input.lane = uid;
         render();
       }
       break;
-    case "block-unit": setBlock(uid); render(); break;
-    case "blocks": advance(() => lockBlocks(game, input.blocks)); break;
+    case "block-unit":
+      input.preview = uid;
+      setBlock(uid);
+      render();
+      break;
+    case "blocks": if (input.blocksConfirmed) advance(() => lockBlocks(game, input.blocks)); break;
   }
 });
 
