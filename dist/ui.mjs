@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=vanguard-warrior";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=five-cauldron-slimes";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=vanguard-warrior";
-import { rivalStep } from "./rival.mjs?v=vanguard-warrior";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=vanguard-warrior";
-import { mechanics } from "./glossary.mjs?v=vanguard-warrior";
+} from "./game.mjs?v=five-cauldron-slimes";
+import { rivalStep } from "./rival.mjs?v=five-cauldron-slimes";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=five-cauldron-slimes";
+import { mechanics } from "./glossary.mjs?v=five-cauldron-slimes";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");

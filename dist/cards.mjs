@@ -112,7 +112,7 @@ export const cards = [
 
   unit("acolyte", "Lantern Acolyte", "Light", 1, 1, 2, "Cleric", "On deploy, heal your Workshop by 1.", { enter: { kind: "healWorkshop", amount: 1 } }),
   unit("white-slime", "White Alchemy Slime", "Light", 2, 1, 2, "Slime", "On deploy, heal your Workshop by 2.",
-    { enter: { kind: "healWorkshop", amount: 2 } }),
+    { art: "./art/white-alchemy-slime.webp", enter: { kind: "healWorkshop", amount: 2 } }),
   unit("celestine", "Sister Celestine", "Light", 3, 2, 3, "Cleric", "On deploy, heal your Workshop by 3.", { enter: { kind: "healWorkshop", amount: 3 } }),
   unit("paladin", "Elarion Paladin", "Light", 4, 3, 4, "Paladin", "On deploy, gain Ward 1 this turn.", { enter: { kind: "selfWard", amount: 1 } }),
   unit("gart", "Gart Bernstein, Master Alchemist", "Dark", 4, 2, 4, "Alchemist",
@@ -127,7 +127,8 @@ export const cards = [
   interruptTactic("luminous", "Luminous Ward", "Light", 2, "Give an allied Unit or your Workshop Ward 3 this turn.", "ward", 3, "ally"),
 
   unit("informant", "Inkspire Informant", "Dark", 1, 1, 1, "Assassin", "When defeated, draw a card.", { fallen: "draw" }),
-  unit("black-slime", "Black Alchemy Slime", "Dark", 2, 1, 2, "Slime", "When defeated, draw a card.", { fallen: "draw" }),
+  unit("black-slime", "Black Alchemy Slime", "Dark", 2, 1, 2, "Slime", "When defeated, draw a card.",
+    { art: "./art/black-alchemy-slime.webp", fallen: "draw" }),
   unit("revenant", "Bellgrave Revenant", "Dark", 2, 2, 1, "Undead", "When defeated, deploy a 1/1 Shade if there is space.", { fallen: "shade" }),
   unit("evelyne", "Evelyne Bellgrave", "Dark", 4, 3, 3, "Necromancer", "On deploy, return your most recently discarded Unit to hand.",
     { art: "./art/evelyne-bellgrave.webp", enter: { kind: "recoverLatest", cardType: "Unit" } }),
