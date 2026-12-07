@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=vanguard-crimson";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=vanguard-armored";
 import {
   actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, workshopKey,
-} from "./game.mjs?v=vanguard-crimson";
+} from "./game.mjs?v=vanguard-armored";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
