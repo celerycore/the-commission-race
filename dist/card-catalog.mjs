@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=shiori-calligraphy-brush";
+import { card } from "./cards.mjs?v=shiori-brush-art";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.

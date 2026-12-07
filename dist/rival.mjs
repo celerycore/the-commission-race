@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=shiori-calligraphy-brush";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=shiori-brush-art";
 import {
   actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
-} from "./game.mjs?v=shiori-calligraphy-brush";
+} from "./game.mjs?v=shiori-brush-art";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;

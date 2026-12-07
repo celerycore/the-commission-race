@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=shiori-calligraphy-brush";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=shiori-brush-art";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=shiori-calligraphy-brush";
-import { rivalStep } from "./rival.mjs?v=shiori-calligraphy-brush";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=shiori-calligraphy-brush";
-import { mechanics } from "./glossary.mjs?v=shiori-calligraphy-brush";
+} from "./game.mjs?v=shiori-brush-art";
+import { rivalStep } from "./rival.mjs?v=shiori-brush-art";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=shiori-brush-art";
+import { mechanics } from "./glossary.mjs?v=shiori-brush-art";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");

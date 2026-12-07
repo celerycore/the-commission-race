@@ -529,3 +529,5 @@ dialog::backdrop { background: #030b0bba; }
 .gallery-list-label { display: grid; gap: .14rem; overflow-wrap: anywhere; }
 .gallery-list-label small, .gallery-row time { color: var(--muted); font-size: .78rem; font-weight: 500; }
 .gallery-empty { margin-top: .55rem; }
+
+.card-art img[src$="/shiori-calligraphy-brush.webp"] { object-position: center; }

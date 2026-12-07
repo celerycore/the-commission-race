@@ -77,6 +77,7 @@ export const cards = [
     { art: "./art/falkirk-marble-golem.webp", deploySacrifice: { count: 2, draw: 2 } }),
   {
     id: "shiori-brush", name: "Shiori’s Calligraphy Brush", element: "Earth", type: "Item",
+    art: "./art/shiori-calligraphy-brush.webp",
     cost: 3, unique: true, interrupt: true,
     rule: "Give your Workshop Ward 3 this turn. If you have all eight affinities attuned, also prevent all damage to your Workshop until the end of your rival’s next turn.\n+Shiori: If you control a Unit named Shiori, attune a missing affinity of your choice.\nThen discard this Item.",
     effect: { kind: "protectWorkshop", amount: 3, target: "missingAffinity" },
