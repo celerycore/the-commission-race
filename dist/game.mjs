@@ -1,4 +1,4 @@
-import { card, copyLimit, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=fire-thaw";
+import { card, copyLimit, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=falkirk-marble-golem";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -268,11 +268,14 @@ export function targetLabel(game, key, effect) {
   }
 }
 
+const sacrificeTargets = (game, side) => game.players[side].board
+  .filter((unit) => unit.hp > 0 && !isFrozen(unit)).map((unit) => unitKey(unit.uid));
+
 function targets(game, side, effect) {
   const ally = game.players[side].board.map((unit) => unitKey(unit.uid));
   const foe = game.players[other(side)].board.map((unit) => unitKey(unit.uid));
   if (effect?.kind === "sacrifice") {
-    return game.players[side].board.filter((unit) => !isFrozen(unit)).map((unit) => unitKey(unit.uid));
+    return sacrificeTargets(game, side);
   }
   switch (effect?.target) {
     case "ally": return [...ally, workshopKey(side)];
@@ -315,7 +318,11 @@ export function playable(game, side = actor(game)) {
     const cost = manaCost(player, definition);
     if (cost > player.mana) return [];
     const choices = cardTargets(game, side, definition);
-    return choices.length ? [{ entry, definition, cost, targets: choices }] : [];
+    if (!definition.deploySacrifice) return choices.length ? [{ entry, definition, cost, targets: choices }] : [];
+    const eligible = sacrificeTargets(game, side);
+    const sacrifices = eligible.length >= definition.deploySacrifice.count ? eligible : [];
+    if (!choices.length && !sacrifices.length) return [];
+    return [{ entry, definition, cost, targets: [""], sacrifices, canDeployNormally: choices.length > 0 }];
   });
 }
 
@@ -328,7 +335,7 @@ function summon(game, side, entry, target) {
   if (definition.enter) effect(game, side, definition.enter, target || unitKey(unit.uid), definition);
 }
 
-function cleanDefeated(game) {
+function cleanDefeated(game, afterRemoval) {
   const fallen = [];
   for (const [side, player] of game.players.entries()) {
     const defeated = player.board.filter((entry) => entry.hp <= 0);
@@ -341,6 +348,7 @@ function cleanDefeated(game) {
       log(game, `${definition.name} is defeated.`);
     }
   }
+  afterRemoval?.();
   for (const { definition, side } of fallen) {
     if (definition.fallen === "draw") draw(game, side, 1);
     if (definition.fallen === "shade") summon(game, side, { id: "shade", uid: ++game.seq });
@@ -543,12 +551,18 @@ function closeWindow(game) {
   resumeAfterThaw(game, next);
 }
 
-export function play(game, uid, target = "") {
+export function play(game, uid, target = "", sacrifices = []) {
   const side = actor(game);
   const option = playable(game, side).find(({ entry }) => entry.uid === uid);
   if (!option || !option.targets.includes(target)) return false;
   const player = game.players[side];
   const { entry, definition, cost } = option;
+  if (!Array.isArray(sacrifices)) return false;
+  const paysSacrifice = sacrifices.length > 0;
+  if (paysSacrifice) {
+    if (!option.sacrifices || game.phase === "interrupt" || sacrifices.length !== definition.deploySacrifice.count ||
+        new Set(sacrifices).size !== sacrifices.length || !sacrifices.every((key) => option.sacrifices.includes(key))) return false;
+  } else if (option.canDeployNormally === false) return false;
   const targetEffect = definition.effect ?? definition.enter;
   const targetName = targetLabel(game, target, targetEffect);
   const targetSeparator = targetEffect?.kind === "cancelOrRemove" || definition.enter?.target ? " · " : " on ";
@@ -568,7 +582,19 @@ export function play(game, uid, target = "") {
     if (definition.type === "Tactic") {
       openWindow(game, "tactic-response", move);
     } else {
-      resolveCard(game, side, entry, definition, target);
+      if (paysSacrifice) {
+        for (const unit of player.board) {
+          if (!sacrifices.includes(unitKey(unit.uid))) continue;
+          log(game, `${player.name} sacrifices ${card(unit.id).name}.`);
+          unit.hp = 0;
+        }
+        // Reserve the Golem’s field slot before defeat triggers can summon tokens.
+        cleanDefeated(game, () => summon(game, side, entry));
+        draw(game, side, definition.deploySacrifice.draw);
+        log(game, `${definition.name} grants ${definition.deploySacrifice.draw} cards for the sacrifice.`);
+      } else {
+        resolveCard(game, side, entry, definition, target);
+      }
       if (!checkWin(game) && game.thaws.length) resumeAfterThaw(game, game.phase);
     }
   }

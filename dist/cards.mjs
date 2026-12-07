@@ -63,6 +63,9 @@ export const cards = [
   unit("sentry", "Pictomancy Sentry", "Earth", 1, 0, 3, "Construct", ""),
   unit("clayguard", "Falkirk Clayguard", "Earth", 2, 2, 2, "Construct", ""),
   unit("automaton", "Florez Automaton", "Earth", 5, 4, 5, "Construct", ""),
+  unit("marble-golem", "Falkirk Marble Golem", "Earth", 7, 6, 7, "Construct",
+    "As you deploy this Unit, you may sacrifice two allied Units as an additional cost. If you do, draw two cards.",
+    { art: "./art/falkirk-marble-golem.webp", deploySacrifice: { count: 2, draw: 2 } }),
   item("counterweight", "Falkirk Counterweight", "Earth", 1, 1),
   tactic("blueprint", "Workshop Blueprint", "Earth", 3, "Deploy two 1/1 Clay Constructs, as space allows.", "tokens", 2),
   interruptTactic("brace", "Stone Brace", "Earth", 1, "Give an allied Unit Ward 2 this turn.", "ward", 2, "allyUnit"),
@@ -201,11 +204,11 @@ export const presets = [
   },
   {
     id: "gart", name: "Gart’s Atelier", role: "Alchemy midrange",
-    plan: "Open with an Informant or Acolyte, then add Clayguards and Slimes. Use Void Screen to clear a lane and Gart to recover a spent Potion.",
+    plan: "Open with an Informant or Acolyte, then add Clayguards and Slimes. Use Void Screen to clear a lane, then deploy the Marble Golem and trade spare Units for cards.",
     cards: expand([
       ["gart", 2], ["black-slime", 2], ["informant", 1], ["void", 3], ["evocation-gravity", 1],
       ["white-slime", 2], ["acolyte", 2], ["defense-potion", 2],
-      ["sentry", 1], ["clayguard", 3], ["automaton", 2],
+      ["sentry", 1], ["clayguard", 3], ["automaton", 1], ["marble-golem", 1],
     ]),
   },
 ];

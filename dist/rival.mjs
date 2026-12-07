@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=fire-thaw";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=falkirk-marble-golem";
 import {
   actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
-} from "./game.mjs?v=fire-thaw";
+} from "./game.mjs?v=falkirk-marble-golem";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -121,8 +121,22 @@ function bestPlay(game, side) {
     const removedEnemy = definition.enter?.kind === "removeExhaustedOrDraw"
       && rival.board.includes(targetUnit(game, target));
     const leavesReserve = !reserve || mine.mana - option.cost >= reserve;
-    const score = impact + wardScore + (removedEnemy ? 2 : 0) - option.cost * 0.23 - (leavesReserve ? 0 : 1.6);
-    if (score > 0.9 && (!best || score > best.score)) best = { uid: option.entry.uid, target, score };
+    let sacrifices = [];
+    let sacrificeScore = 0;
+    if (option.sacrifices?.length) {
+      const value = (key) => {
+        const unit = targetUnit(game, key);
+        return 0.4 + power(unit) * 0.45 + unit.hp * 0.28 - (card(unit.id).fallen ? 1 : 0);
+      };
+      const selected = [...option.sacrifices].sort((a, b) => value(a) - value(b))
+        .slice(0, definition.deploySacrifice.count);
+      const benefit = mine.deck.length >= definition.deploySacrifice.draw ? 3 : -4;
+      sacrificeScore = benefit - selected.reduce((sum, key) => sum + value(key), 0);
+      if (sacrificeScore > 0 || !option.canDeployNormally) sacrifices = selected;
+    }
+    const score = impact + wardScore + (removedEnemy ? 2 : 0) - option.cost * 0.23 - (leavesReserve ? 0 : 1.6)
+      + (sacrifices.length ? sacrificeScore : 0);
+    if (score > 0.9 && (!best || score > best.score)) best = { uid: option.entry.uid, target, score, sacrifices };
   }
   return best;
 }
@@ -173,7 +187,7 @@ export function rivalStep(game) {
     case "post-deploy":
     case "interrupt": {
       const best = bestPlay(game, side);
-      if (best) return play(game, best.uid, best.target);
+      if (best) return play(game, best.uid, best.target, best.sacrifices);
       return isDeploymentPhase(game.phase) ? lockDeployment(game) : passInterrupt(game);
     }
     case "thaw": {

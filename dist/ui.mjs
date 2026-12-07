@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=fire-thaw";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=falkirk-marble-golem";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=fire-thaw";
-import { rivalStep } from "./rival.mjs?v=fire-thaw";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=fire-thaw";
-import { mechanics } from "./glossary.mjs?v=fire-thaw";
+} from "./game.mjs?v=falkirk-marble-golem";
+import { rivalStep } from "./rival.mjs?v=falkirk-marble-golem";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=falkirk-marble-golem";
+import { mechanics } from "./glossary.mjs?v=falkirk-marble-golem";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -26,7 +26,7 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) =>
 const elementClass = (element) => element.toLowerCase();
 const other = (side) => 1 - side;
 const options = { yours: "rush", rival: "control", mode: "solo", first: "0", seconds: "0" };
-const emptyInput = () => ({ card: null, target: null, mulligan: [], attackers: [], blocks: [], lane: null });
+const emptyInput = () => ({ card: null, target: null, sacrifices: [], mulligan: [], attackers: [], blocks: [], lane: null });
 
 function readDecks() {
   try {
@@ -162,7 +162,9 @@ function cardExplanation(definition) {
   if (definition.interrupt) {
     notes.push("You may also use this card in an Interrupt window by paying its mana cost and choosing a legal target.");
   }
-  if (definition.onThaw) {
+  if (definition.deploySacrifice) {
+    notes.push("Pay the usual mana cost. You can also select two allied Units on the field to sacrifice and draw two cards. Frozen Units cannot be sacrificed.");
+  } else if (definition.onThaw) {
     notes.push("Number Five thaws when its Freeze expires or when any Fire card would damage it. Choose an enemy Unit when prompted. If the enemy field is empty, draw a card immediately.");
   } else if (definition.effect?.kind === "icicleDisaster") {
     notes.push("The damage always applies. If you control a Unit named Edelweiss when this Tactic resolves, the surviving enemy Units become Frozen until your next turn.");
@@ -453,7 +455,7 @@ function heading() {
 }
 
 function boardTargetAttrs(key) {
-  return `type="button" data-action="target" data-value="${key}" data-key="target-${key}" aria-pressed="${input.target === key}"`;
+  return `type="button" data-action="target" data-value="${key}" data-key="target-${key}" aria-pressed="${input.target === key || input.sacrifices.includes(key)}"`;
 }
 
 function workshop(side, boardTargets) {
@@ -570,6 +572,10 @@ const isBoardTarget = (key) => /^[up]\d+$/.test(key);
 
 function playPanel(chosen, boardTargeting = false) {
   const { definition, cost, targets } = chosen;
+  const sacrificeCount = definition.deploySacrifice?.count ?? 0;
+  const selectedSacrifices = input.sacrifices.length;
+  const canConfirm = selectedSacrifices ? selectedSacrifices === sacrificeCount
+    : chosen.canDeployNormally !== false && targets.includes(input.target);
   const targetEffect = definition.effect ?? definition.enter;
   const otherTargets = targets.length > 1 ? targets.filter((key) => key && !isBoardTarget(key)) : [];
   const discardChoice = targetEffect?.target === "discardUnit";
@@ -577,9 +583,14 @@ function playPanel(chosen, boardTargeting = false) {
   const targetPrompt = selection || (boardTargeting ? "Tap a highlighted target." :
     otherTargets.length && !discardChoice ? "Choose an effect." : "");
   const fireball = targetEffect?.kind === "fireball";
-  const prompt = fireball ? `${fireballDamage(game.players[actor(game)].mana - cost)} damage · ${targetPrompt}` : targetPrompt;
+  const sacrificePrompt = chosen.sacrifices?.length
+    ? `Select ${sacrificeCount} allied Units to sacrifice and draw ${definition.deploySacrifice.draw} cards (${selectedSacrifices}/${sacrificeCount}).`
+    : "";
+  const prompt = sacrificeCount ? sacrificePrompt
+    : fireball ? `${fireballDamage(game.players[actor(game)].mana - cost)} damage · ${targetPrompt}` : targetPrompt;
   const interrupt = game.phase === "interrupt";
-  const caption = interrupt ? (boardTargeting ? "Queue" : "Queue Interrupt") : `Deploy ${definition.type}`;
+  const caption = selectedSacrifices || chosen.canDeployNormally === false ? "Sacrifice & deploy"
+    : interrupt ? (boardTargeting ? "Queue" : "Queue Interrupt") : `Deploy ${definition.type}`;
   return `<section class="selected-card${boardTargeting ? " target-bar" : ""}" aria-label="${interrupt ? "Queue" : "Deploy"} ${escape(definition.name)}">
     <div class="cast-caption"${boardTargeting ? ' tabindex="-1"' : ""}>
       <p class="cast-name"><strong>${escape(definition.name)}</strong><small>${fireball ? "All mana" : `${cost} mana`}</small></p>
@@ -587,7 +598,7 @@ function playPanel(chosen, boardTargeting = false) {
     </div>
     <div class="cast-actions">
       ${button("cast", caption, { accessible: `${caption} · ${definition.name}`,
-        primary: true, disabled: !targets.includes(input.target), key: "cast",
+        primary: true, disabled: !canConfirm, key: "cast",
       })}
       ${button("cancel-play", "Cancel", { accessible: "Cancel card selection" })}
       ${boardTargeting ? decisionClock() : ""}
@@ -704,7 +715,8 @@ function matchView() {
   const choices = isHuman() ? playable(game, side) : [];
   const chosen = selectedPlay(choices);
   const choosingThaw = game.phase === "thaw" && isHuman();
-  const boardTargets = new Set(choosingThaw ? thawTargets(game) : chosen?.targets.filter(isBoardTarget));
+  const boardTargets = new Set(choosingThaw ? thawTargets(game)
+    : chosen?.sacrifices ?? chosen?.targets.filter(isBoardTarget));
   const boardTargeting = boardTargets.size > 0;
   const assigning = game.phase === "block";
   const humanBlocking = assigning && isHuman();
@@ -817,13 +829,20 @@ function cancelPlay() {
   const cardId = input.card;
   input.card = null;
   input.target = null;
+  input.sacrifices = [];
   render();
   app.querySelector(`[data-key="card-${cardId}"]`)?.focus();
 }
 
 function choosePlayTarget(key) {
-  if (!selectedPlay()?.targets.includes(key)) return;
-  input.target = key;
+  const chosen = selectedPlay();
+  if (chosen?.sacrifices?.includes(key)) {
+    if (!input.sacrifices.includes(key) && input.sacrifices.length >= chosen.definition.deploySacrifice.count) return;
+    input.sacrifices = toggle(input.sacrifices, key);
+  } else {
+    if (!chosen?.targets.includes(key)) return;
+    input.target = key;
+  }
   render();
 }
 
@@ -951,6 +970,7 @@ document.addEventListener("click", (event) => {
         if (!option) return;
         const [onlyTarget] = option.targets;
         input.card = uid;
+        input.sacrifices = [];
         input.target = option.targets.length === 1 && !isBoardTarget(onlyTarget) ? onlyTarget : null;
       }
       render();
@@ -968,7 +988,7 @@ document.addEventListener("click", (event) => {
       else choosePlayTarget(value);
       break;
     case "cancel-play": cancelPlay(); break;
-    case "cast": advance(() => play(game, input.card, input.target)); break;
+    case "cast": advance(() => play(game, input.card, input.target, input.sacrifices)); break;
     case "mulligan": advance(() => mulligan(game, input.mulligan)); break;
     case "attune": advance(() => attune(game, value)); break;
     case "deploy": advance(() => lockDeployment(game)); break;
