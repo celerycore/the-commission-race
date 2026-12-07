@@ -122,7 +122,7 @@ main { padding-bottom: 1.4rem; }
 .catalog-actions [data-action="add"]:disabled { opacity: .65; background: #344043; cursor: not-allowed; }
 .card-info-button { min-height: 2.2rem; width: 100%; padding: .28rem .45rem; border: 1px solid #8a9c8b;
   border-radius: .4rem; background: #eef3e7; color: #23463d; font-size: .8rem; font-weight: 750; }
-.card-info-button span { margin-right: .15rem; }
+.card-info-button .info-icon { margin-right: .15rem; }
 .card-info-button:hover:not(:disabled) { border-color: #1d5146; background: #d6eee2; }
 .card-top { display: flex; justify-content: space-between; align-items: center; gap: .22rem; }
 .card-art { display: block; position: relative; overflow: hidden; aspect-ratio: 16 / 9;
@@ -155,7 +155,7 @@ main { padding-bottom: 1.4rem; }
   background: #142326; border-radius: .62rem; }
 .duel-shortcuts a { color: #d6e9de; font-size: .84rem; font-weight: 720; text-decoration: none; padding: .43rem .72rem; border-radius: .38rem; }
 .duel-shortcuts a:hover, .duel-shortcuts a:focus-visible { background: #2e4d47; outline: 2px solid #d5e9d6; outline-offset: -2px; }
-#phase-title, #your-hand, #match-log { scroll-margin-top: .7rem; }
+#battlefields, #phase-title, #your-hand, #match-log { scroll-margin-top: .7rem; }
 .duel-board { display: grid; gap: .53rem; min-width: 0; }
 .battle-side, .phase-panel, .player-hand { padding: .58rem .67rem; min-width: 0; }
 .workshop { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0,1.3fr); align-items: center; gap: .3rem .6rem;
@@ -179,6 +179,7 @@ main { padding-bottom: 1.4rem; }
   padding: .35rem .42rem; border: 1px solid var(--line); border-radius: .48rem;
   background: linear-gradient(145deg, var(--tint), #1b2427); color: var(--ink); }
 .field-card[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: -2px; background: var(--tint); color: var(--ink); }
+.field-meta, .field-status { display: contents; }
 .field-card .mark { justify-self: start; }
 .field-card .card-art { height: 2.65rem; aspect-ratio: auto; }
 .field-name { font: 600 .95rem/1.14 var(--serif); overflow-wrap: anywhere; }
@@ -186,6 +187,8 @@ main { padding-bottom: 1.4rem; }
 .combat-link { display: grid; gap: .12rem; padding: .26rem .34rem; border-radius: .3rem;
   border: 1px solid #59766a; background: #142b28; color: #c9f0dc; font-size: .77rem;
   font-weight: 650; line-height: 1.22; overflow-wrap: anywhere; }
+.combat-link-full { display: grid; gap: .12rem; }
+.combat-link-compact, .battlefield-shortcut { display: none; }
 .combat-link.paired { border-color: #ad8655; background: #463220; color: #ffe5be; }
 .phase-panel { background: linear-gradient(120deg, #294644, #253733); border-left: 4px solid #d9be89; }
 .phase-panel .section-head { margin-bottom: .28rem; }
@@ -268,7 +271,6 @@ dialog::backdrop { background: #030b0bba; }
   .workshop { gap: .3rem; }
   .metrics { justify-content: flex-start; }
   .metrics span { font-size: .72rem; }
-  .field-entry { flex-basis: 7.6rem; }
   .hand-entry { flex-basis: 8.1rem; }
   .setup .action-row .primary { width: 100%; }
   .hand-card, .catalog-card { padding: .42rem; }
@@ -282,4 +284,72 @@ dialog::backdrop { background: #030b0bba; }
   .duel-shortcuts a { white-space: nowrap; }
   .card-details-dialog { padding: .75rem; }
   .details-portrait .card-art { max-height: 10rem; }
+}
+
+@media (max-width: 35rem) and (orientation: portrait) {
+  body:has(.duel-layout) .masthead { padding-block: .25rem; }
+  body:has(.duel-layout) .wordmark { display: none; }
+  body:has(.duel-layout) .masthead nav button { min-height: 2.15rem; padding: .28rem .42rem; font-size: .76rem; }
+  .duel-layout { gap: .28rem; }
+  .duel-board { gap: .28rem; }
+  .duel-shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .1rem; }
+  .duel-shortcuts a { display: block; padding: .33rem .1rem; text-align: center; font-size: .74rem; }
+  .battle-side { order: -1; padding: .28rem; }
+  .battle-side .workshop { padding-bottom: .28rem; margin-bottom: .28rem; }
+  .battle-side .workshop h3 { font-size: .85rem; }
+  .battle-side .workshop-title small { font-size: .69rem; line-height: 1.2; }
+  .battle-side .metrics { gap: .12rem; }
+  .battle-side .metrics span { padding: .08rem .22rem; font-size: .67rem; }
+  .battle-side .workshop > .marks { flex-wrap: wrap; gap: .2rem; }
+  .battle-side .workshop > .marks .mark > :last-child,
+  .field-card .mark > :last-child, .field-entry .info-label, .combat-link-full {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+  .battle-side .workshop .mark { font-size: .67rem; padding-block: .06rem; }
+  .battle-side .workshop .element-icon { width: .95rem; height: .95rem; font-size: .68rem; }
+  .battlefield {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .28rem; overflow: visible; padding: 0;
+  }
+  .battlefield > .muted { grid-column: 1 / -1; font-size: .78rem; }
+  .field-entry { position: relative; }
+  .field-card { position: relative; isolation: isolate; gap: .12rem; padding: .24rem; }
+  .field-card .card-art {
+    position: absolute; inset: 0; z-index: -1; height: auto; opacity: .22;
+    border: 0; pointer-events: none;
+  }
+  .field-meta { display: flex; align-items: center; gap: .2rem; }
+  .field-card .mark { padding: .04rem; }
+  .field-card .element-icon { width: 1rem; height: 1rem; font-size: .7rem; }
+  .field-name {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow: hidden; margin-right: 1.8rem; min-height: 1.65rem; font-size: .78rem; line-height: 1.06;
+  }
+  .field-stats { font-size: .65rem; line-height: 1.05; gap: .15rem; white-space: nowrap; }
+  .field-stats b { font-size: .86rem; }
+  .field-status { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .18rem; }
+  .field-card small { font-size: .65rem; line-height: 1.1; overflow-wrap: anywhere; }
+  .field-entry .card-info-button {
+    position: absolute; inset: .08rem .08rem auto auto;
+    width: 1.9rem; min-height: 1.65rem; padding: 0; font-size: 1.06rem;
+  }
+  .field-entry .info-icon { margin: 0; }
+  .combat-link { padding: .05rem .1rem; font-size: .61rem; line-height: 1.08; }
+  .combat-link-compact { display: inline; }
+}
+@media (max-width: 22rem) and (orientation: portrait) {
+  .duel-layout, .duel-board { gap: .18rem; }
+  .battle-side { padding-block: .18rem; }
+  .battle-side .workshop { margin-bottom: .16rem; }
+  .battlefield { row-gap: .2rem; }
+  .battle-side .workshop-title small {
+    text-overflow: ellipsis; overflow: hidden; white-space: nowrap;
+  }
+  .field-status .combat-link { white-space: nowrap; }
+  .field-status .combat-role { font-size: .54rem; }
+  .field-card small { font-size: .6rem; }
+  .duel-shortcuts a { padding-block: .24rem; }
+  .battle-side .workshop { gap: .15rem .3rem; padding-bottom: .2rem; }
+  .field-card { padding-block: .16rem; }
 }

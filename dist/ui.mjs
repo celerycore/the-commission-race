@@ -89,7 +89,7 @@ function mark(element) {
 
 function detailsButton(definition) {
   return `<button type="button" class="card-info-button" data-action="card-details"
-    data-value="${escape(definition.id)}" aria-label="Details for ${escape(definition.name)}"><span aria-hidden="true">ⓘ</span> Details</button>`;
+    data-value="${escape(definition.id)}" aria-label="Details for ${escape(definition.name)}"><span class="info-icon" aria-hidden="true">ⓘ</span> <span class="info-label">Details</span></button>`;
 }
 
 function cardArt(definition) {
@@ -369,10 +369,13 @@ function workshop(side) {
 function laneIndicator(lane, blocking) {
   const label = blocking ? `Blocking ${card(lane.attacker.id).name}` :
     lane.blocker ? `Blocked by ${card(lane.blocker.id).name}` : "Unblocked";
-  return `<span class="combat-link ${lane.blocker ? "paired" : "open"}"><b>Lane ${lane.number}</b><span>${escape(label)}</span></span>`;
+  const compactLabel = blocking ? "Blocking" : lane.blocker ? "Blocked" : "Open";
+  return `<span class="combat-link ${lane.blocker ? "paired" : "open"}">
+    <span class="combat-link-full"><b>Lane ${lane.number}</b><span>${escape(label)}</span></span>
+    <span class="combat-link-compact" aria-hidden="true">L${lane.number} <span class="combat-role">${compactLabel}</span></span></span>`;
 }
 
-function battlefield(side, lanes) {
+function battlefield(side, lanes, opposing = false) {
   const player = game.players[side];
   const actorSide = actor(game);
   const attackable = game.phase === "attack" && side === actorSide ? eligibleAttackers(game) : [];
@@ -393,14 +396,16 @@ function battlefield(side, lanes) {
     return `<div class="field-entry"><${tag} class="field-card ${elementClass(definition.element)}"
       ${action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${Boolean(attacking || blocking)}"` : ""}>
       ${cardArt(definition)}
-      <span class="field-name">${escape(definition.name)}</span>${mark(definition.element)}
-      <span class="field-stats"><b>${power(unit)}</b> ATK <b>${unit.hp}</b> HP</span>
+      <span class="field-name">${escape(definition.name)}</span>
+      <div class="field-meta">${mark(definition.element)}<span class="field-stats"><b>${power(unit)}</b> ATK <b>${unit.hp}</b> HP</span></div>
       ${unit.items.map((item) => `<small>${escape(card(item.id).name)} · +${card(item.id).effect.amount} ATK</small>`).join("")}
-      ${lane ? laneIndicator(lane, blocking) : ""}
-      ${statuses.length ? `<small>${statuses.join(" · ")}</small>` : ""}
+      ${lane || statuses.length ? `<div class="field-status">
+        ${lane ? laneIndicator(lane, blocking) : ""}
+        ${statuses.length ? `<small>${statuses.join(" · ")}</small>` : ""}
+      </div>` : ""}
     </${tag}>${detailsButton(definition)}</div>`;
   }).join("");
-  return `<section class="battle-side">${workshop(side)}<div class="battlefield">${body || '<p class="muted">Field empty</p>'}</div></section>`;
+  return `<section class="battle-side"${opposing ? ' id="battlefields"' : ""}>${workshop(side)}<div class="battlefield">${body || '<p class="muted">Field empty</p>'}</div></section>`;
 }
 
 function hand(side) {
@@ -535,9 +540,9 @@ function matchView() {
     ? combatLanes(game, assigning ? input.blocks : game.blocks) : [];
   return `<div class="duel-layout">
     <nav class="duel-shortcuts" aria-label="Duel shortcuts">
-      <a href="#phase-title">Current phase</a><a href="#your-hand">Hand</a><a href="#match-log">Match log</a>
+      <a class="battlefield-shortcut" href="#battlefields">Field</a><a href="#phase-title">Current phase</a><a href="#your-hand">Hand</a><a href="#match-log">Match log</a>
     </nav>
-    <div class="duel-board">${battlefield(other(side), lanes)}${actionPanel(lanes)}${battlefield(side, lanes)}${hand(side)}</div>
+    <div class="duel-board">${battlefield(other(side), lanes, true)}${actionPanel(lanes)}${battlefield(side, lanes)}${hand(side)}</div>
     <aside class="panel match-log" id="match-log">
       <header class="section-head"><h3>Match log</h3>${button("restart", "New match")}</header>
       <ol>${game.log.slice(0, 22).map(({ turn, text }) => `<li><span>${turn || "–"}</span> ${escape(text)}</li>`).join("")}</ol>
@@ -552,7 +557,11 @@ function render({ focus = false, resetHand = false } = {}) {
   app.innerHTML = view === "builder" ? deckLab() : game ? matchView() : setup();
   const rail = app.querySelector(".hand-scroll");
   if (rail) rail.scrollLeft = priorScroll;
-  if (focus) app.querySelector("#phase-title")?.focus();
+  if (focus) {
+    const compactDuel = app.querySelector(".duel-layout") &&
+      matchMedia("(max-width: 35rem) and (orientation: portrait)").matches;
+    app.querySelector("#phase-title")?.focus({ preventScroll: Boolean(compactDuel) });
+  }
   else if (key) {
     [...app.querySelectorAll("[data-key]")].find((item) => item.dataset.key === key)?.focus({ preventScroll: true });
   }
