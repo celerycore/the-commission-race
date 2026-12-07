@@ -53,7 +53,7 @@ export const cards = [
       "attach", 0, "anyUnit", "Evocation Enchant"),
     hpBonus: 2, onBearerLeaveDamage: 2,
   },
-  fireTactic("fireball", "Fireball", 2, "Deal 1 damage plus your remaining mana to any Unit or Workshop. Set your mana to 0 as this resolves.", "fireball", 1, "any"),
+  fireTactic("fireball", "Fireball", 3, "Deal 1 damage plus your remaining mana to any Unit or Workshop. Set your mana to 0 as this resolves.", "fireball", 1, "any"),
 
   unit("tidemote", "Tidemote", "Water", 1, 1, 2, "Elemental", ""),
   unit("keeper", "Veylport Tidekeeper", "Water", 3, 2, 3, "Mage", "On deploy, heal your Workshop by 2.", { enter: { kind: "healWorkshop", amount: 2 } }),
@@ -68,7 +68,7 @@ export const cards = [
   unit("terra-slime", "Terra Slime", "Earth", 4, 1, 4, "Slime",
     "Regenerate. Heal all damage at the end of each turn if this Unit is still on the field.",
     { art: "./art/terra-slime.webp", regenerate: true }),
-  unit("shiori-pictomancer", "Shiori, Pictomancer", "Earth", 4, 2, 3, "Outlander",
+  unit("shiori-pictomancer", "Shiori, Slime Pictomancer", "Earth", 4, 2, 3, "Outlander",
     "On Deploy, attune a missing affinity of your choice.\nWhile you have all eight affinities attuned, allied Slimes have +2 ATK.",
     { art: "./art/shiori-pictomancer.webp", enter: { kind: "attune", target: "missingAffinity" }, allAffinitySlimeAttack: 2 }),
   unit("automaton", "Florez Automaton", "Earth", 5, 4, 5, "Construct", ""),

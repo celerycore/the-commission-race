@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=all-element-slimes";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=shiori-fireball";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=all-element-slimes";
-import { rivalStep } from "./rival.mjs?v=all-element-slimes";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=all-element-slimes";
-import { mechanics } from "./glossary.mjs?v=all-element-slimes";
+} from "./game.mjs?v=shiori-fireball";
+import { rivalStep } from "./rival.mjs?v=shiori-fireball";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=shiori-fireball";
+import { mechanics } from "./glossary.mjs?v=shiori-fireball";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
