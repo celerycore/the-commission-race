@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=shiori-brush-art";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=blue-slime-ward";
 import {
   actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
-} from "./game.mjs?v=shiori-brush-art";
+} from "./game.mjs?v=blue-slime-ward";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -143,8 +143,11 @@ function bestPlay(game, side) {
       : rateEffect(game, side, option, target);
     const enterKind = definition.enter?.kind;
     const enterScore = enterKind === "damage" || enterKind === "attune" ? rateEffect(game, side, option, target) : 0;
-    const wardTarget = definition.enter?.kind === "ward" ? targetUnit(game, target) : null;
-    const wardScore = wardTarget ? (mine.board.includes(wardTarget) ? rateEffect(game, side, option, target) : -2) : 0;
+    let wardScore = 0;
+    if (enterKind === "ward") {
+      const friendlyTarget = target === workshopKey(side) || mine.board.includes(targetUnit(game, target));
+      wardScore = friendlyTarget ? rateEffect(game, side, option, target) : -2;
+    }
     const removedEnemy = definition.enter?.kind === "removeExhaustedOrDraw"
       && rival.board.includes(targetUnit(game, target));
     const leavesReserve = !reserve || mine.mana - option.cost >= reserve;

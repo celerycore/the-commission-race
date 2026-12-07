@@ -58,8 +58,8 @@ export const cards = [
   unit("tidemote", "Tidemote", "Water", 1, 1, 2, "Elemental", ""),
   unit("keeper", "Veylport Tidekeeper", "Water", 3, 2, 3, "Mage", "On deploy, heal your Workshop by 2.", { enter: { kind: "healWorkshop", amount: 2 } }),
   unit("courier", "Deepwater Courier", "Water", 4, 3, 3, "Scout", "On deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
-  unit("lookout", "Blue Alchemy Slime", "Water", 2, 1, 2, "Slime", "On Deploy, target Unit gains Ward 1 this turn.",
-    { art: "./art/blue-alchemy-slime.webp", interrupt: true, enter: { kind: "ward", amount: 1, target: "anyUnit" } }),
+  unit("lookout", "Blue Alchemy Slime", "Water", 2, 1, 2, "Slime", "On Deploy, target Unit or Workshop gains Ward 1 this turn.",
+    { art: "./art/blue-alchemy-slime.webp", interrupt: true, enter: { kind: "ward", amount: 1, target: "any" } }),
   tactic("mend", "Tidal Mend", "Water", 2, "Heal an allied Unit or your Workshop by 3.", "heal", 3, "ally"),
   interruptTactic("backwash", "Backwash", "Water", 2, "Return an enemy Unit to its owner's hand.", "bounce", 0, "enemyUnit"),
 
