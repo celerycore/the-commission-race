@@ -449,39 +449,213 @@ main:has(.battlefield-screen) { width: min(100% - 1rem, 93rem); padding-block: .
 .handoff-screen .handoff { background: radial-gradient(ellipse, #144e3e, #082b26); min-height: 18rem; }
 .handoff-screen .handoff h3 { font-size: 1.75rem; }
 
-@media (max-width: 58rem) {
-  .battlefield-screen {
-    grid-template-columns: minmax(0, 29fr) minmax(0, 44fr) minmax(0, 27fr);
-    grid-template-areas: "inspector arena arena" "inspector actions actions"
-                         "hand hand hand" "resources resources tools";
-  }
-  .duel-resources { grid-template-columns: 1.1fr 1fr; }
-  .phase-strip { flex-wrap: wrap; }
-  .phase-commands { justify-content: flex-start; }
+/* Size the duel from the viewport, and measure card frames from the space in each tray. */
+body:has(.battlefield-screen) { overflow: hidden; }
+main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
+.battlefield-screen {
+  --card-ratio: 5 / 7;
+  --card-width-factor: calc(5 / 7);
+  --slot-gap: clamp(.18rem, .65vh, .48rem);
+  --arena-padding: clamp(.3rem, 1vh, .75rem);
+  --workshop-height: clamp(3.1rem, 7.8vh, 4.9rem);
+  --action-height: clamp(2.9rem, 6.7vh, 4.15rem);
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) var(--action-height) clamp(4.8rem, 20dvh, 10.8rem);
+  overflow: hidden;
 }
-@media (max-width: 38rem) {
-  main:has(.battlefield-screen) { width: calc(100% - .42rem); padding-block: .24rem; }
+.battlefield-screen > *, .arena :is(.battle-side, .arena-center, .battlefield) { min-height: 0; min-width: 0; }
+.arena {
+  grid-template-rows: clamp(1.55rem, 4.2vh, 2.55rem) minmax(0, 1fr);
+  padding: var(--arena-padding);
+}
+.arena-message {
+  align-self: center;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-block: .13rem;
+  text-wrap: nowrap;
+}
+.arena .battle-side { grid-template-rows: minmax(0, 1fr) var(--workshop-height); }
+.arena .battlefield {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  container-type: size;
+  padding: 0;
+}
+.slot-grid {
+  --slot-width: min(calc((100cqw - var(--slot-gap)) / 2), calc((100cqh - 2 * var(--slot-gap)) * var(--card-width-factor) / 3));
+  display: grid;
+  grid-template-columns: repeat(2, var(--slot-width));
+  grid-auto-rows: calc(var(--slot-width) / var(--card-width-factor));
+  gap: var(--slot-gap);
+}
+.arena .field-entry, .arena .empty-slot {
+  aspect-ratio: var(--card-ratio);
+  min-height: 0;
+}
+.arena .field-card {
+  height: 100%;
+  min-height: 0;
+  gap: .08rem;
+  padding: .12rem;
+}
+.arena .field-artwork { flex: 0 0 43%; min-height: 0; }
+.arena .field-card .card-art { height: 100%; }
+.arena .field-name, .arena .field-items, .arena .field-card .field-status small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.arena .field-card .field-name { padding: 0 .05rem; font-size: clamp(.58rem, 4.6cqw, .91rem); }
+.arena .field-card .field-items small, .arena .field-card .field-status small { font-size: clamp(.5rem, 3.7cqw, .71rem); }
+.arena .field-card .field-status { gap: .08rem; padding: 0; flex-wrap: nowrap; }
+.arena .field-card .combat-link { flex: none; font-size: clamp(.46rem, 3.5cqw, .68rem); }
+.arena .field-entry .card-info-button { width: clamp(.9rem, 9cqw, 1.75rem); min-height: clamp(.9rem, 9cqw, 1.75rem); font-size: clamp(.72rem, 6cqw, 1rem); }
+.arena .field-badges { top: .1rem; left: .1rem; right: clamp(.75rem, 8cqw, 1.65rem); gap: .06rem; }
+.arena .field-card .element-icon, .arena .field-ability { width: clamp(.65rem, 7cqw, 1.2rem); height: clamp(.65rem, 7cqw, 1.2rem); font-size: clamp(.48rem, 5cqw, .75rem); }
+.arena .workshop { min-height: 0; }
+.workshop-protection { overflow: hidden; }
+.workshop-protection span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arena-center { grid-template-rows: minmax(0, 1fr) auto; }
+.alchemy-sigil { width: 100%; height: 100%; }
+
+.card-inspector { display: grid; place-items: center; container-type: size; }
+.inspector-card {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 39%);
+  width: min(100cqw, calc(100cqh * var(--card-width-factor)));
+  aspect-ratio: var(--card-ratio);
+  min-height: 0;
+}
+.inspector-art { min-height: 0; }
+.card-inspector h2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.inspector-copy {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: .18rem;
+}
+.inspector-copy .card-rule { min-height: 0; overflow: auto; }
+.inspector-copy .card-info-button { flex: none; margin-top: auto; }
+
+.battle-actions { padding: .25rem; }
+.phase-strip { height: 100%; min-height: 0; }
+.phase-label {
+  display: grid;
+  align-content: center;
+  min-height: 0;
+  overflow: hidden;
+  padding-block: .16rem;
+}
+.phase-label p {
+  min-height: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phase-commands { gap: .16rem; }
+.decision-controls { display: flex; align-items: center; gap: inherit; }
+.battlefield-screen .phase-commands button { min-height: clamp(1.6rem, 4.5vh, 2.55rem); }
+.battlefield-screen .player-hand { min-height: 0; padding: .28rem; }
+.battlefield-screen .hand-scroll {
+  container-type: size;
+  align-items: center;
+  overflow: auto hidden;
+  padding: 0 .13rem;
+  scrollbar-width: thin;
+}
+.battlefield-screen .hand-entry {
+  flex: 0 0 calc((100cqh - .36rem) * var(--card-width-factor));
+  aspect-ratio: var(--card-ratio);
+  min-height: 0;
+}
+.battlefield-screen .hand-card {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.hand-card .card-art { flex: 1 1 auto; min-height: 0; aspect-ratio: auto; }
+.hand-card .card-name, .hand-card .portrait-type { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hand-card .portrait-type { display: block; }
+.hand-card .portrait-stats { flex: none; }
+
+#battle-action {
+  max-height: calc(100dvh - 1rem);
+  overflow: auto;
+  background: #183d31;
+  border: 2px solid #e5b45f;
+  box-shadow: inset 0 0 0 2px #74441e, 0 .5rem 2rem #061812c9;
+}
+#battle-action-content { display: grid; gap: .65rem; }
+.popup-choices, .popup-commands { display: flex; flex-wrap: wrap; align-items: center; gap: .32rem; }
+.popup-card { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .33rem; color: #ffeac1; font-size: 1.05rem; }
+.popup-rule { color: #e8f0e3; }
+.popup-rule strong { color: #ffe7b1; }
+
+@media (max-width: 58rem) {
+  .battlefield-screen { --arena-gap: .28rem; }
+  .phase-commands button { padding-inline: .28rem; }
+  .inspector-copy { padding: .25rem; }
+  .duel-tools { padding: .25rem; gap: .22rem; }
+  .battlefield-screen .duel-tools button { padding-inline: .17rem; }
+}
+@media (max-width: 43rem) and (orientation: portrait) {
+  main:has(.battlefield-screen) { width: calc(100% - .42rem); padding-block: .21rem; }
   .battlefield-screen {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    --action-height: 4rem;
+    --workshop-height: 2.74rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) var(--action-height) clamp(4.45rem, 16dvh, 7rem) clamp(3rem, 13dvh, 6rem) clamp(1.85rem, 6dvh, 2.4rem);
     grid-template-areas: "arena arena" "actions actions" "hand hand"
                          "inspector resources" "inspector tools";
   }
-  .arena { grid-template-columns: minmax(0, 1fr) minmax(2.75rem, .42fr) minmax(0, 1fr); }
-  .battlefield-screen .battlefield { padding: .07rem; }
-  .arena .field-entry, .empty-slot { min-height: 3.2rem; }
-  .arena .field-card { border-width: 1px; }
-  .arena .field-card .card-art { height: 1.95rem; }
-  .arena .field-card .field-name { font-size: .6rem; }
-  .arena .field-entry .card-info-button { top: .14rem; right: .14rem; width: 1.25rem; min-height: 1.25rem; }
-  .arena .field-badges { right: 1.15rem; gap: .06rem; }
-  .arena .field-card .element-icon, .arena .field-ability { width: .8rem; height: .8rem; }
-  .arena .workshop { padding: .21rem .15rem; }
-  .phase-strip { display: grid; }
-  .phase-commands { gap: .28rem; }
-  .phase-commands button { min-height: 2.48rem; }
-  .duel-resources { grid-template-columns: minmax(0, 1fr); }
-  .card-inspector { padding: .35rem; }
-  .inspector-art { min-height: 7rem; }
-  .inspector-copy { padding: .28rem; }
-  .duel-tools { align-content: start; }
+  .arena { grid-template-columns: minmax(0, 1fr) minmax(2.55rem, .54fr) minmax(0, 1fr); }
+  .arena .workshop { padding: .11rem; }
+  .arena .workshop :is(h3, .workshop-counts, .workshop-protection) { font-size: .59rem; }
+  .arena .workshop-affinities .element-icon { height: .64rem; width: .64rem; }
+  .phase-strip { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .13rem; }
+  .phase-label { display: flex; align-items: center; gap: .28rem; }
+  .phase-label h2 { flex: none; max-width: 58%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phase-label p { margin-top: 0; font-size: .62rem; }
+  .phase-commands { flex-wrap: nowrap; justify-content: space-between; min-width: 0; padding-bottom: 2px; }
+  .decision-controls { min-width: 0; overflow: auto hidden; scrollbar-width: none; padding-bottom: 2px; }
+  .phase-commands button { flex: none; white-space: nowrap; }
+  .card-inspector { padding: .19rem; }
+  .card-inspector h2 { font-size: .68rem; padding: .11rem; -webkit-line-clamp: 1; }
+  .inspector-card { grid-template-rows: minmax(0, 1fr) auto auto; }
+  .inspector-copy { padding: .1rem; }
+  .inspector-copy :is(.inspector-type, .portrait-stats, .card-rule) { display: none; }
+  .inspector-copy .card-info-button { min-height: 1.2rem; font-size: .62rem; padding: 0; }
+  .inspector-art .portrait-cost { top: .14rem; left: .14rem; }
+  .inspector-art .portrait-cost b { font-size: .75rem; }
+  .inspector-art .portrait-cost .element-icon { width: .85rem; }
+  .resource-panel { padding: .18rem .25rem; gap: .08rem; }
+  .affinity-state .element-icon { width: .9rem; }
+  .duel-tools { grid-template-columns: 1.35fr 1fr 1fr; }
+  .duel-tools [data-action="deploy"] { grid-column: auto; }
+  .battlefield-screen .duel-tools button { min-height: 1.34rem; font-size: .64rem; }
+}
+@media (max-height: 36rem) and (orientation: landscape) {
+  .battlefield-screen { --arena-gap: .25rem; --workshop-height: 2.55rem; --action-height: 2.55rem; }
+  .arena .field-card .field-name { font-size: .52rem; }
+  .arena .field-card .field-stats { padding: 0 .1rem; font-size: .42rem; }
+  .arena .field-card .field-stats b { font-size: .61rem; }
+  .arena .field-card .field-status { position: absolute; inset: auto .08rem 1rem; }
+  .arena .field-card .field-status small { display: none; }
+  .inspector-copy .inspector-type, .inspector-copy .card-rule { display: none; }
+  .card-inspector h2 { font-size: .78rem; }
+  .inspector-copy { padding: .08rem; font-size: .65rem; }
+  .inspector-copy .card-info-button { min-height: 1.14rem; font-size: .61rem; padding: 0; }
+  .resource-panel { padding: .17rem .27rem; }
 }
