@@ -83,17 +83,11 @@ function deckOptions(selected, lists = decks()) {
 }
 
 const cardElements = [...ELEMENTS, ELEMENTLESS];
-const elementIcons = {
-  Fire: "🔥", Water: "💧", Earth: "🪨", Wind: "🍃",
-  Ice: "❄", Lightning: "⚡", Light: "☀", Dark: "☾",
-};
-
 function mark(element, { iconOnly = false } = {}) {
   const name = escape(element);
-  const icon = elementIcons[element] ?? "◇";
   return iconOnly
-    ? `<span class="mark mark-icon-only ${elementClass(element)}"><span class="element-icon" role="img" aria-label="${name}" title="${name}">${icon}</span></span>`
-    : `<span class="mark ${elementClass(element)}"><span class="element-icon" aria-hidden="true">${icon}</span><span>${name}</span></span>`;
+    ? `<span class="mark mark-icon-only ${elementClass(element)}"><span class="element-icon" role="img" aria-label="${name}" title="${name}"></span></span>`
+    : `<span class="mark ${elementClass(element)}"><span class="element-icon" aria-hidden="true"></span><span>${name}</span></span>`;
 }
 
 function detailsButton(definition) {

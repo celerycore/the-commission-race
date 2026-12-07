@@ -80,7 +80,18 @@ main { padding-bottom: 1.4rem; }
   border: 1px solid var(--line); color: var(--color); font-weight: 720; font-size: .75rem; white-space: nowrap; line-height: 1.15; }
 .mark-icon-only { padding: .12rem; vertical-align: middle; }
 .element-icon { display: inline-grid; place-items: center; flex: none; width: 1.35rem; height: 1.35rem;
-  border-radius: 50%; background: #09131480; border: 1px solid currentColor; font: 800 .92rem/1 system-ui, sans-serif; }
+  border-radius: 50%; background: #09131480; border: 1px solid currentColor; }
+.element-icon::before { content: ""; width: 100%; aspect-ratio: 1;
+  background: url("./art/element-symbols.webp") var(--element-position, 100% 100%) / 300% 300% no-repeat; }
+.earth { --element-position: 0% 0%; }
+.wind { --element-position: 50% 0%; }
+.fire { --element-position: 100% 0%; }
+.water { --element-position: 0% 50%; }
+.lightning { --element-position: 50% 50%; }
+.ice { --element-position: 100% 50%; }
+.light { --element-position: 0% 100%; }
+.dark { --element-position: 50% 100%; }
+.elementless { --element-position: 100% 100%; }
 .lab { display: grid; align-items: start; grid-template-columns: minmax(18rem, .84fr) minmax(0, 1.55fr); gap: .7rem; }
 .lab-shortcuts { grid-column: 1 / -1; display: flex; gap: .35rem; padding: .28rem; border: 1px solid var(--edge);
   background: #142326; border-radius: .62rem; }
