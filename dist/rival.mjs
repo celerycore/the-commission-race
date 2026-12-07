@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=blue-alchemy-slime";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=blue-slime-ward";
 import {
   actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, workshopKey,
-} from "./game.mjs?v=blue-alchemy-slime";
+} from "./game.mjs?v=blue-slime-ward";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -17,7 +17,7 @@ function answerThreat(game, target) {
 function rateEffect(game, side, option, key) {
   const mine = game.players[side];
   const enemy = game.players[1 - side];
-  const { kind, amount } = option.definition.effect;
+  const { kind, amount } = option.definition.effect ?? option.definition.enter;
   const target = targetUnit(game, key);
   const involved = answerThreat(game, target);
   const sweepValue = enemy.board.reduce((sum, unit) =>
@@ -116,10 +116,12 @@ function bestPlay(game, side) {
     const impact = definition.type === "Unit"
       ? 3 + definition.attack * 0.75 + definition.hp * 0.3 + Number(Boolean(definition.rush)) / 2
       : rateEffect(game, side, option, target);
+    const wardTarget = definition.enter?.kind === "ward" ? targetUnit(game, target) : null;
+    const wardScore = wardTarget ? (mine.board.includes(wardTarget) ? rateEffect(game, side, option, target) : -2) : 0;
     const removedEnemy = definition.enter?.kind === "removeExhaustedOrDraw"
       && rival.board.includes(targetUnit(game, target));
     const leavesReserve = !reserve || mine.mana - option.cost >= reserve;
-    const score = impact + (removedEnemy ? 2 : 0) - option.cost * 0.23 - (leavesReserve ? 0 : 1.6);
+    const score = impact + wardScore + (removedEnemy ? 2 : 0) - option.cost * 0.23 - (leavesReserve ? 0 : 1.6);
     if (score > 0.9 && (!best || score > best.score)) best = { uid: option.entry.uid, target, score };
   }
   return best;

@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=blue-alchemy-slime";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=blue-slime-ward";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=blue-alchemy-slime";
-import { rivalStep } from "./rival.mjs?v=blue-alchemy-slime";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=blue-alchemy-slime";
-import { mechanics } from "./glossary.mjs?v=blue-alchemy-slime";
+} from "./game.mjs?v=blue-slime-ward";
+import { rivalStep } from "./rival.mjs?v=blue-slime-ward";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=blue-slime-ward";
+import { mechanics } from "./glossary.mjs?v=blue-slime-ward";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -164,6 +164,8 @@ function cardExplanation(definition) {
     notes.push("The damage always applies. If you control a Unit named Edelweiss when this Tactic resolves, the surviving enemy Units become Frozen until your next turn.");
   } else if (definition.enter?.kind === "removeExhaustedOrDraw") {
     notes.push("Choose an Exhausted Unit on either side to Remove, or choose to draw. If no Unit is Exhausted, draw a card.");
+  } else if (definition.enter?.kind === "ward" && definition.enter.target === "anyUnit") {
+    notes.push("Choose a Unit already on either field. It gains Ward when the Slime deploys. During Clash Interrupt, this can protect a Unit already assigned to combat.");
   } else if (definition.enter?.kind === "randomEnemyDamage") {
     notes.push("Each enemy Unit and the enemy Workshop is a possible random target. If the enemy field is empty, the Workshop is hit.");
   } else if (definition.effect?.kind === "cancelOrRemove") {
