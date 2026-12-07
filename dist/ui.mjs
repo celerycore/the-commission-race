@@ -1,12 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=gravity-bind";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=card-gallery";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=gravity-bind";
-import { rivalStep } from "./rival.mjs?v=gravity-bind";
-import { mechanics } from "./glossary.mjs?v=gravity-bind";
+} from "./game.mjs?v=card-gallery";
+import { rivalStep } from "./rival.mjs?v=card-gallery";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=card-gallery";
+import { mechanics } from "./glossary.mjs?v=card-gallery";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -44,6 +45,8 @@ let custom = readDecks();
 let draft = { id: null, name: "Workshop brew", cards: [], source: "rush", query: "", element: "", type: "", interruptOnly: false };
 let notice = "";
 let view = "duel";
+const gallery = { layout: "grid", query: "", element: "" };
+const catalogDate = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 let game;
 let mode = "solo";
 let input = emptyInput();
@@ -201,10 +204,12 @@ function showCardDetails(id) {
   if (!definition) return;
   cardDetailsTitle.textContent = definition.name;
   const terms = relatedMechanics(definition);
+  const entry = catalogEntry(id);
   cardDetailsContent.innerHTML = `<div class="details-layout">
     <div class="details-portrait ${elementClass(definition.element)}">${cardArt(definition)}</div>
     <div class="details-body">
-      <div class="details-meta">${mark(definition.element)}<span>${definition.cost} mana</span>
+      <div class="details-meta">${mark(definition.element)}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
+        ${entry ? `<span class="catalog-number">#${catalogNumber(entry.number)}</span>` : ""}
         <span>${escape(typeLabel(definition))}${definition.subtype ? ` · ${escape(definition.subtype)}` : ""}${definition.token && definition.subtype !== "Token" ? " · Token" : ""}</span>
         ${definition.type === "Unit" ? `<span>${definition.attack} ATK / ${definition.hp} HP</span>` : ""}</div>
       <h3>Card effect</h3>
@@ -221,12 +226,66 @@ function showCardDetails(id) {
 }
 
 function cardFace(definition, price = definition.cost) {
-  return `<span class="card-top"><span class="gem" aria-label="${price} mana">${price}</span>${mark(definition.element)}</span>
+  return `<span class="card-top">${price === null ? "" : `<span class="gem" aria-label="${price} mana">${price}</span>`}${mark(definition.element)}</span>
     ${cardArt(definition)}
     <strong class="card-name">${escape(definition.name)}</strong>
     <span class="card-type">${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}</span>
     ${definition.rule ? `<span class="card-rule">${formatCardRule(definition.rule)}</span>` : ""}
     ${definition.type === "Unit" ? `<span class="base-stats"><b>${definition.attack}</b> ATK <b>${definition.hp}</b> HP</span>` : ""}`;
+}
+
+function galleryEntries() {
+  const query = gallery.query.trim().toLowerCase().replace(/^#/, "");
+  return cardCatalog.filter(({ definition, number }) =>
+    (!gallery.element || definition.element === gallery.element) &&
+    (!query || definition.name.toLowerCase().includes(query) ||
+      catalogNumber(number) === query || String(number) === query ||
+      `${typeLabel(definition)} ${definition.subtype ?? ""} ${definition.token ? "Token" : ""}`.toLowerCase().includes(query)));
+}
+
+function galleryCards(entries) {
+  if (!entries.length) return '<p class="muted gallery-empty">No matching cards.</p>';
+  const grid = gallery.layout === "grid";
+  return `<ul class="card-gallery-results ${grid ? "catalog" : "card-gallery-list"}">${entries.map(({ definition, number, date }) => {
+    const numberTag = `<span class="catalog-number">#${catalogNumber(number)}</span>`;
+    const created = `<time datetime="${date}">${catalogDate.format(new Date(date))}</time>`;
+    const name = escape(definition.name);
+    const description = `${definition.element} · ${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}`;
+    const label = `${numberTag} ${definition.token ? '<small class="gallery-token">Token</small>' : ""}`;
+    return `<li><button type="button" class="${grid ? "catalog-card gallery-card" : "gallery-row"}" data-action="card-details"
+      data-value="${escape(definition.id)}" aria-label="Details for ${name}, card ${catalogNumber(number)}">
+      ${grid ? `<span class="gallery-card-caption">${label}</span>${cardFace(definition, definition.token ? null : definition.cost)}${created}`
+        : `${numberTag}<span class="gallery-list-label"><strong>${name}</strong>
+        <small>${escape(description)} · ${definition.token ? "Token" : `${definition.cost} mana`}</small></span>${created}`}
+    </button></li>`;
+  }).join("")}</ul>`;
+}
+
+function renderGalleryResults() {
+  const entries = galleryEntries();
+  app.querySelector("#gallery-results").innerHTML = galleryCards(entries);
+  app.querySelector("#gallery-count").textContent = `${entries.length} of ${cardCatalog.length} cards`;
+}
+
+function galleryView() {
+  return `<section class="panel" aria-labelledby="gallery-title">
+    <header class="section-head gallery-heading">
+      <h2 id="gallery-title">Card Gallery</h2>
+      <div class="action-row" role="group" aria-label="Gallery layout">
+        ${button("gallery-layout", "Grid", { value: "grid", pressed: gallery.layout === "grid", key: "gallery-grid" })}
+        ${button("gallery-layout", "List", { value: "list", pressed: gallery.layout === "list", key: "gallery-list" })}
+      </div>
+    </header>
+    <div class="filters gallery-filters">
+      <label>Search cards<input type="search" id="gallery-search" value="${escape(gallery.query)}"
+        placeholder="Name, number, or type" autocomplete="off" aria-controls="gallery-results"></label>
+      <label>Affinity<select id="gallery-affinity" aria-controls="gallery-results">
+        ${option("", "All affinities", gallery.element)}${ELEMENTS.map((element) => option(element, element, gallery.element)).join("")}
+      </select></label>
+    </div>
+    <p id="gallery-count" class="muted" role="status"></p>
+    <div id="gallery-results"></div>
+  </section>`;
 }
 
 function overview(ids) {
@@ -663,7 +722,8 @@ function render({ focus = false, resetHand = false } = {}) {
   const priorScroll = resetHand ? 0 : (app.querySelector(".hand-scroll")?.scrollLeft ?? 0);
   const fieldScroll = resetHand ? [] : Array.from(app.querySelectorAll(".battlefield"), (field) => field.scrollLeft);
   for (const tab of document.querySelectorAll('nav [data-action="view"]')) tab.setAttribute("aria-pressed", String(tab.dataset.value === view));
-  app.innerHTML = view === "builder" ? deckLab() : game ? matchView() : setup();
+  app.innerHTML = view === "gallery" ? galleryView() : view === "builder" ? deckLab() : game ? matchView() : setup();
+  if (view === "gallery") renderGalleryResults();
   const rail = app.querySelector(".hand-scroll");
   if (rail) rail.scrollLeft = priorScroll;
   app.querySelectorAll(".battlefield").forEach((field, index) => { field.scrollLeft = fieldScroll[index] ?? 0; });
@@ -838,6 +898,7 @@ document.addEventListener("click", (event) => {
       return;
     case "view":
       view = value; armClock(); scheduleRival(); render(); return;
+    case "gallery-layout": gallery.layout = value; render(); return;
     case "load": loadDraft(document.querySelector("#template").value); render(); return;
     case "add":
       if (draft.cards.length >= DECK_SIZE || !hasCollectibleCards([value]) ||
@@ -919,7 +980,10 @@ document.addEventListener("keydown", (event) => {
 
 app.addEventListener("input", (event) => {
   const { id, value } = event.target;
-  if (id === "search") {
+  if (id === "gallery-search") {
+    gallery.query = value;
+    renderGalleryResults();
+  } else if (id === "search") {
     draft.query = value;
     document.querySelector("#catalog").innerHTML = collection();
   } else if (id === "deck-name") {
@@ -932,7 +996,10 @@ app.addEventListener("input", (event) => {
 
 app.addEventListener("change", (event) => {
   const { id, value, dataset } = event.target;
-  if (id === "discard-target") {
+  if (id === "gallery-affinity") {
+    gallery.element = value;
+    renderGalleryResults();
+  } else if (id === "discard-target") {
     if (isHuman() && cover === null) choosePlayTarget(value);
   } else if (dataset.setting) {
     options[dataset.setting] = value;

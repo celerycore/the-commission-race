@@ -1,0 +1,75 @@
+import { card } from "./cards.mjs?v=card-gallery";
+
+// Permanent catalog slots. Append new numbers. A replacement keeps the slot's
+// number and original date. Keep its card ID so saved decks find the replacement.
+// Initial dates come from the first recorded release of each current card.
+const slots = [
+  [1, "runner", "2026-12-06"],
+  [2, "duelist", "2026-12-06"],
+  [3, "tidemote", "2026-12-06"],
+  [4, "keeper", "2026-12-06"],
+  [5, "courier", "2026-12-06"],
+  [6, "sentry", "2026-12-06"],
+  [7, "clayguard", "2026-12-06"],
+  [8, "automaton", "2026-12-06"],
+  [9, "windrunner", "2026-12-06"],
+  [10, "glider", "2026-12-06"],
+  [11, "strider", "2026-12-06"],
+  [12, "familiar", "2026-12-06"],
+  [13, "adept", "2026-12-06"],
+  [14, "edelweiss", "2026-12-06"],
+  [15, "spark", "2026-12-06"],
+  [16, "riona", "2026-12-06"],
+  [17, "conductor", "2026-12-06"],
+  [18, "acolyte", "2026-12-06"],
+  [19, "celestine", "2026-12-06"],
+  [20, "paladin", "2026-12-06"],
+  [21, "informant", "2026-12-06"],
+  [22, "revenant", "2026-12-06"],
+  [23, "evelyne", "2026-12-06"],
+  [24, "clay", "2026-12-06"],
+  [25, "shade", "2026-12-06"],
+  [26, "volley", "2026-12-06"],
+  [27, "snap", "2026-12-06"],
+  [28, "lookout", "2026-12-06"],
+  [29, "mend", "2026-12-06"],
+  [30, "backwash", "2026-12-06"],
+  [31, "counterweight", "2026-12-06"],
+  [32, "blueprint", "2026-12-06"],
+  [33, "brace", "2026-12-06"],
+  [34, "tailwind", "2026-12-06"],
+  [35, "slipstream", "2026-12-06"],
+  [36, "icicle", "2026-12-06"],
+  [37, "stasis", "2026-12-06"],
+  [38, "coil", "2026-12-06"],
+  [39, "static", "2026-12-06"],
+  [40, "renewal", "2026-12-06"],
+  [41, "luminous", "2026-12-06"],
+  [42, "offering", "2026-12-06"],
+  [43, "recall", "2026-12-06"],
+  [44, "void", "2026-12-06"],
+  [45, "white-slime", "2026-12-06"],
+  [46, "gart", "2026-12-06"],
+  [47, "defense-potion", "2026-12-06"],
+  [48, "black-slime", "2026-12-06"],
+  [49, "aelune", "2026-12-06"],
+  [50, "arc", "2026-12-07"],
+  [51, "knuckle-dusters", "2026-12-07"],
+  [52, "lightning-punch", "2026-12-07"],
+  [53, "fire-wall", "2026-12-07"],
+  [54, "flame-javelin", "2026-12-07"],
+  [55, "flame-shield", "2026-12-07"],
+  [56, "immolation-circle", "2026-12-07"],
+  [57, "fireball", "2026-12-07"],
+  [58, "burning-shield", "2026-12-07"],
+  [59, "foxfire", "2026-12-07"],
+  [60, "foxfire-token", "2026-12-07"],
+  [61, "evocation-gravity", "2026-12-07"],
+];
+
+export const catalogNumber = (number) => String(number).padStart(3, "0");
+export const cardCatalog = slots.flatMap(([number, id, date]) => {
+  const definition = card(id);
+  return definition ? [{ number, date, definition }] : [];
+});
+export const catalogEntry = (id) => cardCatalog.find(({ definition }) => definition.id === id);

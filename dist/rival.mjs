@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=gravity-bind";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=card-gallery";
 import {
   actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, workshopKey,
-} from "./game.mjs?v=gravity-bind";
+} from "./game.mjs?v=card-gallery";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
