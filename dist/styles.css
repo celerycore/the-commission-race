@@ -198,10 +198,30 @@ main { padding-bottom: 1.4rem; }
 .pending span { color: var(--muted); margin-left: .3rem; }
 .targets { margin-top: .47rem; }
 .targets button { min-height: 2.45rem; font-size: .84rem; }
-.selected-card { display: grid; gap: .32rem; padding: .44rem .55rem; margin: .4rem 0; border: 1px solid #7b765a;
-  border-radius: .5rem; background: #152528; }
-.selected-card .primary { justify-self: start; }
-.selected-card .targets { margin: 0; }
+.selected-card {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: .3rem .6rem; padding: .35rem .48rem; margin: .4rem 0 0;
+  border: 1px solid #7b765a; border-radius: .5rem; background: #152528;
+}
+.cast-name { display: flex; align-items: baseline; gap: .45rem; font-size: .88rem; }
+.cast-name strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cast-name small { flex: none; color: var(--muted); font-size: .72rem; }
+.target-prompt { color: #c5e9dc; font-size: .79rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cast-actions, .cast-choices { display: flex; gap: .3rem; align-items: center; }
+.cast-choices { grid-column: 1 / -1; flex-wrap: wrap; }
+.selected-card select { grid-column: 1 / -1; font-size: .86rem; }
+.selected-card button { min-height: 2.4rem; padding: .3rem .57rem; font-size: .82rem; }
+.target-bar {
+  position: sticky; top: 0; z-index: 3; grid-column: 1 / -1; margin: 0;
+  border-color: #649c8e; background: #182e2d; box-shadow: 0 .2rem .55rem #060f117a;
+}
+.target-bar .target-prompt { line-height: 1.3; }
+.target-bar + .duel-board :is(.field-card:not(.board-target), .workshop:not(.can-target)) { opacity: .7; }
+.workshop.can-target { position: relative; }
+.workshop .workshop-target {
+  position: absolute; inset: -.12rem; width: auto; min-height: 0;
+  background: transparent; border: 0; border-radius: .35rem;
+}
 .hand-entry { flex: 0 0 9.35rem; display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
 .hand-entry .card-info-button { margin-top: auto; }
 .hand-card { width: 100%; flex: 1; }
@@ -471,3 +491,21 @@ dialog::backdrop { background: #030b0bba; }
 
 .field-legend { display: flex; flex-wrap: wrap; gap: .45rem .75rem; }
 .field-legend-item { display: inline-flex; align-items: center; gap: .3rem; font-size: .83rem; }
+
+.field-card.board-target, .workshop .board-target {
+  cursor: crosshair; outline: 2px dashed #80e0cd; outline-offset: -2px;
+}
+.field-card.board-target[aria-pressed="true"], .workshop .board-target[aria-pressed="true"] {
+  outline: 3px solid #a7ffed; outline-offset: -2px; box-shadow: 0 0 .55rem #63e3c9a6;
+}
+.field-card.board-target:focus-visible, .workshop .board-target:focus-visible {
+  outline-color: #fff3a4; box-shadow: 0 0 0 2px #fff3a4;
+}
+
+@media (max-width: 35rem) and (orientation: portrait) {
+  .target-bar { gap: .22rem .4rem; padding: .24rem .3rem; }
+  .target-bar .cast-name { gap: .24rem; font-size: .8rem; }
+  .target-bar :is(.cast-name small, .target-prompt, .clock) { font-size: .7rem; }
+  .target-bar .clock { padding: .1rem .2rem; }
+  .target-bar button { min-height: 2rem; padding: .18rem .4rem; }
+}
