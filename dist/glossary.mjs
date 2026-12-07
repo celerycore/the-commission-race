@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=number-five-slime";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=fire-thaw";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -24,7 +24,7 @@ export const mechanics = [
   ["Exhausted", "Attacking exhausts a Unit. It waits until its controller’s next turn to ready and take part in combat again."],
   ["Fatigue", "Drawing from an empty deck deals damage to your Workshop. The damage starts at 1 and increases by 1 with each failed draw."],
   ["Field", `The area where deployed Units stay. Each Workshop has room for up to ${FIELD_LIMIT} Units.`],
-  ["Frozen", "A Frozen Unit cannot attack, block, or be sacrificed. Frozen expires at the start of the turn of the player who froze it. If a Fire Tactic or Item would damage it first, prevent that damage and thaw the Unit."],
+  ["Frozen", "A Frozen Unit cannot attack, block, or be sacrificed. Frozen expires at the start of the turn of the player who froze it. If any Fire card would deal damage to it first, prevent that damage and thaw the Unit."],
   ["Heal", "Restore lost HP on a Unit or Workshop, up to its current maximum HP."],
   ["HP", "Hit points. Damage lowers HP and normally persists between turns. A Unit is defeated at zero HP."],
   ["Interrupt", "A supertype that lets you queue a Unit, Tactic, or Item in an Interrupt window as well as play it during either Deployment phase. Each player may queue one card per window and pays its mana when queuing it."],
@@ -60,7 +60,7 @@ export const mechanics = [
   ["Unique", "Include at most one copy of this card in each deck."],
   ["Unit", "A card that stays on the field after Deployment. Its ATK and HP govern how it fights and how much damage it can take."],
   ["Ward", "A temporary shield for a Unit or Workshop. Ward 2 absorbs up to 2 incoming damage in total. Any leftover Ward expires at turn end."],
-  ["On Thaw", "An effect that triggers when this Unit’s Frozen status expires or is removed by a Fire Tactic or Item. Choose any required target when prompted."],
+  ["On Thaw", "An effect that triggers when this Unit’s Frozen status expires or is removed by damage from any Fire card. Choose any required target when prompted."],
   ["On Leave", "Triggers when the Unit leaves the field for any reason, including defeat, sacrifice, Remove, Delete, or returning to hand."],
   ["When Defeated", "An effect that triggers when a Unit is defeated by damage or an effect such as sacrifice."],
   ["Workshop", `Your side of the duel starts with ${START_HP} HP. Reduce the rival Workshop to zero to win. Simultaneous Workshop defeats are a draw.`],

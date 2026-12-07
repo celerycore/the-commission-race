@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=number-five-slime";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=fire-thaw";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=number-five-slime";
-import { rivalStep } from "./rival.mjs?v=number-five-slime";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=number-five-slime";
-import { mechanics } from "./glossary.mjs?v=number-five-slime";
+} from "./game.mjs?v=fire-thaw";
+import { rivalStep } from "./rival.mjs?v=fire-thaw";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=fire-thaw";
+import { mechanics } from "./glossary.mjs?v=fire-thaw";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -163,7 +163,7 @@ function cardExplanation(definition) {
     notes.push("You may also use this card in an Interrupt window by paying its mana cost and choosing a legal target.");
   }
   if (definition.onThaw) {
-    notes.push("Number Five thaws when its Freeze expires or when a Fire Tactic or Item would damage it. Choose an enemy Unit when prompted. If the enemy field is empty, draw a card immediately.");
+    notes.push("Number Five thaws when its Freeze expires or when any Fire card would damage it. Choose an enemy Unit when prompted. If the enemy field is empty, draw a card immediately.");
   } else if (definition.effect?.kind === "icicleDisaster") {
     notes.push("The damage always applies. If you control a Unit named Edelweiss when this Tactic resolves, the surviving enemy Units become Frozen until your next turn.");
   } else if (definition.enter?.kind === "removeExhaustedOrDraw") {

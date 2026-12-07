@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=number-five-slime";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=fire-thaw";
 import {
   actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
-} from "./game.mjs?v=number-five-slime";
+} from "./game.mjs?v=fire-thaw";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;

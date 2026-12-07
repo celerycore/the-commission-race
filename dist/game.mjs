@@ -1,4 +1,4 @@
-import { card, copyLimit, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=number-five-slime";
+import { card, copyLimit, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=fire-thaw";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -97,8 +97,7 @@ function hurt(target, amount) {
 }
 
 function hitWithCard(game, target, amount, source) {
-  if (amount > 0 && isFrozen(target) && source?.element === "Fire" &&
-      (source.type === "Tactic" || source.type === "Item")) {
+  if (amount > 0 && isFrozen(target) && source?.element === "Fire") {
     thawUnit(game, findUnit(game, target.uid).side, target);
     log(game, `${source.name} thaws ${card(target.id).name}. The damage is prevented.`, "impact");
     return 0;
@@ -326,7 +325,7 @@ function summon(game, side, entry, target) {
   const definition = card(entry.id);
   const unit = { ...entry, hp: definition.hp, items: [], boost: 0, ward: 0, fresh: true, exhausted: false, stunned: false };
   player.board.push(unit);
-  if (definition.enter) effect(game, side, definition.enter, target || unitKey(unit.uid));
+  if (definition.enter) effect(game, side, definition.enter, target || unitKey(unit.uid), definition);
 }
 
 function cleanDefeated(game) {
@@ -342,11 +341,11 @@ function cleanDefeated(game) {
       log(game, `${definition.name} is defeated.`);
     }
   }
-  for (const { unit, definition, side } of fallen) {
+  for (const { definition, side } of fallen) {
     if (definition.fallen === "draw") draw(game, side, 1);
     if (definition.fallen === "shade") summon(game, side, { id: "shade", uid: ++game.seq });
     if (definition.fallen?.kind === "randomEnemyDamage") {
-      randomEnemyDamage(game, side, definition.fallen.amount, card(unit.id).name);
+      randomEnemyDamage(game, side, definition.fallen.amount, definition);
       cleanDefeated(game);
     }
   }
@@ -395,9 +394,9 @@ function randomEnemyDamage(game, side, amount, source) {
   const enemy = game.players[other(side)];
   const candidates = [...enemy.board, enemy];
   const target = candidates[Math.floor(game.random() * candidates.length)];
-  const damage = hurt(target, amount);
+  const damage = hitWithCard(game, target, amount, source);
   const targetName = target === enemy ? enemy.name : card(target.id).name;
-  log(game, `${source} deals ${damage} damage to ${targetName}.`, "impact");
+  log(game, `${source?.name ?? game.players[side].name} deals ${damage} damage to ${targetName}.`, "impact");
 }
 
 function effect(game, side, instruction, key = "", source) {
@@ -415,7 +414,7 @@ function effect(game, side, instruction, key = "", source) {
       player.mana = 0;
       break;
     case "randomEnemyDamage":
-      randomEnemyDamage(game, side, amount, unit ? card(unit.id).name : player.name);
+      randomEnemyDamage(game, side, amount, source);
       break;
     case "heal": if (subject) subject.hp = Math.min(unit ? maxHp(unit) : START_HP, subject.hp + amount); break;
     case "healWorkshop": player.hp = Math.min(START_HP, player.hp + amount); break;
@@ -681,13 +680,13 @@ function combat(game) {
     if (!blocker && game.blocks.some(({ attack }) => attack === attacker.uid)) {
       log(game, `Lane ${number} opens.`);
     }
-    hits.push({ target: blocker ?? enemy, amount: power(attacker), source: card(attacker.id) });
-    if (blocker) hits.push({ target: attacker, amount: power(blocker) });
+    hits.push({ target: blocker ?? enemy, amount: power(attacker), source: card(attacker.id), attacking: true });
+    if (blocker) hits.push({ target: attacker, amount: power(blocker), source: card(blocker.id), attacking: false });
   }
   const onHitEffects = [];
-  for (const { target, amount, source } of hits) {
-    const damage = hurt(target, amount);
-    if (!source) continue;
+  for (const { target, amount, source, attacking } of hits) {
+    const damage = hitWithCard(game, target, amount, source);
+    if (!attacking) continue;
     const hitWorkshop = target === enemy;
     log(game, hitWorkshop
       ? `${source.name} strikes ${enemy.name} for ${damage}.`
@@ -695,10 +694,12 @@ function combat(game) {
     const targetType = hitWorkshop ? "Workshop" : "Unit";
     const trigger = source.onHit;
     if (damage > 0 && trigger && (!trigger.against || trigger.against === targetType)) {
-      onHitEffects.push(trigger);
+      onHitEffects.push({ trigger, source });
     }
   }
   cleanDefeated(game);
-  for (const trigger of onHitEffects) effect(game, side, trigger);
-  if (!checkWin(game)) beginPostAttackDeployment(game);
+  for (const { trigger, source } of onHitEffects) effect(game, side, trigger, "", source);
+  if (checkWin(game)) return;
+  beginPostAttackDeployment(game);
+  if (game.thaws.length) resumeAfterThaw(game, game.phase);
 }
