@@ -66,7 +66,7 @@ const slots = [
   [60, "foxfire-token", "2026-12-07"],
   [61, "evocation-gravity", "2026-12-07"],
   [62, "number-five", "2026-12-07"],
-  [63, "marble-golem", "2026-12-07"],
+  [67, "marble-golem", "2026-12-07"],
 ];
 
 export const catalogNumber = (number) => String(number).padStart(3, "0");

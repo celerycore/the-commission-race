@@ -6,7 +6,7 @@ import {
   workshopKey,
 } from "./game.mjs?v=falkirk-marble-golem";
 import { rivalStep } from "./rival.mjs?v=falkirk-marble-golem";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=falkirk-marble-golem";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=golem-067";
 import { mechanics } from "./glossary.mjs?v=falkirk-marble-golem";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
