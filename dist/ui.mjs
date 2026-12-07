@@ -481,15 +481,15 @@ function playPanel(chosen, boardTargeting = false) {
   const selection = input.target ? targetLabel(game, input.target, targetEffect) : "";
   const prompt = selection || (boardTargeting ? "Tap a highlighted target." :
     otherTargets.length && !discardChoice ? "Choose an effect." : "");
-  const action = game.phase === "interrupt" ? "Queue" : "Play";
-  const caption = boardTargeting ? action : game.phase === "interrupt" ? "Queue Interrupt" : `Play ${definition.type}`;
-  return `<section class="selected-card${boardTargeting ? " target-bar" : ""}" aria-label="Play ${escape(definition.name)}">
+  const interrupt = game.phase === "interrupt";
+  const caption = interrupt ? (boardTargeting ? "Queue" : "Queue Interrupt") : `Deploy ${definition.type}`;
+  return `<section class="selected-card${boardTargeting ? " target-bar" : ""}" aria-label="${interrupt ? "Queue" : "Deploy"} ${escape(definition.name)}">
     <div class="cast-caption"${boardTargeting ? ' tabindex="-1"' : ""}>
       <p class="cast-name"><strong>${escape(definition.name)}</strong><small>${cost} mana</small></p>
       ${prompt ? `<p class="target-prompt" role="status" title="${escape(prompt)}">${escape(prompt)}</p>` : ""}
     </div>
     <div class="cast-actions">
-      ${button("cast", caption, { accessible: `${action} ${definition.name}`,
+      ${button("cast", caption, { accessible: `${caption} · ${definition.name}`,
         primary: true, disabled: !targets.includes(input.target), key: "cast",
       })}
       ${button("cancel-play", "Cancel", { accessible: "Cancel card selection" })}
