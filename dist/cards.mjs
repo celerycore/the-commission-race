@@ -55,8 +55,8 @@ export const cards = [
   unit("tidemote", "Tidemote", "Water", 1, 1, 2, "Elemental", ""),
   unit("keeper", "Veylport Tidekeeper", "Water", 3, 2, 3, "Mage", "On deploy, heal your Workshop by 2.", { enter: { kind: "healWorkshop", amount: 2 } }),
   unit("courier", "Deepwater Courier", "Water", 4, 3, 3, "Scout", "On deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
-  unit("lookout", "Veylport Lookout", "Water", 2, 1, 2, "Scout", "On deploy, gain Ward 1 this turn.",
-    { interrupt: true, enter: { kind: "selfWard", amount: 1 } }),
+  unit("lookout", "Blue Alchemy Slime", "Water", 2, 1, 2, "Slime", "On deploy, gain Ward 1 this turn.",
+    { art: "./art/blue-alchemy-slime.webp", interrupt: true, enter: { kind: "selfWard", amount: 1 } }),
   tactic("mend", "Tidal Mend", "Water", 2, "Heal an allied Unit or your Workshop by 3.", "heal", 3, "ally"),
   interruptTactic("backwash", "Backwash", "Water", 2, "Return an enemy Unit to its owner's hand.", "bounce", 0, "enemyUnit"),
 
@@ -182,7 +182,7 @@ export const presets = [
   },
   {
     id: "control", name: "Glacial Sanctuary", role: "Control",
-    plan: "Use Veylport Lookout and healing to stabilize. Deploy Edelweiss before Icicle Disaster to Freeze the enemy field.",
+    plan: "Use Blue Alchemy Slime and healing to stabilize. Deploy Edelweiss before Icicle Disaster to Freeze the enemy field.",
     cards: expand([["familiar",2],["adept",2],["edelweiss",2],["icicle",1],["stasis",3],["tidemote",2],["keeper",1],["lookout",2],["backwash",2],["celestine",2],["renewal",1],["luminous",1]]),
   },
   {

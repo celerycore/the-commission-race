@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=five-cauldron-slimes";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=blue-alchemy-slime";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=five-cauldron-slimes";
-import { rivalStep } from "./rival.mjs?v=five-cauldron-slimes";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=five-cauldron-slimes";
-import { mechanics } from "./glossary.mjs?v=five-cauldron-slimes";
+} from "./game.mjs?v=blue-alchemy-slime";
+import { rivalStep } from "./rival.mjs?v=blue-alchemy-slime";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=blue-alchemy-slime";
+import { mechanics } from "./glossary.mjs?v=blue-alchemy-slime";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");

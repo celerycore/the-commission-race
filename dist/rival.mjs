@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=five-cauldron-slimes";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=blue-alchemy-slime";
 import {
   actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, workshopKey,
-} from "./game.mjs?v=five-cauldron-slimes";
+} from "./game.mjs?v=blue-alchemy-slime";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
