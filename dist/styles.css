@@ -75,6 +75,7 @@ main { padding-bottom: 1.4rem; }
 .lightning { --color: #f6d894; --tint: #524129; --line: #a9894d; }
 .light { --color: #fff2c3; --tint: #514732; --line: #aa9a68; }
 .dark { --color: #e9c9ff; --tint: #453453; --line: #9471a9; }
+.elementless { --color: #e5e8ee; --tint: #343d47; --line: #7a8793; }
 .mark { display: inline-flex; align-items: center; gap: .24rem; max-width: 100%; padding: .12rem .42rem .12rem .2rem; border-radius: .45rem; background: var(--tint);
   border: 1px solid var(--line); color: var(--color); font-weight: 720; font-size: .75rem; white-space: nowrap; line-height: 1.15; }
 .element-icon { display: inline-grid; place-items: center; flex: none; width: 1.35rem; height: 1.35rem;
@@ -89,7 +90,7 @@ main { padding-bottom: 1.4rem; }
 .builder-deck .muted { margin-top: .35rem; font-size: .88rem; }
 .type-totals { display: flex; flex-wrap: wrap; gap: .45rem; color: var(--muted); font-size: .87rem; margin: .45rem 0; }
 .element-count { display: inline-flex; align-items: center; gap: .18rem; font-size: .8rem; }
-.curve { display: grid; grid-template-columns: repeat(5,1fr); gap: .26rem; margin: .57rem 0; }
+.curve { display: grid; grid-template-columns: repeat(6,1fr); gap: .26rem; margin: .57rem 0; }
 .curve div { display: grid; grid-template-rows: 1rem 1.3rem auto; gap: .2rem; text-align: center; color: var(--muted); }
 .curve b { font-size: .82rem; color: var(--ink); }
 .curve div > span { position: relative; display: block; border-radius: .2rem; background: #142124; overflow: hidden; }

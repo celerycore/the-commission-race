@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=blue-slime-ward";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=luna-slime";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=blue-slime-ward";
-import { rivalStep } from "./rival.mjs?v=blue-slime-ward";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=blue-slime-ward";
-import { mechanics } from "./glossary.mjs?v=blue-slime-ward";
+} from "./game.mjs?v=luna-slime";
+import { rivalStep } from "./rival.mjs?v=luna-slime";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=luna-slime";
+import { mechanics } from "./glossary.mjs?v=luna-slime";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -82,6 +82,7 @@ function deckOptions(selected, lists = decks()) {
   return lists.map((deck) => option(deck.id, validDeck(deck.cards) ? deck.name : `${deck.name} · needs edits`, selected)).join("");
 }
 
+const cardElements = [...ELEMENTS, ELEMENTLESS];
 const elementIcons = {
   Fire: "🔥", Water: "💧", Earth: "🪨", Wind: "🍃",
   Ice: "❄", Lightning: "⚡", Light: "☀", Dark: "☾",
@@ -233,7 +234,7 @@ function showCardDetails(id) {
       ${definition.flavor ? `<p><em>“${escape(definition.flavor)}”</em></p>` : ""}
       <h3>How to use it</h3>
       ${cardExplanation(definition).map((note) => `<p>${escape(note)}</p>`).join("")}
-      ${!definition.token ? '<p class="details-cost">Attune this element to pay the printed mana cost. Without that affinity, the card costs 1 extra mana.</p>' : ""}
+      ${!definition.token ? '<p class="details-cost">' + (definition.element === ELEMENTLESS ? "Elementless cards always use their printed mana cost." : "Attune this element to pay the printed mana cost. Without that affinity, the card costs 1 extra mana.") + "</p>" : ""}
       ${definition.type === "Unit" && fieldAbilityList(definition).length
         ? `<h3>Field icons</h3><div class="field-legend">${fieldAbilityIcons(definition, true)}</div>` : ""}
     </div></div>
@@ -297,7 +298,7 @@ function galleryView() {
       <label>Search cards<input type="search" id="gallery-search" value="${escape(gallery.query)}"
         placeholder="Name, number, or type" autocomplete="off" aria-controls="gallery-results"></label>
       <label>Affinity<select id="gallery-affinity" aria-controls="gallery-results">
-        ${option("", "All affinities", gallery.element)}${ELEMENTS.map((element) => option(element, element, gallery.element)).join("")}
+        ${option("", "All affinities", gallery.element)}${cardElements.map((element) => option(element, element, gallery.element)).join("")}
       </select></label>
     </div>
     <p id="gallery-count" class="muted" role="status"></p>
@@ -307,11 +308,11 @@ function galleryView() {
 
 function overview(ids) {
   const definitions = ids.map(card);
-  const byElement = ELEMENTS.map((element) => [element, definitions.filter((entry) => entry.element === element).length]);
+  const byElement = cardElements.map((element) => [element, definitions.filter((entry) => entry.element === element).length]);
   const byType = CARD_TYPES.map((type) => [type, definitions.filter((entry) => entry.type === type).length]);
   const interrupts = definitions.filter((entry) => entry.interrupt).length;
-  const counts = Array.from({ length: 5 }, (_, index) =>
-    definitions.filter((entry) => Math.min(entry.cost, 5) === index + 1).length);
+  const counts = Array.from({ length: 6 }, (_, index) =>
+    definitions.filter((entry) => Math.min(entry.cost, 5) === index).length);
   return { byElement, byType, counts, interrupts };
 }
 
@@ -397,7 +398,7 @@ function deckLab() {
       <div class="marks">${stats.byElement.filter(([, count]) => count).map(([element, count]) =>
         `<span class="element-count">${mark(element)} <b>${count}</b></span>`).join("")}</div>
       <div class="curve" aria-label="Printed mana curve">
-        ${stats.counts.map((count, index) => `<div><b>${count}</b><span style="--bar:${Math.round(100 * count / Math.max(...stats.counts, 1))}%"></span><small>${index === 4 ? "5+" : index + 1} mana</small></div>`).join("")}
+        ${stats.counts.map((count, index) => `<div><b>${count}</b><span style="--bar:${Math.round(100 * count / Math.max(...stats.counts, 1))}%"></span><small>${index === 5 ? "5+" : index} mana</small></div>`).join("")}
       </div>
       <div class="deck-list">${sorted.length ? sorted.map(([id, count]) => `<div class="deck-row${count > copyLimit(id) ? " over-limit" : ""}">
         ${mark(card(id).element)} <button type="button" class="deck-card-name" data-action="card-details" data-value="${escape(id)}"
@@ -415,7 +416,7 @@ function deckLab() {
       <div class="filters">
         <input id="search" type="search" aria-label="Search cards" placeholder="Search cards" value="${escape(draft.query)}">
         <select id="element-filter" aria-label="Filter by affinity">${option("", "All affinities", draft.element)}
-          ${ELEMENTS.map((element) => option(element, element, draft.element)).join("")}</select>
+          ${cardElements.map((element) => option(element, element, draft.element)).join("")}</select>
         <select id="type-filter" aria-label="Filter by card type">${option("", "All types", draft.type)}
           ${CARD_TYPES.map((type) => option(type, type, draft.type)).join("")}</select>
         <label class="interrupt-filter"><input id="interrupt-filter" type="checkbox" ${draft.interruptOnly ? "checked" : ""}> Interrupt only</label>

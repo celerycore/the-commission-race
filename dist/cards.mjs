@@ -1,4 +1,5 @@
 export const ELEMENTS = ["Fire", "Water", "Earth", "Wind", "Ice", "Lightning", "Light", "Dark"];
+export const ELEMENTLESS = "Elementless";
 export const CARD_TYPES = ["Unit", "Tactic", "Item"];
 export const DECK_SIZE = 21;
 export const MAX_COPIES = 3;
@@ -23,6 +24,8 @@ const fireTactic = (id, name, cost, rule, kind, amount, target, subtype = "Evoca
 const rushRule = "Rush. Can attack this turn if deployed before combat.";
 
 export const cards = [
+  unit("luna-slime", "Luna Slime", ELEMENTLESS, 0, 0, 1, "Slime", "",
+    { art: "./art/luna-slime.webp" }),
   unit("runner", "Cinder Runner", "Fire", 1, 1, 1, "Scout", rushRule, { rush: true }),
   unit("duelist", "Capital Guild Vanguard", "Fire", 2, 2, 1, "Warrior", rushRule,
     { rush: true, art: "./art/capital-guild-vanguard-armored.webp" }),

@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=blue-slime-ward";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=luna-slime";
 import {
   actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
-} from "./game.mjs?v=blue-slime-ward";
+} from "./game.mjs?v=luna-slime";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;

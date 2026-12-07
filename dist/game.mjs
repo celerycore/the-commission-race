@@ -1,4 +1,4 @@
-import { card, copyLimit, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=blue-slime-ward";
+import { card, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=luna-slime";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -239,7 +239,7 @@ export function attune(game, choice) {
   return true;
 }
 
-export const manaCost = (player, definition) => definition.cost + Number(!player.affinities.includes(definition.element));
+export const manaCost = (player, definition) => definition.cost + Number(definition.element !== ELEMENTLESS && !player.affinities.includes(definition.element));
 export const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
   !unit.exhausted && canFight(unit) && (!unit.fresh || card(unit.id).rush));
 export const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && canFight(unit) && !unit.cannotBlock);
