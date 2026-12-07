@@ -1,4 +1,4 @@
-import { card, copyLimit, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=aelune-fire-preset";
+import { card, copyLimit, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=gravity-bind";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -10,6 +10,8 @@ export function power(unit) {
   const equippedAttack = unit.items.reduce((total, item) => total + card(item.id).effect.amount, 0);
   return Math.max(0, card(unit.id).attack + unit.boost + equippedAttack);
 }
+export const isBound = (unit) => unit.items.some(({ id }) => card(id).preventsCombat);
+const canFight = (unit) => !unit.stunned && !isFrozen(unit) && !isBound(unit);
 export const isFrozen = (unit) => unit?.frozenBy != null;
 export const controlsEdelweiss = (game, side) => game.players[side].board.some((unit) =>
   unit.hp > 0 && card(unit.id).name.split(",")[0] === "Edelweiss");
@@ -182,8 +184,8 @@ export function attune(game, choice) {
 
 export const manaCost = (player, definition) => definition.cost + Number(!player.affinities.includes(definition.element));
 export const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
-  !unit.exhausted && !unit.stunned && !isFrozen(unit) && (!unit.fresh || card(unit.id).rush));
-export const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && !unit.stunned && !isFrozen(unit) && !unit.cannotBlock);
+  !unit.exhausted && canFight(unit) && (!unit.fresh || card(unit.id).rush));
+export const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && canFight(unit) && !unit.cannotBlock);
 
 function findUnit(game, uid) {
   for (const [side, player] of game.players.entries()) {
@@ -607,10 +609,10 @@ export function lockBlocks(game, blocks) {
 export function combatLanes(game, blocks = game.blocks) {
   return game.attacks.flatMap((id, index) => {
     const attacker = findUnit(game, id)?.unit;
-    if (!attacker || attacker.stunned || isFrozen(attacker)) return [];
+    if (!attacker || !canFight(attacker)) return [];
     const pair = blocks.find(({ attack }) => attack === id);
     const blocker = pair ? findUnit(game, pair.block)?.unit : null;
-    return [{ number: index + 1, attacker, blocker: blocker?.stunned || isFrozen(blocker) || blocker?.cannotBlock ? null : blocker ?? null }];
+    return [{ number: index + 1, attacker, blocker: blocker && canFight(blocker) && !blocker.cannotBlock ? blocker : null }];
   });
 }
 

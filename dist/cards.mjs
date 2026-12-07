@@ -133,9 +133,9 @@ export const cards = [
   interruptTactic("offering", "Obsidian Offering", "Dark", 1, "Sacrifice an allied Unit. Draw two cards.", "sacrifice", 2, "allyUnit"),
   tactic("recall", "Grave Recall", "Dark", 1, "Return a Unit from your discard to your hand.", "recover", 0, "discardUnit"),
   {
-    ...tactic("evocation-gravity", "Evocation Gravity", "Dark", 2,
-      "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
-    subtype: "Evocation",
+    ...tactic("evocation-gravity", "Gravity Bind", "Dark", 2,
+      "Attach to any Unit. The enchanted Unit can’t attack or block.", "attach", 0, "anyUnit"),
+    subtype: "Evocation Enchant", preventsCombat: true,
   },
   interruptTactic("void", "Void Screen", "Dark", 2,
     "Choose one. Cancel a pending enemy Tactic or Interrupt, or Remove a random enemy Unit.", "cancelOrRemove", 0, "cancelOrRemove"),

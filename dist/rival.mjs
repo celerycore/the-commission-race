@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=aelune-fire-preset";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=gravity-bind";
 import {
-  actor, attune, controlsEdelweiss, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
+  actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, workshopKey,
-} from "./game.mjs?v=aelune-fire-preset";
+} from "./game.mjs?v=gravity-bind";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -56,7 +56,11 @@ function rateEffect(game, side, option, key) {
       return involved ? 4 : canAttackLater ? 2.4 : 0;
     }
     case "attach": {
-      const { hpBonus, onBearerLeaveDamage } = option.definition;
+      const { hpBonus, onBearerLeaveDamage, preventsCombat } = option.definition;
+      if (preventsCombat) {
+        if (mine.board.includes(target) || isBound(target)) return 0;
+        return 1.2 + power(target) * 0.75 + Math.min(target.hp, 4) * 0.35;
+      }
       if (!hpBonus) return 1.4 + amount * 0.75 + involved;
       if (!mine.board.includes(target)) {
         const canDefeat = eligibleAttackers(game).some((unit) => power(unit) >= maxHp(target) + hpBonus + target.ward);
@@ -71,7 +75,7 @@ function rateEffect(game, side, option, key) {
         : 1 + (maxHp(target) - target.hp) * 1.5 + power(target) / 2 - collateral;
     }
     case "stun":
-      return game.window?.lane === "post-deployment" || target.stunned || isFrozen(target) ||
+      return game.window?.lane === "post-deployment" || target.stunned || isFrozen(target) || isBound(target) ||
         (game.window?.lane === "deployment" && target.exhausted) ? 0
         : 1.5 + power(target) / 2 + involved;
     case "bounce": return 1.8 + card(target.id).cost * 0.6 + involved;
@@ -79,7 +83,7 @@ function rateEffect(game, side, option, key) {
       sum + (unit.hp + unit.ward > amount && !isFrozen(unit) ? 1.5 + power(unit) * 0.5 : 0), 0) : 0);
     case "fireWall": return enemy.board.reduce((sum, unit) =>
       sum + (isFrozen(unit) ? -1 : unit.hp + unit.ward <= amount ? 3 + power(unit) / 2 : 0.5), 0) + (game.phase === "deploy" && eligibleAttackers(game).length
-      ? Math.min(enemy.board.filter((unit) => !unit.exhausted && !unit.stunned && !isFrozen(unit) && !unit.cannotBlock).length,
+      ? Math.min(enemy.board.filter((unit) => !unit.exhausted && !unit.stunned && !isFrozen(unit) && !isBound(unit) && !unit.cannotBlock).length,
         eligibleAttackers(game).length) * 1.5 : 0);
     case "draw": return mine.deck.length < amount ? 0 : mine.hand.length < 4 ? 4.3 : 2.1;
     case "sacrifice": return mine.deck.length < amount ? 0 : 3.1 +

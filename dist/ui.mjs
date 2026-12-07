@@ -1,12 +1,12 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=aelune-fire-preset";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=gravity-bind";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=aelune-fire-preset";
-import { rivalStep } from "./rival.mjs?v=aelune-fire-preset";
-import { mechanics } from "./glossary.mjs?v=aelune-fire-preset";
+} from "./game.mjs?v=gravity-bind";
+import { rivalStep } from "./rival.mjs?v=gravity-bind";
+import { mechanics } from "./glossary.mjs?v=gravity-bind";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -167,6 +167,8 @@ function cardExplanation(definition) {
     notes.push("Choose either to cancel a pending enemy card or to Remove a random enemy Unit. Random selection happens when this card resolves.");
   } else if (definition.effect?.target === "enemyCombatUnit") {
     notes.push("The enemy target must currently be attacking or blocking. A defeated blocker leaves its lane open.");
+  } else if (definition.preventsCombat) {
+    notes.push("Choose a Unit on either side. It can’t attack or block while Gravity Bind is attached. When the Unit leaves the field, Gravity Bind goes to its owner’s discard.");
   } else if (definition.onBearerLeaveDamage) {
     notes.push("Choose any Unit on either side. Its side takes the On Leave damage if it is defeated, sacrificed, Removed, or returned to hand. Ward can absorb this damage.");
   } else if (definition.effect?.target === "any") {
@@ -447,7 +449,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
     const tag = canTarget || action ? "button" : "article";
     const attachments = unit.items.map(({ id }) => {
       const attached = card(id);
-      const bonus = attached.hpBonus ? `+${attached.hpBonus} HP · On Leave` : `+${attached.effect.amount} ATK`;
+      const bonus = attached.preventsCombat ? "Can’t attack or block" : attached.hpBonus ? `+${attached.hpBonus} HP · On Leave` : `+${attached.effect.amount} ATK`;
       return `<small>${escape(attached.name)} · ${bonus}</small>`;
     }).join(" ");
     const targetName = `${definition.name}, ${power(unit)} ATK, ${unit.hp} HP${isFrozen(unit) ? ", Frozen" : ""}, ${player.name}, slot ${index + 1}`;
