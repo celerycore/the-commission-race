@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=clash-controls";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=aelune-strategems";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -9,6 +9,8 @@ export const mechanics = [
   ["Attune", "Choose a new affinity or a Mana Boost at the start of your turn. Cards of attuned affinities cost their printed mana. Unattuned cards cost 1 extra mana."],
   ["Block", "Assign a ready Unit to an attacking Unit. Each blocker covers one attacker. A blocker that leaves play or is stunned opens its lane."],
   ["Cancel", "An effect such as Void Screen can cancel a pending Tactic or Interrupt. The canceled card is discarded with its mana already spent."],
+  ["Can’t block", "The Unit cannot block for the rest of the turn. It can still attack if otherwise eligible."],
+  ["Enchant", "An attached Tactic grants its stated effect while its bearer remains on the field. The Tactic goes to discard when the bearer leaves."],
   ["Clash Interrupt", "The Interrupt window that opens after attackers and blocks are locked, before combat damage."],
   ["Combat Damage", "A blocked attacker and its blocker deal their ATK to each other simultaneously. An unblocked attacker hits the defending Workshop."],
   ["Combat Lane", "A numbered pairing between an attacker and its blocker. Matching lane labels show which Units will fight each other."],

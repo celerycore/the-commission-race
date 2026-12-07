@@ -1,12 +1,12 @@
-import { card, cards, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=clash-controls";
+import { card, cards, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=aelune-strategems";
 import {
-  actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
+  fireballDamage, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=clash-controls";
-import { rivalStep } from "./rival.mjs?v=clash-controls";
-import { mechanics } from "./glossary.mjs?v=clash-controls";
+} from "./game.mjs?v=aelune-strategems";
+import { rivalStep } from "./rival.mjs?v=aelune-strategems";
+import { mechanics } from "./glossary.mjs?v=aelune-strategems";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -432,7 +432,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
       action === "block-unit" ? blocking && selectedLane : attacking;
     const statuses = [
       attacking && !lane ? "Attacking" : "",
-      unit.stunned ? "Stunned" : unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
+      unit.stunned ? "Stunned" : unit.cannotBlock ? "Can’t block" : unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
       unit.ward ? `Ward ${unit.ward}` : "",
     ].filter(Boolean);
     const tag = canTarget || action ? "button" : "article";
@@ -492,13 +492,15 @@ function playPanel(chosen, boardTargeting = false) {
   const otherTargets = targets.length > 1 ? targets.filter((key) => key && !isBoardTarget(key)) : [];
   const discardChoice = targetEffect?.target === "discardUnit";
   const selection = input.target ? targetLabel(game, input.target, targetEffect) : "";
-  const prompt = selection || (boardTargeting ? "Tap a highlighted target." :
+  const targetPrompt = selection || (boardTargeting ? "Tap a highlighted target." :
     otherTargets.length && !discardChoice ? "Choose an effect." : "");
+  const fireball = targetEffect?.kind === "fireball";
+  const prompt = fireball ? `${fireballDamage(game.players[actor(game)].mana - cost)} damage · ${targetPrompt}` : targetPrompt;
   const interrupt = game.phase === "interrupt";
   const caption = interrupt ? (boardTargeting ? "Queue" : "Queue Interrupt") : `Deploy ${definition.type}`;
   return `<section class="selected-card${boardTargeting ? " target-bar" : ""}" aria-label="${interrupt ? "Queue" : "Deploy"} ${escape(definition.name)}">
     <div class="cast-caption"${boardTargeting ? ' tabindex="-1"' : ""}>
-      <p class="cast-name"><strong>${escape(definition.name)}</strong><small>${cost} mana</small></p>
+      <p class="cast-name"><strong>${escape(definition.name)}</strong><small>${fireball ? "All mana" : `${cost} mana`}</small></p>
       ${prompt ? `<p class="target-prompt" role="status" title="${escape(prompt)}">${escape(prompt)}</p>` : ""}
     </div>
     <div class="cast-actions">

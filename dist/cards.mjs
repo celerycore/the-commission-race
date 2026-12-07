@@ -18,6 +18,8 @@ const item = (id, name, element, cost, attackBonus, traits = {}) => ({
   rule: `Attach to an allied Unit. It has +${attackBonus} ATK while this Item is attached.`,
   effect: { kind: "attach", amount: attackBonus, target: "allyUnit" },
 });
+const fireTactic = (id, name, cost, rule, kind, amount, target, subtype = "Evocation") =>
+  ({ ...tactic(id, name, "Fire", cost, rule, kind, amount, target), subtype });
 const rushRule = "Rush. Can attack this turn if deployed before combat.";
 
 export const cards = [
@@ -28,6 +30,15 @@ export const cards = [
     { art: "./art/aelune-battle-witch.webp", rush: true, enter: { kind: "recoverLatest", cardType: "Tactic" } }),
   tactic("volley", "Ember Volley", "Fire", 2, "Deal 2 to an enemy Unit or Workshop.", "damage", 2, "enemy"),
   interruptTactic("snap", "Cinder Snap", "Fire", 1, "Deal 1 to an enemy Unit.", "damage", 1, "enemyUnit"),
+
+  fireTactic("fire-wall", "Fire Wall", 3, "Deal 1 damage to all enemy Units. Those Units can’t block this turn.", "fireWall", 1),
+  fireTactic("flame-javelin", "Flame Javelin", 2, "Attach to an allied Fire Unit. It has +2 ATK while this card is attached.", "attach", 2, "allyFireUnit", "Conjuration Enchant"),
+  {
+    ...fireTactic("flame-shield", "Flame Shield", 4, "Deploy two 1/1 Fire Burning Shield tokens, as space allows.", "tokens", 2),
+    effect: { kind: "tokens", amount: 2, token: "burning-shield" },
+  },
+  fireTactic("immolation-circle", "Immolation Circle", 3, "Sacrifice an allied Fire Unit. Deal 2 damage to all enemy Units.", "immolation", 2, "allyFireUnit"),
+  fireTactic("fireball", "Fireball", 2, "Deal 1 damage plus your remaining mana to any Unit or Workshop. Set your mana to 0 as this resolves.", "fireball", 1, "any"),
 
   unit("tidemote", "Tidemote", "Water", 1, 1, 2, "Elemental", ""),
   unit("keeper", "Veylport Tidekeeper", "Water", 3, 2, 3, "Mage", "On deploy, heal your Workshop by 2.", { enter: { kind: "healWorkshop", amount: 2 } }),
@@ -115,6 +126,9 @@ export const cards = [
 ];
 
 const tokens = [
+  unit("burning-shield", "Burning Shield", "Fire", 0, 1, 1, "Token",
+    "When defeated, deal 1 damage to a random enemy Unit or Workshop.",
+    { token: true, fallen: { kind: "randomEnemyDamage", amount: 1 } }),
   unit("clay", "Clay Construct", "Earth", 0, 1, 1, "Token", "", { token: true }),
   unit("shade", "Shade", "Dark", 0, 1, 1, "Token", "", { token: true }),
 ];
@@ -123,6 +137,14 @@ export const card = (id) => registry.get(id);
 const expand = (counts) => counts.flatMap(([id, count]) => Array(count).fill(id));
 
 export const presets = [
+  {
+    id: "aelune-strategems", name: "Aelune’s Strategems", role: "Fire tactics",
+    plan: "Use Fire Wall to open a lane for Rush Units. Sacrifice Burning Shields to Immolation Circle, and save mana for Fireball.",
+    cards: expand([
+      ["aelune", 3], ["runner", 3], ["duelist", 3], ["snap", 1],
+      ["fire-wall", 2], ["flame-javelin", 3], ["flame-shield", 2], ["immolation-circle", 2], ["fireball", 2],
+    ]),
+  },
   {
     id: "rush", name: "Cinerosa Rush", role: "Aggro",
     plan: "Deploy cheap Rush Units and turn open lanes into damage. Use Aelune to recover a spent Tactic.",

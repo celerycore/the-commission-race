@@ -1,8 +1,9 @@
-import { card, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=clash-controls";
+import { card, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=aelune-strategems";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
 export const RANDOM_ENEMY_UNIT = "random-enemy-unit";
+export const fireballDamage = (mana) => 1 + mana;
 export function power(unit) {
   const equippedAttack = unit.items.reduce((total, item) => total + card(item.id).effect.amount, 0);
   return Math.max(0, card(unit.id).attack + unit.boost + equippedAttack);
@@ -162,7 +163,7 @@ export function attune(game, choice) {
 export const manaCost = (player, definition) => definition.cost + Number(!player.affinities.includes(definition.element));
 export const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
   !unit.exhausted && !unit.stunned && (!unit.fresh || card(unit.id).rush));
-export const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && !unit.stunned);
+export const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && !unit.stunned && !unit.cannotBlock);
 
 function findUnit(game, uid) {
   for (const [side, player] of game.players.entries()) {
@@ -210,6 +211,8 @@ function targets(game, side, effect) {
     case "enemy": return [...foe, workshopKey(other(side))];
     case "any": return [...foe, workshopKey(other(side)), ...ally, workshopKey(side)];
     case "allyUnit": return ally;
+    case "allyFireUnit": return game.players[side].board
+      .filter((unit) => card(unit.id).element === "Fire").map((unit) => unitKey(unit.uid));
     case "enemyUnit": return foe;
     case "exhaustedUnitOrDraw": return [DRAW_CARD, ...game.players.flatMap((player) =>
       player.board.filter((unit) => unit.exhausted).map((unit) => unitKey(unit.uid)))];
@@ -269,9 +272,13 @@ function cleanDefeated(game) {
       log(game, `${definition.name} is defeated.`);
     }
   }
-  for (const { definition, side } of fallen) {
+  for (const { unit, definition, side } of fallen) {
     if (definition.fallen === "draw") draw(game, side, 1);
     if (definition.fallen === "shade") summon(game, side, { id: "shade", uid: ++game.seq });
+    if (definition.fallen?.kind === "randomEnemyDamage") {
+      randomEnemyDamage(game, side, definition.fallen.amount, card(unit.id).name);
+      cleanDefeated(game);
+    }
   }
 }
 
@@ -286,6 +293,15 @@ function moveUnitOffField(player, unit, destination) {
   player.discard.push(...unit.items);
 }
 
+function randomEnemyDamage(game, side, amount, source) {
+  const enemy = game.players[other(side)];
+  const candidates = [...enemy.board, enemy];
+  const target = candidates[Math.floor(game.random() * candidates.length)];
+  const damage = hurt(target, amount);
+  const targetName = target === enemy ? enemy.name : card(target.id).name;
+  log(game, `${source} deals ${damage} damage to ${targetName}.`, "impact");
+}
+
 function effect(game, side, instruction, key = "") {
   const player = game.players[side];
   const enemy = game.players[other(side)];
@@ -296,15 +312,13 @@ function effect(game, side, instruction, key = "") {
   const { kind, amount } = instruction;
   switch (kind) {
     case "damage": if (subject) hurt(subject, amount); break;
-    case "randomEnemyDamage": {
-      const candidates = [...enemy.board, enemy];
-      const target = candidates[Math.floor(game.random() * candidates.length)];
-      const damage = hurt(target, amount);
-      const targetName = target === enemy ? enemy.name : card(target.id).name;
-      const source = unit ? card(unit.id).name : player.name;
-      log(game, `${source} deals ${damage} damage to ${targetName}.`, "impact");
+    case "fireball":
+      hurt(subject, fireballDamage(player.mana));
+      player.mana = 0;
       break;
-    }
+    case "randomEnemyDamage":
+      randomEnemyDamage(game, side, amount, unit ? card(unit.id).name : player.name);
+      break;
     case "heal": if (subject) subject.hp = Math.min(unit ? card(unit.id).hp : START_HP, subject.hp + amount); break;
     case "healWorkshop": player.hp = Math.min(START_HP, player.hp + amount); break;
     case "draw": draw(game, side, amount); break;
@@ -322,9 +336,20 @@ function effect(game, side, instruction, key = "") {
     case "boost": if (unit) unit.boost += amount; break;
     case "stun": if (unit) unit.stunned = true; break;
     case "tokens":
-      for (let i = 0; i < amount; i++) summon(game, side, { id: "clay", uid: ++game.seq });
+      for (let i = 0; i < amount; i++) summon(game, side, { id: instruction.token ?? "clay", uid: ++game.seq });
       break;
     case "sweep": for (const defender of enemy.board) hurt(defender, amount); break;
+    case "fireWall":
+      for (const defender of enemy.board) {
+        hurt(defender, amount);
+        defender.cannotBlock = true;
+      }
+      break;
+    case "immolation":
+      unit.hp = 0;
+      cleanDefeated(game);
+      for (const defender of enemy.board) hurt(defender, amount);
+      break;
     case "sacrifice":
       if (unit) {
         unit.hp = 0;
@@ -385,7 +410,7 @@ function openWindow(game, lane, lead = null) {
 function resolveCard(game, side, entry, definition, target) {
   if (definition.type === "Unit") {
     summon(game, side, entry, target);
-  } else if (definition.type === "Item" && definition.effect.kind === "attach") {
+  } else if (definition.effect.kind === "attach") {
     const bearer = findUnit(game, Number(target.slice(1))).unit;
     bearer.items.push(entry);
   } else {
@@ -475,6 +500,7 @@ function endTurn(game) {
       unit.ward = 0;
       unit.boost = 0;
       unit.stunned = false;
+      unit.cannotBlock = false;
     }
   }
   startTurn(game, other(game.active));
@@ -522,7 +548,7 @@ export function combatLanes(game, blocks = game.blocks) {
     if (!attacker || attacker.stunned) return [];
     const pair = blocks.find(({ attack }) => attack === id);
     const blocker = pair ? findUnit(game, pair.block)?.unit : null;
-    return [{ number: index + 1, attacker, blocker: blocker?.stunned ? null : blocker ?? null }];
+    return [{ number: index + 1, attacker, blocker: blocker?.stunned || blocker?.cannotBlock ? null : blocker ?? null }];
   });
 }
 
