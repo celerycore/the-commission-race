@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=vanguard-armored";
+import { card } from "./cards.mjs?v=vanguard-unit";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.

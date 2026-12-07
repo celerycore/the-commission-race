@@ -24,7 +24,7 @@ const rushRule = "Rush. Can attack this turn if deployed before combat.";
 
 export const cards = [
   unit("runner", "Cinder Runner", "Fire", 1, 1, 1, "Scout", rushRule, { rush: true }),
-  unit("duelist", "Capital Guild Vanguard", "Fire", 2, 2, 1, "Beastkin", rushRule,
+  unit("duelist", "Capital Guild Vanguard", "Fire", 2, 2, 1, undefined, rushRule,
     { rush: true, art: "./art/capital-guild-vanguard-armored.webp" }),
   unit("aelune", "Aelune, Battle Witch", "Fire", 4, 3, 2, "Beastkin",
     `${rushRule}\nOn deploy, return your most recently discarded Tactic to your hand.`,
