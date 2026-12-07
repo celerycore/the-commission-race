@@ -130,16 +130,16 @@ export const presets = [
   },
   {
     id: "riona", name: "Riona’s Volthazar", role: "Lightning tempo",
-    plan: "Open with Spark Apprentice and hold Lightning Punch for a blocker. Connect with Volthazar Bearer to recover a Lightning Interrupt Tactic. Aelune backs Riona up with Fire and Tactic recovery.",
+    plan: "Open with Spark Apprentice and Cinerosa Duelists. Hold Lightning Punch for a blocker so Riona can hit the Workshop and recover a Lightning Interrupt Tactic.",
     cards: expand([
-      ["spark", 3], ["riona", 3], ["aelune", 2],
-      ["knuckle-dusters", 3], ["lightning-punch", 3], ["arc", 2], ["static", 2], ["volley", 3],
+      ["spark", 3], ["riona", 3], ["aelune", 2], ["duelist", 3],
+      ["knuckle-dusters", 2], ["lightning-punch", 2], ["arc", 2], ["static", 2], ["volley", 2],
     ]),
   },
   {
     id: "control", name: "Glacial Sanctuary", role: "Control",
     plan: "Deploy Veylport Lookout in the Deployment Interrupt window to set up a block. Use healing, Stasis, and Backwash to stabilize for Edelweiss.",
-    cards: expand([["familiar",2],["adept",2],["edelweiss",2],["icicle",2],["stasis",3],["tidemote",1],["keeper",1],["lookout",2],["backwash",2],["celestine",2],["renewal",1],["luminous",1]]),
+    cards: expand([["familiar",2],["adept",2],["edelweiss",2],["icicle",1],["stasis",3],["tidemote",2],["keeper",1],["lookout",2],["backwash",2],["celestine",2],["renewal",1],["luminous",1]]),
   },
   {
     id: "reclaim", name: "Bellgrave Reclamation", role: "Sacrifice",
@@ -149,7 +149,7 @@ export const presets = [
   {
     id: "toolbox", name: "Outlander Toolbox", role: "Eight-affinity brew",
     plan: "Lead with Lightning, then access all eight affinities for answers such as Backwash, Stasis, and Void Screen.",
-    cards: expand([["spark",2],["riona",3],["arc",2],["static",1],["runner",2],["duelist",1],["lookout",1],["backwash",1],["sentry",1],["coil",1],["glider",2],["adept",1],["stasis",1],["celestine",1],["void",1]]),
+    cards: expand([["spark",2],["riona",3],["arc",2],["static",1],["runner",2],["duelist",1],["lookout",1],["backwash",1],["clayguard",1],["lightning-punch",1],["glider",2],["adept",1],["stasis",1],["celestine",1],["void",1]]),
   },
   {
     id: "gart", name: "Gart’s Atelier", role: "Alchemy midrange",

@@ -1,12 +1,12 @@
-import { card, cards, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs";
+import { card, cards, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=clash-controls";
 import {
-  actor, attune, combatLanes, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
+  actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
-  manaBoostAmount, manaCost, mulligan, newGame, passInterrupt, play, playable, power, targetLabel, unitKey, validDeck,
+  manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs";
-import { rivalStep } from "./rival.mjs";
-import { mechanics } from "./glossary.mjs";
+} from "./game.mjs?v=clash-controls";
+import { rivalStep } from "./rival.mjs?v=clash-controls";
+import { mechanics } from "./glossary.mjs?v=clash-controls";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -394,29 +394,42 @@ function workshop(side, boardTargets) {
   </header>`;
 }
 
-function laneIndicator(lane, blocking) {
+function laneIndicator(lane, blocking, liveCombat) {
   const label = blocking ? `Blocking ${card(lane.attacker.id).name}` :
-    lane.blocker ? `Blocked by ${card(lane.blocker.id).name}` : "Unblocked";
+    lane.blocker ? `Blocked by ${card(lane.blocker.id).name}` : "Open";
   const compactLabel = blocking ? "Blocking" : lane.blocker ? "Blocked" : "Open";
-  return `<span class="combat-link ${lane.blocker ? "paired" : "open"}">
-    <span class="combat-link-full"><b>Lane ${lane.number}</b><span>${escape(label)}</span></span>
-    <span class="combat-link-compact" aria-hidden="true">L${lane.number} <span class="combat-role">${compactLabel}</span></span></span>`;
+  const damage = lane.blocker && !blocking ? lane.damageToAttacker : lane.damageToDefender;
+  const hpLoss = damage ? `−${damage} HP` : "0 dmg";
+  const compactDamage = lane.blocker ? hpLoss : `→${damage}`;
+  const tense = liveCombat ? "takes" : "took";
+  const outcome = `${lane.blocker ? "" : "Workshop "}${tense} ${damage} damage`;
+  const summary = `Lane ${lane.number} · ${label} · ${outcome}`;
+  return `<span class="combat-link ${lane.blocker ? "paired" : "open"}" title="${escape(summary)}">
+    <span class="combat-link-full">
+      <b>Lane ${lane.number}</b><span>${escape(label)}</span><span>${outcome}</span>
+    </span>
+    <span class="combat-link-compact" aria-hidden="true">L${lane.number} <span class="combat-role">${compactLabel}</span> <b>${compactDamage}</b></span>
+  </span>`;
 }
 
-function battlefield(side, lanes, boardTargets, opposing = false) {
+function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }) {
   const player = game.players[side];
   const actorSide = actor(game);
-  const attackable = game.phase === "attack" && side === actorSide ? eligibleAttackers(game) : [];
-  const blockable = game.phase === "block" && side === actorSide ? eligibleBlockers(game) : [];
+  const attackable = game.phase === "attack" && isHuman() && side === actorSide ? eligibleAttackers(game) : [];
+  const blockers = game.phase === "block" && isHuman() ? eligibleBlockers(game) : [];
+  const blockable = input.lane !== null && side === actorSide ? blockers : [];
   const body = player.board.map((unit, index) => {
     const definition = card(unit.id);
     const key = unitKey(unit.uid);
     const canTarget = boardTargets.has(key);
-    const lane = lanes.find(({ attacker, blocker }) => attacker.uid === unit.uid || blocker?.uid === unit.uid);
-    const attacking = lane?.attacker.uid === unit.uid || game.phase === "attack" && input.attackers.includes(unit.uid);
-    const blocking = lane?.blocker?.uid === unit.uid;
-    const action = isHuman() && attackable.includes(unit) ? "attack-unit" :
-      isHuman() && blockable.includes(unit) ? "block-unit" : null;
+    const lane = lanes.find(({ attacker, blocker }) => attacker === unit || blocker === unit);
+    const attacking = liveCombat && lane?.attacker === unit || input.attackers.includes(unit.uid);
+    const blocking = lane?.blocker === unit;
+    const selectedLane = lane?.attacker.uid === input.lane;
+    const action = blockers.length && lane?.attacker === unit ? "lane" :
+      blockable.includes(unit) ? "block-unit" : attackable.includes(unit) ? "attack-unit" : null;
+    const pressed = action === "lane" ? selectedLane :
+      action === "block-unit" ? blocking && selectedLane : attacking;
     const statuses = [
       attacking && !lane ? "Attacking" : "",
       unit.stunned ? "Stunned" : unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
@@ -425,7 +438,7 @@ function battlefield(side, lanes, boardTargets, opposing = false) {
     const tag = canTarget || action ? "button" : "article";
     const targetName = `${definition.name}, ${power(unit)} ATK, ${unit.hp} HP, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
-      action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${Boolean(attacking || blocking)}"` : "";
+      action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : "";
     return `<div class="field-entry">
       <${tag} class="field-card ${elementClass(definition.element)}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls}>
         <span class="field-artwork">
@@ -435,7 +448,7 @@ function battlefield(side, lanes, boardTargets, opposing = false) {
         <span class="field-name" title="${escape(definition.name)}">${escape(definition.name)}</span>
         ${unit.items.length ? `<span class="field-items">${unit.items.map((item) => `<small>${escape(card(item.id).name)} · +${card(item.id).effect.amount} ATK</small>`).join(" ")}</span>` : ""}
         ${lane || statuses.length ? `<span class="field-status">
-          ${lane ? laneIndicator(lane, blocking) : ""}
+          ${lane ? laneIndicator(lane, blocking, liveCombat) : ""}
           ${statuses.length ? `<small>${statuses.join(" · ")}</small>` : ""}
         </span>` : ""}
         <span class="field-stats">
@@ -509,7 +522,24 @@ function decisionClock() {
   return isHuman() && seconds && deadline !== null ? '<span id="clock" class="clock"></span>' : "";
 }
 
-function actionPanel(lanes, chosen, boardTargeting) {
+function blockPanel(lanes) {
+  const lane = lanes.find(({ attacker }) => attacker.uid === input.lane);
+  let prompt = "Tap an attacker, then a blocker.";
+  if (!eligibleBlockers(game).length) prompt = "No ready Units to block.";
+  else if (lane?.blocker) prompt = `Lane ${lane.number} · Tap the blocker again to clear.`;
+  else if (lane) prompt = `Lane ${lane.number} · Tap a ready Unit.`;
+  const count = input.blocks.length;
+  const label = count ? `Lock ${count} block${count === 1 ? "" : "s"}` : "Take the attacks";
+  return `<section class="selected-card target-bar block-bar" aria-labelledby="phase-title">
+    <div>
+      <h2 id="phase-title" tabindex="-1">Assign blocks</h2>
+      <p class="target-prompt" role="status">${escape(prompt)}</p>
+    </div>
+    <div class="cast-actions">${button("blocks", label, { primary: true })}${decisionClock()}</div>
+  </section>`;
+}
+
+function actionPanel(chosen, boardTargeting) {
   if (game.phase === "over") {
     const result = game.winner === null ? "Draw" : game.winner === 0 && mode === "solo" ? "You win" : `${nameOf(game.winner)} wins`;
     return `<section class="phase-panel"><h2 id="phase-title" tabindex="-1">${escape(result)}</h2>
@@ -561,16 +591,6 @@ function actionPanel(lanes, chosen, boardTargeting) {
       copy = "Select ready Units to attack. Attacking leaves them exhausted until your next turn.";
       primary = button("attacks", input.attackers.length ? `Lock ${count(input.attackers.length, "attack", "attacks")}` : "Skip attack", { primary: true });
       break;
-    case "block":
-      copy = "Select an attacker, then tap a ready Unit to block it.";
-      extra = `<div class="targets" aria-label="Attacking lanes">${lanes.map(({ number, attacker, blocker }) => {
-        const id = attacker.uid;
-        const status = blocker ? `Blocked by ${card(blocker.id).name}` : "Unblocked";
-        return button("lane", escape(`Lane ${number} · ${targetLabel(game, `u${id}`)} · ${status}`),
-          { value: id, pressed: (input.lane ?? game.attacks[0]) === id, key: `lane-${id}` });
-      }).join("")}</div>`;
-      primary = button("blocks", input.blocks.length ? `Lock ${count(input.blocks.length, "block", "blocks")}` : "Take the attacks", { primary: true });
-      break;
     case "interrupt": {
       const leadAction = game.window.lane === "tactic-response" ? "played" : "queued";
       copy = pending ? "Respond with an Interrupt or pass." : "Play an Interrupt or pass.";
@@ -599,16 +619,18 @@ function matchView() {
   const boardTargets = new Set(chosen?.targets.filter(isBoardTarget));
   const boardTargeting = boardTargets.size > 0;
   const assigning = game.phase === "block";
-  const lanes = assigning || game.window?.lane === "clash"
-    ? combatLanes(game, assigning ? input.blocks : game.blocks) : [];
+  const humanBlocking = assigning && isHuman();
+  const liveCombat = assigning || game.window?.lane === "clash";
+  const lanes = liveCombat ? combatPreview(game, assigning ? input.blocks : game.blocks) : game.lastClash;
+  const shortcuts = `<nav class="duel-shortcuts" aria-label="Duel shortcuts">
+    <a class="battlefield-shortcut" href="#battlefields">Field</a><a href="#phase-title">Current phase</a><a href="#your-hand">Hand</a><a href="#match-log">Match log</a>
+  </nav>`;
   return `<div class="duel-layout">
-    ${boardTargeting ? playPanel(chosen, true) : `<nav class="duel-shortcuts" aria-label="Duel shortcuts">
-      <a class="battlefield-shortcut" href="#battlefields">Field</a><a href="#phase-title">Current phase</a><a href="#your-hand">Hand</a><a href="#match-log">Match log</a>
-    </nav>`}
+    ${humanBlocking ? blockPanel(lanes) : boardTargeting ? playPanel(chosen, true) : shortcuts}
     <div class="duel-board">
-      ${battlefield(other(side), lanes, boardTargets, true)}
-      ${actionPanel(lanes, chosen, boardTargeting)}
-      ${battlefield(side, lanes, boardTargets)}
+      ${battlefield(other(side), lanes, boardTargets, { liveCombat, opposing: true })}
+      ${humanBlocking ? "" : actionPanel(chosen, boardTargeting)}
+      ${battlefield(side, lanes, boardTargets, { liveCombat })}
       ${hand(side, choices, boardTargeting ? null : chosen)}
     </div>
     <aside class="panel match-log" id="match-log">
@@ -628,9 +650,11 @@ function render({ focus = false, resetHand = false } = {}) {
   if (rail) rail.scrollLeft = priorScroll;
   app.querySelectorAll(".battlefield").forEach((field, index) => { field.scrollLeft = fieldScroll[index] ?? 0; });
   if (focus) {
-    const compactDuel = app.querySelector(".duel-layout") &&
-      matchMedia("(max-width: 35rem) and (orientation: portrait)").matches;
-    app.querySelector("#phase-title")?.focus({ preventScroll: Boolean(compactDuel) });
+    const duel = app.querySelector(".duel-layout");
+    const blocking = Boolean(duel?.querySelector(".block-bar"));
+    const compactDuel = duel && matchMedia("(max-width: 35rem) and (orientation: portrait)").matches;
+    if (blocking) duel.scrollIntoView({ block: "start" });
+    app.querySelector("#phase-title")?.focus({ preventScroll: Boolean(compactDuel || blocking) });
   }
   else if (key) {
     [...app.querySelectorAll("[data-key]")].find((item) => item.dataset.key === key)?.focus({ preventScroll: true });
@@ -653,6 +677,7 @@ function advance(change) {
   const previousPhase = game.phase;
   const previousLog = game.log[0];
   if (!change()) return;
+  passEmptyInterrupts(game);
   for (const event of game.log) {
     if (event === previousLog) break;
     if (!event.sound) continue;
@@ -718,12 +743,13 @@ function toggle(list, uid) {
 }
 
 function setBlock(uid) {
-  const attack = input.lane ?? game.attacks[0];
+  const attack = input.lane;
+  if (game.phase !== "block" || !game.attacks.includes(attack) ||
+      !eligibleBlockers(game).some((unit) => unit.uid === uid)) return;
   const current = input.blocks.find((pair) => pair.attack === attack);
   input.blocks = input.blocks.filter((pair) => pair.attack !== attack && pair.block !== uid);
   if (current?.block !== uid) {
     input.blocks.push({ attack, block: uid });
-    input.lane = game.attacks.find((id) => !input.blocks.some((pair) => pair.attack === id)) ?? attack;
   }
 }
 
@@ -855,7 +881,12 @@ document.addEventListener("click", (event) => {
     case "pass": advance(() => passInterrupt(game)); break;
     case "attack-unit": input.attackers = toggle(input.attackers, uid); render(); break;
     case "attacks": advance(() => lockAttacks(game, input.attackers)); break;
-    case "lane": input.lane = uid; render(); break;
+    case "lane":
+      if (game.phase === "block" && game.attacks.includes(uid)) {
+        input.lane = uid;
+        render();
+      }
+      break;
     case "block-unit": setBlock(uid); render(); break;
     case "blocks": advance(() => lockBlocks(game, input.blocks)); break;
   }

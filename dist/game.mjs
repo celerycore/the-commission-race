@@ -1,4 +1,4 @@
-import { card, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs";
+import { card, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=clash-controls";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -46,7 +46,7 @@ export function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0
   }
   const game = {
     seq: 0, first, active: first, turn: 0, phase: "mulligan", choosing: first, winner: undefined, random,
-    attacks: [], blocks: [], window: null, log: [], players: [],
+    attacks: [], blocks: [], lastClash: [], window: null, log: [], players: [],
   };
   game.players = decks.map((ids, side) => ({
     name: names[side], hp: START_HP, ward: 0, capacity: 0, mana: 0, manaBoosts: 0, fatigue: 0, affinities: [],
@@ -78,10 +78,11 @@ function checkWin(game) {
   return true;
 }
 
+const damageAfterWard = (amount, ward) => Math.max(0, amount - ward);
+
 function hurt(target, amount) {
-  const absorbed = Math.min(target.ward, amount);
-  const damage = amount - absorbed;
-  target.ward -= absorbed;
+  const damage = damageAfterWard(amount, target.ward);
+  target.ward -= amount - damage;
   target.hp -= damage;
   return damage;
 }
@@ -113,6 +114,7 @@ function startTurn(game, side) {
   if (game.turn > 1) draw(game, side, 1);
   if (checkWin(game)) return;
   game.phase = player.affinities.length < ELEMENTS.length || manaBoostAmount(player) > 0 ? "attune" : "deploy";
+  if (game.phase === "deploy") game.lastClash = [];
   log(game, `${player.name} readies ${player.mana} mana.`);
 }
 
@@ -152,6 +154,7 @@ export function attune(game, choice) {
   } else if (choice !== "skip" || player.affinities.length < ELEMENTS.length) {
     return false;
   }
+  game.lastClash = [];
   game.phase = "deploy";
   return true;
 }
@@ -459,6 +462,12 @@ export function passInterrupt(game) {
   return true;
 }
 
+export function passEmptyInterrupts(game) {
+  while (game.phase === "interrupt" && playable(game).length === 0) {
+    passInterrupt(game);
+  }
+}
+
 function endTurn(game) {
   for (const player of game.players) {
     player.ward = 0;
@@ -517,11 +526,27 @@ export function combatLanes(game, blocks = game.blocks) {
   });
 }
 
+export function combatPreview(game, blocks = game.blocks) {
+  let workshopWard = game.players[other(game.active)].ward;
+  return combatLanes(game, blocks).map((lane) => {
+    const { attacker, blocker } = lane;
+    const strike = power(attacker);
+    const damageToDefender = damageAfterWard(strike, blocker?.ward ?? workshopWard);
+    const damageToAttacker = blocker ? damageAfterWard(power(blocker), attacker.ward) : 0;
+    if (!blocker) workshopWard -= strike - damageToDefender;
+    return { ...lane, damageToDefender, damageToAttacker };
+  });
+}
+
 function combat(game) {
   const side = game.active;
   const enemy = game.players[other(side)];
   const hits = [];
-  for (const { attacker, blocker } of combatLanes(game)) {
+  game.lastClash = combatPreview(game);
+  for (const { number, attacker, blocker } of game.lastClash) {
+    if (!blocker && game.blocks.some(({ attack }) => attack === attacker.uid)) {
+      log(game, `Lane ${number} opens.`);
+    }
     hits.push({ target: blocker ?? enemy, amount: power(attacker), source: card(attacker.id) });
     if (blocker) hits.push({ target: attacker, amount: power(blocker) });
   }

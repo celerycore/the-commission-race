@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=clash-controls";
 import {
   actor, attune, eligibleAttackers, eligibleBlockers, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, workshopKey,
-} from "./game.mjs";
+} from "./game.mjs?v=clash-controls";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;

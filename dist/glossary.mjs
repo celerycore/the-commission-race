@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=clash-controls";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -34,7 +34,7 @@ export const mechanics = [
   ["On Deploy", "An effect that happens as soon as the Unit enters the field."],
   ["On Hit", "An effect that triggers when this Unit deals at least 1 damage with an attack after Ward absorbs damage."],
   ["On Hit Workshop", "An On Hit effect that triggers only when the Unit deals damage to the opposing Workshop with an attack."],
-  ["Pass", "Decline to play an Interrupt. Passing on the first offer lets your rival lead. The window closes when both players pass or the answering player passes."],
+  ["Pass", "Decline to play an Interrupt. Passing on the first offer lets your rival lead. The window closes when both players pass or the answering player passes. The game automatically passes if you have no legal Interrupt."],
   ["Post-Attack Deployment", "The second Deployment phase, after combat damage or a skipped attack. Use your remaining mana to play Units, Tactics, and Items."],
   ["Post-Attack Interrupt", "The final Interrupt window. Opens when you lock Post-Attack Deployment and resolves before the next turn."],
   ["Potion", "An Item that applies its listed effect and then goes to discard. A Potion with Interrupt can also be queued in an Interrupt window."],
