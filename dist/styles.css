@@ -200,7 +200,7 @@ main { padding-bottom: 1.4rem; }
 .targets button { min-height: 2.45rem; font-size: .84rem; }
 .selected-card {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
-  gap: .3rem .6rem; padding: .35rem .48rem; margin: .4rem 0 0;
+  gap: .3rem .6rem; padding: .35rem .48rem; margin: 0 0 .4rem;
   border: 1px solid #7b765a; border-radius: .5rem; background: #152528;
 }
 .cast-name { display: flex; align-items: baseline; gap: .45rem; font-size: .88rem; }

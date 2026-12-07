@@ -453,6 +453,7 @@ function hand(side, choices, chosen) {
   const player = game.players[side];
   const selectable = isHuman();
   return `<section class="player-hand" id="your-hand" aria-label="${mode === "solo" ? "Your hand" : escape(player.name) + " hand"}">
+    ${chosen ? playPanel(chosen) : ""}
     <header class="section-head"><h3>${mode === "solo" ? "Your hand" : escape(player.name) + " hand"}</h3><small class="muted">${player.hand.length} cards</small></header>
     <div class="hand-scroll">${player.hand.length ? player.hand.map((entry) => {
       const definition = card(entry.id);
@@ -462,7 +463,7 @@ function hand(side, choices, chosen) {
       return `<div class="hand-entry"><button type="button" class="hand-card ${elementClass(definition.element)}"
         data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
         aria-pressed="${chosen}" ${active ? "" : "disabled"}>${cardFace(definition, price)}</button>${detailsButton(definition)}</div>`;
-    }).join("") : '<p class="muted">Hand empty</p>'}</div>${chosen ? playPanel(chosen) : ""}
+    }).join("") : '<p class="muted">Hand empty</p>'}</div>
   </section>`;
 }
 
@@ -840,6 +841,8 @@ document.addEventListener("click", (event) => {
       if (targetPrompt) {
         app.querySelector(".duel-layout").scrollIntoView({ block: "start" });
         targetPrompt.focus({ preventScroll: true });
+      } else {
+        app.querySelector(".player-hand .selected-card")?.scrollIntoView({ block: "nearest" });
       }
       break;
     }
