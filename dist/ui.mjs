@@ -88,8 +88,12 @@ const elementIcons = {
   Ice: "❄", Lightning: "⚡", Light: "☀", Dark: "☾",
 };
 
-function mark(element) {
-  return `<span class="mark ${elementClass(element)}"><span class="element-icon" aria-hidden="true">${elementIcons[element] ?? "◇"}</span><span>${escape(element)}</span></span>`;
+function mark(element, { iconOnly = false } = {}) {
+  const name = escape(element);
+  const icon = elementIcons[element] ?? "◇";
+  return iconOnly
+    ? `<span class="mark mark-icon-only ${elementClass(element)}"><span class="element-icon" role="img" aria-label="${name}" title="${name}">${icon}</span></span>`
+    : `<span class="mark ${elementClass(element)}"><span class="element-icon" aria-hidden="true">${icon}</span><span>${name}</span></span>`;
 }
 
 function detailsButton(definition) {
@@ -225,7 +229,7 @@ function showCardDetails(id) {
   cardDetailsContent.innerHTML = `<div class="details-layout">
     <div class="details-portrait ${elementClass(definition.element)}">${cardArt(definition)}</div>
     <div class="details-body">
-      <div class="details-meta">${mark(definition.element)}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
+      <div class="details-meta">${mark(definition.element, { iconOnly: true })}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
         ${entry ? `<span class="catalog-number">#${catalogNumber(entry.number)}</span>` : ""}
         <span>${escape(typeLabel(definition))}${definition.subtype ? ` · ${escape(definition.subtype)}` : ""}${definition.token && definition.subtype !== "Token" ? " · Token" : ""}</span>
         ${definition.type === "Unit" ? `<span>${definition.attack} ATK / ${definition.hp} HP</span>` : ""}</div>
@@ -244,7 +248,7 @@ function showCardDetails(id) {
 }
 
 function cardFace(definition, price = definition.cost) {
-  return `<span class="card-top">${price === null ? "" : `<span class="gem" aria-label="${price} mana">${price}</span>`}${mark(definition.element)}</span>
+  return `<span class="card-top">${price === null ? "" : `<span class="gem" aria-label="${price} mana">${price}</span>`}${mark(definition.element, { iconOnly: true })}</span>
     ${cardArt(definition)}
     <strong class="card-name">${escape(definition.name)}</strong>
     <span class="card-type">${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}</span>
@@ -268,13 +272,13 @@ function galleryCards(entries) {
     const numberTag = `<span class="catalog-number">#${catalogNumber(number)}</span>`;
     const created = `<time datetime="${date}">${catalogDate.format(new Date(date))}</time>`;
     const name = escape(definition.name);
-    const description = `${definition.element} · ${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}`;
+    const description = `${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}`;
     const label = `${numberTag} ${definition.token ? '<small class="gallery-token">Token</small>' : ""}`;
     return `<li><button type="button" class="${grid ? "catalog-card gallery-card" : "gallery-row"}" data-action="card-details"
       data-value="${escape(definition.id)}" aria-label="Details for ${name}, card ${catalogNumber(number)}">
       ${grid ? `<span class="gallery-card-caption">${label}</span>${cardFace(definition, definition.token ? null : definition.cost)}${created}`
         : `${numberTag}<span class="gallery-list-label"><strong>${name}</strong>
-        <small>${escape(description)} · ${definition.token ? "Token" : `${definition.cost} mana`}</small></span>${created}`}
+        <small>${mark(definition.element, { iconOnly: true })} ${escape(description)} · ${definition.token ? "Token" : `${definition.cost} mana`}</small></span>${created}`}
     </button></li>`;
   }).join("")}</ul>`;
 }
@@ -401,7 +405,7 @@ function deckLab() {
         ${stats.counts.map((count, index) => `<div><b>${count}</b><span style="--bar:${Math.round(100 * count / Math.max(...stats.counts, 1))}%"></span><small>${index === 5 ? "5+" : index} mana</small></div>`).join("")}
       </div>
       <div class="deck-list">${sorted.length ? sorted.map(([id, count]) => `<div class="deck-row${count > copyLimit(id) ? " over-limit" : ""}">
-        ${mark(card(id).element)} <button type="button" class="deck-card-name" data-action="card-details" data-value="${escape(id)}"
+        ${mark(card(id).element, { iconOnly: true })} <button type="button" class="deck-card-name" data-action="card-details" data-value="${escape(id)}"
           aria-label="Details for ${escape(card(id).name)}">${escape(card(id).name)}</button><b>×${count}</b>
         ${button("remove", "−", { value: id, key: `remove-${id}`, accessible: `Remove ${card(id).name}` })}
       </div>`).join("") : '<p class="muted">Add cards from the collection.</p>'}</div>
@@ -539,7 +543,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
       <${tag} class="field-card ${elementClass(definition.element)}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls}>
         <span class="field-artwork">
           ${cardArt(definition)}
-          <span class="field-badges">${mark(definition.element)}${fieldAbilityIcons(definition)}</span>
+          <span class="field-badges">${mark(definition.element, { iconOnly: true })}${fieldAbilityIcons(definition)}</span>
         </span>
         <span class="field-name" title="${escape(definition.name)}">${escape(definition.name)}</span>
         ${attachments ? `<span class="field-items">${attachments}</span>` : ""}
