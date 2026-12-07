@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=falkirk-marble-golem";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=all-element-slimes";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=falkirk-marble-golem";
-import { rivalStep } from "./rival.mjs?v=falkirk-marble-golem";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=golem-067";
-import { mechanics } from "./glossary.mjs?v=falkirk-marble-golem";
+} from "./game.mjs?v=all-element-slimes";
+import { rivalStep } from "./rival.mjs?v=all-element-slimes";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=all-element-slimes";
+import { mechanics } from "./glossary.mjs?v=all-element-slimes";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -164,6 +164,10 @@ function cardExplanation(definition) {
   }
   if (definition.deploySacrifice) {
     notes.push("Pay the usual mana cost. You can also select two allied Units on the field to sacrifice and draw two cards. Frozen Units cannot be sacrificed.");
+  } else if (definition.enter?.kind === "attune") {
+    notes.push("Choose an affinity you haven’t attuned yet. This is in addition to your turn’s Attune choice and doesn’t spend a Mana Boost.");
+    if (definition.enter.draw) notes.push("Draw the card even if you already have all eight affinities.");
+    if (definition.allAffinitySlimeAttack) notes.push("The bonus applies to all your Slimes as soon as you have all eight affinities, including ones you deploy later. It lasts while Shiori is on the field.");
   } else if (definition.onThaw) {
     notes.push("Number Five thaws when its Freeze expires or when any Fire card would damage it. Choose an enemy Unit when prompted. If the enemy field is empty, draw a card immediately.");
   } else if (definition.effect?.kind === "icicleDisaster") {
@@ -187,7 +191,7 @@ function cardExplanation(definition) {
   } else if (definition.effect?.kind === "recover") {
     notes.push("Choose a Unit in your discard pile and put it back into your hand.");
   } else if (definition.onHit?.against === "Workshop") {
-    notes.push("Riona must deal at least 1 attack damage to the opposing Workshop after Ward. The most recently discarded matching Tactic returns to your hand.");
+    notes.push("This effect triggers when this Unit deals at least 1 attack damage to the opposing Workshop after Ward.");
   }
   return notes;
 }
@@ -198,6 +202,7 @@ function relatedMechanics(definition) {
     ["Rush", /\brush\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
     ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["On Thaw", /\bon thaw\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
     ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i],
+    ["Attune", /\battune\b/i],
     ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i],
     ["Stun", /\bstun\b/i], ["Frozen", /\b(?:freeze|frozen)\b/i], ["Unique", /\bunique\b/i], ["Sacrifice", /\bsacrifice\b/i],
     ["Return to Hand", /return an enemy unit to its owner/i],
@@ -513,6 +518,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
       attacking && !lane ? "Attacking" : "",
       isFrozen(unit) ? "Frozen" : unit.stunned ? "Stunned" : unit.cannotBlock ? "Can’t block" : unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
       unit.ward ? `Ward ${unit.ward}` : "",
+      definition.allAffinitySlimeAttack ? `${player.affinities.length}/${ELEMENTS.length} affinities` : "",
     ].filter(Boolean);
     const tag = canTarget || action ? "button" : "article";
     const attachments = unit.items.map(({ id }) => {
@@ -520,7 +526,8 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
       const bonus = attached.preventsCombat ? "Can’t attack or block" : attached.hpBonus ? `+${attached.hpBonus} HP · On Leave` : `+${attached.effect.amount} ATK`;
       return `<small>${escape(attached.name)} · ${bonus}</small>`;
     }).join(" ");
-    const targetName = `${definition.name}, ${power(unit)} ATK, ${unit.hp} HP${isFrozen(unit) ? ", Frozen" : ""}, ${player.name}, slot ${index + 1}`;
+    const attack = power(unit, game);
+    const targetName = `${definition.name}, ${attack} ATK, ${unit.hp} HP${isFrozen(unit) ? ", Frozen" : ""}, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : "";
     return `<div class="field-entry">
@@ -536,7 +543,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
           ${statuses.length ? `<small>${statuses.join(" · ")}</small>` : ""}
         </span>` : ""}
         <span class="field-stats">
-          <span><b>${power(unit)}</b> <span>ATK</span></span>
+          <span><b>${attack}</b> <span>ATK</span></span>
           <span><b>${unit.hp}</b> <span>HP</span></span>
         </span>
       </${tag}>
@@ -579,9 +586,11 @@ function playPanel(chosen, boardTargeting = false) {
   const targetEffect = definition.effect ?? definition.enter;
   const otherTargets = targets.length > 1 ? targets.filter((key) => key && !isBoardTarget(key)) : [];
   const discardChoice = targetEffect?.target === "discardUnit";
+  const affinityChoice = targetEffect?.target === "missingAffinity";
   const selection = input.target ? targetLabel(game, input.target, targetEffect) : "";
+  const choosingPrompt = affinityChoice ? "Choose a missing affinity." : "Choose an effect.";
   const targetPrompt = selection || (boardTargeting ? "Tap a highlighted target." :
-    otherTargets.length && !discardChoice ? "Choose an effect." : "");
+    otherTargets.length && !discardChoice ? choosingPrompt : "");
   const fireball = targetEffect?.kind === "fireball";
   const sacrificePrompt = chosen.sacrifices?.length
     ? `Select ${sacrificeCount} allied Units to sacrifice and draw ${definition.deploySacrifice.draw} cards (${selectedSacrifices}/${sacrificeCount}).`
@@ -608,7 +617,7 @@ function playPanel(chosen, boardTargeting = false) {
         <option value="" disabled ${input.target === null ? "selected" : ""}>Choose from discard</option>
         ${otherTargets.map((key) => option(key, targetLabel(game, key, targetEffect), input.target)).join("")}
       </select>`
-      : `<div class="cast-choices" aria-label="Other choices">${otherTargets.map((key) =>
+      : `<div class="cast-choices" aria-label="${affinityChoice ? "Missing affinities" : "Other choices"}">${otherTargets.map((key) =>
         button("target", escape(targetLabel(game, key, targetEffect)), { value: key, pressed: input.target === key, key: `target-${key}` })).join("")}</div>`) : ""}
   </section>`;
 }

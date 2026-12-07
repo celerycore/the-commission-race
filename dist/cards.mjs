@@ -29,6 +29,9 @@ export const cards = [
   unit("aelune", "Aelune, Battle Witch", "Fire", 4, 3, 2, "Beastkin",
     `${rushRule}\nOn deploy, return your most recently discarded Tactic to your hand.`,
     { art: "./art/aelune-battle-witch.webp", rush: true, enter: { kind: "recoverLatest", cardType: "Tactic" } }),
+  unit("sol-slime", "Sol Slime", "Fire", 4, 2, 2, "Slime",
+    "On Deploy, deal 2 damage to a target enemy Unit or Workshop.",
+    { art: "./art/sol-slime.webp", enter: { kind: "damage", amount: 2, target: "enemy" } }),
   tactic("volley", "Ember Volley", "Fire", 2, "Deal 2 to an enemy Unit or Workshop.", "damage", 2, "enemy"),
   interruptTactic("snap", "Cinder Snap", "Fire", 1, "Deal 1 to an enemy Unit.", "damage", 1, "enemyUnit"),
 
@@ -62,6 +65,12 @@ export const cards = [
 
   unit("sentry", "Pictomancy Sentry", "Earth", 1, 0, 3, "Construct", ""),
   unit("clayguard", "Falkirk Clayguard", "Earth", 2, 2, 2, "Construct", ""),
+  unit("terra-slime", "Terra Slime", "Earth", 4, 1, 4, "Slime",
+    "Regenerate. Heal all damage at the end of each turn if this Unit is still on the field.",
+    { art: "./art/terra-slime.webp", regenerate: true }),
+  unit("shiori-pictomancer", "Shiori, Pictomancer", "Earth", 4, 2, 3, "Outlander",
+    "On Deploy, attune a missing affinity of your choice.\nWhile you have all eight affinities attuned, allied Slimes have +2 ATK.",
+    { art: "./art/shiori-pictomancer.webp", enter: { kind: "attune", target: "missingAffinity" }, allAffinitySlimeAttack: 2 }),
   unit("automaton", "Florez Automaton", "Earth", 5, 4, 5, "Construct", ""),
   unit("marble-golem", "Falkirk Marble Golem", "Earth", 7, 6, 7, "Construct",
     "As you deploy this Unit, you may sacrifice two allied Units as an additional cost. If you do, draw two cards.",
@@ -73,6 +82,9 @@ export const cards = [
   unit("windrunner", "Capital Windrunner", "Wind", 1, 2, 1, "Scout", ""),
   unit("glider", "Falkirk Glider", "Wind", 2, 1, 2, "Scout", "On deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
   unit("strider", "Azure Forest Strider", "Wind", 3, 2, 3, "Scout", rushRule, { rush: true }),
+  unit("codex-slime", "Codex Slime", "Wind", 5, 2, 3, "Slime",
+    "On Deploy, attune a missing affinity of your choice, then draw a card.",
+    { art: "./art/codex-slime.webp", enter: { kind: "attune", target: "missingAffinity", draw: 1 } }),
   tactic("tailwind", "Tailwind", "Wind", 2, "Draw two cards.", "draw", 2),
   interruptTactic("slipstream", "Slipstream", "Wind", 1, "Give an allied Unit +2 ATK this turn.", "boost", 2, "allyUnit"),
 
@@ -103,6 +115,9 @@ export const cards = [
       onHit: { against: "Workshop", kind: "recoverLatest", cardType: "Tactic", element: "Lightning", interruptOnly: true },
     }),
   unit("conductor", "Astraeum Conductor", "Lightning", 4, 4, 2, "Mage", ""),
+  unit("astra-slime", "Astra Slime", "Lightning", 4, 2, 2, "Slime",
+    `${rushRule}\nOn Hit Workshop, draw a card.`,
+    { art: "./art/astra-slime.webp", rush: true, onHit: { against: "Workshop", kind: "draw", amount: 1 } }),
   item("knuckle-dusters", "Chrome Knuckle Dusters", "Lightning", 1, 1),
   item("coil", "Reactive Coil", "Lightning", 2, 2, { interrupt: true }),
   {
@@ -166,6 +181,16 @@ export const copyLimit = (id) => card(id)?.unique ? 1 : MAX_COPIES;
 const expand = (counts) => counts.flatMap(([id, count]) => Array(count).fill(id));
 
 export const presets = [
+  {
+    id: "all-element", name: "All Element", role: "Eight-affinity Slimes",
+    plan: "Hold the field with cheap Slimes and Number Five. Deploy Shiori and Codex Slime to speed up attunement, then attack with boosted Slimes once all eight affinities are attuned.",
+    cards: expand([
+      ["sol-slime", 1], ["astra-slime", 1], ["terra-slime", 1], ["codex-slime", 2],
+      ["lookout", 1], ["white-slime", 2], ["black-slime", 2], ["number-five", 1],
+      ["shiori-pictomancer", 2], ["windrunner", 1], ["spark", 1], ["sentry", 2],
+      ["void", 1], ["stasis", 1], ["defense-potion", 1], ["brace", 1],
+    ]),
+  },
   {
     id: "aelune-strategems", name: "Aelune’s Strategems", role: "Fire tactics",
     plan: "Open with Rush Units and use Foxfire to hold the field. Clear a lane with Fire Wall, then finish with Fireball.",

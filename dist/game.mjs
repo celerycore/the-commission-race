@@ -1,4 +1,4 @@
-import { card, copyLimit, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=falkirk-marble-golem";
+import { card, copyLimit, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=all-element-slimes";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -6,9 +6,15 @@ export const RANDOM_ENEMY_UNIT = "random-enemy-unit";
 export const maxHp = (unit) => card(unit.id).hp +
   unit.items.reduce((total, item) => total + (card(item.id).hpBonus ?? 0), 0);
 export const fireballDamage = (mana) => 1 + mana;
-export function power(unit) {
+export const missingAffinities = (player) => ELEMENTS.filter((element) => !player.affinities.includes(element));
+export function power(unit, game) {
+  const definition = card(unit.id);
   const equippedAttack = unit.items.reduce((total, item) => total + card(item.id).effect.amount, 0);
-  return Math.max(0, card(unit.id).attack + unit.boost + equippedAttack);
+  const owner = definition.subtype === "Slime" ? game?.players.find((player) => player.board.includes(unit)) : undefined;
+  const affinityAttack = owner?.affinities.length === ELEMENTS.length
+    ? owner.board.reduce((total, ally) => total + (ally.hp > 0 ? card(ally.id).allAffinitySlimeAttack ?? 0 : 0), 0)
+    : 0;
+  return Math.max(0, definition.attack + unit.boost + equippedAttack + affinityAttack);
 }
 export const isBound = (unit) => unit.items.some(({ id }) => card(id).preventsCombat);
 const canFight = (unit) => !unit.stunned && !isFrozen(unit) && !isBound(unit);
@@ -204,6 +210,14 @@ export function manaBoostAmount(player) {
   return Math.min(MANA_BOOST, MAX_MANA - player.capacity);
 }
 
+function gainAffinity(game, side, element) {
+  const { affinities } = game.players[side];
+  if (!ELEMENTS.includes(element) || affinities.includes(element)) return false;
+  affinities.push(element);
+  log(game, `${name(game, side)} attunes ${element}.`);
+  return true;
+}
+
 export function attune(game, choice) {
   if (game.phase !== "attune") return false;
   const player = game.players[game.active];
@@ -214,10 +228,7 @@ export function attune(game, choice) {
     player.capacity += amount;
     player.mana += amount;
     log(game, `${player.name} gains ${amount} mana and raises capacity to ${player.capacity}.`);
-  } else if (ELEMENTS.includes(choice) && !player.affinities.includes(choice)) {
-    player.affinities.push(choice);
-    log(game, `${player.name} attunes ${choice}.`);
-  } else if (choice !== "skip" || player.affinities.length < ELEMENTS.length) {
+  } else if (!gainAffinity(game, game.active, choice) && (choice !== "skip" || player.affinities.length < ELEMENTS.length)) {
     return false;
   }
   game.lastClash = [];
@@ -251,11 +262,12 @@ export function targetLabel(game, key, effect) {
       const owner = effect?.target === "any" || effect?.target === "anyUnit" || effect?.target === "exhaustedUnitOrDraw"
         ? `${name(game, found.side)} · ` : "";
       if (effect?.target === "exhaustedUnitOrDraw") {
-        return `Remove ${card(found.unit.id).name} · ${owner}${power(found.unit)}/${found.unit.hp}`;
+        return `Remove ${card(found.unit.id).name} · ${owner}${power(found.unit, game)}/${found.unit.hp}`;
       }
-      return `${owner}${card(found.unit.id).name} · ${power(found.unit)}/${found.unit.hp}`;
+      return `${owner}${card(found.unit.id).name} · ${power(found.unit, game)}/${found.unit.hp}`;
     }
     case "p": return `${name(game, uid)} · ${Math.max(0, game.players[uid].hp)} HP`;
+    case "a": return `Attune ${key.slice(1)}`;
     case "d": {
       const entry = game.players.flatMap((player) => player.discard).find((item) => item.uid === uid);
       return entry ? card(entry.id).name : "Missing discard";
@@ -286,6 +298,10 @@ function targets(game, side, effect) {
     case "allyFireUnit": return game.players[side].board
       .filter((unit) => card(unit.id).element === "Fire").map((unit) => unitKey(unit.uid));
     case "enemyUnit": return foe;
+    case "missingAffinity": {
+      const missing = missingAffinities(game.players[side]);
+      return missing.length ? missing.map((element) => `a${element}`) : [""];
+    }
     case "exhaustedUnitOrDraw": return [DRAW_CARD, ...game.players.flatMap((player) =>
       player.board.filter((unit) => unit.exhausted).map((unit) => unitKey(unit.uid)))];
     case "enemyCombatUnit": return combatLanes(game).flatMap(({ attacker, blocker }) => {
@@ -427,6 +443,10 @@ function effect(game, side, instruction, key = "", source) {
     case "heal": if (subject) subject.hp = Math.min(unit ? maxHp(unit) : START_HP, subject.hp + amount); break;
     case "healWorkshop": player.hp = Math.min(START_HP, player.hp + amount); break;
     case "draw": draw(game, side, amount); break;
+    case "attune":
+      if (key[0] === "a") gainAffinity(game, side, key.slice(1));
+      if (instruction.draw) draw(game, side, instruction.draw);
+      break;
     case "removeExhaustedOrDraw":
       if (unit?.exhausted) {
         const owner = game.players[found.side];
@@ -689,9 +709,9 @@ export function combatPreview(game, blocks = game.blocks) {
   let workshopWard = game.players[other(game.active)].ward;
   return combatLanes(game, blocks).map((lane) => {
     const { attacker, blocker } = lane;
-    const strike = power(attacker);
+    const strike = power(attacker, game);
     const damageToDefender = damageAfterWard(strike, blocker?.ward ?? workshopWard);
-    const damageToAttacker = blocker ? damageAfterWard(power(blocker), attacker.ward) : 0;
+    const damageToAttacker = blocker ? damageAfterWard(power(blocker, game), attacker.ward) : 0;
     if (!blocker) workshopWard -= strike - damageToDefender;
     return { ...lane, damageToDefender, damageToAttacker };
   });
@@ -706,8 +726,8 @@ function combat(game) {
     if (!blocker && game.blocks.some(({ attack }) => attack === attacker.uid)) {
       log(game, `Lane ${number} opens.`);
     }
-    hits.push({ target: blocker ?? enemy, amount: power(attacker), source: card(attacker.id), attacking: true });
-    if (blocker) hits.push({ target: attacker, amount: power(blocker), source: card(blocker.id), attacking: false });
+    hits.push({ target: blocker ?? enemy, amount: power(attacker, game), source: card(attacker.id), attacking: true });
+    if (blocker) hits.push({ target: attacker, amount: power(blocker, game), source: card(blocker.id), attacking: false });
   }
   const onHitEffects = [];
   for (const { target, amount, source, attacking } of hits) {

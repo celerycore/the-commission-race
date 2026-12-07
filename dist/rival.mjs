@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=falkirk-marble-golem";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=all-element-slimes";
 import {
   actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
-  manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
-} from "./game.mjs?v=falkirk-marble-golem";
+  manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
+} from "./game.mjs?v=all-element-slimes";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -14,6 +14,14 @@ function answerThreat(game, target) {
   return id && (game.attacks.includes(id) || game.blocks.some(({ block }) => block === id)) ? 2 : 0;
 }
 
+function affinityValue(player, element, mana = player.mana) {
+  return player.hand.reduce((sum, { id }) => {
+    const definition = card(id);
+    if (definition.element !== element) return sum;
+    return sum + (definition.cost <= mana ? 4 : 1) + Number(definition.type === "Unit");
+  }, 0);
+}
+
 function rateEffect(game, side, option, key) {
   const mine = game.players[side];
   const enemy = game.players[1 - side];
@@ -21,7 +29,7 @@ function rateEffect(game, side, option, key) {
   const target = targetUnit(game, key);
   const involved = answerThreat(game, target);
   const sweepValue = enemy.board.reduce((sum, unit) =>
-    sum + (unit.hp + unit.ward <= amount ? 3 + power(unit) / 2 : 0.5), 0);
+    sum + (unit.hp + unit.ward <= amount ? 3 + power(unit, game) / 2 : 0.5), 0);
   switch (kind) {
     case "fireball":
     case "damage": {
@@ -29,7 +37,7 @@ function rateEffect(game, side, option, key) {
       const damage = kind === "fireball" ? fireballDamage(mine.mana - option.cost) : amount;
       if (isFrozen(target) && option.definition.element === "Fire") return 0;
       if (!target) return enemy.hp + enemy.ward <= damage ? 30 : kind === "fireball" ? damage * 0.68 : 1.8;
-      return damage >= target.hp + target.ward ? 4 + power(target) + involved : 1 + damage / 2 + involved;
+      return damage >= target.hp + target.ward ? 4 + power(target, game) + involved : 1 + damage / 2 + involved;
     }
     case "heal":
       return target ? Math.min(amount, maxHp(target) - target.hp) * (involved ? 1.1 : 0.7)
@@ -49,7 +57,7 @@ function rateEffect(game, side, option, key) {
       if (!target) return game.attacks.length && game.active !== side ? 2.4 : 0;
       const preparing = game.window?.lane === "deployment" && (game.active === side
         ? eligibleAttackers(game).includes(target) : !target.exhausted);
-      return involved ? 3 + power(target) / 2 : preparing ? 1.7 : 0;
+      return involved ? 3 + power(target, game) / 2 : preparing ? 1.7 : 0;
     }
     case "boost": {
       const canAttackLater = game.window?.lane === "deployment" && game.active === side && eligibleAttackers(game).includes(target);
@@ -59,11 +67,11 @@ function rateEffect(game, side, option, key) {
       const { hpBonus, onBearerLeaveDamage, preventsCombat } = option.definition;
       if (preventsCombat) {
         if (mine.board.includes(target) || isBound(target)) return 0;
-        return 1.2 + power(target) * 0.75 + Math.min(target.hp, 4) * 0.35;
+        return 1.2 + power(target, game) * 0.75 + Math.min(target.hp, 4) * 0.35;
       }
       if (!hpBonus) return 1.4 + amount * 0.75 + involved;
       if (!mine.board.includes(target)) {
-        const canDefeat = eligibleAttackers(game).some((unit) => power(unit) >= maxHp(target) + hpBonus + target.ward);
+        const canDefeat = eligibleAttackers(game).some((unit) => power(unit, game) >= maxHp(target) + hpBonus + target.ward);
         if (!canDefeat) return 0;
         const vulnerable = enemy.board.filter((unit) =>
           unit !== target && unit.hp + unit.ward <= onBearerLeaveDamage).length;
@@ -72,22 +80,30 @@ function rateEffect(game, side, option, key) {
       const collateral = mine.board.filter((unit) =>
         unit !== target && unit.hp + unit.ward <= onBearerLeaveDamage).length;
       return mine.hp + mine.ward <= onBearerLeaveDamage ? 0
-        : 1 + (maxHp(target) - target.hp) * 1.5 + power(target) / 2 - collateral;
+        : 1 + (maxHp(target) - target.hp) * 1.5 + power(target, game) / 2 - collateral;
     }
     case "stun":
       return game.window?.lane === "post-deployment" || target.stunned || isFrozen(target) || isBound(target) ||
         (game.window?.lane === "deployment" && target.exhausted) ? 0
-        : 1.5 + power(target) / 2 + involved;
+        : 1.5 + power(target, game) / 2 + involved;
     case "bounce": return 1.8 + card(target.id).cost * 0.6 + involved;
     case "icicleDisaster": return sweepValue + (controlsEdelweiss(game, side) ? enemy.board.reduce((sum, unit) =>
-      sum + (unit.hp + unit.ward > amount && !isFrozen(unit) ? 1.5 + power(unit) * 0.5 : 0), 0) : 0);
+      sum + (unit.hp + unit.ward > amount && !isFrozen(unit) ? 1.5 + power(unit, game) * 0.5 : 0), 0) : 0);
     case "fireWall": return enemy.board.reduce((sum, unit) =>
-      sum + (isFrozen(unit) ? -1 : unit.hp + unit.ward <= amount ? 3 + power(unit) / 2 : 0.5), 0) + (game.phase === "deploy" && eligibleAttackers(game).length
+      sum + (isFrozen(unit) ? -1 : unit.hp + unit.ward <= amount ? 3 + power(unit, game) / 2 : 0.5), 0) + (game.phase === "deploy" && eligibleAttackers(game).length
       ? Math.min(enemy.board.filter((unit) => !unit.exhausted && !unit.stunned && !isFrozen(unit) && !isBound(unit) && !unit.cannotBlock).length,
         eligibleAttackers(game).length) * 1.5 : 0);
     case "draw": return mine.deck.length < amount ? 0 : mine.hand.length < 4 ? 4.3 : 2.1;
+    case "attune": {
+      const extraAffinity = key ? 1 + affinityValue(mine, key.slice(1), mine.mana - option.cost) / 4 : 0;
+      const allAttuned = mine.affinities.length + Number(Boolean(key)) === ELEMENTS.length;
+      const slimes = allAttuned && option.definition.allAffinitySlimeAttack
+        ? mine.board.filter(({ id }) => card(id).subtype === "Slime").length : 0;
+      const drawValue = option.definition.enter.draw ? (mine.deck.length ? 1.5 : -mine.fatigue - 1) : 0;
+      return extraAffinity + slimes + drawValue;
+    }
     case "sacrifice": return mine.deck.length < amount ? 0 : 3.1 +
-      Number(Boolean(card(target.id).fallen)) * 1.7 - power(target) / 2 - target.hp / 3;
+      Number(Boolean(card(target.id).fallen)) * 1.7 - power(target, game) / 2 - target.hp / 3;
     case "tokens": {
       const token = card(option.definition.effect.token ?? "clay");
       const value = 2.5 + (token.hp - 1) * 0.5 + (token.regenerate ? 1 : 0) + (token.enter ? 0.6 : 0);
@@ -97,7 +113,7 @@ function rateEffect(game, side, option, key) {
     case "cancelOrRemove":
       if (key !== RANDOM_ENEMY_UNIT) return 5;
       return enemy.board.reduce((sum, unit) =>
-        sum + 2.5 + card(unit.id).cost * 0.6 + power(unit) * 0.6 + answerThreat(game, unit), 0) / enemy.board.length;
+        sum + 2.5 + card(unit.id).cost * 0.6 + power(unit, game) * 0.6 + answerThreat(game, unit), 0) / enemy.board.length;
     default: return 0;
   }
 }
@@ -116,6 +132,8 @@ function bestPlay(game, side) {
     const impact = definition.type === "Unit"
       ? 3 + definition.attack * 0.75 + definition.hp * 0.3 + Number(Boolean(definition.rush)) / 2
       : rateEffect(game, side, option, target);
+    const enterKind = definition.enter?.kind;
+    const enterScore = enterKind === "damage" || enterKind === "attune" ? rateEffect(game, side, option, target) : 0;
     const wardTarget = definition.enter?.kind === "ward" ? targetUnit(game, target) : null;
     const wardScore = wardTarget ? (mine.board.includes(wardTarget) ? rateEffect(game, side, option, target) : -2) : 0;
     const removedEnemy = definition.enter?.kind === "removeExhaustedOrDraw"
@@ -126,7 +144,7 @@ function bestPlay(game, side) {
     if (option.sacrifices?.length) {
       const value = (key) => {
         const unit = targetUnit(game, key);
-        return 0.4 + power(unit) * 0.45 + unit.hp * 0.28 - (card(unit.id).fallen ? 1 : 0);
+        return 0.4 + power(unit, game) * 0.45 + unit.hp * 0.28 - (card(unit.id).fallen ? 1 : 0);
       };
       const selected = [...option.sacrifices].sort((a, b) => value(a) - value(b))
         .slice(0, definition.deploySacrifice.count);
@@ -134,7 +152,7 @@ function bestPlay(game, side) {
       sacrificeScore = benefit - selected.reduce((sum, key) => sum + value(key), 0);
       if (sacrificeScore > 0 || !option.canDeployNormally) sacrifices = selected;
     }
-    const score = impact + wardScore + (removedEnemy ? 2 : 0) - option.cost * 0.23 - (leavesReserve ? 0 : 1.6)
+    const score = impact + enterScore + wardScore + (removedEnemy ? 2 : 0) - option.cost * 0.23 - (leavesReserve ? 0 : 1.6)
       + (sacrifices.length ? sacrificeScore : 0);
     if (score > 0.9 && (!best || score > best.score)) best = { uid: option.entry.uid, target, score, sacrifices };
   }
@@ -144,12 +162,12 @@ function bestPlay(game, side) {
 function buildBlocks(game) {
   const available = [...eligibleBlockers(game)];
   const enemies = game.players[game.active].board.filter((unit) => game.attacks.includes(unit.uid))
-    .sort((a, b) => power(b) - power(a));
+    .sort((a, b) => power(b, game) - power(a, game));
   const chosen = [];
   for (const attacker of enemies) {
-    if (power(attacker) === 0 || !available.length) continue;
-    const worth = (unit) => Number(power(unit) >= attacker.hp + attacker.ward) * 5 +
-      Number(power(attacker) < unit.hp + unit.ward) * 3 - card(unit.id).cost / 4;
+    if (power(attacker, game) === 0 || !available.length) continue;
+    const worth = (unit) => Number(power(unit, game) >= attacker.hp + attacker.ward) * 5 +
+      Number(power(attacker, game) < unit.hp + unit.ward) * 3 - card(unit.id).cost / 4;
     available.sort((a, b) => worth(b) - worth(a));
     chosen.push({ attack: attacker.uid, block: available.shift().uid });
   }
@@ -167,13 +185,8 @@ export function rivalStep(game) {
         return definition.type !== "Unit" || definition.cost >= 4;
       }).map((entry) => entry.uid));
     case "attune": {
-      const value = (element) => player.hand.reduce((sum, entry) => {
-        const definition = card(entry.id);
-        if (definition.element !== element) return sum;
-        return sum + (definition.cost <= player.mana ? 4 : 1) + Number(definition.type === "Unit");
-      }, 0);
-      const choices = ELEMENTS.filter((element) => !player.affinities.includes(element));
-      choices.sort((a, b) => value(b) - value(a));
+      const choices = missingAffinities(player);
+      choices.sort((a, b) => affinityValue(player, b) - affinityValue(player, a));
       const boost = manaBoostAmount(player);
       const unlocksUnit = player.hand.some(({ id }) => {
         const definition = card(id);
@@ -193,18 +206,18 @@ export function rivalStep(game) {
     case "thaw": {
       const value = (key) => {
         const unit = targetUnit(game, key);
-        return (isFrozen(unit) ? -6 : 0) + power(unit) + answerThreat(game, unit);
+        return (isFrozen(unit) ? -6 : 0) + power(unit, game) + answerThreat(game, unit);
       };
       const [target] = thawTargets(game).sort((a, b) => value(b) - value(a));
       return resolveThaw(game, target);
     }
     case "attack": {
-      const ready = eligibleAttackers(game).filter((unit) => power(unit) > 0);
+      const ready = eligibleAttackers(game).filter((unit) => power(unit, game) > 0);
       const rival = game.players[1 - side];
       const blocks = eligibleBlockers(game);
-      const urgent = rival.hp <= ready.reduce((sum, unit) => sum + power(unit), 0) || ready.length > blocks.length;
+      const urgent = rival.hp <= ready.reduce((sum, unit) => sum + power(unit, game), 0) || ready.length > blocks.length;
       const army = urgent ? ready : ready.filter((unit) =>
-        blocks.every((blocker) => power(unit) >= blocker.hp + blocker.ward || unit.hp + unit.ward > power(blocker)));
+        blocks.every((blocker) => power(unit, game) >= blocker.hp + blocker.ward || unit.hp + unit.ward > power(blocker, game)));
       return lockAttacks(game, army.map((unit) => unit.uid));
     }
     case "block": return lockBlocks(game, buildBlocks(game));

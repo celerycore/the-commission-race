@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=falkirk-marble-golem";
+import { card } from "./cards.mjs?v=all-element-slimes";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.
@@ -66,7 +66,12 @@ const slots = [
   [60, "foxfire-token", "2026-12-07"],
   [61, "evocation-gravity", "2026-12-07"],
   [62, "number-five", "2026-12-07"],
+  [63, "sol-slime", "2026-12-07"],
+  [64, "astra-slime", "2026-12-07"],
+  [65, "terra-slime", "2026-12-07"],
+  [66, "codex-slime", "2026-12-07"],
   [67, "marble-golem", "2026-12-07"],
+  [69, "shiori-pictomancer", "2026-12-07"],
 ];
 
 export const catalogNumber = (number) => String(number).padStart(3, "0");
