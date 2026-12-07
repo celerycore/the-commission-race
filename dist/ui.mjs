@@ -1,12 +1,12 @@
-import { card, cards, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=immolation-enchant";
+import { card, cards, CARD_TYPES, DECK_SIZE, ELEMENTS, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=foxfire";
 import {
   fireballDamage, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=immolation-enchant";
-import { rivalStep } from "./rival.mjs?v=immolation-enchant";
-import { mechanics } from "./glossary.mjs?v=immolation-enchant";
+} from "./game.mjs?v=foxfire";
+import { rivalStep } from "./rival.mjs?v=foxfire";
+import { mechanics } from "./glossary.mjs?v=foxfire";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 
 const app = document.querySelector("#app");
@@ -97,6 +97,7 @@ function fieldAbilityList(definition) {
   return [
     definition.rush && ["rush", "Rush", "➟"],
     definition.enter && ["deploy", "On Deploy", "↓"],
+    definition.regenerate && ["deploy", "Regenerate", "✚"],
     definition.onHit && ["hit", "On Hit", "◎"],
     definition.fallen && ["defeated", "When Defeated", "☠"],
     definition.interrupt && ["interrupt", "Interrupt", "↯"],
@@ -128,12 +129,13 @@ const typeLabel = (definition) => `${definition.interrupt ? "Interrupt " : ""}${
 const ruleKeywordClass = {
   rush: "keyword-rush",
   "on deploy": "keyword-deploy",
+  regenerate: "keyword-deploy",
   "on hit": "keyword-hit",
   "on leave": "keyword-hit",
   "on hit workshop": "keyword-hit",
 };
 const formatCardRule = (rule) => rule.split("\n").map((effect) => {
-  const text = escape(effect).replace(/\b(Rush|On deploy|On leave|On hit(?: Workshop)?)\b/gi,
+  const text = escape(effect).replace(/\b(Rush|Regenerate|On deploy|On leave|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -177,7 +179,7 @@ function cardExplanation(definition) {
 function relatedMechanics(definition) {
   const text = `${definition.rule} ${definition.subtype ?? ""}`;
   const terms = [
-    ["Rush", /\brush\b/i], ["On Deploy", /\bon deploy\b/i],
+    ["Rush", /\brush\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
     ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
     ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i],
     ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i],
@@ -198,7 +200,7 @@ function showCardDetails(id) {
     <div class="details-portrait ${elementClass(definition.element)}">${cardArt(definition)}</div>
     <div class="details-body">
       <div class="details-meta">${mark(definition.element)}<span>${definition.cost} mana</span>
-        <span>${escape(typeLabel(definition))}${definition.subtype ? ` · ${escape(definition.subtype)}` : ""}</span>
+        <span>${escape(typeLabel(definition))}${definition.subtype ? ` · ${escape(definition.subtype)}` : ""}${definition.token && definition.subtype !== "Token" ? " · Token" : ""}</span>
         ${definition.type === "Unit" ? `<span>${definition.attack} ATK / ${definition.hp} HP</span>` : ""}</div>
       <h3>Card effect</h3>
       <p class="details-rule">${definition.rule ? formatCardRule(definition.rule) : "This Unit has no additional effect."}</p>

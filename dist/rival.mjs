@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=immolation-enchant";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=foxfire";
 import {
   actor, attune, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, workshopKey,
-} from "./game.mjs?v=immolation-enchant";
+} from "./game.mjs?v=foxfire";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -80,7 +80,11 @@ function rateEffect(game, side, option, key) {
     case "draw": return mine.deck.length < amount ? 0 : mine.hand.length < 4 ? 4.3 : 2.1;
     case "sacrifice": return mine.deck.length < amount ? 0 : 3.1 +
       Number(Boolean(card(target.id).fallen)) * 1.7 - power(target) / 2 - target.hp / 3;
-    case "tokens": return Math.min(FIELD_LIMIT - mine.board.length, amount) * 2.5;
+    case "tokens": {
+      const token = card(option.definition.effect.token ?? "clay");
+      const value = 2.5 + (token.hp - 1) * 0.5 + (token.regenerate ? 1 : 0) + (token.enter ? 0.6 : 0);
+      return Math.min(FIELD_LIMIT - mine.board.length, amount) * value;
+    }
     case "recover": return mine.hand.length < 4 ? 3.4 : 1.7;
     case "cancelOrRemove":
       if (key !== RANDOM_ENEMY_UNIT) return 5;

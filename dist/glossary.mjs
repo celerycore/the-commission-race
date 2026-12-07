@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=immolation-enchant";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=foxfire";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -24,8 +24,8 @@ export const mechanics = [
   ["Exhausted", "Attacking exhausts a Unit. It waits until its controller’s next turn to ready and take part in combat again."],
   ["Fatigue", "Drawing from an empty deck deals damage to your Workshop. The damage starts at 1 and increases by 1 with each failed draw."],
   ["Field", `The area where deployed Units stay. Each Workshop has room for up to ${FIELD_LIMIT} Units.`],
-  ["Heal", "Restore lost HP on a Unit or Workshop, up to its starting HP."],
-  ["HP", "Hit points. Damage lowers HP and persists between turns. A Unit is defeated at zero HP."],
+  ["Heal", "Restore lost HP on a Unit or Workshop, up to its current maximum HP."],
+  ["HP", "Hit points. Damage lowers HP and normally persists between turns. A Unit is defeated at zero HP."],
   ["Interrupt", "A supertype that lets you queue a Unit, Tactic, or Item in an Interrupt window as well as play it during either Deployment phase. Each player may queue one card per window and pays its mana when queuing it."],
   ["Interrupt Window", "In the Deployment, Clash, and Post-Attack Interrupt windows, the turn player gets the first chance to play an Interrupt. If they pass, the rival can lead. The other player can then answer even if they passed earlier."],
   ["Item", "An equipment or consumable card. Equipment attaches to an allied Unit and goes to discard if that Unit leaves the field. A Potion applies its effect once and then goes to discard."],
@@ -44,6 +44,7 @@ export const mechanics = [
   ["Ready", "Your Units ready at the start of your turn. Ready Units can block and can attack once eligible."],
   ["Remove", "Move a Unit from the field to its owner’s discard. Its attached Items also go to discard. A removed token leaves play."],
   ["Resolve", "Carry out a played card. Units deploy, equipment attaches, and Tactics and Potions apply their effects and go to discard. Any Tactic played during either Deployment phase waits for the opponent to respond or pass. A queued response resolves before the card it answers."],
+  ["Regenerate", "At the end of each turn, heal all damage on this Unit if it is still on the field. A Unit that leaves the field before then cannot regenerate."],
   ["Return to Hand", "Move a Unit off the field and into its owner’s hand. Redeploying it restores its printed HP. A returned Token leaves play."],
   ["Rush", "A ready Unit with Rush can attack on the turn it deploys if played before combat."],
   ["Sacrifice", "Defeat one of your own Units to carry out an effect. Its When Defeated effects still trigger."],

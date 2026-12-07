@@ -38,6 +38,12 @@ export const cards = [
     effect: { kind: "tokens", amount: 2, token: "burning-shield" },
   },
   {
+    ...fireTactic("foxfire", "Foxfire", 3,
+      "Deploy a 1/3 Fire Foxfire Elemental token with Regenerate and “On Deploy, deal 1 damage to a random enemy Unit or the enemy Workshop.”",
+      "tokens", 1, "none", "Conjuration"),
+    effect: { kind: "tokens", amount: 1, token: "foxfire-token" },
+  },
+  {
     ...fireTactic("immolation-circle", "Immolation Circle", 3,
       "Attach to any Unit. Heal all damage on it, then give it +2 HP.\nOn Leave, deal 2 damage to each Unit and the Workshop of the enchanted Unit’s owner.",
       "attach", 0, "anyUnit", "Evocation Enchant"),
@@ -131,6 +137,9 @@ export const cards = [
 ];
 
 const tokens = [
+  unit("foxfire-token", "Foxfire", "Fire", 0, 1, 3, "Elemental",
+    "On Deploy, deal 1 damage to a random enemy Unit or the enemy Workshop.\nRegenerate. Heal all damage at the end of each turn if this Unit is still on the field.",
+    { token: true, regenerate: true, enter: { kind: "randomEnemyDamage", amount: 1 } }),
   unit("burning-shield", "Burning Shield", "Fire", 0, 1, 1, "Token",
     "When defeated, deal 1 damage to a random enemy Unit or Workshop.",
     { token: true, fallen: { kind: "randomEnemyDamage", amount: 1 } }),
@@ -146,7 +155,7 @@ export const presets = [
     id: "aelune-strategems", name: "Aelune’s Strategems", role: "Fire tactics",
     plan: "Use Fire Wall to open a lane for Rush Units. Use Immolation Circle to heal a key Unit or threaten an enemy field, and save mana for Fireball.",
     cards: expand([
-      ["aelune", 3], ["runner", 3], ["duelist", 3], ["snap", 1],
+      ["aelune", 3], ["runner", 3], ["duelist", 2], ["snap", 1], ["foxfire", 1],
       ["fire-wall", 2], ["flame-javelin", 3], ["flame-shield", 2], ["immolation-circle", 2], ["fireball", 2],
     ]),
   },

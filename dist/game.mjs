@@ -1,4 +1,4 @@
-import { card, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=immolation-enchant";
+import { card, DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=foxfire";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -524,6 +524,10 @@ function endTurn(game) {
   for (const player of game.players) {
     player.ward = 0;
     for (const unit of player.board) {
+      if (card(unit.id).regenerate && unit.hp < maxHp(unit)) {
+        unit.hp = maxHp(unit);
+        log(game, `${card(unit.id).name} regenerates to ${unit.hp} HP.`);
+      }
       unit.ward = 0;
       unit.boost = 0;
       unit.stunned = false;
