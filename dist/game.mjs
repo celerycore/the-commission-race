@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=shatter";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=shatterstorm";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -23,6 +23,8 @@ export const controlsEdelweiss = (game, side) => game.players[side].board.some((
   unit.hp > 0 && card(unit.id).name.split(",")[0] === "Edelweiss");
 const controlsShiori = (game, side) => game.players[side].board.some((unit) =>
   unit.hp > 0 && card(unit.id).name.split(",")[0] === "Shiori");
+const controlsRiki = (game, side) => game.players[side].board.some((unit) =>
+  unit.hp > 0 && card(unit.id).name.split(",")[0] === "Riki");
 export const isDeploymentPhase = (phase) => phase === "deploy" || phase === "post-deploy";
 export const INTERRUPT_TITLES = {
   deployment: "Deployment Interrupt",
@@ -404,7 +406,14 @@ export function playable(game, side = actor(game)) {
     const cost = manaCost(player, definition);
     if (cost > player.mana) return [];
     const choices = cardTargets(game, side, definition);
-    if (!definition.deploySacrifice) return choices.length ? [{ entry, definition, cost, targets: choices }] : [];
+    if (!definition.deploySacrifice) {
+      if (!choices.length) return [];
+      const option = { entry, definition, cost, targets: choices };
+      if (definition.effect?.kind === "shatterstorm" && controlsRiki(game, side)) {
+        option.returnTargets = targets(game, side, { target: "anyUnit" });
+      }
+      return [option];
+    }
     const eligible = sacrificeTargets(game, side);
     const sacrifices = eligible.length >= definition.deploySacrifice.count ? eligible : [];
     if (!choices.length && !sacrifices.length) return [];
@@ -502,7 +511,7 @@ function randomEnemyDamage(game, side, amount, source) {
   log(game, `${source?.name ?? game.players[side].name} deals ${damage} damage to ${targetName}.`, "impact");
 }
 
-function effect(game, side, instruction, key = "", source) {
+function effect(game, side, instruction, key = "", source, returns = []) {
   const player = game.players[side];
   const enemy = game.players[other(side)];
   const id = Number(key.slice(1));
@@ -522,6 +531,38 @@ function effect(game, side, instruction, key = "", source) {
       }
       draw(game, side, 1);
       break;
+    case "shatterstorm": {
+      if (returns.length) {
+        // The return choices are locked in before responses. A Unit may have left in the meantime.
+        const moves = returns.flatMap((key) => {
+          const found = findUnit(game, Number(key.slice(1)));
+          return found ? [{
+            ...found,
+            destination: game.players[found.side].hand,
+            label: card(found.unit.id).token ? "Token vanished" : "Returned to hand",
+          }] : [];
+        });
+        if (moves.length) {
+          log(game, `+Riki returns ${moves.map(({ unit }) => card(unit.id).name).join(", ")} before Shatterstorm hits.`);
+          moveUnitsOffField(game, moves, source);
+          cleanDefeated(game);
+        }
+      }
+
+      const deleted = [];
+      for (const [side, owner] of game.players.entries()) {
+        for (const unit of owner.board) {
+          if (isFrozen(unit)) deleted.push({ side, unit, label: "Deleted" });
+          else hitWithCard(game, unit, amount, source);
+        }
+      }
+      if (deleted.length) {
+        log(game, `${source.name} deletes ${deleted.map(({ unit }) => card(unit.id).name).join(", ")}.`, "impact");
+      }
+      cleanDefeated(game, () => moveUnitsOffField(game, deleted, source));
+      draw(game, side, 1);
+      break;
+    }
     case "fireball":
       hitWithCard(game, subject, fireballDamage(player.mana), source);
       player.mana = 0;
@@ -714,7 +755,7 @@ function openWindow(game, lane, lead = null) {
   log(game, `${INTERRUPT_TITLES[lane]} window opens.`);
 }
 
-function resolveCard(game, side, entry, definition, target) {
+function resolveCard(game, side, entry, definition, target, returns = []) {
   if (definition.type === "Unit") {
     summon(game, side, entry, target);
     return;
@@ -727,7 +768,7 @@ function resolveCard(game, side, entry, definition, target) {
     battleEffect(game, bearer, definition, definition.type === "Tactic" ? "Enchant attached" : "Item attached");
   } else {
     game.players[side].discard.push(entry);
-    effect(game, side, instruction, target, definition);
+    effect(game, side, instruction, target, definition, returns);
   }
 }
 
@@ -739,7 +780,7 @@ function closeWindow(game) {
     if (!move.canceled && (definition.effect?.kind === "protectWorkshop" ||
         cardTargets(game, move.side, definition).includes(move.target))) {
       log(game, `${definition.name} resolves.`);
-      resolveCard(game, move.side, move.entry, definition, move.target);
+      resolveCard(game, move.side, move.entry, definition, move.target, move.returns);
     } else {
       game.players[move.side].discard.push(move.entry);
       if (!move.canceled) {
@@ -755,13 +796,14 @@ function closeWindow(game) {
   resumeAfterThaw(game, next);
 }
 
-export function play(game, uid, target = "", sacrifices = []) {
+export function play(game, uid, target = "", sacrifices = [], returns = []) {
   const side = actor(game);
   const option = playable(game, side).find(({ entry }) => entry.uid === uid);
   if (!option || !option.targets.includes(target)) return false;
   const player = game.players[side];
   const { entry, definition, cost } = option;
-  if (!Array.isArray(sacrifices)) return false;
+  if (!Array.isArray(sacrifices) || !Array.isArray(returns)) return false;
+  if (new Set(returns).size !== returns.length || !returns.every((key) => option.returnTargets?.includes(key))) return false;
   const paysSacrifice = sacrifices.length > 0;
   if (paysSacrifice) {
     if (!option.sacrifices || game.phase === "interrupt" || sacrifices.length !== definition.deploySacrifice.count ||
@@ -771,7 +813,7 @@ export function play(game, uid, target = "", sacrifices = []) {
   const targetName = targetLabel(game, target, targetEffect);
   const targetSeparator = targetEffect?.kind === "cancelOrRemove" || definition.enter?.target ? " · " : " on ";
   const targetText = targetName ? `${targetSeparator}${targetName}` : "";
-  const move = { side, entry, target, targetName, canceled: false };
+  const move = { side, entry, target, targetName, canceled: false, returns: [...returns] };
   if (game.phase === "interrupt" || definition.type === "Tactic") {
     const targetId = Number(target.slice(1));
     const recipient = target[0] === "u" ? findUnit(game, targetId)?.unit

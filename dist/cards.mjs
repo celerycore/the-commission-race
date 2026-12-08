@@ -124,6 +124,12 @@ export const cards = [
       "shatter", 1, "anyUnit"),
     subtype: "Evocation",
   },
+  {
+    ...tactic("shatterstorm", "Shatterstorm", "Wind", 9,
+      "+Riki: If you control Riki when you play this card, choose any number of Units on either field. Return those Units to their owners’ hands first.\nDelete all remaining Frozen Units. Deal 1 damage to all other remaining Units. Draw a card.",
+      "shatterstorm", 1),
+    subtype: "Evocation", unique: true,
+  },
 
   unit("familiar", "Frostline Familiar", "Ice", 1, 1, 2, "Elemental", ""),
   unit("adept", "Glacial Blade Adept", "Ice", 3, 2, 4, "Swordswoman", ""),

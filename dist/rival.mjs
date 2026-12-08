@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=shatter";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=shatterstorm";
 import {
   actor, attune, blockableAttackers, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
-  manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
-} from "./game.mjs?v=shatter";
+  manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, unitKey, workshopKey,
+} from "./game.mjs?v=shatterstorm";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -22,7 +22,7 @@ function affinityValue(player, element, mana = player.mana) {
   }, 0);
 }
 
-function rateEffect(game, side, option, key) {
+function rateEffect(game, side, option, key, returns = []) {
   const mine = game.players[side];
   const enemy = game.players[1 - side];
   const instruction = effectForTarget(game, side, option.definition.effect ?? option.definition.enter, key);
@@ -48,6 +48,18 @@ function rateEffect(game, side, option, key) {
         : target.hp <= amount - target.ward ? 3 + power(target, game) * 0.7 : 0.8;
       return damageValue + drawValue;
     }
+    case "shatterstorm": {
+      const boardLoss = (board, saved = []) => board.reduce((sum, unit) => {
+        const damage = Math.max(0, amount - unit.ward);
+        if (saved.includes(unitKey(unit.uid))) return sum + 0.8 + unit.items.length * 0.5;
+        if (isFrozen(unit) || unit.hp <= damage) {
+          return sum + 3 + power(unit, game) * 0.7 + card(unit.id).cost * 0.45;
+        }
+        return sum + (damage ? 0.8 : 0.3);
+      }, 0);
+      const drawValue = mine.deck.length ? 1.6 : -mine.fatigue - 1;
+      return boardLoss(enemy.board) - boardLoss(mine.board, returns) + drawValue;
+    }
     case "heal":
       return target ? Math.min(amount, maxHp(target) - target.hp) * (involved ? 1.1 : 0.7)
         : Math.min(amount, 20 - mine.hp) * (mine.hp <= 8 ? 1.5 : 0.6);
@@ -67,7 +79,8 @@ function rateEffect(game, side, option, key) {
       const directDamage = ["damage", "fireball"].includes(threat?.kind) ||
         (threat?.kind === "shatter" && target && !isFrozen(target));
       const direct = directDamage && lead.target === key;
-      const sweep = ["icicleDisaster", "fireWall"].includes(threat?.kind) && target;
+      const sweep = target && (["icicleDisaster", "fireWall"].includes(threat?.kind) ||
+        (threat?.kind === "shatterstorm" && !isFrozen(target) && !lead.returns?.includes(key)));
       if (direct || sweep) {
         if (isFrozen(target) && card(lead.entry.id).element === "Fire") return 0;
         const ward = (target ?? mine).ward;
@@ -177,9 +190,14 @@ function bestPlay(game, side) {
   let best = null;
   for (const option of choices) for (const target of option.targets) {
     const definition = option.definition;
+    const returns = option.returnTargets?.filter((key) => {
+      const unit = targetUnit(game, key);
+      return mine.board.includes(unit) && !card(unit.id).token &&
+        (isFrozen(unit) || unit.hp + unit.ward <= definition.effect.amount);
+    }) ?? [];
     const impact = definition.type === "Unit"
       ? 3 + definition.attack * 0.75 + definition.hp * 0.3 + Number(Boolean(definition.rush)) / 2
-      : rateEffect(game, side, option, target);
+      : rateEffect(game, side, option, target, returns);
     const enterKind = definition.enter?.kind;
     const enterScore = ["damage", "attune", "bounce"].includes(enterKind) ? rateEffect(game, side, option, target) : 0;
     let wardScore = 0;
@@ -205,7 +223,7 @@ function bestPlay(game, side) {
     }
     const score = impact + enterScore + wardScore + (removedEnemy ? 2 : 0) - option.cost * 0.23 - (leavesReserve ? 0 : 1.6)
       + (sacrifices.length ? sacrificeScore : 0);
-    if (score > 0.9 && (!best || score > best.score)) best = { uid: option.entry.uid, target, score, sacrifices };
+    if (score > 0.9 && (!best || score > best.score)) best = { uid: option.entry.uid, target, score, sacrifices, returns };
   }
   return best;
 }
@@ -251,7 +269,7 @@ export function rivalStep(game) {
     case "post-deploy":
     case "interrupt": {
       const best = bestPlay(game, side);
-      if (best) return play(game, best.uid, best.target, best.sacrifices);
+      if (best) return play(game, best.uid, best.target, best.sacrifices, best.returns);
       return isDeploymentPhase(game.phase) ? lockDeployment(game) : passInterrupt(game);
     }
     case "thaw": {

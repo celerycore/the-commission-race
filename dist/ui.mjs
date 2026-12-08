@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=shatter";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=shatterstorm";
 import {
   fireballDamage, isFrozen, actor, attune, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=shatter";
-import { rivalStep } from "./rival.mjs?v=shatter";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=shatter";
-import { mechanics } from "./glossary.mjs?v=shatter";
+} from "./game.mjs?v=shatterstorm";
+import { rivalStep } from "./rival.mjs?v=shatterstorm";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=shatterstorm";
+import { mechanics } from "./glossary.mjs?v=shatterstorm";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -34,7 +34,7 @@ const elementClass = (element) => element.toLowerCase();
 const other = (side) => 1 - side;
 const options = { yours: "rush", rival: "control", mode: "solo", first: "0", seconds: "0" };
 const emptyInput = () => ({
-  card: null, preview: null, target: null, sacrifices: [], mulligan: [],
+  card: null, preview: null, target: null, sacrifices: [], returns: [], mulligan: [],
   attackers: [], blocks: [], lane: null, blocksConfirmed: false,
 });
 
@@ -154,6 +154,7 @@ const ruleKeywordClass = {
   "on deploy": "keyword-deploy",
   regenerate: "keyword-deploy",
   "+edelweiss": "keyword-hit",
+  "+riki": "keyword-hit",
   "+shiori": "keyword-hit",
   "on hit": "keyword-hit",
   "on leave": "keyword-hit",
@@ -161,7 +162,7 @@ const ruleKeywordClass = {
   "on hit workshop": "keyword-hit",
 };
 const formatCardRule = (rule) => rule.split("\n").map((effect) => {
-  const text = escape(effect).replace(/\+(?:Edelweiss|Shiori)|\b(Rush|Regenerate|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
+  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Rush|Regenerate|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -203,6 +204,8 @@ function cardExplanation(definition) {
     notes.push("Both fields empty before On Leave effects resolve. Tokens vanish, and attached cards go to their owners’ discard piles.");
   } else if (definition.effect?.kind === "shatter") {
     notes.push("Shatter checks the target when it resolves, after any response. Ward can absorb its damage, and a Frozen Unit is Deleted even if it has Ward. You draw a card after either result. A Unit that is Deleted leaves play without being defeated.");
+  } else if (definition.effect?.kind === "shatterstorm") {
+    notes.push("With Riki on your field, select any number of Units on either field before your rival can respond. On resolution, return the selected Units that are still present, then check which remaining Units are Frozen. Ward can absorb the damage. Draw one card even if both fields are empty.");
   } else if (definition.enter?.kind === "removeExhaustedOrDraw") {
     notes.push("Choose an Exhausted Unit on either side to Remove, or choose to draw. If no Unit is Exhausted, draw a card.");
   } else if (definition.enter?.target === "optionalUnit") {
@@ -499,7 +502,7 @@ function heading() {
 }
 
 function boardTargetAttrs(key) {
-  return `type="button" data-action="target" data-value="${key}" data-key="target-${key}" aria-pressed="${input.target === key || input.sacrifices.includes(key)}"`;
+  return `type="button" data-action="target" data-value="${key}" data-key="target-${key}" aria-pressed="${input.target === key || input.sacrifices.includes(key) || input.returns.includes(key)}"`;
 }
 
 function workshop(side, boardTargets) {
@@ -700,7 +703,8 @@ function playPopup(chosen) {
   const effect = definition.effect ?? definition.enter;
   const sacrificeCount = definition.deploySacrifice?.count ?? 0;
   const sacrificeTargets = chosen.sacrifices ?? [];
-  const boardTargets = [...targets.filter(isBoardTarget), ...sacrificeTargets];
+  const returnTargets = chosen.returnTargets ?? [];
+  const boardTargets = [...targets.filter(isBoardTarget), ...sacrificeTargets, ...returnTargets];
   const requiresDiscard = effect?.target === "discardUnit";
   const oneClick = targets.length === 1 && targets[0] === "";
   const fireball = effect?.kind === "fireball";
@@ -726,6 +730,11 @@ function playPopup(chosen) {
       <div class="popup-choices" role="group" aria-label="Units to sacrifice">${sacrificeTargets.map((key) =>
         button("target", escape(targetLabel(game, key)), { value: key, key: `target-${key}`, pressed: input.sacrifices.includes(key),
           disabled: input.sacrifices.length >= sacrificeCount && !input.sacrifices.includes(key) })).join("")}</div>` : ""}
+    ${returnTargets.length ? `<p>+Riki · Choose any Units to return (${input.returns.length} selected).</p>
+      <div class="popup-choices" role="group" aria-label="Units to return">${returnTargets.map((key) =>
+        button("target", escape(targetLabel(game, key, { target: "anyUnit" })), {
+          value: key, key: `target-${key}`, pressed: input.returns.includes(key),
+        })).join("")}</div>` : ""}
     <div class="popup-commands">
       ${button("cast", caption, { primary: true, disabled: !playReady(chosen), key: "confirm-cast" })}
       ${boardTargets.length ? button("target-on-board", "Choose on Battlefield", { key: "target-on-board" }) : ""}
@@ -812,7 +821,8 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
       }
       case "deploy":
       case "post-deploy":
-        prompt = chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
+        prompt = chosen?.returnTargets?.length ? `${input.returns.length} to return · Select Deploy to confirm.`
+          : chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
           : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Play a card from your hand." : "No cards can be played.";
         controls = button("choose-playable", "Deploy", { disabled: !choices.length, primary: Boolean(chosen), key: "choose-playable" }) +
           button("deploy", "Lock Deployment", { primary: !chosen });
@@ -865,7 +875,7 @@ function matchView() {
   const chosen = selectedPlay(choices);
   const choosingThaw = game.phase === "thaw" && isHuman();
   const boardTargets = new Set(choosingThaw ? thawTargets(game)
-    : [...(chosen?.sacrifices ?? []), ...(chosen?.targets.filter(isBoardTarget) ?? [])]);
+    : [...(chosen?.sacrifices ?? []), ...(chosen?.returnTargets ?? []), ...(chosen?.targets.filter(isBoardTarget) ?? [])]);
   const assigning = game.phase === "block";
   const liveCombat = assigning || game.window?.lane === "clash" || game.thawResume === "combat";
   const lanes = liveCombat ? combatPreview(game, assigning ? input.blocks : game.blocks) : game.lastClash;
@@ -906,6 +916,7 @@ function selectHandCard(uid) {
   input.card = null;
   input.target = null;
   input.sacrifices = [];
+  input.returns = [];
   if (isHuman() && game.phase === "mulligan") input.mulligan = toggle(input.mulligan, uid);
   else if (choice) {
     input.card = uid;
@@ -1034,13 +1045,16 @@ function cancelPlay() {
   input.card = null;
   input.target = null;
   input.sacrifices = [];
+  input.returns = [];
   render();
   app.querySelector(`[data-key="card-${cardId}"]`)?.focus();
 }
 
 function choosePlayTarget(key) {
   const chosen = selectedPlay();
-  if (chosen?.sacrifices?.includes(key)) {
+  if (chosen?.returnTargets?.includes(key)) {
+    input.returns = toggle(input.returns, key);
+  } else if (chosen?.sacrifices?.includes(key)) {
     if (!input.sacrifices.includes(key) && input.sacrifices.length >= chosen.definition.deploySacrifice.count) return;
     input.sacrifices = toggle(input.sacrifices, key);
   } else {
@@ -1209,11 +1223,13 @@ document.addEventListener("click", (event) => {
       else {
         choosePlayTarget(value);
         const chosen = selectedPlay();
-        if (chosen && !battleAction.open && playReady(chosen)) openActionPopup("play", "choose-playable");
+        if (chosen && !battleAction.open && !chosen.returnTargets?.includes(value) && playReady(chosen)) {
+          openActionPopup("play", "choose-playable");
+        }
       }
       break;
     case "cancel-play": cancelPlay(); break;
-    case "cast": advance(() => play(game, input.card, input.target, input.sacrifices)); break;
+    case "cast": advance(() => play(game, input.card, input.target, input.sacrifices, input.returns)); break;
     case "mulligan": advance(() => mulligan(game, input.mulligan)); break;
     case "attune": advance(() => attune(game, value)); break;
     case "deploy": advance(() => lockDeployment(game)); break;
