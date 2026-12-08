@@ -4,8 +4,8 @@ import {
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=celestine-art";
-import { rivalStep } from "./rival.mjs?v=celestine-art";
+} from "./game.mjs?v=clash-ward";
+import { rivalStep } from "./rival.mjs?v=clash-ward";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=celestine-art";
 import { mechanics } from "./glossary.mjs?v=celestine-art";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
@@ -191,7 +191,7 @@ function cardExplanation(definition) {
   } else if (definition.enter?.kind === "removeExhaustedOrDraw") {
     notes.push("Choose an Exhausted Unit on either side to Remove, or choose to draw. If no Unit is Exhausted, draw a card.");
   } else if (definition.enter?.kind === "ward" && definition.enter.target === "any") {
-    notes.push("Choose a Unit already on either field or either Workshop. It gains Ward when the Slime deploys. During Clash Interrupt, this can protect a Unit already assigned to combat or a Workshop facing an unblocked attack.");
+    notes.push("Choose a Unit already on either field or either Workshop. During Clash Interrupt, it gains Ward 1 when the Slime resolves, before combat damage. If an Interrupt answers the Slime, that answer resolves first and can remove the target before Ward is granted. Ward is consumed as it absorbs damage.");
   } else if (definition.enter?.kind === "randomEnemyDamage") {
     notes.push("Each enemy Unit and the enemy Workshop is a possible random target. If the enemy field is empty, the Workshop is hit.");
   } else if (definition.effect?.kind === "cancelOrRemove") {

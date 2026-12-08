@@ -127,11 +127,14 @@ function hitWithCard(game, target, amount, source, strike) {
     battleEffect(game, target, source, "Thawed · No damage", kind, strike);
     return 0;
   }
+  const wardBefore = target.ward;
   const damage = hurt(target, amount);
+  const absorbed = wardBefore - target.ward;
   if (amount > 0 || (strike && !strike.counter)) {
-    const label = damage > 0 ? `−${damage} HP`
+    const wardLabel = absorbed > 0 ? `Ward absorbed ${absorbed}` : "";
+    const label = damage > 0 ? `−${damage} HP${wardLabel ? ` · ${wardLabel}` : ""}`
       : amount === 0 ? "0 damage"
-      : target.protectedThroughTurn != null ? "Damage prevented" : "Absorbed by Ward";
+      : wardLabel || "Damage prevented";
     battleEffect(game, target, source, label, kind, strike);
   }
   return damage;
@@ -509,6 +512,8 @@ function effect(game, side, instruction, key = "", source) {
       const recipient = kind === "ward" ? subject : unit;
       if (!recipient) break;
       recipient.ward += amount;
+      const recipientName = recipient === unit ? card(unit.id).name : recipient.name;
+      log(game, `${source.name} gives Ward ${amount} to ${recipientName}.`);
       battleEffect(game, recipient, source, `+${amount} Ward`);
       break;
     }
@@ -637,8 +642,10 @@ function closeWindow(game) {
       resolveCard(game, move.side, move.entry, definition, move.target);
     } else {
       game.players[move.side].discard.push(move.entry);
-      if (!move.canceled) log(game, definition.type === "Unit"
-        ? `${definition.name} has no space to deploy.` : `${definition.name} loses its target.`);
+      if (!move.canceled) {
+        const fieldFull = definition.type === "Unit" && game.players[move.side].board.length >= FIELD_LIMIT;
+        log(game, fieldFull ? `${definition.name} has no space to deploy.` : `${definition.name} loses its target.`);
+      }
     }
   }
   game.window = null;
