@@ -47,6 +47,19 @@ const bare = ({ id, uid }) => ({ id, uid });
 const log = (game, text, sound) => game.log.unshift({ turn: game.turn, text, sound });
 const name = (game, side) => game.players[side].name;
 
+function battleEffect(game, target, source, label, kind = "status") {
+  if (!game.battleEffects || !target) return;
+  const unit = target.uid !== undefined;
+  game.battleEffects.push({
+    target: unit ? unitKey(target.uid) : workshopKey(game.players.indexOf(target)),
+    name: unit ? card(target.id).name : target.name,
+    source: source?.name,
+    cardId: source?.id,
+    label,
+    kind,
+  });
+}
+
 function shuffled(entries, random) {
   const result = [...entries];
   for (let i = result.length - 1; i > 0; i--) {
@@ -105,13 +118,19 @@ function hurt(target, amount) {
   return damage;
 }
 
-function hitWithCard(game, target, amount, source) {
+function hitWithCard(game, target, amount, source, kind = "hit") {
   if (amount > 0 && isFrozen(target) && source?.element === "Fire") {
     thawUnit(game, findUnit(game, target.uid).side, target);
     log(game, `${source.name} thaws ${card(target.id).name}. The damage is prevented.`, "impact");
+    battleEffect(game, target, source, "Thawed · No damage", kind);
     return 0;
   }
-  return hurt(target, amount);
+  const damage = hurt(target, amount);
+  if (amount > 0) {
+    const label = damage > 0 ? `−${damage} HP` : target.protectedThroughTurn != null ? "Damage prevented" : "Absorbed by Ward";
+    battleEffect(game, target, source, label, kind);
+  }
+  return damage;
 }
 
 function draw(game, side, count) {
@@ -162,6 +181,7 @@ export function resolveThaw(game, target) {
   const { side, id } = game.thaws.shift();
   const unit = findUnit(game, Number(target.slice(1))).unit;
   unit.frozenBy = side;
+  battleEffect(game, unit, card(id), "Frozen");
   log(game, `${card(id).name} freezes ${card(unit.id).name} and draws a card.`, "impact");
   draw(game, side, 1);
   if (!checkWin(game)) resumeAfterThaw(game, game.thawResume);
@@ -366,6 +386,7 @@ function cleanDefeated(game, afterRemoval) {
       discardAttachments(game, side, unit);
       fallen.push({ unit, definition, side });
       log(game, `${definition.name} is defeated.`);
+      battleEffect(game, unit, null, "Defeated", "leave");
     }
   }
   afterRemoval?.();
@@ -405,13 +426,14 @@ function triggerBearerLeave(game, side, unit) {
     triggered = true;
     log(game, `${definition.name} triggers as ${card(unit.id).name} leaves, dealing ${amount} damage to each Unit and the Workshop of ${player.name}.`, "impact");
     for (const ally of player.board) hitWithCard(game, ally, amount, definition);
-    hurt(player, amount);
+    hitWithCard(game, player, amount, definition);
   }
   return triggered;
 }
 
-function moveUnitOffField(game, side, unit, destination) {
+function moveUnitOffField(game, side, unit, destination, source, label) {
   const player = game.players[side];
+  battleEffect(game, unit, source, label, "leave");
   player.board = player.board.filter((entry) => entry.uid !== unit.uid);
   if (!card(unit.id).token) destination.push(bare(unit));
   discardAttachments(game, side, unit);
@@ -444,8 +466,15 @@ function effect(game, side, instruction, key = "", source) {
     case "randomEnemyDamage":
       randomEnemyDamage(game, side, amount, source);
       break;
-    case "heal": if (subject) subject.hp = Math.min(unit ? maxHp(unit) : START_HP, subject.hp + amount); break;
-    case "healWorkshop": player.hp = Math.min(START_HP, player.hp + amount); break;
+    case "heal":
+    case "healWorkshop": {
+      const recipient = kind === "healWorkshop" ? player : subject;
+      if (!recipient) break;
+      const previous = recipient.hp;
+      recipient.hp = Math.min(kind === "heal" && unit ? maxHp(unit) : START_HP, recipient.hp + amount);
+      battleEffect(game, recipient, source, recipient.hp > previous ? `+${recipient.hp - previous} HP` : "Already at full HP");
+      break;
+    }
     case "draw": draw(game, side, amount); break;
     case "attune":
       if (key[0] === "a") gainAffinity(game, side, key.slice(1));
@@ -455,7 +484,7 @@ function effect(game, side, instruction, key = "", source) {
       if (unit?.exhausted) {
         const owner = game.players[found.side];
         log(game, `${card(unit.id).name} is removed.`);
-        moveUnitOffField(game, found.side, unit, owner.discard);
+        moveUnitOffField(game, found.side, unit, owner.discard, source, "Removed");
       } else {
         draw(game, side, 1);
       }
@@ -468,13 +497,35 @@ function effect(game, side, instruction, key = "", source) {
         log(game, `${player.name} is protected from damage through turn ${throughTurn}.`);
       }
       if (key[0] === "a" && controlsShiori(game, side)) gainAffinity(game, side, key.slice(1));
+      battleEffect(game, player, source, `+${amount} Ward`);
       break;
     }
-    case "ward": if (subject) subject.ward += amount; break;
-    case "selfWard": if (unit) unit.ward += amount; break;
-    case "freeze": if (unit) unit.frozenBy = side; break;
-    case "boost": if (unit) unit.boost += amount; break;
-    case "stun": if (unit) unit.stunned = true; break;
+    case "ward":
+    case "selfWard": {
+      const recipient = kind === "ward" ? subject : unit;
+      if (!recipient) break;
+      recipient.ward += amount;
+      battleEffect(game, recipient, source, `+${amount} Ward`);
+      break;
+    }
+    case "freeze":
+      if (unit) {
+        unit.frozenBy = side;
+        battleEffect(game, unit, source, "Frozen");
+      }
+      break;
+    case "boost":
+      if (unit) {
+        unit.boost += amount;
+        battleEffect(game, unit, source, `+${amount} ATK`);
+      }
+      break;
+    case "stun":
+      if (unit) {
+        unit.stunned = true;
+        battleEffect(game, unit, source, "Stunned");
+      }
+      break;
     case "tokens":
       for (let i = 0; i < amount; i++) summon(game, side, { id: instruction.token ?? "clay", uid: ++game.seq });
       break;
@@ -482,7 +533,10 @@ function effect(game, side, instruction, key = "", source) {
       const freeze = controlsEdelweiss(game, side);
       for (const defender of enemy.board) {
         hitWithCard(game, defender, amount, source);
-        if (freeze && defender.hp > 0) defender.frozenBy = side;
+        if (freeze && defender.hp > 0) {
+          defender.frozenBy = side;
+          battleEffect(game, defender, source, "Frozen");
+        }
       }
       if (freeze && enemy.board.some((unit) => unit.hp > 0)) {
         log(game, `${source.name} freezes the surviving Units of ${enemy.name}.`, "impact");
@@ -493,10 +547,12 @@ function effect(game, side, instruction, key = "", source) {
       for (const defender of enemy.board) {
         hitWithCard(game, defender, amount, source);
         defender.cannotBlock = true;
+        if (defender.hp > 0) battleEffect(game, defender, source, "Can’t block");
       }
       break;
     case "sacrifice":
       if (unit) {
+        battleEffect(game, unit, source, "Sacrificed", "leave");
         unit.hp = 0;
         cleanDefeated(game);
         draw(game, side, amount);
@@ -518,14 +574,14 @@ function effect(game, side, instruction, key = "", source) {
       break;
     }
     case "bounce":
-      if (unit) moveUnitOffField(game, found.side, unit, enemy.hand);
+      if (unit) moveUnitOffField(game, found.side, unit, enemy.hand, source, card(unit.id).token ? "Token vanished" : "Returned to hand");
       break;
     case "cancelOrRemove": {
       if (key === RANDOM_ENEMY_UNIT) {
         const removed = enemy.board[Math.floor(game.random() * enemy.board.length)];
         if (removed) {
           log(game, `${card(removed.id).name} is removed.`);
-          moveUnitOffField(game, other(side), removed, enemy.discard);
+          moveUnitOffField(game, other(side), removed, enemy.discard, source, "Removed");
         }
       } else {
         const pending = game.window?.queue.find((item) => item.entry.uid === id);
@@ -559,6 +615,7 @@ function resolveCard(game, side, entry, definition, target) {
     const bearer = findUnit(game, Number(target.slice(1))).unit;
     bearer.items.push({ ...entry, owner: side });
     if (definition.hpBonus) bearer.hp = maxHp(bearer);
+    battleEffect(game, bearer, definition, "Item attached");
   } else {
     game.players[side].discard.push(entry);
     effect(game, side, definition.effect, target, definition);
@@ -604,6 +661,12 @@ export function play(game, uid, target = "", sacrifices = []) {
   const targetSeparator = targetEffect?.kind === "cancelOrRemove" || definition.enter?.target ? " · " : " on ";
   const targetText = targetName ? `${targetSeparator}${targetName}` : "";
   const move = { side, entry, target, targetName, canceled: false };
+  if (game.phase === "interrupt" || definition.type === "Tactic") {
+    const targetId = Number(target.slice(1));
+    const recipient = target[0] === "u" ? findUnit(game, targetId)?.unit
+      : target[0] === "p" ? game.players[targetId] : null;
+    battleEffect(game, recipient, definition, "Targeted", "targeted");
+  }
   player.mana -= cost;
   player.hand = player.hand.filter((item) => item.uid !== uid);
   if (game.phase === "interrupt") {
@@ -622,6 +685,7 @@ export function play(game, uid, target = "", sacrifices = []) {
         for (const unit of player.board) {
           if (!sacrifices.includes(unitKey(unit.uid))) continue;
           log(game, `${player.name} sacrifices ${card(unit.id).name}.`);
+          battleEffect(game, unit, definition, "Sacrificed", "leave");
           unit.hp = 0;
         }
         // Reserve the Golem’s field slot before defeat triggers can summon tokens.
@@ -750,7 +814,7 @@ function combat(game) {
   }
   const onHitEffects = [];
   for (const { target, amount, source, attacking } of hits) {
-    const damage = hitWithCard(game, target, amount, source);
+    const damage = hitWithCard(game, target, amount, source, "clash");
     if (!attacking) continue;
     const hitWorkshop = target === enemy;
     log(game, hitWorkshop

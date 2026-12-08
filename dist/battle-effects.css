@@ -1,0 +1,131 @@
+.workshop[data-battle-target] { position: relative; }
+.battle-effect {
+  --effect-color: #ffd076;
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  border-radius: .52rem;
+  pointer-events: none;
+}
+.effect-targeted { --effect-color: #e77aff; }
+.effect-status { --effect-color: #9cffc4; }
+.effect-clash, .effect-hit { --effect-color: #ff765d; }
+.effect-fireball { --effect-color: #ffb548; }
+.effect-icicle { --effect-color: #aeefff; }
+.battle-effect-shapes {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--effect-color), inset 0 0 1rem var(--effect-color);
+  animation: battle-impact var(--effect-duration) both;
+}
+.battle-effect-label {
+  display: block;
+  max-width: calc(100% - 2px);
+  padding: .16rem .28rem;
+  border: 1px solid var(--effect-color);
+  border-radius: .36rem;
+  color: white;
+  background: #171514f2;
+  text-align: center;
+  font: 850 clamp(.65rem, 1.65vw, 1.15rem)/1.12 system-ui, sans-serif;
+  box-shadow: 0 2px .45rem #000b;
+  overflow-wrap: anywhere;
+  animation: battle-label var(--effect-duration) both;
+}
+.effect-clash .battle-effect-shapes::before, .effect-hit .battle-effect-shapes::before {
+  content: "";
+  position: absolute;
+  inset: 21% 13%;
+  background: radial-gradient(ellipse, #fffbd9, #ffa842 42%, #ff4131 65%, transparent 72%);
+  clip-path: polygon(50% 0, 58% 36%, 88% 12%, 74% 42%, 100% 48%, 73% 55%, 92% 81%, 59% 65%, 49% 100%, 40% 65%, 11% 88%, 27% 58%, 0 51%, 29% 43%, 12% 14%, 41% 34%);
+  animation: battle-burst var(--effect-duration) both;
+}
+.effect-fireball .battle-effect-shapes {
+  background: radial-gradient(ellipse, #fff3aeaa 0%, #ffae4280 42%, #ed390842 69%, transparent 78%);
+  animation: battle-fire-glow var(--effect-duration) both;
+}
+.effect-fireball .battle-effect-shapes::before {
+  content: "";
+  position: absolute;
+  top: 49%;
+  left: 49%;
+  width: min(3.5rem, 53%);
+  aspect-ratio: 1.35;
+  border-radius: 55% 50% 50% 55%;
+  background: radial-gradient(ellipse at 70% 45%, #fffde6 11%, #ffe88e 32%, #ff8c17 56%, #df2908bd 73%, transparent 77%);
+  box-shadow: -.72rem .2rem .8rem #fd4b14;
+  animation: battle-fireball var(--effect-duration) both;
+}
+.effect-icicle .battle-effect-shapes {
+  background: radial-gradient(ellipse at 50% 60%, #d9faffcc, #4cbcff4a 62%, transparent 76%);
+}
+.effect-icicle .battle-effect-shapes i {
+  position: absolute;
+  left: var(--shard-left, 14%);
+  top: 31%;
+  width: 23%;
+  height: 46%;
+  background: linear-gradient(105deg, #59b5e8 18%, #efffff 44%, #acdcfb 51%, #2474b9 74%, #c2ffff 90%);
+  clip-path: polygon(48% 0, 94% 21%, 68% 62%, 38% 100%, 11% 36%);
+  animation: battle-icicle var(--effect-duration) both;
+}
+.effect-icicle .battle-effect-shapes i:nth-child(2) { --shard-left: 39%; --shard-delay: .07s; }
+.effect-icicle .battle-effect-shapes i:nth-child(3) { --shard-left: 66%; --shard-delay: .14s; }
+.effect-leaving .field-card { animation: battle-leave var(--effect-duration) both; }
+
+.battle-effect-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@keyframes battle-impact {
+  0% { opacity: 0; }
+  24%, 74% { opacity: 1; }
+  100% { opacity: .35; }
+}
+@keyframes battle-label {
+  0%, 24% { opacity: 0; transform: translateY(.42rem); }
+  38%, 100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes battle-burst {
+  0%, 14% { opacity: 0; transform: scale(.3); }
+  28% { opacity: 1; transform: scale(1); }
+  57%, 100% { opacity: 0; transform: scale(1.32); }
+}
+@keyframes battle-fire-glow {
+  0%, 23% { opacity: 0; }
+  42%, 76% { opacity: 1; }
+  100% { opacity: .4; }
+}
+@keyframes battle-fireball {
+  0% { opacity: 0; transform: translate(-240%, 30%) scale(.3) rotate(-20deg); }
+  15% { opacity: 1; }
+  35% { opacity: 1; transform: translate(-50%, -50%) scale(.85) rotate(-20deg); }
+  53% { opacity: 1; transform: translate(-50%, -50%) scale(2); }
+  73%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.5); }
+}
+@keyframes battle-icicle {
+  0% { opacity: 0; transform: translateY(-140%) rotate(14deg); }
+  22% { opacity: 1; }
+  41% { opacity: 1; transform: translateY(4%) rotate(14deg); }
+  100% { opacity: .38; transform: translateY(4%) rotate(14deg); }
+}
+.effect-icicle .battle-effect-shapes i { animation-delay: var(--shard-delay, 0s); }
+@keyframes battle-leave {
+  0%, 48% { opacity: 1; transform: scale(1); }
+  100% { opacity: .18; transform: scale(.94); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-effect-shapes, .battle-effect-label, .battle-effect-shapes::before,
+  .effect-icicle .battle-effect-shapes i, .effect-leaving .field-card { animation: none; }
+  .effect-leaving .field-card { opacity: .45; }
+  .effect-fireball .battle-effect-shapes::before { transform: translate(-50%, -50%); }
+}

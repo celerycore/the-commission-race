@@ -4,11 +4,12 @@ import {
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=luna-slime";
-import { rivalStep } from "./rival.mjs?v=luna-slime";
+} from "./game.mjs?v=battle-effects";
+import { rivalStep } from "./rival.mjs?v=battle-effects";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=luna-slime";
 import { mechanics } from "./glossary.mjs?v=luna-slime";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
+import { playBattleEffects } from "./battle-effects.mjs";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -24,6 +25,7 @@ const duelMenu = document.querySelector("#duel-menu");
 const battleAction = document.querySelector("#battle-action");
 const battleActionTitle = document.querySelector("#battle-action-title");
 const battleActionContent = document.querySelector("#battle-action-content");
+const effectAnnouncement = document.querySelector("#battle-effect-announcement");
 const soundButtons = document.querySelectorAll('[data-action="sound"]');
 const saveKey = "metarikor-decks-v2";
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) =>
@@ -58,6 +60,8 @@ const catalogDate = new Intl.DateTimeFormat("en", { year: "numeric", month: "sho
 let game;
 let mode = "solo";
 let input = emptyInput();
+let showingEffects = false;
+let effectSummary = "";
 let actionPopup = null;
 let popupTrigger;
 let cover = null;
@@ -479,7 +483,7 @@ function workshop(side, boardTargets) {
   const player = game.players[side];
   const key = workshopKey(side);
   const canTarget = boardTargets.has(key);
-  return `<header class="workshop ${side === game.active && game.turn ? "turn-player" : ""}${canTarget ? " can-target" : ""}">
+  return `<header class="workshop ${side === game.active && game.turn ? "turn-player" : ""}${canTarget ? " can-target" : ""}" data-battle-target="${key}">
     <div class="workshop-title"><h3>${escape(player.name)}</h3>
       <span class="workshop-hp" aria-label="${Math.max(0, player.hp)} HP">♥ ${Math.max(0, player.hp)}</span></div>
     <div class="workshop-counts">
@@ -551,7 +555,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
     const targetName = `${definition.name}, ${attack} ATK, ${unit.hp} HP${isFrozen(unit) ? ", Frozen" : ""}, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : `type="button" data-action="inspect-unit" data-value="${unit.uid}" data-key="unit-${unit.uid}"`;
-    return `<div class="field-entry${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem">
+    return `<div class="field-entry${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
       <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls}>
         <span class="field-artwork">
           ${cardArt(definition)}
@@ -834,12 +838,12 @@ function matchView() {
   const assigning = game.phase === "block";
   const liveCombat = assigning || game.window?.lane === "clash" || game.thawResume === "combat";
   const lanes = liveCombat ? combatPreview(game, assigning ? input.blocks : game.blocks) : game.lastClash;
-  const message = game.log[0]?.text;
+  const message = effectSummary || game.log[0]?.text || "";
   const canEndTurn = isHuman() && game.phase === "post-deploy";
   return `<div class="duel-layout battlefield-screen">
     ${inspector(side, chosen)}
     <section class="arena battlefield-frame" id="battlefields" aria-label="Battlefield">
-      ${message ? `<p class="arena-message">${escape(message)}</p>` : ""}
+      <p class="arena-message" title="${escape(message)}">${escape(message)}</p>
       ${battlefield(side, lanes, boardTargets, { liveCombat })}
       <div class="arena-center"><div class="alchemy-sigil" aria-hidden="true"></div>
         <div class="turn-medallion" title="${game.turn ? escape(nameOf(game.active)) : "Opening hand"}">
@@ -911,13 +915,20 @@ function scheduleRival() {
 }
 
 function advance(change) {
+  if (showingEffects) return;
   const before = actor(game);
   const previousPhase = game.phase;
   const previousLog = game.log[0];
-  if (!change()) return;
+  const effects = [];
+  game.battleEffects = effects;
+  try {
+    if (!change()) return;
+    passEmptyInterrupts(game);
+  } finally {
+    delete game.battleEffects;
+  }
   popupTrigger = null;
   closeActionPopup();
-  passEmptyInterrupts(game);
   for (const event of game.log) {
     if (event === previousLog) break;
     if (!event.sound) continue;
@@ -928,12 +939,28 @@ function advance(change) {
     break;
   }
   const after = actor(game);
-  lastViewer = after ?? lastViewer;
-  input = emptyInput();
-  cover = mode === "local" && after !== null && after !== before ? after : null;
-  armClock();
-  render({ focus: previousPhase !== game.phase || before !== after, resetHand: before !== after });
-  scheduleRival();
+  const finish = (summary = "") => {
+    showingEffects = false;
+    app.inert = false;
+    effectSummary = summary || (mode === "solo" && before === 1 ? effectSummary : "");
+    lastViewer = after ?? lastViewer;
+    input = emptyInput();
+    cover = mode === "local" && after !== null && after !== before ? after : null;
+    armClock();
+    render({ focus: effects.length > 0 || previousPhase !== game.phase || before !== after, resetHand: before !== after });
+    scheduleRival();
+  };
+  const arena = app.querySelector(".arena");
+  if (!effects.length || !arena) {
+    finish();
+    return;
+  }
+  // Keep the old battlefield visible until the hits and departures have played.
+  showingEffects = true;
+  app.inert = true;
+  deadline = null;
+  clearTimeout(aiTimer);
+  playBattleEffects(arena, effects, effectAnnouncement).then(finish, () => finish());
 }
 
 function start() {
@@ -945,6 +972,8 @@ function start() {
   seconds = Number(options.seconds);
   cover = null;
   input = emptyInput();
+  effectSummary = "";
+  effectAnnouncement.textContent = "";
   const first = options.first === "random" ? Number(Math.random() >= 0.5) : Number(options.first);
   game = newGame([yours.cards, theirs.cards], {
     first, names: mode === "solo" ? ["Your Workshop", "Rival Workshop"] : ["Workshop A", "Workshop B"],
@@ -961,6 +990,8 @@ function restartSetup() {
   game = null;
   cover = null;
   deadline = null;
+  effectSummary = "";
+  effectAnnouncement.textContent = "";
   clearTimeout(aiTimer);
   render();
 }
@@ -1062,6 +1093,7 @@ function updateSoundButton() {
 updateSoundButton();
 
 document.addEventListener("click", (event) => {
+  if (showingEffects) return;
   const target = event.target.closest("button[data-action]");
   if (!target || target.disabled) return;
   const { action, value } = target.dataset;
@@ -1176,7 +1208,7 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || view !== "duel" || input.card === null ||
+  if (showingEffects || event.key !== "Escape" || view !== "duel" || input.card === null ||
       !isHuman() || cover !== null || document.querySelector("dialog[open]")) return;
   event.preventDefault();
   cancelPlay();
