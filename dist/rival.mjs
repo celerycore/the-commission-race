@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=board-reset";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=shatter";
 import {
   actor, attune, blockableAttackers, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
-} from "./game.mjs?v=board-reset";
+} from "./game.mjs?v=shatter";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -40,6 +40,14 @@ function rateEffect(game, side, option, key) {
       if (!target) return enemy.hp + enemy.ward <= damage ? 30 : kind === "fireball" ? damage * 0.68 : 1.8;
       return damage >= target.hp + target.ward ? 4 + power(target, game) + involved : 1 + damage / 2 + involved;
     }
+    case "shatter": {
+      if (!target || mine.board.includes(target)) return 0;
+      const drawValue = mine.deck.length ? 1.6 : -mine.fatigue - 1;
+      if (isFrozen(target)) return 3 + power(target, game) * 0.7 + card(target.id).cost * 0.45 + drawValue;
+      const damageValue = target.ward >= amount ? 0.3
+        : target.hp <= amount - target.ward ? 3 + power(target, game) * 0.7 : 0.8;
+      return damageValue + drawValue;
+    }
     case "heal":
       return target ? Math.min(amount, maxHp(target) - target.hp) * (involved ? 1.1 : 0.7)
         : Math.min(amount, 20 - mine.hp) * (mine.hp <= 8 ? 1.5 : 0.6);
@@ -56,7 +64,9 @@ function rateEffect(game, side, option, key) {
     case "ward": {
       const lead = game.window?.lane === "tactic-response" ? game.window.queue[0] : null;
       const threat = lead && effectForTarget(game, lead.side, card(lead.entry.id).effect, lead.target);
-      const direct = ["damage", "fireball"].includes(threat?.kind) && lead.target === key;
+      const directDamage = ["damage", "fireball"].includes(threat?.kind) ||
+        (threat?.kind === "shatter" && target && !isFrozen(target));
+      const direct = directDamage && lead.target === key;
       const sweep = ["icicleDisaster", "fireWall"].includes(threat?.kind) && target;
       if (direct || sweep) {
         if (isFrozen(target) && card(lead.entry.id).element === "Fire") return 0;

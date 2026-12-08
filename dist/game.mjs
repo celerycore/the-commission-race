@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=board-reset";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=shatter";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -326,7 +326,8 @@ export function targetLabel(game, key, effect) {
       if (effect?.target === "exhaustedUnitOrDraw") {
         return `Remove ${card(found.unit.id).name} · ${owner}${power(found.unit, game)}/${found.unit.hp}`;
       }
-      return `${owner}${card(found.unit.id).name} · ${power(found.unit, game)}/${found.unit.hp}`;
+      const label = `${owner}${card(found.unit.id).name} · ${power(found.unit, game)}/${found.unit.hp}`;
+      return effect?.kind === "shatter" ? `${label} · ${isFrozen(found.unit) ? "Delete" : "Deal 1 damage"}` : label;
     }
     case "p": return `${name(game, uid)} · ${Math.max(0, game.players[uid].hp)} HP`;
     case "a": return `Attune ${key.slice(1)}`;
@@ -486,7 +487,7 @@ function moveUnitsOffField(game, moves, source) {
     const player = game.players[side];
     battleEffect(game, unit, source, label, "leave");
     player.board = player.board.filter((entry) => entry.uid !== unit.uid);
-    if (!card(unit.id).token) destination.push(bare(unit));
+    if (!card(unit.id).token) destination?.push(bare(unit));
     discardAttachments(game, side, unit);
   }
   for (const { side, unit } of moves) triggerBearerLeave(game, side, unit);
@@ -511,6 +512,16 @@ function effect(game, side, instruction, key = "", source) {
   const { kind, amount } = instruction;
   switch (kind) {
     case "damage": if (subject) hitWithCard(game, subject, amount, source); break;
+    case "shatter":
+      if (!unit) break;
+      if (isFrozen(unit)) {
+        log(game, `${source.name} deletes ${card(unit.id).name}.`, "impact");
+        moveUnitsOffField(game, [{ side: found.side, unit, label: "Deleted" }], source);
+      } else {
+        hitWithCard(game, unit, amount, source);
+      }
+      draw(game, side, 1);
+      break;
     case "fireball":
       hitWithCard(game, subject, fireballDamage(player.mana), source);
       player.mana = 0;

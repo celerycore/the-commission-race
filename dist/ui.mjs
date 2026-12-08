@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=board-reset";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=shatter";
 import {
   fireballDamage, isFrozen, actor, attune, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=board-reset";
-import { rivalStep } from "./rival.mjs?v=board-reset";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=board-reset";
-import { mechanics } from "./glossary.mjs?v=board-reset";
+} from "./game.mjs?v=shatter";
+import { rivalStep } from "./rival.mjs?v=shatter";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=shatter";
+import { mechanics } from "./glossary.mjs?v=shatter";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -201,6 +201,8 @@ function cardExplanation(definition) {
     notes.push("This affects both fields, including Units and tokens that enter while the spell is active. Their normal On Deploy effects still resolve. Fire deals no damage to Frozen Units and cannot thaw them while Absolute Zero is active. The lock lifts at the start of your next turn.");
   } else if (definition.effect?.kind === "returnAllUnits") {
     notes.push("Both fields empty before On Leave effects resolve. Tokens vanish, and attached cards go to their owners’ discard piles.");
+  } else if (definition.effect?.kind === "shatter") {
+    notes.push("Shatter checks the target when it resolves, after any response. Ward can absorb its damage, and a Frozen Unit is Deleted even if it has Ward. You draw a card after either result. A Unit that is Deleted leaves play without being defeated.");
   } else if (definition.enter?.kind === "removeExhaustedOrDraw") {
     notes.push("Choose an Exhausted Unit on either side to Remove, or choose to draw. If no Unit is Exhausted, draw a card.");
   } else if (definition.enter?.target === "optionalUnit") {
@@ -238,7 +240,7 @@ function relatedMechanics(definition) {
     ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["On Thaw", /\bon thaw\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
     ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i], ["Unblockable", /\bcan[’']t be blocked\b/i],
     ["Attune", /\battune\b/i],
-    ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i],
+    ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i], ["Delete", /\bdelete\b/i],
     ["Stun", /\bstun\b/i], ["Frozen", /\b(?:freeze|frozen)\b/i], ["Unique", /\bunique\b/i], ["Sacrifice", /\bsacrifice\b/i],
     ["Return to Hand", /\breturn (?:a rival unit|target unit|all units on both fields) to (?:its owner|their owners)/i],
     ["Fatigue", /\bdraw\b/i],

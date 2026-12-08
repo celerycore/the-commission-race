@@ -118,6 +118,12 @@ export const cards = [
       "returnAllUnits", 0),
     subtype: "Evocation", unique: true,
   },
+  {
+    ...tactic("shatter", "Shatter", "Wind", 4,
+      "Target a Unit. If it is Frozen, Delete it. Otherwise, deal 1 damage to it. Draw a card.",
+      "shatter", 1, "anyUnit"),
+    subtype: "Evocation",
+  },
 
   unit("familiar", "Frostline Familiar", "Ice", 1, 1, 2, "Elemental", ""),
   unit("adept", "Glacial Blade Adept", "Ice", 3, 2, 4, "Swordswoman", ""),
