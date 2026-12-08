@@ -529,7 +529,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
     const key = unitKey(unit.uid);
     const canTarget = boardTargets.has(key);
     const lane = lanes.find(({ attacker, blocker }) => attacker === unit || blocker === unit);
-    const attacking = liveCombat && lane?.attacker === unit || input.attackers.includes(unit.uid);
+    const attacking = (liveCombat && lane?.attacker === unit) || input.attackers.includes(unit.uid);
     const blocking = lane?.blocker === unit;
     const selectedLane = lane?.attacker.uid === input.lane;
     const action = blockers.length && lane?.attacker === unit ? "lane" :
@@ -552,7 +552,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : `type="button" data-action="inspect-unit" data-value="${unit.uid}" data-key="unit-${unit.uid}"`;
     return `<div class="field-entry${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem">
-      <button class="field-card ${elementClass(definition.element)}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls}>
+      <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls}>
         <span class="field-artwork">
           ${cardArt(definition)}
           <span class="field-badges">${mark(definition.element, { iconOnly: true })}${fieldAbilityIcons(definition)}</span>

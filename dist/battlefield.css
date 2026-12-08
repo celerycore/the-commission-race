@@ -115,6 +115,10 @@ main:has(.battlefield-screen) { width: min(100% - 1rem, 93rem); padding-block: .
   outline-offset: 0;
   box-shadow: 0 0 .8rem #ffe13c;
 }
+.arena .field-entry .field-card.is-attacking {
+  border-color: #e02027;
+  box-shadow: 0 0 .5rem #a60c13;
+}
 .arena .field-card .combat-link-full { display: none; }
 .arena .field-card .combat-link-compact { display: inline; }
 .arena .field-card .combat-link { max-width: 100%; }
