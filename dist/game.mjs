@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=wind-cards";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=rival-terms";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -299,7 +299,7 @@ export function effectForTarget(game, side, instruction, key) {
 }
 
 export function targetLabel(game, key, effect) {
-  if (key === RANDOM_ENEMY_UNIT) return "Remove a random enemy Unit";
+  if (key === RANDOM_ENEMY_UNIT) return "Remove a random rival Unit";
   if (key === DRAW_CARD) return "Draw a card";
   if (key === SKIP_RETURN) return "Skip return";
   const uid = Number(key.slice(1));

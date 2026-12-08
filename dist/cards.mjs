@@ -33,12 +33,12 @@ export const cards = [
     `${rushRule}\nOn deploy, return your most recently discarded Tactic to your hand.`,
     { named: true, art: "./art/aelune-battle-witch.webp", rush: true, enter: { kind: "recoverLatest", cardType: "Tactic" } }),
   unit("sol-slime", "Sol Slime", "Fire", 4, 2, 2, "Slime",
-    "On Deploy, deal 2 damage to a target enemy Unit or Workshop.",
+    "On Deploy, deal 2 damage to a target rival Unit or Workshop.",
     { art: "./art/sol-slime.webp", enter: { kind: "damage", amount: 2, target: "enemy" } }),
-  tactic("volley", "Ember Volley", "Fire", 2, "Deal 2 to an enemy Unit or Workshop.", "damage", 2, "enemy"),
-  interruptTactic("snap", "Cinder Snap", "Fire", 1, "Deal 1 to an enemy Unit.", "damage", 1, "enemyUnit"),
+  tactic("volley", "Ember Volley", "Fire", 2, "Deal 2 to a rival Unit or Workshop.", "damage", 2, "enemy"),
+  interruptTactic("snap", "Cinder Snap", "Fire", 1, "Deal 1 to a rival Unit.", "damage", 1, "enemyUnit"),
 
-  fireTactic("fire-wall", "Fire Wall", 3, "Deal 1 damage to all enemy Units. Those Units can’t block this turn.", "fireWall", 1),
+  fireTactic("fire-wall", "Fire Wall", 3, "Deal 1 damage to all rival Units. Those Units can’t block this turn.", "fireWall", 1),
   fireTactic("flame-javelin", "Flame Javelin", 2, "Attach to an allied Fire Unit. It has +2 ATK while this card is attached.", "attach", 2, "allyFireUnit", "Conjuration Enchant"),
   {
     ...fireTactic("flame-shield", "Flame Shield", 4, "Deploy two 1/1 Fire Burning Shield tokens, as space allows.", "tokens", 2),
@@ -46,7 +46,7 @@ export const cards = [
   },
   {
     ...fireTactic("foxfire", "Foxfire", 3,
-      "Deploy a 1/3 Fire Foxfire Elemental token with Regenerate and “On Deploy, deal 1 damage to a random enemy Unit or the enemy Workshop.”",
+      "Deploy a 1/3 Fire Foxfire Elemental token with Regenerate and “On Deploy, deal 1 damage to a random rival Unit or the rival Workshop.”",
       "tokens", 1, "none", "Conjuration"),
     effect: { kind: "tokens", amount: 1, token: "foxfire-token" },
   },
@@ -64,7 +64,7 @@ export const cards = [
   unit("lookout", "Blue Alchemy Slime", "Water", 2, 1, 2, "Slime", "On Deploy, target Unit or Workshop gains Ward 1 this turn.",
     { art: "./art/blue-alchemy-slime.webp", interrupt: true, enter: { kind: "ward", amount: 1, target: "any" } }),
   tactic("mend", "Tidal Mend", "Water", 2, "Heal an allied Unit or your Workshop by 3.", "heal", 3, "ally"),
-  interruptTactic("backwash", "Backwash", "Water", 2, "Return an enemy Unit to its owner's hand.", "bounce", 0, "enemyUnit"),
+  interruptTactic("backwash", "Backwash", "Water", 2, "Return a rival Unit to its owner's hand.", "bounce", 0, "enemyUnit"),
 
   unit("sentry", "Pictomancy Sentry", "Earth", 1, 0, 3, "Construct", ""),
   unit("clayguard", "Falkirk Clayguard", "Earth", 2, 2, 2, "Construct", ""),
@@ -96,11 +96,11 @@ export const cards = [
     "On Deploy, attune a missing affinity of your choice, then draw a card.",
     { art: "./art/codex-slime.webp", enter: { kind: "attune", target: "missingAffinity", draw: 1 } }),
   unit("riki", "Riki, Vacuum Guillotine", "Wind", 5, 4, 4, "Assassin",
-    "On Deploy, you may return target Unit to its owner’s hand. If it was an enemy Unit, draw a card.",
+    "On Deploy, you may return target Unit to its owner’s hand. If it was a rival Unit, draw a card.",
     { named: true, enter: { kind: "bounce", target: "optionalUnit", drawOnEnemy: 1 } }),
   {
     ...tactic("wind-blade", "Wind Blade", "Wind", 2,
-      "Target an allied Unit, an enemy Unit, or the enemy Workshop. If you target an allied Unit, attach Wind Blade to it. It gains +1 ATK while attached. Otherwise, deal 1 damage to the target.",
+      "Target an allied Unit, a rival Unit, or the rival Workshop. If you target an allied Unit, attach Wind Blade to it. It gains +1 ATK while attached. Otherwise, deal 1 damage to the target.",
       "windBlade", 1, "unitOrEnemyWorkshop"),
     subtype: "Conjuration Enchant",
   },
@@ -114,18 +114,18 @@ export const cards = [
     { named: true, art: "./art/edelweiss-glacial-blade.webp", artScale: 1.72, enter: { kind: "removeExhaustedOrDraw", target: "exhaustedUnitOrDraw" } }),
   {
     ...tactic("icicle", "Icicle Disaster", "Ice", 4,
-      "Deal 2 damage to all enemy Units.\n+Edelweiss: Freeze all enemy Units.",
+      "Deal 2 damage to all rival Units.\n+Edelweiss: Freeze all rival Units.",
       "icicleDisaster", 2),
     unique: true, subtype: "Evocation Conjuration",
   },
   unit("number-five", "Number Five, Slime-Sicle", "Ice", 3, 2, 5, "Slime",
-    "On Deploy, Freeze this Unit.\nOn Thaw, Freeze one target enemy Unit and draw a card.",
+    "On Deploy, Freeze this Unit.\nOn Thaw, Freeze one target rival Unit and draw a card.",
     { named: true, art: "./art/number-five-slime-sicle.webp",
       flavor: "All it wanted was a cuddle.", enter: { kind: "freeze" }, onThaw: true }),
-  interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun an enemy Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
+  interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun a rival Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 
   unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage",
-    "On Deploy, deal 1 damage on random enemy unit or enemy workshop.",
+    "On Deploy, deal 1 damage to a random rival Unit or the rival Workshop.",
     { enter: { kind: "randomEnemyDamage", amount: 1 } }),
   unit("riona", "Riona, Volthazar Bearer", "Lightning", 4, 3, 2, "Brawler",
     `${rushRule}\nOn Hit Workshop, return your most recently discarded Lightning Interrupt Tactic to hand.`,
@@ -141,7 +141,7 @@ export const cards = [
   item("coil", "Reactive Coil", "Lightning", 2, 2, { interrupt: true }),
   {
     ...interruptTactic("lightning-punch", "Lightning Punch", "Lightning", 1,
-      "Deal 2 damage to an attacking or blocking enemy Unit.", "damage", 2, "enemyCombatUnit"),
+      "Deal 2 damage to an attacking or blocking rival Unit.", "damage", 2, "enemyCombatUnit"),
     subtype: "Technique",
   },
   {
@@ -149,7 +149,7 @@ export const cards = [
       "Deal 3 damage to any Unit or Workshop.", "damage", 3, "any"),
     subtype: "Evocation",
   },
-  interruptTactic("static", "Static Cut", "Lightning", 2, "Deal 2 to an enemy Unit.", "damage", 2, "enemyUnit"),
+  interruptTactic("static", "Static Cut", "Lightning", 2, "Deal 2 to a rival Unit.", "damage", 2, "enemyUnit"),
 
   unit("acolyte", "Lantern Acolyte", "Light", 1, 1, 2, "Cleric", "On deploy, heal your Workshop by 1.", { enter: { kind: "healWorkshop", amount: 1 } }),
   unit("white-slime", "White Alchemy Slime", "Light", 2, 1, 2, "Slime", "On deploy, heal your Workshop by 2.",
@@ -182,15 +182,15 @@ export const cards = [
     subtype: "Evocation Enchant", preventsCombat: true,
   },
   interruptTactic("void", "Void Screen", "Dark", 2,
-    "Choose one. Cancel a pending enemy Tactic or Interrupt, or Remove a random enemy Unit.", "cancelOrRemove", 0, "cancelOrRemove"),
+    "Choose one. Cancel a pending rival Tactic or Interrupt, or Remove a random rival Unit.", "cancelOrRemove", 0, "cancelOrRemove"),
 ];
 
 const tokens = [
   unit("foxfire-token", "Foxfire", "Fire", 0, 1, 3, "Elemental",
-    "On Deploy, deal 1 damage to a random enemy Unit or the enemy Workshop.\nRegenerate. Heal all damage at the end of each turn if this Unit is still on the field.",
+    "On Deploy, deal 1 damage to a random rival Unit or the rival Workshop.\nRegenerate. Heal all damage at the end of each turn if this Unit is still on the field.",
     { token: true, regenerate: true, enter: { kind: "randomEnemyDamage", amount: 1 } }),
   unit("burning-shield", "Burning Shield", "Fire", 0, 1, 1, "Token",
-    "When defeated, deal 1 damage to a random enemy Unit or Workshop.",
+    "When defeated, deal 1 damage to a random rival Unit or Workshop.",
     { token: true, fallen: { kind: "randomEnemyDamage", amount: 1 } }),
   unit("clay", "Clay Construct", "Earth", 0, 1, 1, "Token", "", { token: true }),
   unit("shade", "Shade", "Dark", 0, 1, 1, "Token", "", { token: true }),
@@ -234,7 +234,7 @@ export const presets = [
   },
   {
     id: "control", name: "Glacial Sanctuary", role: "Control",
-    plan: "Stabilize with Blue Alchemy Slime and use Number Five’s On Thaw to freeze a threat. Deploy Edelweiss before Icicle Disaster to Freeze the enemy field.",
+    plan: "Stabilize with Blue Alchemy Slime and use Number Five’s On Thaw to freeze a threat. Deploy Edelweiss before Icicle Disaster to Freeze the rival field.",
     cards: expand([["familiar",2],["adept",2],["edelweiss",2],["icicle",1],["stasis",2],["number-five",1],["tidemote",2],["keeper",1],["lookout",2],["backwash",2],["celestine",2],["renewal",1],["luminous",1]]),
   },
   {

@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=wind-cards";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=rival-terms";
 import {
   actor, attune, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
-} from "./game.mjs?v=wind-cards";
+} from "./game.mjs?v=rival-terms";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;

@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=wind-cards";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=rival-terms";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=wind-cards";
-import { rivalStep } from "./rival.mjs?v=wind-cards";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=wind-cards";
-import { mechanics } from "./glossary.mjs?v=wind-cards";
+} from "./game.mjs?v=rival-terms";
+import { rivalStep } from "./rival.mjs?v=rival-terms";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=rival-terms";
+import { mechanics } from "./glossary.mjs?v=rival-terms";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -191,27 +191,27 @@ function cardExplanation(definition) {
     if (definition.enter.draw) notes.push("Draw the card even if you already have all eight affinities.");
     if (definition.allAffinitySlimeAttack) notes.push("The bonus applies to all your Slimes as soon as you have all eight affinities, including ones you deploy later. It lasts while Shiori is on the field.");
   } else if (definition.onThaw) {
-    notes.push("Number Five thaws when its Freeze expires or when any Fire card would damage it. Choose an enemy Unit when prompted. If the enemy field is empty, draw a card immediately.");
+    notes.push("Number Five thaws when its Freeze expires or when any Fire card would damage it. Choose a rival Unit when prompted. If the rival field is empty, draw a card immediately.");
   } else if (definition.effect?.kind === "icicleDisaster") {
-    notes.push("The damage always applies. If you control a Unit named Edelweiss when this Tactic resolves, the surviving enemy Units become Frozen until your next turn.");
+    notes.push("The damage always applies. If you control a Unit named Edelweiss when this Tactic resolves, the surviving rival Units become Frozen until your next turn.");
   } else if (definition.enter?.kind === "removeExhaustedOrDraw") {
     notes.push("Choose an Exhausted Unit on either side to Remove, or choose to draw. If no Unit is Exhausted, draw a card.");
   } else if (definition.enter?.target === "optionalUnit") {
-    notes.push("Choose a Unit already on either field, or choose Skip return. Returning an allied Unit gives you no card. An enemy token vanishes when it leaves the field, and you still draw a card.");
+    notes.push("Choose a Unit already on either field, or choose Skip return. Returning an allied Unit gives you no card. A rival token vanishes when it leaves the field, and you still draw a card.");
   } else if (definition.enter?.kind === "ward" && definition.enter.target === "any") {
     notes.push("Choose a Unit already on either field or either Workshop. During Clash Interrupt, it gains Ward 1 when the Slime resolves, before combat damage. If an Interrupt answers the Slime, that answer resolves first and can remove the target before Ward is granted. Ward is consumed as it absorbs damage.");
   } else if (definition.enter?.kind === "randomEnemyDamage") {
-    notes.push("Each enemy Unit and the enemy Workshop is a possible random target. If the enemy field is empty, the Workshop is hit.");
+    notes.push("Each rival Unit and the rival Workshop is a possible random target. If the rival field is empty, the Workshop is hit.");
   } else if (definition.effect?.kind === "cancelOrRemove") {
-    notes.push("Choose either to cancel a pending enemy card or to Remove a random enemy Unit. Random selection happens when this card resolves.");
+    notes.push("Choose either to cancel a pending rival card or to Remove a random rival Unit. Random selection happens when this card resolves.");
   } else if (definition.effect?.target === "enemyCombatUnit") {
-    notes.push("The enemy target must currently be attacking or blocking. A defeated blocker leaves its lane open.");
+    notes.push("The rival target must currently be attacking or blocking. A defeated blocker leaves its lane open.");
   } else if (definition.preventsCombat) {
     notes.push("Choose a Unit on either side. It can’t attack or block while Gravity Bind is attached. When the Unit leaves the field, Gravity Bind goes to its owner’s discard.");
   } else if (definition.onBearerLeaveDamage) {
     notes.push("Choose any Unit on either side. Its side takes the On Leave damage if it is defeated, sacrificed, Removed, or returned to hand. Ward can absorb this damage.");
   } else if (definition.effect?.kind === "windBlade") {
-    notes.push("On an allied Unit, Wind Blade stays attached until that Unit leaves the field, then goes to your discard. On an enemy Unit or the enemy Workshop, it applies its damage and goes to your discard when it resolves.");
+    notes.push("On an allied Unit, Wind Blade stays attached until that Unit leaves the field, then goes to your discard. On a rival Unit or the rival Workshop, it applies its damage and goes to your discard when it resolves.");
   } else if (definition.effect?.target === "any") {
     notes.push("Choose any Unit or either Workshop, including your own.");
   } else if (definition.effect?.kind === "recover") {
@@ -231,7 +231,7 @@ function relatedMechanics(definition) {
     ["Attune", /\battune\b/i],
     ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i],
     ["Stun", /\bstun\b/i], ["Frozen", /\b(?:freeze|frozen)\b/i], ["Unique", /\bunique\b/i], ["Sacrifice", /\bsacrifice\b/i],
-    ["Return to Hand", /return an enemy unit to its owner/i],
+    ["Return to Hand", /return a rival unit to its owner/i],
     ["Fatigue", /\bdraw\b/i],
   ];
   return terms.filter(([, pattern]) => pattern.test(text))
@@ -825,7 +825,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         break;
       }
       case "thaw":
-        prompt = `${card(game.thaws[0].id).name} thawed. Tap an enemy Unit to Freeze it and draw a card.`;
+        prompt = `${card(game.thaws[0].id).name} thawed. Tap a rival Unit to Freeze it and draw a card.`;
         break;
     }
   }
