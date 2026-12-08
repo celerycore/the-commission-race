@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=named-units";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=wind-cards";
 import {
-  fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
+  fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=named-units";
-import { rivalStep } from "./rival.mjs?v=named-units";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=named-units";
-import { mechanics } from "./glossary.mjs?v=named-units";
+} from "./game.mjs?v=wind-cards";
+import { rivalStep } from "./rival.mjs?v=wind-cards";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=wind-cards";
+import { mechanics } from "./glossary.mjs?v=wind-cards";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -196,6 +196,8 @@ function cardExplanation(definition) {
     notes.push("The damage always applies. If you control a Unit named Edelweiss when this Tactic resolves, the surviving enemy Units become Frozen until your next turn.");
   } else if (definition.enter?.kind === "removeExhaustedOrDraw") {
     notes.push("Choose an Exhausted Unit on either side to Remove, or choose to draw. If no Unit is Exhausted, draw a card.");
+  } else if (definition.enter?.target === "optionalUnit") {
+    notes.push("Choose a Unit already on either field, or choose Skip return. Returning an allied Unit gives you no card. An enemy token vanishes when it leaves the field, and you still draw a card.");
   } else if (definition.enter?.kind === "ward" && definition.enter.target === "any") {
     notes.push("Choose a Unit already on either field or either Workshop. During Clash Interrupt, it gains Ward 1 when the Slime resolves, before combat damage. If an Interrupt answers the Slime, that answer resolves first and can remove the target before Ward is granted. Ward is consumed as it absorbs damage.");
   } else if (definition.enter?.kind === "randomEnemyDamage") {
@@ -208,6 +210,8 @@ function cardExplanation(definition) {
     notes.push("Choose a Unit on either side. It can’t attack or block while Gravity Bind is attached. When the Unit leaves the field, Gravity Bind goes to its owner’s discard.");
   } else if (definition.onBearerLeaveDamage) {
     notes.push("Choose any Unit on either side. Its side takes the On Leave damage if it is defeated, sacrificed, Removed, or returned to hand. Ward can absorb this damage.");
+  } else if (definition.effect?.kind === "windBlade") {
+    notes.push("On an allied Unit, Wind Blade stays attached until that Unit leaves the field, then goes to your discard. On an enemy Unit or the enemy Workshop, it applies its damage and goes to your discard when it resolves.");
   } else if (definition.effect?.target === "any") {
     notes.push("Choose any Unit or either Workshop, including your own.");
   } else if (definition.effect?.kind === "recover") {
@@ -689,7 +693,11 @@ function playPopup(chosen) {
   const caption = input.sacrifices.length || chosen.canDeployNormally === false ? "Sacrifice & Deploy"
     : game.phase === "interrupt" ? "Queue Interrupt" : "Confirm Deploy";
   const targetButtons = targets.filter(Boolean).map((key) => {
-    const label = targetLabel(game, key, effect);
+    let label = targetLabel(game, key, effect);
+    if (effect?.kind === "windBlade") {
+      const instruction = effectForTarget(game, actor(game), effect, key);
+      label += instruction.kind === "attach" ? " · Attach +1 ATK" : " · Deal 1 damage";
+    }
     return button("target", escape(label), { value: key, key: `target-${key}`, pressed: input.target === key });
   }).join("");
   return `<p class="popup-card"><strong>${escape(definition.name)}</strong>

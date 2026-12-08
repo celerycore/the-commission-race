@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=named-units";
+import { card } from "./cards.mjs?v=wind-cards";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.
@@ -74,6 +74,8 @@ const slots = [
   [68, "shiori-brush", "2026-12-07"],
   [69, "shiori-pictomancer", "2026-12-07"],
   [70, "luna-slime", "2026-12-07"],
+  [71, "riki", "2026-12-08"],
+  [72, "wind-blade", "2026-12-08"],
 ];
 
 export const catalogNumber = (number) => String(number).padStart(3, "0");

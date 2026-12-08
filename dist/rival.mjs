@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=named-units";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=wind-cards";
 import {
-  actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
+  actor, attune, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
-} from "./game.mjs?v=named-units";
+} from "./game.mjs?v=wind-cards";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -25,7 +25,8 @@ function affinityValue(player, element, mana = player.mana) {
 function rateEffect(game, side, option, key) {
   const mine = game.players[side];
   const enemy = game.players[1 - side];
-  const { kind, amount } = option.definition.effect ?? option.definition.enter;
+  const instruction = effectForTarget(game, side, option.definition.effect ?? option.definition.enter, key);
+  const { kind, amount } = instruction;
   const target = targetUnit(game, key);
   const involved = answerThreat(game, target);
   const sweepValue = enemy.board.reduce((sum, unit) =>
@@ -44,7 +45,8 @@ function rateEffect(game, side, option, key) {
         : Math.min(amount, 20 - mine.hp) * (mine.hp <= 8 ? 1.5 : 0.6);
     case "protectWorkshop": {
       const lead = game.window?.queue[0];
-      const direct = lead?.target === workshopKey(side) && ["damage", "fireball"].includes(card(lead.entry.id).effect?.kind);
+      const direct = lead?.target === workshopKey(side) &&
+        ["damage", "fireball"].includes(effectForTarget(game, lead.side, card(lead.entry.id).effect, lead.target)?.kind);
       const incoming = direct || (game.window?.lane === "clash" && game.active !== side && game.attacks.length > game.blocks.length);
       const wardValue = incoming && mine.protectedThroughTurn == null ? 4 : 0;
       const fullProtection = mine.affinities.length === ELEMENTS.length && mine.protectedThroughTurn == null;
@@ -53,7 +55,7 @@ function rateEffect(game, side, option, key) {
     }
     case "ward": {
       const lead = game.window?.lane === "tactic-response" ? game.window.queue[0] : null;
-      const threat = lead && card(lead.entry.id).effect;
+      const threat = lead && effectForTarget(game, lead.side, card(lead.entry.id).effect, lead.target);
       const direct = ["damage", "fireball"].includes(threat?.kind) && lead.target === key;
       const sweep = ["icicleDisaster", "fireWall"].includes(threat?.kind) && target;
       if (direct || sweep) {
@@ -95,7 +97,12 @@ function rateEffect(game, side, option, key) {
       return game.window?.lane === "post-deployment" || target.stunned || isFrozen(target) || isBound(target) ||
         (game.window?.lane === "deployment" && target.exhausted) ? 0
         : 1.5 + power(target, game) / 2 + involved;
-    case "bounce": return 1.8 + card(target.id).cost * 0.6 + involved;
+    case "bounce": {
+      if (!target) return 0;
+      if (mine.board.includes(target)) return -1;
+      const drawValue = instruction.drawOnEnemy ? (mine.deck.length ? 1.5 : -mine.fatigue - 1) : 0;
+      return 1.8 + card(target.id).cost * 0.6 + involved + drawValue;
+    }
     case "icicleDisaster": return sweepValue + (controlsEdelweiss(game, side) ? enemy.board.reduce((sum, unit) =>
       sum + (unit.hp + unit.ward > amount && !isFrozen(unit) ? 1.5 + power(unit, game) * 0.5 : 0), 0) : 0);
     case "fireWall": return enemy.board.reduce((sum, unit) =>
@@ -142,7 +149,7 @@ function bestPlay(game, side) {
       ? 3 + definition.attack * 0.75 + definition.hp * 0.3 + Number(Boolean(definition.rush)) / 2
       : rateEffect(game, side, option, target);
     const enterKind = definition.enter?.kind;
-    const enterScore = enterKind === "damage" || enterKind === "attune" ? rateEffect(game, side, option, target) : 0;
+    const enterScore = ["damage", "attune", "bounce"].includes(enterKind) ? rateEffect(game, side, option, target) : 0;
     let wardScore = 0;
     if (enterKind === "ward") {
       const friendlyTarget = target === workshopKey(side) || mine.board.includes(targetUnit(game, target));

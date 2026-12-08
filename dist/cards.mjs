@@ -95,6 +95,15 @@ export const cards = [
   unit("codex-slime", "Codex Slime", "Wind", 5, 2, 3, "Slime",
     "On Deploy, attune a missing affinity of your choice, then draw a card.",
     { art: "./art/codex-slime.webp", enter: { kind: "attune", target: "missingAffinity", draw: 1 } }),
+  unit("riki", "Riki, Vacuum Guillotine", "Wind", 5, 4, 4, "Assassin",
+    "On Deploy, you may return target Unit to its owner’s hand. If it was an enemy Unit, draw a card.",
+    { named: true, enter: { kind: "bounce", target: "optionalUnit", drawOnEnemy: 1 } }),
+  {
+    ...tactic("wind-blade", "Wind Blade", "Wind", 2,
+      "Target an allied Unit, an enemy Unit, or the enemy Workshop. If you target an allied Unit, attach Wind Blade to it. It gains +1 ATK while attached. Otherwise, deal 1 damage to the target.",
+      "windBlade", 1, "unitOrEnemyWorkshop"),
+    subtype: "Conjuration Enchant",
+  },
   tactic("tailwind", "Tailwind", "Wind", 2, "Draw two cards.", "draw", 2),
   interruptTactic("slipstream", "Slipstream", "Wind", 1, "Give an allied Unit +2 ATK this turn.", "boost", 2, "allyUnit"),
 

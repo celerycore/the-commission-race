@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=named-units";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=wind-cards";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -290,16 +290,24 @@ function findUnit(game, uid) {
 }
 
 const DRAW_CARD = "draw-card";
+const SKIP_RETURN = "skip-return";
+
+export function effectForTarget(game, side, instruction, key) {
+  if (instruction?.kind !== "windBlade") return instruction;
+  const allied = game.players[side].board.some((unit) => unitKey(unit.uid) === key);
+  return { ...instruction, kind: allied ? "attach" : "damage" };
+}
 
 export function targetLabel(game, key, effect) {
   if (key === RANDOM_ENEMY_UNIT) return "Remove a random enemy Unit";
   if (key === DRAW_CARD) return "Draw a card";
+  if (key === SKIP_RETURN) return "Skip return";
   const uid = Number(key.slice(1));
   switch (key[0]) {
     case "u": {
       const found = findUnit(game, uid);
       if (!found) return "Missing Unit";
-      const owner = effect?.target === "any" || effect?.target === "anyUnit" || effect?.target === "exhaustedUnitOrDraw"
+      const owner = ["any", "anyUnit", "exhaustedUnitOrDraw", "optionalUnit", "unitOrEnemyWorkshop"].includes(effect?.target)
         ? `${name(game, found.side)} · ` : "";
       if (effect?.target === "exhaustedUnitOrDraw") {
         return `Remove ${card(found.unit.id).name} · ${owner}${power(found.unit, game)}/${found.unit.hp}`;
@@ -334,6 +342,8 @@ function targets(game, side, effect) {
     case "enemy": return [...foe, workshopKey(other(side))];
     case "any": return [...foe, workshopKey(other(side)), ...ally, workshopKey(side)];
     case "anyUnit": return [...foe, ...ally];
+    case "optionalUnit": return [...foe, ...ally, SKIP_RETURN];
+    case "unitOrEnemyWorkshop": return [...foe, workshopKey(other(side)), ...ally];
     case "allyUnit": return ally;
     case "allyFireUnit": return game.players[side].board
       .filter((unit) => card(unit.id).element === "Fire").map((unit) => unitKey(unit.uid));
@@ -592,9 +602,19 @@ function effect(game, side, instruction, key = "", source) {
       }
       break;
     }
-    case "bounce":
-      if (unit) moveUnitOffField(game, found.side, unit, enemy.hand, source, card(unit.id).token ? "Token vanished" : "Returned to hand");
+    case "bounce": {
+      if (!unit) break;
+      const owner = game.players[found.side];
+      const definition = card(unit.id);
+      const label = definition.token ? "Token vanished" : "Returned to hand";
+      log(game, definition.token ? `${definition.name} vanishes.` : `${definition.name} returns to ${owner.name}’s hand.`);
+      moveUnitOffField(game, found.side, unit, owner.hand, source, label);
+      if (found.side !== side && instruction.drawOnEnemy) {
+        if (player.deck.length) log(game, `${player.name} draws a card from ${source.name}.`);
+        draw(game, side, instruction.drawOnEnemy);
+      }
       break;
+    }
     case "cancelOrRemove": {
       if (key === RANDOM_ENEMY_UNIT) {
         const removed = enemy.board[Math.floor(game.random() * enemy.board.length)];
@@ -630,14 +650,17 @@ function openWindow(game, lane, lead = null) {
 function resolveCard(game, side, entry, definition, target) {
   if (definition.type === "Unit") {
     summon(game, side, entry, target);
-  } else if (definition.effect.kind === "attach") {
+    return;
+  }
+  const instruction = effectForTarget(game, side, definition.effect, target);
+  if (instruction.kind === "attach") {
     const bearer = findUnit(game, Number(target.slice(1))).unit;
     bearer.items.push({ ...entry, owner: side });
     if (definition.hpBonus) bearer.hp = maxHp(bearer);
-    battleEffect(game, bearer, definition, "Item attached");
+    battleEffect(game, bearer, definition, definition.type === "Tactic" ? "Enchant attached" : "Item attached");
   } else {
     game.players[side].discard.push(entry);
-    effect(game, side, definition.effect, target, definition);
+    effect(game, side, instruction, target, definition);
   }
 }
 
