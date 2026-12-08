@@ -47,7 +47,7 @@ const bare = ({ id, uid }) => ({ id, uid });
 const log = (game, text, sound) => game.log.unshift({ turn: game.turn, text, sound });
 const name = (game, side) => game.players[side].name;
 
-function battleEffect(game, target, source, label, kind = "status") {
+function battleEffect(game, target, source, label, kind = "status", strike) {
   if (!game.battleEffects || !target) return;
   const unit = target.uid !== undefined;
   game.battleEffects.push({
@@ -57,6 +57,7 @@ function battleEffect(game, target, source, label, kind = "status") {
     cardId: source?.id,
     label,
     kind,
+    strike,
   });
 }
 
@@ -118,17 +119,20 @@ function hurt(target, amount) {
   return damage;
 }
 
-function hitWithCard(game, target, amount, source, kind = "hit") {
+function hitWithCard(game, target, amount, source, strike) {
+  const kind = strike ? "clash" : "hit";
   if (amount > 0 && isFrozen(target) && source?.element === "Fire") {
     thawUnit(game, findUnit(game, target.uid).side, target);
     log(game, `${source.name} thaws ${card(target.id).name}. The damage is prevented.`, "impact");
-    battleEffect(game, target, source, "Thawed · No damage", kind);
+    battleEffect(game, target, source, "Thawed · No damage", kind, strike);
     return 0;
   }
   const damage = hurt(target, amount);
-  if (amount > 0) {
-    const label = damage > 0 ? `−${damage} HP` : target.protectedThroughTurn != null ? "Damage prevented" : "Absorbed by Ward";
-    battleEffect(game, target, source, label, kind);
+  if (amount > 0 || (strike && !strike.counter)) {
+    const label = damage > 0 ? `−${damage} HP`
+      : amount === 0 ? "0 damage"
+      : target.protectedThroughTurn != null ? "Damage prevented" : "Absorbed by Ward";
+    battleEffect(game, target, source, label, kind, strike);
   }
   return damage;
 }
@@ -809,13 +813,21 @@ function combat(game) {
     if (!blocker && game.blocks.some(({ attack }) => attack === attacker.uid)) {
       log(game, `Lane ${number} opens.`);
     }
-    hits.push({ target: blocker ?? enemy, amount: power(attacker, game), source: card(attacker.id), attacking: true });
-    if (blocker) hits.push({ target: attacker, amount: power(blocker, game), source: card(blocker.id), attacking: false });
+    hits.push({
+      target: blocker ?? enemy, amount: power(attacker, game), source: card(attacker.id),
+      strike: { origin: unitKey(attacker.uid), lane: number, blocked: Boolean(blocker), counter: false },
+    });
+    if (blocker) {
+      hits.push({
+        target: attacker, amount: power(blocker, game), source: card(blocker.id),
+        strike: { origin: unitKey(blocker.uid), lane: number, blocked: false, counter: true },
+      });
+    }
   }
   const onHitEffects = [];
-  for (const { target, amount, source, attacking } of hits) {
-    const damage = hitWithCard(game, target, amount, source, "clash");
-    if (!attacking) continue;
+  for (const { target, amount, source, strike } of hits) {
+    const damage = hitWithCard(game, target, amount, source, strike);
+    if (strike.counter) continue;
     const hitWorkshop = target === enemy;
     log(game, hitWorkshop
       ? `${source.name} strikes ${enemy.name} for ${damage}.`

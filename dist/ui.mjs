@@ -4,12 +4,12 @@ import {
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=battle-effects";
-import { rivalStep } from "./rival.mjs?v=battle-effects";
+} from "./game.mjs?v=clash-trails";
+import { rivalStep } from "./rival.mjs?v=clash-trails";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=luna-slime";
 import { mechanics } from "./glossary.mjs?v=luna-slime";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
-import { playBattleEffects } from "./battle-effects.mjs";
+import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
