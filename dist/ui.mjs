@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=fire-summons";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=card-portraits";
 import {
   fireballDamage, isFrozen, actor, attune, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=fire-summons";
-import { rivalStep } from "./rival.mjs?v=fire-summons";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=fire-summons";
-import { mechanics } from "./glossary.mjs?v=fire-summons";
+} from "./game.mjs?v=card-portraits";
+import { rivalStep } from "./rival.mjs?v=card-portraits";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=card-portraits";
+import { mechanics } from "./glossary.mjs?v=card-portraits";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 

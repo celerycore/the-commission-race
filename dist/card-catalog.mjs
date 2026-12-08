@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=fire-summons";
+import { card } from "./cards.mjs?v=card-portraits";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.

@@ -35,7 +35,7 @@ export const cards = [
     { rush: true, art: "./art/capital-guild-vanguard-armored.webp" }),
   unit("dungeon-survivor", "Dungeon Survivor", "Fire", 3, 3, 1, "Berserker",
     `You must be Fire attuned to deploy this card.\n${rushRule}`,
-    { requiresAttunement: true, rush: true }),
+    { art: "./art/dungeon-survivor.webp", requiresAttunement: true, rush: true }),
   unit("aelune", "Aelune, Battle Witch", "Fire", 4, 3, 2, "Beastkin",
     `${rushRule}\nOn Deploy, return your most recently discarded Tactic to your hand.`,
     { named: true, art: "./art/aelune-battle-witch.webp", rush: true, enter: { kind: "recoverLatest", cardType: "Tactic" } }),
@@ -112,7 +112,7 @@ export const cards = [
     { art: "./art/codex-slime.webp", enter: { kind: "attune", target: "missingAffinity", draw: 1 } }),
   unit("riki", "Riki, Vacuum Guillotine", "Wind", 5, 4, 4, "Assassin",
     "On Deploy, you may return target Unit to its owner’s hand. If it was a rival Unit, draw a card.",
-    { named: true, enter: { kind: "bounce", target: "optionalUnit", drawOnEnemy: 1 } }),
+    { named: true, art: "./art/riki-vacuum-guillotine.webp", enter: { kind: "bounce", target: "optionalUnit", drawOnEnemy: 1 } }),
   {
     ...tactic("wind-blade", "Wind Blade", "Wind", 2,
       "Target an allied Unit, a rival Unit, or the rival Workshop. If you target an allied Unit, attach Wind Blade to it. It gains +1 ATK while attached. Otherwise, deal 1 damage to the target.",
