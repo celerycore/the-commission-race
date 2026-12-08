@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=rival-terms";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=wind-walk";
 import {
-  actor, attune, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
+  actor, attune, blockableAttackers, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
-} from "./game.mjs?v=rival-terms";
+} from "./game.mjs?v=wind-walk";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -73,6 +73,17 @@ function rateEffect(game, side, option, key) {
     case "boost": {
       const canAttackLater = game.window?.lane === "deployment" && game.active === side && eligibleAttackers(game).includes(target);
       return involved ? 4 : canAttackLater ? 2.4 : 0;
+    }
+    case "unblockable": {
+      if (!target || !mine.board.includes(target) || game.active !== side || target.unblockable ||
+          target.stunned || isFrozen(target) || isBound(target)) return 0;
+      const strike = power(target, game);
+      const block = game.blocks.find(({ attack }) => attack === target.uid);
+      if (game.window?.lane === "clash" && block) return 2 + strike;
+      const beforeAttack = game.phase === "deploy" || game.window?.lane === "deployment" ||
+        game.window?.resumePhase === "deploy";
+      if (!beforeAttack || !eligibleAttackers(game).includes(target) || !eligibleBlockers(game).length) return 0;
+      return 1 + strike;
     }
     case "attach": {
       const { hpBonus, onBearerLeaveDamage, preventsCombat } = option.definition;
@@ -180,7 +191,7 @@ function bestPlay(game, side) {
 
 function buildBlocks(game) {
   const available = [...eligibleBlockers(game)];
-  const enemies = game.players[game.active].board.filter((unit) => game.attacks.includes(unit.uid))
+  const enemies = blockableAttackers(game)
     .sort((a, b) => power(b, game) - power(a, game));
   const chosen = [];
   for (const attacker of enemies) {
@@ -235,7 +246,7 @@ export function rivalStep(game) {
       const rival = game.players[1 - side];
       const blocks = eligibleBlockers(game);
       const urgent = rival.hp <= ready.reduce((sum, unit) => sum + power(unit, game), 0) || ready.length > blocks.length;
-      const army = urgent ? ready : ready.filter((unit) =>
+      const army = urgent ? ready : ready.filter((unit) => unit.unblockable ||
         blocks.every((blocker) => power(unit, game) >= blocker.hp + blocker.ward || unit.hp + unit.ward > power(blocker, game)));
       return lockAttacks(game, army.map((unit) => unit.uid));
     }

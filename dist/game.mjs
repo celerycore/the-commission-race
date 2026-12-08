@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=rival-terms";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=wind-walk";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -276,10 +276,13 @@ export function attune(game, choice) {
   return true;
 }
 
-export const manaCost = (player, definition) => definition.cost + Number(definition.element !== ELEMENTLESS && !player.affinities.includes(definition.element));
+export const manaCost = (player, definition) => definition.cost + Number(!definition.requiresAttunement &&
+  definition.element !== ELEMENTLESS && !player.affinities.includes(definition.element));
 export const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
   !unit.exhausted && canFight(unit) && (!unit.fresh || card(unit.id).rush));
 export const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && canFight(unit) && !unit.cannotBlock);
+export const blockableAttackers = (game) => game.players[game.active].board
+  .filter((unit) => game.attacks.includes(unit.uid) && !unit.unblockable);
 
 function findUnit(game, uid) {
   for (const [side, player] of game.players.entries()) {
@@ -307,7 +310,7 @@ export function targetLabel(game, key, effect) {
     case "u": {
       const found = findUnit(game, uid);
       if (!found) return "Missing Unit";
-      const owner = ["any", "anyUnit", "exhaustedUnitOrDraw", "optionalUnit", "unitOrEnemyWorkshop"].includes(effect?.target)
+      const owner = ["any", "anyUnit", "exhaustedUnitOrDraw", "optionalUnit", "unitOrEnemyWorkshop", "windUnit"].includes(effect?.target)
         ? `${name(game, found.side)} · ` : "";
       if (effect?.target === "exhaustedUnitOrDraw") {
         return `Remove ${card(found.unit.id).name} · ${owner}${power(found.unit, game)}/${found.unit.hp}`;
@@ -342,6 +345,8 @@ function targets(game, side, effect) {
     case "enemy": return [...foe, workshopKey(other(side))];
     case "any": return [...foe, workshopKey(other(side)), ...ally, workshopKey(side)];
     case "anyUnit": return [...foe, ...ally];
+    case "windUnit": return [...game.players[other(side)].board, ...game.players[side].board]
+      .filter((unit) => card(unit.id).element === "Wind").map((unit) => unitKey(unit.uid));
     case "optionalUnit": return [...foe, ...ally, SKIP_RETURN];
     case "unitOrEnemyWorkshop": return [...foe, workshopKey(other(side)), ...ally];
     case "allyUnit": return ally;
@@ -371,7 +376,9 @@ function targets(game, side, effect) {
 }
 
 function cardTargets(game, side, definition) {
-  if (definition.type === "Unit" && game.players[side].board.length >= FIELD_LIMIT) return [];
+  const player = game.players[side];
+  if (definition.requiresAttunement && !player.affinities.includes(definition.element)) return [];
+  if (definition.type === "Unit" && player.board.length >= FIELD_LIMIT) return [];
   return targets(game, side, definition.effect ?? definition.enter);
 }
 
@@ -555,6 +562,19 @@ function effect(game, side, instruction, key = "", source) {
         battleEffect(game, unit, source, "Stunned");
       }
       break;
+    case "unblockable": {
+      if (!unit) break;
+      unit.unblockable = true;
+      battleEffect(game, unit, source, "Unblockable this turn");
+      const block = game.blocks.find((pair) => pair.attack === unit.uid);
+      if (block) {
+        game.blocks = game.blocks.filter((pair) => pair !== block);
+        const blocker = findUnit(game, block.block)?.unit;
+        if (blocker) battleEffect(game, blocker, source, "Block canceled");
+        log(game, `${source.name} cancels the block on ${card(unit.id).name}.`);
+      }
+      break;
+    }
     case "tokens":
       for (let i = 0; i < amount; i++) summon(game, side, { id: instruction.token ?? "clay", uid: ++game.seq });
       break;
@@ -779,6 +799,7 @@ function endTurn(game) {
       unit.boost = 0;
       unit.stunned = false;
       unit.cannotBlock = false;
+      unit.unblockable = false;
     }
   }
   startTurn(game, other(game.active));
@@ -810,9 +831,11 @@ export function lockAttacks(game, ids) {
 export function lockBlocks(game, blocks) {
   if (game.phase !== "block") return false;
   const eligible = eligibleBlockers(game);
+  const attackers = blockableAttackers(game);
   if (new Set(blocks.map(({ attack }) => attack)).size !== blocks.length ||
       new Set(blocks.map(({ block }) => block)).size !== blocks.length ||
-      blocks.some((pair) => !game.attacks.includes(pair.attack) || !eligible.some((unit) => unit.uid === pair.block))) return false;
+      blocks.some((pair) => !attackers.some((unit) => unit.uid === pair.attack) ||
+        !eligible.some((unit) => unit.uid === pair.block))) return false;
   game.blocks = blocks.map((pair) => ({ ...pair }));
   log(game, `${name(game, other(game.active))} assigns ${blocks.length} blocker${blocks.length === 1 ? "" : "s"}.`,
     blocks.length ? "block" : undefined);
@@ -824,7 +847,7 @@ export function combatLanes(game, blocks = game.blocks) {
   return game.attacks.flatMap((id, index) => {
     const attacker = findUnit(game, id)?.unit;
     if (!attacker || !canFight(attacker)) return [];
-    const pair = blocks.find(({ attack }) => attack === id);
+    const pair = attacker.unblockable ? null : blocks.find(({ attack }) => attack === id);
     const blocker = pair ? findUnit(game, pair.block)?.unit : null;
     return [{ number: index + 1, attacker, blocker: blocker && canFight(blocker) && !blocker.cannotBlock ? blocker : null }];
   });

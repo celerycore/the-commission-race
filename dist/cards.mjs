@@ -106,6 +106,12 @@ export const cards = [
   },
   tactic("tailwind", "Tailwind", "Wind", 2, "Draw two cards.", "draw", 2),
   interruptTactic("slipstream", "Slipstream", "Wind", 1, "Give an allied Unit +2 ATK this turn.", "boost", 2, "allyUnit"),
+  {
+    ...interruptTactic("wind-walk", "Wind Walk", "Wind", 3,
+      "You must be Wind attuned to play this card. Target Wind Unit can’t be blocked until end of turn. Cancel any block currently assigned to that Unit.",
+      "unblockable", 0, "windUnit"),
+    subtype: "Technique", requiresAttunement: true,
+  },
 
   unit("familiar", "Frostline Familiar", "Ice", 1, 1, 2, "Elemental", ""),
   unit("adept", "Glacial Blade Adept", "Ice", 3, 2, 4, "Swordswoman", ""),

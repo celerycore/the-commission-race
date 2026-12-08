@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=rival-terms";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=wind-walk";
 import {
-  fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
+  fireballDamage, isFrozen, actor, attune, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=rival-terms";
-import { rivalStep } from "./rival.mjs?v=rival-terms";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=rival-terms";
-import { mechanics } from "./glossary.mjs?v=rival-terms";
+} from "./game.mjs?v=wind-walk";
+import { rivalStep } from "./rival.mjs?v=wind-walk";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=wind-walk";
+import { mechanics } from "./glossary.mjs?v=wind-walk";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -182,6 +182,9 @@ function cardExplanation(definition) {
   if (definition.interrupt) {
     notes.push("You may also use this card in an Interrupt window by paying its mana cost and choosing a legal target.");
   }
+  if (definition.requiresAttunement) {
+    notes.push(`You must attune ${definition.element} before you can play this card.`);
+  }
   if (definition.effect?.kind === "protectWorkshop") {
     notes.push("The Brush checks your affinities before +Shiori. Full protection covers the rest of the current turn through your rival’s next turn, even if you play it during their turn.");
   } else if (definition.deploySacrifice) {
@@ -212,6 +215,8 @@ function cardExplanation(definition) {
     notes.push("Choose any Unit on either side. Its side takes the On Leave damage if it is defeated, sacrificed, Removed, or returned to hand. Ward can absorb this damage.");
   } else if (definition.effect?.kind === "windBlade") {
     notes.push("On an allied Unit, Wind Blade stays attached until that Unit leaves the field, then goes to your discard. On a rival Unit or the rival Workshop, it applies its damage and goes to your discard when it resolves.");
+  } else if (definition.effect?.kind === "unblockable") {
+    notes.push("Choose a Wind Unit on either field. During Clash Interrupt, Wind Walk cancels any block assigned to that Unit, so its attack hits the Workshop if it can still attack. The effect expires at the end of the current turn.");
   } else if (definition.effect?.target === "any") {
     notes.push("Choose any Unit or either Workshop, including your own.");
   } else if (definition.effect?.kind === "recover") {
@@ -227,7 +232,7 @@ function relatedMechanics(definition) {
   const terms = [
     ["Rush", /\brush\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
     ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["On Thaw", /\bon thaw\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
-    ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i],
+    ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i], ["Unblockable", /\bcan[’']t be blocked\b/i],
     ["Attune", /\battune\b/i],
     ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i],
     ["Stun", /\bstun\b/i], ["Frozen", /\b(?:freeze|frozen)\b/i], ["Unique", /\bunique\b/i], ["Sacrifice", /\bsacrifice\b/i],
@@ -548,12 +553,13 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
     const attacking = (liveCombat && lane?.attacker === unit) || input.attackers.includes(unit.uid);
     const blocking = lane?.blocker === unit;
     const selectedLane = lane?.attacker.uid === input.lane;
-    const action = blockers.length && lane?.attacker === unit ? "lane" :
+    const action = blockers.length && lane?.attacker === unit && !unit.unblockable ? "lane" :
       blockable.includes(unit) ? "block-unit" : attackable.includes(unit) ? "attack-unit" : null;
     const pressed = action === "lane" ? selectedLane :
       action === "block-unit" ? blocking && selectedLane : attacking;
     const statuses = [
       attacking && !lane ? "Attacking" : "",
+      unit.unblockable ? "Unblockable" : "",
       isFrozen(unit) ? "Frozen" : unit.stunned ? "Stunned" : unit.cannotBlock ? "Can’t block" : unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
       unit.ward ? `Ward ${unit.ward}` : "",
       definition.allAffinitySlimeAttack ? `${player.affinities.length}/${ELEMENTS.length} affinities` : "",
@@ -610,14 +616,16 @@ function hand(side, choices) {
       const active = isHuman() && (opening || choices.some((item) => item.entry.uid === entry.uid));
       const picked = opening ? input.mulligan.includes(entry.uid) : input.card === entry.uid;
       const price = opening ? definition.cost : manaCost(player, definition);
+      const needsAttunement = definition.requiresAttunement && !player.affinities.includes(definition.element);
+      const type = needsAttunement ? `Attune ${definition.element} first` : typeLabel(definition);
       return `<div class="hand-entry${input.preview === entry.uid ? " is-inspected" : ""}">
         <button type="button" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
           data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
-          aria-label="${escape(accessibleCardName(definition))}, ${price} mana" aria-pressed="${picked}">
+          aria-label="${escape(accessibleCardName(definition))}, ${price} mana${needsAttunement ? `, ${type}` : ""}" aria-pressed="${picked}">
           ${cardArt(definition)}
           <span class="portrait-cost"><b>${price}</b>${mark(definition.element, { iconOnly: true })}</span>
           <strong class="card-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</strong>
-          ${definition.type === "Unit" ? cardStats(definition.attack, definition.hp) : `<span class="portrait-type">${escape(typeLabel(definition))}</span>`}
+          ${definition.type === "Unit" ? cardStats(definition.attack, definition.hp) : `<span class="portrait-type">${escape(type)}</span>`}
         </button>${detailsButton(definition)}</div>`;
     }).join("") : '<p class="empty-hand">Your hand is empty.</p>'}</div>
     <div class="hand-paging">
@@ -816,6 +824,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
       case "block": {
         const lane = lanes.find(({ attacker }) => attacker.uid === input.lane);
         prompt = input.blocksConfirmed ? `${input.blocks.length} blockers confirmed.`
+          : !blockableAttackers(game).length ? "The attackers can’t be blocked."
           : !eligibleBlockers(game).length ? "No ready Units to block."
           : lane?.blocker ? `Lane ${lane.number} · Tap the blocker again to clear.`
           : lane ? `Lane ${lane.number} · Tap a ready Unit.` : "Tap an attacker, then a blocker.";
@@ -1041,7 +1050,7 @@ function toggle(list, uid) {
 
 function setBlock(uid) {
   const attack = input.lane;
-  if (game.phase !== "block" || input.blocksConfirmed || !game.attacks.includes(attack) ||
+  if (game.phase !== "block" || input.blocksConfirmed || !blockableAttackers(game).some((unit) => unit.uid === attack) ||
       !eligibleBlockers(game).some((unit) => unit.uid === uid)) return;
   const current = input.blocks.find((pair) => pair.attack === attack);
   input.blocks = input.blocks.filter((pair) => pair.attack !== attack && pair.block !== uid);
@@ -1210,7 +1219,7 @@ document.addEventListener("click", (event) => {
       break;
     case "attacks": advance(() => lockAttacks(game, input.attackers)); break;
     case "lane":
-      if (game.phase === "block" && !input.blocksConfirmed && game.attacks.includes(uid)) {
+      if (game.phase === "block" && !input.blocksConfirmed && blockableAttackers(game).some((unit) => unit.uid === uid)) {
         input.preview = uid;
         input.lane = uid;
         render();

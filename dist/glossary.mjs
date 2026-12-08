@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=rival-terms";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=wind-walk";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -57,6 +57,7 @@ export const mechanics = [
   ["Tactic Response", "Any Tactic played during Deployment or Post-Attack Deployment gives the opponent one chance to queue a legal Interrupt Unit, Tactic, or Item, or pass. The response resolves first, followed by the Tactic if it is still legal. Play resumes in the same Deployment phase."],
   ["Target", "What a card’s effect is aimed at. A pending card that loses its target before it resolves goes to discard."],
   ["Token", "A Unit created by another card’s effect. It occupies a field slot and disappears when it leaves the field."],
+  ["Unblockable", "A Unit that cannot be assigned a blocker while this effect lasts. If an effect makes it unblockable after blocks are locked, its assigned block is canceled."],
   ["Unblocked", "An attacker with an open combat lane. Its combat damage goes directly to the defending Workshop."],
   ["Unique", "Include at most one copy of this card in each deck."],
   ["Unit", "A card that stays on the field after Deployment. Its ATK and HP govern how it fights and how much damage it can take."],
