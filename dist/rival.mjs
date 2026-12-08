@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=card-portraits";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=theocracy-paladin";
 import {
   actor, attune, blockableAttackers, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, workshopKey,
-} from "./game.mjs?v=card-portraits";
+} from "./game.mjs?v=theocracy-paladin";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
