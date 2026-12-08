@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=deploy-terminology";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=fire-summons";
 import {
   actor, attune, blockableAttackers, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, workshopKey,
-} from "./game.mjs?v=deploy-terminology";
+} from "./game.mjs?v=fire-summons";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -167,7 +167,7 @@ function rateEffect(game, side, option, key, returns = []) {
       Number(Boolean(card(target.id).fallen)) * 1.7 - power(target, game) / 2 - target.hp / 3;
     case "tokens": {
       const token = card(option.definition.effect.token ?? "clay");
-      const value = 2.5 + (token.hp - 1) * 0.5 + (token.regenerate ? 1 : 0) + (token.enter ? 0.6 : 0);
+      const value = 2.5 + (token.hp - 1) * 0.5 + (token.regenerate ? 1 : 0) + (token.enter || token.onLeave ? 0.6 : 0);
       return Math.min(FIELD_LIMIT - mine.board.length, amount) * value;
     }
     case "recover": return mine.hand.length < 4 ? 3.4 : 1.7;
@@ -270,7 +270,8 @@ export function rivalStep(game) {
       const unlocksUnit = player.hand.some(({ id }) => {
         const definition = card(id);
         const cost = manaCost(player, definition);
-        return definition.type === "Unit" && definition.cost >= 2 && cost > player.mana && cost <= player.mana + boost;
+        return definition.type === "Unit" && (!definition.requiresAttunement || player.affinities.includes(definition.element)) &&
+          definition.cost >= 2 && cost > player.mana && cost <= player.mana + boost;
       });
       if (boost && (unlocksUnit || !choices.length)) return attune(game, "mana");
       return attune(game, choices[0]);

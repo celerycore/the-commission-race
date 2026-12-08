@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=deploy-terminology";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=fire-summons";
 import {
   fireballDamage, isFrozen, actor, attune, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=deploy-terminology";
-import { rivalStep } from "./rival.mjs?v=deploy-terminology";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=deploy-terminology";
-import { mechanics } from "./glossary.mjs?v=deploy-terminology";
+} from "./game.mjs?v=fire-summons";
+import { rivalStep } from "./rival.mjs?v=fire-summons";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=fire-summons";
+import { mechanics } from "./glossary.mjs?v=fire-summons";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -117,6 +117,7 @@ function fieldAbilityList(definition) {
     definition.regenerate && ["deploy", "Regenerate", "✚"],
     definition.onHit && ["hit", "On Hit", "◎"],
     definition.onThaw && ["deploy", "On Thaw", "❄"],
+    definition.onLeave && ["hit", "On Leave", "↑"],
     definition.fallen && ["defeated", "When Defeated", "☠"],
     definition.interrupt && ["interrupt", "Interrupt", "↯"],
   ].filter(Boolean);
@@ -218,7 +219,7 @@ function cardExplanation(definition) {
     notes.push("Choose a Unit already on either field, or choose Skip return. Returning an allied Unit gives you no card. A rival token vanishes when it leaves the field, and you still draw a card.");
   } else if (definition.enter?.kind === "ward" && definition.enter.target === "any") {
     notes.push("Choose a Unit already on either field or either Workshop. During Clash Interrupt, it gains Ward 1 when the Slime resolves, before combat damage. If an Interrupt answers the Slime, that answer resolves first and can remove the target before Ward is granted. Ward is consumed as it absorbs damage.");
-  } else if (definition.enter?.kind === "randomEnemyDamage") {
+  } else if (definition.enter?.kind === "randomEnemyDamage" || definition.onLeave?.kind === "randomEnemyDamage") {
     notes.push("Each rival Unit and the rival Workshop is a possible random target. If the rival field is empty, the Workshop is hit.");
   } else if (definition.effect?.kind === "cancelOrRemove") {
     notes.push("Choose either to cancel a pending rival card or to Remove a random rival Unit. Random selection happens when this card resolves.");
@@ -277,7 +278,7 @@ function showCardDetails(id) {
       ${definition.flavor ? `<p><em>“${escape(definition.flavor)}”</em></p>` : ""}
       <h3>How to use it</h3>
       ${cardExplanation(definition).map((note) => `<p>${escape(note)}</p>`).join("")}
-      ${!definition.token ? '<p class="details-cost">' + (definition.element === ELEMENTLESS ? "Elementless cards always use their printed mana cost." : "Attune this element to pay the printed mana cost. Without that affinity, the card costs 1 extra mana.") + "</p>" : ""}
+      ${!definition.token && !definition.requiresAttunement ? '<p class="details-cost">' + (definition.element === ELEMENTLESS ? "Elementless cards always use their printed mana cost." : "Attune this element to pay the printed mana cost. Without that affinity, the card costs 1 extra mana.") + "</p>" : ""}
       ${definition.type === "Unit" && fieldAbilityList(definition).length
         ? `<h3>Field icons</h3><div class="field-legend">${fieldAbilityIcons(definition, true)}</div>` : ""}
     </div></div>

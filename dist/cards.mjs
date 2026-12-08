@@ -33,6 +33,9 @@ export const cards = [
   unit("runner", "Cinder Runner", "Fire", 1, 1, 1, "Scout", rushRule, { rush: true }),
   unit("duelist", "Capital Guild Vanguard", "Fire", 2, 2, 1, "Warrior", rushRule,
     { rush: true, art: "./art/capital-guild-vanguard-armored.webp" }),
+  unit("dungeon-survivor", "Dungeon Survivor", "Fire", 3, 3, 1, "Berserker",
+    `You must be Fire attuned to deploy this card.\n${rushRule}`,
+    { requiresAttunement: true, rush: true }),
   unit("aelune", "Aelune, Battle Witch", "Fire", 4, 3, 2, "Beastkin",
     `${rushRule}\nOn Deploy, return your most recently discarded Tactic to your hand.`,
     { named: true, art: "./art/aelune-battle-witch.webp", rush: true, enter: { kind: "recoverLatest", cardType: "Tactic" } }),
@@ -51,10 +54,16 @@ export const cards = [
     effect: { kind: "tokens", amount: 2, token: "burning-shield" },
   },
   {
-    ...fireTactic("foxfire", "Foxfire", 3,
+    ...fireTactic("foxfire", "Summon Foxfire", 3,
       "Deploy a 1/3 Fire Foxfire Elemental token with Regenerate and “On Deploy, deal 1 damage to a random rival Unit or the rival Workshop.”",
-      "tokens", 1, "none", "Conjuration"),
+      "tokens", 1, "none", "Conjuration Summon"),
     effect: { kind: "tokens", amount: 1, token: "foxfire-token" },
+  },
+  {
+    ...fireTactic("summon-will-o-wisp", "Summon Will o' Wisp", 2,
+      "Deploy a 1/2 Fire Will o' Wisp token with Regenerate and “On Leave, deal 1 damage to a random rival Unit or the rival Workshop.”",
+      "tokens", 1, "none", "Conjuration Summon"),
+    effect: { kind: "tokens", amount: 1, token: "will-o-wisp-token" },
   },
   {
     ...fireTactic("immolation-circle", "Immolation Circle", 3,
@@ -225,6 +234,9 @@ const tokens = [
   unit("foxfire-token", "Foxfire", "Fire", 0, 1, 3, "Elemental",
     "On Deploy, deal 1 damage to a random rival Unit or the rival Workshop.\nRegenerate. Heal all damage at the end of each turn if this Unit is still on the field.",
     { token: true, regenerate: true, enter: { kind: "randomEnemyDamage", amount: 1 } }),
+  unit("will-o-wisp-token", "Will o' Wisp", "Fire", 0, 1, 2, "Token",
+    "Regenerate. Heal all damage at the end of each turn if this Unit is still on the field.\nOn Leave, deal 1 damage to a random rival Unit or the rival Workshop.",
+    { token: true, regenerate: true, onLeave: { kind: "randomEnemyDamage", amount: 1 } }),
   unit("burning-shield", "Burning Shield", "Fire", 0, 1, 1, "Token",
     "When defeated, deal 1 damage to a random rival Unit or Workshop.",
     { token: true, fallen: { kind: "randomEnemyDamage", amount: 1 } }),
@@ -249,7 +261,7 @@ export const presets = [
   },
   {
     id: "aelune-strategems", name: "Aelune’s Strategems", role: "Fire tactics",
-    plan: "Open with Rush Units and use Foxfire to hold the field. Clear a lane with Fire Wall, then finish with Fireball.",
+    plan: "Open with Rush Units and use Summon Foxfire to hold the field. Clear a lane with Fire Wall, then finish with Fireball.",
     cards: expand([
       ["aelune", 3], ["runner", 3], ["duelist", 3], ["snap", 1], ["foxfire", 3],
       ["fire-wall", 2], ["flame-javelin", 1], ["flame-shield", 2], ["fireball", 2], ["volley", 1],

@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=deploy-terminology";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=fire-summons";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -496,7 +496,7 @@ function cleanDefeated(game, afterRemoval) {
   }
   let triggered = false;
   for (const { unit, side } of fallen) {
-    if (triggerBearerLeave(game, side, unit)) triggered = true;
+    if (triggerUnitLeave(game, side, unit)) triggered = true;
   }
   if (triggered) cleanDefeated(game);
 }
@@ -512,15 +512,20 @@ function discardAttachments(game, side, unit) {
   }
 }
 
-function triggerBearerLeave(game, side, unit) {
+function triggerUnitLeave(game, side, unit) {
   const player = game.players[side];
+  const unitDefinition = card(unit.id);
   let triggered = false;
+  if (unitDefinition.onLeave?.kind === "randomEnemyDamage") {
+    randomEnemyDamage(game, side, unitDefinition.onLeave.amount, unitDefinition);
+    triggered = true;
+  }
   for (const item of unit.items) {
     const definition = card(item.id);
     const amount = definition.onBearerLeaveDamage;
     if (!amount) continue;
     triggered = true;
-    log(game, `${definition.name} triggers as ${card(unit.id).name} leaves, dealing ${amount} damage to each Unit and the Workshop of ${player.name}.`, "impact");
+    log(game, `${definition.name} triggers as ${unitDefinition.name} leaves, dealing ${amount} damage to each Unit and the Workshop of ${player.name}.`, "impact");
     for (const ally of player.board) hitWithCard(game, ally, amount, definition);
     hitWithCard(game, player, amount, definition);
   }
@@ -535,12 +540,12 @@ function moveUnitsOffField(game, moves, source) {
     if (!card(unit.id).token) destination?.push(bare(unit));
     discardAttachments(game, side, unit);
   }
-  for (const { side, unit } of moves) triggerBearerLeave(game, side, unit);
+  for (const { side, unit } of moves) triggerUnitLeave(game, side, unit);
 }
 
 function randomEnemyDamage(game, side, amount, source) {
   const enemy = game.players[other(side)];
-  const candidates = [...enemy.board, enemy];
+  const candidates = [...enemy.board.filter((unit) => unit.hp > 0), enemy];
   const target = candidates[Math.floor(game.random() * candidates.length)];
   const damage = hitWithCard(game, target, amount, source);
   const targetName = target === enemy ? enemy.name : card(target.id).name;
