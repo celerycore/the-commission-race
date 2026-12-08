@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=recycle";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=deploy-terminology";
 import {
   fireballDamage, isFrozen, actor, attune, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=recycle";
-import { rivalStep } from "./rival.mjs?v=recycle";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=recycle";
-import { mechanics } from "./glossary.mjs?v=recycle";
+} from "./game.mjs?v=deploy-terminology";
+import { rivalStep } from "./rival.mjs?v=deploy-terminology";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=deploy-terminology";
+import { mechanics } from "./glossary.mjs?v=deploy-terminology";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -176,7 +176,7 @@ function cardExplanation(definition) {
   } else if (definition.type === "Unit") {
     notes.push("A Unit stays on your field. Its ATK is combat damage and its HP is how much damage it can take.");
   } else if (definition.type === "Tactic") {
-    notes.push("Play this Tactic during either Deployment phase. Your opponent can respond before it resolves.");
+    notes.push("Deploy this Tactic during either Deployment phase. Your opponent can respond before it resolves.");
   } else if (definition.effect?.kind === "attach") {
     notes.push("Choose an allied Unit for this Item. Its bonus lasts while it is attached, and the Item goes to discard when that Unit leaves the field.");
   } else {
@@ -186,13 +186,13 @@ function cardExplanation(definition) {
     notes.push("You may also use this card in an Interrupt window by paying its mana cost and choosing a legal target.");
   }
   if (definition.requiresAttunement) {
-    notes.push(`You must attune ${definition.element} before you can play this card.`);
+    notes.push(`You must attune ${definition.element} before you can deploy this card.`);
   }
   if (definition.recycleCost !== undefined) {
     notes.push(`Select this card in your hand during either Deployment phase to Recycle it for ${definition.recycleCost} mana. Recycle works without attunement or a target and resolves immediately.`);
   }
   if (definition.effect?.kind === "protectWorkshop") {
-    notes.push("The Brush checks your affinities before +Shiori. Full protection covers the rest of the current turn through your rival’s next turn, even if you play it during their turn.");
+    notes.push("The Brush checks your affinities before +Shiori. Full protection covers the rest of the current turn through your rival’s next turn, even if you deploy it during their turn.");
   } else if (definition.deploySacrifice) {
     notes.push("Pay the usual mana cost. You can also select two allied Units on the field to sacrifice and draw two cards. Frozen Units cannot be sacrificed.");
   } else if (definition.enter?.kind === "attune") {
@@ -437,7 +437,7 @@ function deckLab() {
       <label>Deck name<input id="deck-name" maxlength="44" value="${escape(draft.name)}" autocomplete="off"></label>
       <p class="muted">Exactly ${DECK_SIZE} cards. Up to ${MAX_COPIES} copies of each card, or one for Unique cards. Mix any affinities.</p>
       ${excess > 0 ? `<p class="deck-warning">Remove ${excess} ${excess === 1 ? "card" : "cards"} to reach ${DECK_SIZE}.</p>` : ""}
-      ${overLimit ? `<p class="deck-warning">Reduce each highlighted card to its copy limit to save and play.</p>` : ""}
+      ${overLimit ? `<p class="deck-warning">Reduce each highlighted card to its copy limit to save and use the deck.</p>` : ""}
       <div class="type-totals">${stats.byType.map(([type, count]) => `<span>${count} ${type}${count === 1 ? "" : "s"}</span>`).join("")}
         <span>${stats.interrupts} with Interrupt</span></div>
       <div class="marks">${stats.byElement.filter(([, count]) => count).map(([element, count]) =>
@@ -809,7 +809,7 @@ function renderActionPopup() {
       })).join("")}</div>`;
   } else {
     const chosen = selectedPlay(choices);
-    battleActionTitle.textContent = game.phase === "interrupt" ? "Play Interrupt" : chosen?.targets.length === 0 ? "Recycle" : "Deploy";
+    battleActionTitle.textContent = game.phase === "interrupt" ? "Deploy Interrupt" : chosen?.targets.length === 0 ? "Recycle" : "Deploy";
     battleActionContent.innerHTML = chosen ? playPopup(chosen) : `<p>Choose a card from your hand.</p>
       <div class="popup-choices">${choices.map(({ entry, definition, cost, deleteCosts, targets, canRecycle }) => {
         let label = deleteCosts ? (cost <= game.players[actor(game)].mana ? `${cost} mana or Delete cards` : "0 mana · Delete cards") : `${cost} mana`;
@@ -865,14 +865,14 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
       case "post-deploy":
         prompt = chosen?.returnTargets?.length ? `${input.returns.length} to return · Select Deploy to confirm.`
           : chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
-          : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Choose a card from your hand." : "No cards can be played.";
+          : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Choose a card from your hand." : "No cards can be deployed.";
         controls = button("choose-playable", "Deploy", { disabled: !choices.length, primary: Boolean(chosen), key: "choose-playable" }) +
           button("deploy", "Lock Deployment", { primary: !chosen });
         break;
       case "interrupt":
         prompt = chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
           : pending ? `${card(pending.entry.id).name} is pending.` : "Select an Interrupt or pass.";
-        controls = button("choose-playable", "Play Interrupt", { disabled: !choices.length, primary: Boolean(chosen), key: "choose-playable" }) +
+        controls = button("choose-playable", "Deploy Interrupt", { disabled: !choices.length, primary: Boolean(chosen), key: "choose-playable" }) +
           button("pass", "Pass", { primary: !chosen });
         break;
       case "attack":

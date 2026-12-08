@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=recycle";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=deploy-terminology";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -863,7 +863,7 @@ export function play(game, uid, target = "", sacrifices = [], returns = [], dele
   }
   if (paysWithCards) {
     player.discard = player.discard.filter((item) => !deletions.includes(item.uid));
-    log(game, `${player.name} Deletes ${option.deleteCosts.map(({ id }) => card(id).name).join(" and ")} to play ${definition.name} without paying mana.`);
+    log(game, `${player.name} Deletes ${option.deleteCosts.map(({ id }) => card(id).name).join(" and ")} to deploy ${definition.name} without paying its original cost.`);
   } else player.mana -= cost;
   player.hand = player.hand.filter((item) => item.uid !== uid && !deletions.includes(item.uid));
   if (game.phase === "interrupt") {
@@ -873,7 +873,7 @@ export function play(game, uid, target = "", sacrifices = [], returns = [], dele
     if (game.window.queue.length === 2) closeWindow(game);
     else game.window.actor = other(side);
   } else {
-    log(game, `${player.name} plays ${definition.name}${targetText}.`,
+    log(game, `${player.name} deploys ${definition.name}${targetText}.`,
       definition.type === "Unit" ? "unit" : "tactic");
     if (definition.type === "Tactic") {
       openWindow(game, "tactic-response", move);
