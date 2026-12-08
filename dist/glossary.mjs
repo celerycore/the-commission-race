@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=restless";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=token-supertype";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -55,11 +55,11 @@ export const mechanics = [
   ["Sacrifice", "Defeat one of your own Units to carry out an effect. Its When Defeated effects still trigger."],
   ["Stun", "Stops a Unit from attacking or blocking for the current turn, even after it has already been assigned. A stunned blocker opens its lane."],
   ["Subtype", "A descriptor such as Slime on a Unit, Potion on an Item, or Evocation on a Tactic. It appears beside the card type."],
-  ["Supertype", "An additional card classification. Interrupt adds the option to queue the card in an Interrupt window. The card’s type determines how it resolves."],
+  ["Supertype", "An additional classification shown before the card type, such as Token, Interrupt, or Unique."],
   ["Tactic", "A one-time effect card that goes to discard after resolving. Deploy it during either Deployment phase. If it has Interrupt, you can also queue it in an Interrupt window."],
   ["Tactic Response", "Any Tactic deployed during Deployment or Post-Attack Deployment gives the opponent one chance to queue a legal Interrupt Unit, Tactic, or Item, or pass. The response resolves first, followed by the Tactic if it is still legal. The same Deployment phase resumes."],
   ["Target", "What a card’s effect is aimed at. A pending card that loses its target before it resolves goes to discard."],
-  ["Token", "A Unit created by another card’s effect. It occupies a field slot and disappears when it leaves the field."],
+  ["Token", "A supertype for Units created by a card effect. A Token occupies a field slot and disappears when it leaves the field. Tokens can’t be added to decks."],
   ["Unblockable", "A Unit that cannot be assigned a blocker while this effect lasts. If an effect makes it unblockable after blocks are locked, its assigned block is canceled."],
   ["Unblocked", "An attacker with an open combat lane. Its combat damage goes directly to the defending Workshop."],
   ["Unique", "A supertype that limits this card to one copy per deck."],

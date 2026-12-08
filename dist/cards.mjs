@@ -239,14 +239,14 @@ const tokens = [
   unit("foxfire-token", "Foxfire", "Fire", 0, 1, 3, "Elemental",
     "On Deploy, deal 1 damage to a random rival Unit or the rival Workshop.\nRegenerate. Heal all damage at the end of each turn if this Unit is still on the field.",
     { token: true, regenerate: true, enter: { kind: "randomEnemyDamage", amount: 1 } }),
-  unit("will-o-wisp-token", "Will o' Wisp", "Fire", 0, 1, 2, "Token",
+  unit("will-o-wisp-token", "Will o' Wisp", "Fire", 0, 1, 2, "",
     "Regenerate. Heal all damage at the end of each turn if this Unit is still on the field.\nOn Leave, deal 1 damage to a random rival Unit or the rival Workshop.",
     { token: true, regenerate: true, onLeave: { kind: "randomEnemyDamage", amount: 1 } }),
-  unit("burning-shield", "Burning Shield", "Fire", 0, 1, 1, "Token",
+  unit("burning-shield", "Burning Shield", "Fire", 0, 1, 1, "",
     "When defeated, deal 1 damage to a random rival Unit or Workshop.",
     { token: true, fallen: { kind: "randomEnemyDamage", amount: 1 } }),
-  unit("clay", "Clay Construct", "Earth", 0, 1, 1, "Token", "", { token: true }),
-  unit("shade", "Shade", "Dark", 0, 1, 1, "Token", restlessRule,
+  unit("clay", "Clay Construct", "Earth", 0, 1, 1, "", "", { token: true }),
+  unit("shade", "Shade", "Dark", 0, 1, 1, "Undead", restlessRule,
     { art: "./art/shade.webp", restless: true, token: true }),
 ];
 const registry = new Map([...cards, ...tokens].map((card) => [card.id, card]));

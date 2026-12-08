@@ -546,7 +546,6 @@ dialog::backdrop { background: #030b0bba; }
 .catalog-number { font-variant-numeric: tabular-nums; font-weight: 760; }
 .gallery-card time { margin-top: auto; padding-top: .4rem; color: #54493b; font-size: .75rem; }
 .gallery-card .card-rule { font-weight: 500; }
-.gallery-card .gallery-token { color: #54493b; font-size: .72rem; }
 .card-gallery-list { display: grid; gap: .32rem; }
 .gallery-row { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) auto; align-items: center;
   gap: .46rem; width: 100%; text-align: start; }
