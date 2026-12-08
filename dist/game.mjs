@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=shatterstorm-cost";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=recycle";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -431,6 +431,30 @@ export function playable(game, side = actor(game)) {
     if (!choices.length && !sacrifices.length) return [];
     return [{ entry, definition, cost, targets: [""], sacrifices, canDeployNormally: choices.length > 0 }];
   });
+}
+
+export function recyclable(game, side = game.active) {
+  if (!isDeploymentPhase(game.phase) || side !== game.active) return [];
+  const { hand, mana } = game.players[side];
+  return hand.filter(({ id }) => {
+    const cost = card(id).recycleCost;
+    return cost !== undefined && cost <= mana;
+  });
+}
+
+export function recycle(game, uid) {
+  const side = game.active;
+  const entry = recyclable(game, side).find((item) => item.uid === uid);
+  if (!entry) return false;
+  const player = game.players[side];
+  const definition = card(entry.id);
+  player.mana -= definition.recycleCost;
+  player.hand = player.hand.filter((item) => item.uid !== uid);
+  player.discard.push(entry);
+  log(game, `${player.name} recycles ${definition.name}.`);
+  draw(game, side, 1);
+  checkWin(game);
+  return true;
 }
 
 function summon(game, side, entry, target) {

@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=shatterstorm-cost";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=recycle";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -44,6 +44,7 @@ export const mechanics = [
   ["Potion", "An Item that applies its listed effect and then goes to discard. A Potion with Interrupt can also be queued in an Interrupt window."],
   ["Queue", "Commit an Interrupt and pay its mana. The lead Interrupt waits for the rival’s answer or pass."],
   ["Ready", "Your Units ready at the start of your turn. Ready Units can block and can attack once eligible."],
+  ["Recycle", "During either of your Deployment phases, pay the listed Recycle cost, discard that card from your hand, and draw a card. The cost is the same regardless of attunement. Recycle resolves immediately."],
   ["Remove", "Move a Unit from the field to its owner’s discard. Its attached Items also go to discard. A removed token leaves play."],
   ["Resolve", "Carry out a played card. Units deploy, attachments stay on their bearers, and one-time Tactics and Potions apply their effects and go to discard. Any Tactic played during either Deployment phase waits for the opponent to respond or pass. A queued response resolves before the card it answers."],
   ["Regenerate", "At the end of each turn, heal all damage on this Unit if it is still on the field. A Unit that leaves the field before then cannot regenerate."],

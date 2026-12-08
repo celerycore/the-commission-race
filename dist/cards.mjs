@@ -21,6 +21,10 @@ const item = (id, name, element, cost, attackBonus, traits = {}) => ({
 });
 const fireTactic = (id, name, cost, rule, kind, amount, target, subtype = "Evocation") =>
   ({ ...tactic(id, name, "Fire", cost, rule, kind, amount, target), subtype });
+const withRecycle = (definition, recycleCost) => ({
+  ...definition, recycleCost,
+  rule: `${definition.rule}\nRecycle ${recycleCost}: Discard this card from your hand and draw a card.`,
+});
 const rushRule = "Rush. Can attack this turn if deployed before combat.";
 
 export const cards = [
@@ -39,7 +43,9 @@ export const cards = [
   interruptTactic("snap", "Cinder Snap", "Fire", 1, "Deal 1 to a rival Unit.", "damage", 1, "enemyUnit"),
 
   fireTactic("fire-wall", "Fire Wall", 3, "Deal 1 damage to all rival Units. Those Units can’t block this turn.", "fireWall", 1),
-  fireTactic("flame-javelin", "Flame Javelin", 2, "Attach to an allied Fire Unit. It has +2 ATK while this card is attached.", "attach", 2, "allyFireUnit", "Conjuration Enchant"),
+  withRecycle(fireTactic("flame-javelin", "Flame Javelin", 2,
+    "Attach to an allied Fire Unit. It has +2 ATK while this card is attached.",
+    "attach", 2, "allyFireUnit", "Conjuration Enchant"), 1),
   {
     ...fireTactic("flame-shield", "Flame Shield", 4, "Deploy two 1/1 Fire Burning Shield tokens, as space allows.", "tokens", 2),
     effect: { kind: "tokens", amount: 2, token: "burning-shield" },
@@ -106,12 +112,12 @@ export const cards = [
   },
   tactic("tailwind", "Tailwind", "Wind", 2, "Draw two cards.", "draw", 2),
   interruptTactic("slipstream", "Slipstream", "Wind", 1, "Give an allied Unit +2 ATK this turn.", "boost", 2, "allyUnit"),
-  {
+  withRecycle({
     ...interruptTactic("wind-walk", "Wind Walk", "Wind", 3,
       "You must be Wind attuned to play this card. Target Wind Unit can’t be blocked until end of turn. Cancel any block currently assigned to that Unit.",
       "unblockable", 0, "windUnit"),
     subtype: "Technique", requiresAttunement: true,
-  },
+  }, 2),
   {
     ...tactic("mega-tornado", "Mega Tornado", "Wind", 8,
       "Return all Units on both fields to their owners’ hands simultaneously.",

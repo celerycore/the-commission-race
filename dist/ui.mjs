@@ -1,13 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=shatterstorm-cost";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=recycle";
 import {
   fireballDamage, isFrozen, actor, attune, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
-  manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
+  manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
+  recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=shatterstorm-cost";
-import { rivalStep } from "./rival.mjs?v=shatterstorm-cost";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=shatterstorm-cost";
-import { mechanics } from "./glossary.mjs?v=shatterstorm-cost";
+} from "./game.mjs?v=recycle";
+import { rivalStep } from "./rival.mjs?v=recycle";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=recycle";
+import { mechanics } from "./glossary.mjs?v=recycle";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -153,6 +154,7 @@ const ruleKeywordClass = {
   rush: "keyword-rush",
   "on deploy": "keyword-deploy",
   regenerate: "keyword-deploy",
+  recycle: "keyword-deploy",
   "+edelweiss": "keyword-hit",
   "+riki": "keyword-hit",
   "+shiori": "keyword-hit",
@@ -162,7 +164,7 @@ const ruleKeywordClass = {
   "on hit workshop": "keyword-hit",
 };
 const formatCardRule = (rule) => rule.split("\n").map((effect) => {
-  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Rush|Regenerate|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
+  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Rush|Regenerate|Recycle|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -185,6 +187,9 @@ function cardExplanation(definition) {
   }
   if (definition.requiresAttunement) {
     notes.push(`You must attune ${definition.element} before you can play this card.`);
+  }
+  if (definition.recycleCost !== undefined) {
+    notes.push(`Select this card in your hand during either Deployment phase to Recycle it for ${definition.recycleCost} mana. Recycle works without attunement or a target and resolves immediately.`);
   }
   if (definition.effect?.kind === "protectWorkshop") {
     notes.push("The Brush checks your affinities before +Shiori. Full protection covers the rest of the current turn through your rival’s next turn, even if you play it during their turn.");
@@ -247,6 +252,7 @@ function relatedMechanics(definition) {
     ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i], ["Delete", /\bdelete\b/i],
     ["Stun", /\bstun\b/i], ["Frozen", /\b(?:freeze|frozen)\b/i], ["Unique", /\bunique\b/i], ["Sacrifice", /\bsacrifice\b/i],
     ["Return to Hand", /\breturn (?:a rival unit|target unit|all units on both fields) to (?:its owner|their owners)/i],
+    ["Recycle", /\brecycle\b/i],
     ["Fatigue", /\bdraw\b/i],
   ];
   return terms.filter(([, pattern]) => pattern.test(text))
@@ -628,11 +634,13 @@ function hand(side, choices) {
       const picked = opening ? input.mulligan.includes(entry.uid) : input.card === entry.uid;
       const price = opening ? definition.cost : manaCost(player, definition);
       const needsAttunement = definition.requiresAttunement && !player.affinities.includes(definition.element);
-      const type = needsAttunement ? `Attune ${definition.element} first` : typeLabel(definition);
+      const recycleLabel = choice?.canRecycle ? `Recycle for ${definition.recycleCost} mana` : "";
+      const type = recycleLabel && !choice.targets.length ? recycleLabel
+        : needsAttunement ? `Attune ${definition.element} first` : typeLabel(definition);
       return `<div class="hand-entry${input.preview === entry.uid ? " is-inspected" : ""}">
         <button type="button" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
           data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
-          aria-label="${escape(accessibleCardName(definition))}, ${price} mana${choice?.deleteCosts ? ", alternate cost available" : ""}${needsAttunement ? `, ${type}` : ""}" aria-pressed="${picked}">
+          aria-label="${escape(accessibleCardName(definition))}, ${price} mana${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement ? `, ${type}` : ""}" aria-pressed="${picked}">
           ${cardArt(definition)}
           <span class="portrait-cost"><b>${price}</b>${mark(definition.element, { iconOnly: true })}</span>
           <strong class="card-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</strong>
@@ -688,7 +696,20 @@ function resources(side) {
   </section>`;
 }
 
-function selectedPlay(choices = playable(game)) {
+function handActions(side = actor(game)) {
+  const choices = playable(game, side);
+  for (const entry of recyclable(game, side)) {
+    const play = choices.find((option) => option.entry.uid === entry.uid);
+    if (play) play.canRecycle = true;
+    else {
+      const definition = card(entry.id);
+      choices.push({ entry, definition, cost: manaCost(game.players[side], definition), targets: [], canRecycle: true });
+    }
+  }
+  return choices;
+}
+
+function selectedPlay(choices = handActions()) {
   return choices.find((item) => item.entry.uid === input.card);
 }
 
@@ -701,7 +722,7 @@ function playReady(chosen) {
 }
 
 function playPopup(chosen) {
-  const { definition, cost, targets, deleteCosts } = chosen;
+  const { definition, cost, targets, deleteCosts, canRecycle } = chosen;
   const { mana } = game.players[actor(game)];
   const canPayMana = mana >= cost;
   const ready = playReady(chosen);
@@ -726,7 +747,7 @@ function playPopup(chosen) {
     return button("target", escape(label), { value: key, key: `target-${key}`, pressed: input.target === key });
   }).join("");
   return `<p class="popup-card"><strong>${escape(definition.name)}</strong>
-      <span>${fireball ? `All mana · ${fireballDamage(mana - cost)} damage` : `${cost} mana`}</span></p>
+      ${targets.length ? `<span>${fireball ? `All mana · ${fireballDamage(mana - cost)} damage` : `${cost} mana`}</span>` : ""}</p>
     ${definition.rule ? `<p class="popup-rule">${formatCardRule(definition.rule)}</p>` : ""}
     ${oneClick ? "" : requiresDiscard ? `<label>Choose a Unit from discard
       <select id="discard-target" data-key="discard-target">
@@ -748,9 +769,12 @@ function playPopup(chosen) {
           value: key, key: `target-${key}`, pressed: input.returns.includes(key),
         })).join("")}</div>` : ""}
     <div class="popup-commands">
-      ${button("cast", caption, { primary: !deletesReady, disabled: !ready || !canPayMana, key: "confirm-cast" })}
+      ${targets.length ? button("cast", caption, { primary: !deletesReady, disabled: !ready || !canPayMana, key: "confirm-cast" }) : ""}
       ${deleteCosts ? button("cast", "Delete Cards & Deploy (0 Mana)", {
         value: "delete", primary: Boolean(deletesReady), disabled: !ready || !deletesReady, key: "confirm-delete-cast",
+      }) : ""}
+      ${canRecycle ? button("recycle", `Recycle · ${definition.recycleCost} mana`, {
+        value: chosen.entry.uid, primary: !targets.length, key: "recycle-card",
       }) : ""}
       ${boardTargets.length ? button("target-on-board", "Choose on Battlefield", { key: "target-on-board" }) : ""}
       ${button("cancel-play", "Cancel Selection")}
@@ -770,7 +794,7 @@ function closeActionPopup() {
 
 function renderActionPopup() {
   if (!actionPopup) return;
-  const choices = game && isHuman() ? playable(game) : [];
+  const choices = game && isHuman() ? handActions() : [];
   if (cover !== null || (actionPopup === "attune" ? game?.phase !== "attune" : !choices.length)) {
     closeActionPopup();
     return;
@@ -785,10 +809,11 @@ function renderActionPopup() {
       })).join("")}</div>`;
   } else {
     const chosen = selectedPlay(choices);
-    battleActionTitle.textContent = game.phase === "interrupt" ? "Play Interrupt" : "Deploy";
-    battleActionContent.innerHTML = chosen ? playPopup(chosen) : `<p>Choose a playable card from your hand.</p>
-      <div class="popup-choices">${choices.map(({ entry, definition, cost, deleteCosts }) => {
-        const label = deleteCosts ? (cost <= game.players[actor(game)].mana ? `${cost} mana or Delete cards` : "0 mana · Delete cards") : `${cost} mana`;
+    battleActionTitle.textContent = game.phase === "interrupt" ? "Play Interrupt" : chosen?.targets.length === 0 ? "Recycle" : "Deploy";
+    battleActionContent.innerHTML = chosen ? playPopup(chosen) : `<p>Choose a card from your hand.</p>
+      <div class="popup-choices">${choices.map(({ entry, definition, cost, deleteCosts, targets, canRecycle }) => {
+        let label = deleteCosts ? (cost <= game.players[actor(game)].mana ? `${cost} mana or Delete cards` : "0 mana · Delete cards") : `${cost} mana`;
+        if (canRecycle) label = targets.length ? `${label} or Recycle` : `Recycle for ${definition.recycleCost} mana`;
         return button("choose-card", `${mark(definition.element, { iconOnly: true })} ${escape(definition.name)} · ${label}`,
           { value: entry.uid, key: `popup-card-${entry.uid}` });
       }).join("")}</div>`;
@@ -840,7 +865,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
       case "post-deploy":
         prompt = chosen?.returnTargets?.length ? `${input.returns.length} to return · Select Deploy to confirm.`
           : chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
-          : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Play a card from your hand." : "No cards can be played.";
+          : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Choose a card from your hand." : "No cards can be played.";
         controls = button("choose-playable", "Deploy", { disabled: !choices.length, primary: Boolean(chosen), key: "choose-playable" }) +
           button("deploy", "Lock Deployment", { primary: !chosen });
         break;
@@ -888,7 +913,7 @@ function matchView() {
     </div>`;
   }
   const side = viewer();
-  const choices = isHuman() ? playable(game, side) : [];
+  const choices = isHuman() ? handActions(side) : [];
   const chosen = selectedPlay(choices);
   const choosingThaw = game.phase === "thaw" && isHuman();
   const boardTargets = new Set(choosingThaw ? thawTargets(game)
@@ -928,7 +953,7 @@ function updateBattleLog() {
 
 function selectHandCard(uid) {
   if (!game.players[viewer()].hand.some((entry) => entry.uid === uid)) return;
-  const choice = isHuman() ? playable(game).find(({ entry }) => entry.uid === uid) : null;
+  const choice = isHuman() ? handActions().find(({ entry }) => entry.uid === uid) : null;
   input.preview = uid;
   input.card = null;
   input.target = null;
@@ -1258,6 +1283,7 @@ document.addEventListener("click", (event) => {
     }
     case "cast": advance(() => play(game, input.card, input.target, input.sacrifices, input.returns,
       value === "delete" ? input.deletions : [])); break;
+    case "recycle": advance(() => recycle(game, uid)); break;
     case "mulligan": advance(() => mulligan(game, input.mulligan)); break;
     case "attune": advance(() => attune(game, value)); break;
     case "deploy": advance(() => lockDeployment(game)); break;

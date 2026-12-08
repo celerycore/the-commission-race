@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=shatterstorm-cost";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=recycle";
 import {
   actor, attune, blockableAttackers, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
-  manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, unitKey, workshopKey,
-} from "./game.mjs?v=shatterstorm-cost";
+  manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, workshopKey,
+} from "./game.mjs?v=recycle";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -280,6 +280,10 @@ export function rivalStep(game) {
     case "interrupt": {
       const best = bestPlay(game, side);
       if (best) return play(game, best.uid, best.target, best.sacrifices, best.returns, best.deletions);
+      if (game.phase === "post-deploy" && player.deck.length) {
+        const [entry] = recyclable(game, side);
+        if (entry) return recycle(game, entry.uid);
+      }
       return isDeploymentPhase(game.phase) ? lockDeployment(game) : passInterrupt(game);
     }
     case "thaw": {
