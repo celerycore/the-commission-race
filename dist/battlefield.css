@@ -611,21 +611,42 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   .battlefield-screen .duel-tools button { padding-inline: .17rem; }
 }
 @media (max-width: 43rem) and (orientation: portrait) {
-  .arena .workshop { padding: .11rem; }
-  .arena .workshop :is(h3, .workshop-counts, .workshop-protection) { font-size: .59rem; }
-  .arena .workshop-affinities .element-icon { height: .64rem; width: .64rem; }
-  .phase-strip { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .13rem; }
-  .phase-label { display: flex; align-items: center; gap: .28rem; }
-  .phase-label h2 { flex: none; max-width: 58%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .phase-label p { margin-top: 0; font-size: .62rem; }
-  .phase-commands { flex-wrap: nowrap; justify-content: space-between; min-width: 0; padding-bottom: 2px; }
-  .decision-controls { min-width: 0; overflow: auto hidden; scrollbar-width: none; padding-bottom: 2px; }
-  .phase-commands button { flex: none; white-space: nowrap; }
-  .resource-panel { padding: .18rem .25rem; gap: .08rem; }
-  .affinity-state .element-icon { width: .9rem; }
-  .duel-tools { grid-template-columns: 1.35fr 1fr 1fr; }
-  .duel-tools [data-action="deploy"] { grid-column: auto; }
-  .battlefield-screen .duel-tools button { min-height: 1.34rem; font-size: .64rem; }
+  .arena .workshop { padding: .18rem; }
+  .arena .workshop h3 { font: 700 .63rem/1.12 system-ui, sans-serif; }
+  .arena .workshop :is(.workshop-counts, .workshop-protection) { font: 650 .62rem/1.2 system-ui, sans-serif; }
+  .arena .workshop-affinities { gap: .06rem .12rem; }
+  .arena .workshop-affinities .element-icon { height: .62rem; width: .62rem; }
+  .arena .field-card .field-name { font: 700 .62rem/1.12 system-ui, sans-serif; }
+  .phase-strip { display: grid; height: auto; gap: .28rem; }
+  .phase-label { align-content: start; gap: .16rem; overflow: visible; padding: .36rem .48rem; }
+  .phase-label h2 { font: 750 .88rem/1.22 system-ui, sans-serif; letter-spacing: 0; }
+  .phase-label p {
+    margin: 0;
+    font: 500 .74rem/1.34 system-ui, sans-serif;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  .phase-commands { justify-content: space-between; gap: .25rem; min-width: 0; padding-bottom: 2px; }
+  .decision-controls { flex-wrap: wrap; min-width: 0; }
+  .battlefield-screen :is(.phase-commands, .duel-tools) button {
+    min-height: 2rem;
+    padding-inline: .4rem;
+    font: 700 .72rem/1.15 system-ui, sans-serif;
+  }
+  .hand-card :is(.card-name, .portrait-type) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .hand-card .card-name { font: 750 .68rem/1.16 system-ui, sans-serif; }
+  .hand-card .portrait-type { font: 650 .61rem/1.16 system-ui, sans-serif; }
+  .resource-panel { padding: .35rem .38rem; gap: .16rem; }
+  .resource-panel h3 { font: 700 .69rem/1.2 system-ui, sans-serif; }
+  .affinity-state .element-icon { width: .82rem; }
+  .mana-panel strong { font: 750 .92rem/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 }
 @media (max-height: 36rem) and (orientation: landscape) {
   .battlefield-screen { --arena-gap: .25rem; --workshop-height: 2.55rem; --action-height: 2.55rem; }
@@ -734,9 +755,9 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
     --arena-gap: clamp(.22rem, .65vw, .45rem);
     --arena-padding: clamp(.22rem, .7vw, .5rem);
     --action-height: 4rem;
-    --workshop-height: clamp(2.45rem, 5.8vw, 3.45rem);
+    --workshop-height: clamp(3.1rem, 5.8vw, 3.45rem);
     grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
-    grid-template-rows: minmax(0, min(61dvh, 82vw)) var(--action-height) clamp(4.45rem, 16dvh, 8rem) auto;
+    grid-template-rows: minmax(0, min(61dvh, 82vw)) minmax(var(--action-height), auto) clamp(4.45rem, 16dvh, 8rem) auto;
     grid-template-areas: "inspector arena" "actions actions" "hand hand" "resources tools";
     align-content: start;
     overflow: auto;
