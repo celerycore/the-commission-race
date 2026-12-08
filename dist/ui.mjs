@@ -2,10 +2,10 @@ import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, F
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
-  manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
+  manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=clash-ward";
-import { rivalStep } from "./rival.mjs?v=clash-ward";
+} from "./game.mjs?v=randomizer-duel";
+import { rivalStep } from "./rival.mjs?v=randomizer-duel";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=celestine-art";
 import { mechanics } from "./glossary.mjs?v=celestine-art";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
@@ -354,7 +354,10 @@ function setup() {
       <label>First turn<select data-setting="first">${option("0", options.mode === "solo" ? "You" : "Workshop A", options.first)}${option("1", options.mode === "solo" ? "Rival" : "Workshop B", options.first)}${option("random", "Random", options.first)}</select></label>
       <label>Decision clock<select data-setting="seconds">${option("0", "Untimed", options.seconds)}${option("20", "20 seconds", options.seconds)}${option("40", "40 seconds", options.seconds)}</select></label>
     </div>
-    <div class="action-row">${button("start", "Start duel", { primary: true })}</div>
+    <div class="action-row">
+      ${button("start-randomizer", "Randomizer Duel")}
+      ${button("start", "Start duel", { primary: true })}
+    </div>
   </section>`;
 }
 
@@ -963,10 +966,11 @@ function advance(change) {
   playBattleEffects(arena, effects, effectAnnouncement).then(finish, () => finish());
 }
 
-function start() {
-  const yours = getDeck(options.yours);
-  const theirs = getDeck(options.rival);
-  if (!validDeck(yours?.cards) || !validDeck(theirs?.cards)) return;
+function start(randomized = false) {
+  const duelDecks = randomized
+    ? [randomDuelDeck(), randomDuelDeck()]
+    : [getDeck(options.yours)?.cards, getDeck(options.rival)?.cards];
+  if (!duelDecks.every(validDeck)) return;
   unlockSound();
   mode = options.mode;
   seconds = Number(options.seconds);
@@ -975,7 +979,7 @@ function start() {
   effectSummary = "";
   effectAnnouncement.textContent = "";
   const first = options.first === "random" ? Number(Math.random() >= 0.5) : Number(options.first);
-  game = newGame([yours.cards, theirs.cards], {
+  game = newGame(duelDecks, {
     first, names: mode === "solo" ? ["Your Workshop", "Rival Workshop"] : ["Workshop A", "Workshop B"],
   });
   lastViewer = actor(game);
@@ -1130,6 +1134,7 @@ document.addEventListener("click", (event) => {
       return;
     }
     case "start": start(); return;
+    case "start-randomizer": start(true); return;
     case "restart": if (duelMenu.open) duelMenu.close(); restartSetup(); return;
     case "ready": cover = null; armClock(); render({ focus: true }); return;
     case "battle-log": updateBattleLog(); battleLog.showModal(); return;

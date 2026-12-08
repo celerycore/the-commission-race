@@ -2,7 +2,7 @@ import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=celestine-art";
 import {
   actor, attune, controlsEdelweiss, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
-} from "./game.mjs?v=clash-ward";
+} from "./game.mjs?v=randomizer-duel";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;

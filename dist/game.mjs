@@ -1,4 +1,4 @@
-import { card, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=celestine-art";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=celestine-art";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -68,6 +68,16 @@ function shuffled(entries, random) {
     [result[i], result[j]] = [result[j], result[i]];
   }
   return result;
+}
+
+export function randomDuelDeck(random = Math.random) {
+  const pool = shuffled(cards.flatMap(({ id, type, cost }) =>
+    Array.from({ length: copyLimit(id) }, () => ({ id, type, cost }))), random);
+  const units = pool.filter(({ type }) => type === "Unit");
+  const earlyUnits = new Set(units.filter(({ cost }) => cost <= 2).slice(0, 4));
+  const otherUnits = units.filter((entry) => !earlyUnits.has(entry)).slice(0, 12 - earlyUnits.size);
+  const otherCards = pool.filter(({ type }) => type !== "Unit").slice(0, DECK_SIZE - earlyUnits.size - otherUnits.length);
+  return [...earlyUnits, ...otherUnits, ...otherCards].map(({ id }) => id);
 }
 
 export function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0, random = Math.random } = {}) {
