@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=token-supertype";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=gallery-portraits";
 import {
   actor, attune, blockableAttackers, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, workshopKey,
-} from "./game.mjs?v=token-supertype";
+} from "./game.mjs?v=gallery-portraits";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;

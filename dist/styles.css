@@ -541,10 +541,23 @@ dialog::backdrop { background: #030b0bba; }
 .gallery-filters { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .card-gallery-results { list-style: none; padding: 0; margin: .65rem 0 0; }
 .card-gallery-results li { min-width: 0; }
-.gallery-card { width: 100%; height: 100%; }
-.gallery-card-caption { display: flex; align-items: center; justify-content: space-between; gap: .25rem; }
+.gallery-card {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; grid-template-rows: auto minmax(6.5rem, 1fr) auto;
+  width: 100%; height: 100%; min-height: 18rem;
+  gap: 0; padding: 0;
+}
+.gallery-card > .card-art { position: absolute; inset: 0; z-index: -1; aspect-ratio: auto; border: 0; border-radius: 0; }
+.gallery-card > .card-art::before { inset: 0 auto auto 50%; height: 100%; transform: translateX(-50%); }
+.gallery-card > .card-art img { transform: none; }
+.gallery-card-header { grid-row: 1; display: flex; align-items: center; justify-content: space-between; gap: .25rem; padding: .4rem .45rem; }
+.gallery-card-header .catalog-number { padding: .15rem .32rem; border-radius: .25rem; background: rgb(28 22 18 / .8); color: #fff1dc; font-size: .76rem; }
+.gallery-card-copy {
+  grid-row: 3; display: grid; gap: .24rem; min-width: 0; padding: .5rem .5rem .42rem;
+  background: rgb(255 242 220 / .88); overflow-wrap: anywhere;
+}
 .catalog-number { font-variant-numeric: tabular-nums; font-weight: 760; }
-.gallery-card time { margin-top: auto; padding-top: .4rem; color: #54493b; font-size: .75rem; }
+.gallery-card time { padding-top: .1rem; color: #54493b; font-size: .75rem; }
 .gallery-card .card-rule { font-weight: 500; }
 .card-gallery-list { display: grid; gap: .32rem; }
 .gallery-row { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) auto; align-items: center;

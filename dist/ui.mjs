@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=token-supertype";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=gallery-portraits";
 import {
   fireballDamage, isFrozen, actor, attune, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=token-supertype";
-import { rivalStep } from "./rival.mjs?v=token-supertype";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=token-supertype";
-import { mechanics } from "./glossary.mjs?v=token-supertype";
+} from "./game.mjs?v=gallery-portraits";
+import { rivalStep } from "./rival.mjs?v=gallery-portraits";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=gallery-portraits";
+import { mechanics } from "./glossary.mjs?v=gallery-portraits";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -294,10 +294,13 @@ function showCardDetails(id) {
   cardDetails.showModal();
 }
 
-function cardFace(definition, price = definition.cost) {
-  return `<span class="card-top">${price === null ? "" : `<span class="gem" aria-label="${price} mana">${price}</span>`}${mark(definition.element, { iconOnly: true })}</span>
-    ${cardArt(definition)}
-    <strong class="card-name">${cardName(definition)}</strong>
+function cardTop(definition) {
+  const { cost, element, token } = definition;
+  return `<span class="card-top">${token ? "" : `<span class="gem" aria-label="${cost} mana">${cost}</span>`}${mark(element, { iconOnly: true })}</span>`;
+}
+
+function cardText(definition) {
+  return `<strong class="card-name">${cardName(definition)}</strong>
     <span class="card-type">${escape(typeLine(definition))}</span>
     ${definition.rule ? `<span class="card-rule">${formatCardRule(definition.rule)}</span>` : ""}
     ${definition.type === "Unit" ? `<span class="base-stats"><b>${definition.attack}</b> ATK <b>${definition.hp}</b> HP</span>` : ""}`;
@@ -320,7 +323,9 @@ function galleryCards(entries) {
     const created = `<time datetime="${date}">${catalogDate.format(new Date(date))}</time>`;
     return `<li><button type="button" class="${grid ? "catalog-card gallery-card" : "gallery-row"}" data-action="card-details"
       data-value="${escape(definition.id)}" aria-label="Details for ${escape(accessibleCardName(definition))}, card ${catalogNumber(number)}">
-      ${grid ? `<span class="gallery-card-caption">${numberTag}</span>${cardFace(definition, definition.token ? null : definition.cost)}${created}`
+      ${grid ? `${cardArt(definition)}
+        <span class="gallery-card-header">${numberTag}${cardTop(definition)}</span>
+        <span class="gallery-card-copy">${cardText(definition)}${created}</span>`
         : `${numberTag}<span class="gallery-list-label"><strong>${cardName(definition)}</strong>
         <small>${mark(definition.element, { iconOnly: true })} ${escape(typeLine(definition))}${definition.token ? "" : ` · ${definition.cost} mana`}</small></span>${created}`}
     </button></li>`;
@@ -413,7 +418,7 @@ function collection() {
     const atLimit = count >= limit;
     const deckFull = draft.cards.length >= DECK_SIZE;
     return `<article class="catalog-card ${elementClass(definition.element)}">
-      ${cardFace(definition)}
+      ${cardTop(definition)}${cardArt(definition)}${cardText(definition)}
       <div class="catalog-actions">
         ${detailsButton(definition)}
         ${button("add", `${atLimit ? "At limit" : deckFull ? "Deck full" : "+ Add"} <small>${count}/${limit}</small>`,
