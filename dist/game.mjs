@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=shatterstorm";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=shatterstorm-cost";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -396,6 +396,15 @@ function cardTargets(game, side, definition) {
   return targets(game, side, definition.effect ?? definition.enter);
 }
 
+function deployDeleteChoices(player, cardIds) {
+  const groups = cardIds.map((id) => ({
+    id,
+    choices: ["discard", "hand"].flatMap((zone) => player[zone]
+      .filter((entry) => entry.id === id).map(({ uid }) => ({ uid, zone }))),
+  }));
+  return groups.every(({ choices }) => choices.length) ? groups : undefined;
+}
+
 export function playable(game, side = actor(game)) {
   if (side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
   const player = game.players[side];
@@ -404,11 +413,14 @@ export function playable(game, side = actor(game)) {
     const definition = card(entry.id);
     if (game.phase === "interrupt" && !definition.interrupt) return [];
     const cost = manaCost(player, definition);
-    if (cost > player.mana) return [];
+    const deleteCosts = definition.deployDelete && isDeploymentPhase(game.phase)
+      ? deployDeleteChoices(player, definition.deployDelete) : undefined;
+    if (cost > player.mana && !deleteCosts) return [];
     const choices = cardTargets(game, side, definition);
     if (!definition.deploySacrifice) {
       if (!choices.length) return [];
       const option = { entry, definition, cost, targets: choices };
+      if (deleteCosts) option.deleteCosts = deleteCosts;
       if (definition.effect?.kind === "shatterstorm" && controlsRiki(game, side)) {
         option.returnTargets = targets(game, side, { target: "anyUnit" });
       }
@@ -796,14 +808,19 @@ function closeWindow(game) {
   resumeAfterThaw(game, next);
 }
 
-export function play(game, uid, target = "", sacrifices = [], returns = []) {
+export function play(game, uid, target = "", sacrifices = [], returns = [], deletions = []) {
   const side = actor(game);
   const option = playable(game, side).find(({ entry }) => entry.uid === uid);
   if (!option || !option.targets.includes(target)) return false;
   const player = game.players[side];
   const { entry, definition, cost } = option;
-  if (!Array.isArray(sacrifices) || !Array.isArray(returns)) return false;
+  if (!Array.isArray(sacrifices) || !Array.isArray(returns) || !Array.isArray(deletions)) return false;
   if (new Set(returns).size !== returns.length || !returns.every((key) => option.returnTargets?.includes(key))) return false;
+  const paysWithCards = deletions.length > 0;
+  if (paysWithCards) {
+    if (!option.deleteCosts || deletions.length !== option.deleteCosts.length ||
+        !option.deleteCosts.every(({ choices }) => choices.some(({ uid }) => deletions.includes(uid)))) return false;
+  } else if (cost > player.mana) return false;
   const paysSacrifice = sacrifices.length > 0;
   if (paysSacrifice) {
     if (!option.sacrifices || game.phase === "interrupt" || sacrifices.length !== definition.deploySacrifice.count ||
@@ -820,8 +837,11 @@ export function play(game, uid, target = "", sacrifices = [], returns = []) {
       : target[0] === "p" ? game.players[targetId] : null;
     battleEffect(game, recipient, definition, "Targeted", "targeted");
   }
-  player.mana -= cost;
-  player.hand = player.hand.filter((item) => item.uid !== uid);
+  if (paysWithCards) {
+    player.discard = player.discard.filter((item) => !deletions.includes(item.uid));
+    log(game, `${player.name} Deletes ${option.deleteCosts.map(({ id }) => card(id).name).join(" and ")} to play ${definition.name} without paying mana.`);
+  } else player.mana -= cost;
+  player.hand = player.hand.filter((item) => item.uid !== uid && !deletions.includes(item.uid));
   if (game.phase === "interrupt") {
     game.window.used[side] = true;
     game.window.queue.push(move);

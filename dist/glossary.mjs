@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=shatterstorm";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=shatterstorm-cost";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -9,7 +9,7 @@ export const mechanics = [
   ["Attack", "Commit ready Units to combat on your turn. The Units you declare become exhausted."],
   ["Attune", "Choose a new affinity or a Mana Boost at the start of your turn. Some effects let you attune an additional missing affinity. Cards of attuned affinities cost their printed mana. Cards with an unattuned affinity cost 1 extra mana."],
   ["Block", "Assign a ready Unit to an attacking Unit. Each blocker covers one attacker. A blocker that leaves play or is stunned opens its lane."],
-  ["Cancel", "An effect such as Void Screen can cancel a pending Tactic or Interrupt. The canceled card is discarded with its mana already spent."],
+  ["Cancel", "An effect such as Void Screen can cancel a pending Tactic or Interrupt. The canceled card is discarded. Any costs already paid stay spent."],
   ["Can’t block", "The Unit cannot block for the rest of the turn. It can still attack if otherwise eligible."],
   ["Enchant", "An attached Tactic grants its stated effect while its bearer remains on the field. When the bearer leaves, the Tactic goes to its owner’s discard."],
   ["Clash Interrupt", "The Interrupt window that opens after attackers and blocks are locked, before combat damage."],

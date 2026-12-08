@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=shatterstorm";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=shatterstorm-cost";
 import {
   actor, attune, blockableAttackers, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, unitKey, workshopKey,
-} from "./game.mjs?v=shatterstorm";
+} from "./game.mjs?v=shatterstorm-cost";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -207,7 +207,17 @@ function bestPlay(game, side) {
     }
     const removedEnemy = definition.enter?.kind === "removeExhaustedOrDraw"
       && rival.board.includes(targetUnit(game, target));
-    const leavesReserve = !reserve || mine.mana - option.cost >= reserve;
+    const manaPenalty = option.cost * 0.23 + (reserve && mine.mana - option.cost < reserve ? 1.6 : 0);
+    let paymentPenalty = manaPenalty;
+    let deletions = [];
+    if (option.deleteCosts) {
+      const deletePenalty = option.deleteCosts.reduce((sum, { id, choices: [choice] }) =>
+        sum + (choice.zone === "discard" ? 0.1 : 0.95 + card(id).cost * 0.2), 0);
+      if (option.cost > mine.mana || deletePenalty < manaPenalty) {
+        paymentPenalty = deletePenalty;
+        deletions = option.deleteCosts.map(({ choices }) => choices[0].uid);
+      }
+    }
     let sacrifices = [];
     let sacrificeScore = 0;
     if (option.sacrifices?.length) {
@@ -221,9 +231,9 @@ function bestPlay(game, side) {
       sacrificeScore = benefit - selected.reduce((sum, key) => sum + value(key), 0);
       if (sacrificeScore > 0 || !option.canDeployNormally) sacrifices = selected;
     }
-    const score = impact + enterScore + wardScore + (removedEnemy ? 2 : 0) - option.cost * 0.23 - (leavesReserve ? 0 : 1.6)
+    const score = impact + enterScore + wardScore + (removedEnemy ? 2 : 0) - paymentPenalty
       + (sacrifices.length ? sacrificeScore : 0);
-    if (score > 0.9 && (!best || score > best.score)) best = { uid: option.entry.uid, target, score, sacrifices, returns };
+    if (score > 0.9 && (!best || score > best.score)) best = { uid: option.entry.uid, target, score, sacrifices, returns, deletions };
   }
   return best;
 }
@@ -269,7 +279,7 @@ export function rivalStep(game) {
     case "post-deploy":
     case "interrupt": {
       const best = bestPlay(game, side);
-      if (best) return play(game, best.uid, best.target, best.sacrifices, best.returns);
+      if (best) return play(game, best.uid, best.target, best.sacrifices, best.returns, best.deletions);
       return isDeploymentPhase(game.phase) ? lockDeployment(game) : passInterrupt(game);
     }
     case "thaw": {

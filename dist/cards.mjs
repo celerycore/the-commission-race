@@ -126,9 +126,9 @@ export const cards = [
   },
   {
     ...tactic("shatterstorm", "Shatterstorm", "Wind", 9,
-      "+Riki: If you control Riki when you play this card, choose any number of Units on either field. Return those Units to their owners’ hands first.\nDelete all remaining Frozen Units. Deal 1 damage to all other remaining Units. Draw a card.",
+      "You may Delete a Wind Blade and a Mega Tornado from your hand and/or discard to play this card without paying its mana cost.\n+Riki: If you control Riki when you play this card, choose any number of Units on either field. Return those Units to their owners’ hands first.\nDelete all remaining Frozen Units. Deal 1 damage to all other remaining Units. Draw a card.",
       "shatterstorm", 1),
-    subtype: "Evocation", unique: true,
+    subtype: "Evocation", unique: true, deployDelete: ["wind-blade", "mega-tornado"],
   },
 
   unit("familiar", "Frostline Familiar", "Ice", 1, 1, 2, "Elemental", ""),
