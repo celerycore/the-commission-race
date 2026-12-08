@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=luna-slime";
+import { card } from "./cards.mjs?v=celestine-art";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.

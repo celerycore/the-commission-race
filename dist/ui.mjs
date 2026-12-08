@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=luna-slime";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=celestine-art";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=clash-trails";
-import { rivalStep } from "./rival.mjs?v=clash-trails";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=luna-slime";
-import { mechanics } from "./glossary.mjs?v=luna-slime";
+} from "./game.mjs?v=celestine-art";
+import { rivalStep } from "./rival.mjs?v=celestine-art";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=celestine-art";
+import { mechanics } from "./glossary.mjs?v=celestine-art";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
