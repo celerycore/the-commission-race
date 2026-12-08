@@ -554,10 +554,14 @@ dialog::backdrop { background: #030b0bba; }
 .gallery-card-header .catalog-number { padding: .15rem .32rem; border-radius: .25rem; background: rgb(28 22 18 / .8); color: #fff1dc; font-size: .76rem; }
 .gallery-card-copy {
   grid-row: 3; display: grid; gap: .24rem; min-width: 0; padding: .5rem .5rem .42rem;
-  background: rgb(255 242 220 / .88); overflow-wrap: anywhere;
+  background: rgb(255 242 220 / .6); overflow-wrap: anywhere;
 }
+.gallery-card-copy :is(.card-type, time) { color: #30271e; }
+.gallery-card-copy .keyword-rush { color: #43170f; }
+.gallery-card-copy .keyword-deploy { color: #12301f; }
+.gallery-card-copy .keyword-hit { color: #35134a; }
 .catalog-number { font-variant-numeric: tabular-nums; font-weight: 760; }
-.gallery-card time { padding-top: .1rem; color: #54493b; font-size: .75rem; }
+.gallery-card time { padding-top: .1rem; font-size: .75rem; }
 .gallery-card .card-rule { font-weight: 500; }
 .card-gallery-list { display: grid; gap: .32rem; }
 .gallery-row { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) auto; align-items: center;
