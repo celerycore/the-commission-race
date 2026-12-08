@@ -154,6 +154,19 @@ main { padding-bottom: 1.4rem; }
   border: 1px solid #86593a; border-radius: 45%; background: #38261d; color: #fff1cd; font-size: .84rem; font-weight: 780;
 }
 .card-name { font: 600 1.04rem/1.18 var(--serif); overflow-wrap: anywhere; }
+.named-unit-star {
+  display: inline-grid;
+  place-items: center;
+  width: 1.34em;
+  height: 1.34em;
+  margin-inline-end: .25em;
+  border: 1px solid #956322;
+  border-radius: 50%;
+  background: #412c17;
+  color: #ffe08a;
+  font: 800 .85em/1 system-ui, sans-serif;
+  vertical-align: .08em;
+}
 .card-type { color: #514637; font-size: .76rem; font-weight: 700; }
 .card-rule { font-size: .81rem; line-height: 1.3; font-weight: 450; }
 .card-rule strong { font-weight: 750; }

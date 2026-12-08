@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=celestine-art";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=named-units";
 import {
   fireballDamage, isFrozen, actor, attune, combatPreview, deckCounts, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=randomizer-duel";
-import { rivalStep } from "./rival.mjs?v=randomizer-duel";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=celestine-art";
-import { mechanics } from "./glossary.mjs?v=celestine-art";
+} from "./game.mjs?v=named-units";
+import { rivalStep } from "./rival.mjs?v=named-units";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=named-units";
+import { mechanics } from "./glossary.mjs?v=named-units";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -142,6 +142,12 @@ function cardArt(definition) {
 }
 
 const typeLabel = (definition) => `${definition.unique ? "Unique " : ""}${definition.interrupt ? "Interrupt " : ""}${definition.type}`;
+const accessibleCardName = (definition) => `${definition.name}${definition.named ? ", named Unit" : ""}`;
+
+function cardName(definition) {
+  const star = definition.named ? '<span class="named-unit-star" role="img" aria-label="Named Unit" title="Named Unit">★</span>' : "";
+  return star + escape(definition.name);
+}
 
 const ruleKeywordClass = {
   rush: "keyword-rush",
@@ -231,7 +237,7 @@ function relatedMechanics(definition) {
 function showCardDetails(id) {
   const definition = card(id);
   if (!definition) return;
-  cardDetailsTitle.textContent = definition.name;
+  cardDetailsTitle.innerHTML = cardName(definition);
   const terms = relatedMechanics(definition);
   const entry = catalogEntry(id);
   cardDetailsContent.innerHTML = `<div class="details-layout">
@@ -258,7 +264,7 @@ function showCardDetails(id) {
 function cardFace(definition, price = definition.cost) {
   return `<span class="card-top">${price === null ? "" : `<span class="gem" aria-label="${price} mana">${price}</span>`}${mark(definition.element, { iconOnly: true })}</span>
     ${cardArt(definition)}
-    <strong class="card-name">${escape(definition.name)}</strong>
+    <strong class="card-name">${cardName(definition)}</strong>
     <span class="card-type">${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}</span>
     ${definition.rule ? `<span class="card-rule">${formatCardRule(definition.rule)}</span>` : ""}
     ${definition.type === "Unit" ? `<span class="base-stats"><b>${definition.attack}</b> ATK <b>${definition.hp}</b> HP</span>` : ""}`;
@@ -279,13 +285,12 @@ function galleryCards(entries) {
   return `<ul class="card-gallery-results ${grid ? "catalog" : "card-gallery-list"}">${entries.map(({ definition, number, date }) => {
     const numberTag = `<span class="catalog-number">#${catalogNumber(number)}</span>`;
     const created = `<time datetime="${date}">${catalogDate.format(new Date(date))}</time>`;
-    const name = escape(definition.name);
     const description = `${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}`;
     const label = `${numberTag} ${definition.token ? '<small class="gallery-token">Token</small>' : ""}`;
     return `<li><button type="button" class="${grid ? "catalog-card gallery-card" : "gallery-row"}" data-action="card-details"
-      data-value="${escape(definition.id)}" aria-label="Details for ${name}, card ${catalogNumber(number)}">
+      data-value="${escape(definition.id)}" aria-label="Details for ${escape(accessibleCardName(definition))}, card ${catalogNumber(number)}">
       ${grid ? `<span class="gallery-card-caption">${label}</span>${cardFace(definition, definition.token ? null : definition.cost)}${created}`
-        : `${numberTag}<span class="gallery-list-label"><strong>${name}</strong>
+        : `${numberTag}<span class="gallery-list-label"><strong>${cardName(definition)}</strong>
         <small>${mark(definition.element, { iconOnly: true })} ${escape(description)} · ${definition.token ? "Token" : `${definition.cost} mana`}</small></span>${created}`}
     </button></li>`;
   }).join("")}</ul>`;
@@ -417,7 +422,7 @@ function deckLab() {
       </div>
       <div class="deck-list">${sorted.length ? sorted.map(([id, count]) => `<div class="deck-row${count > copyLimit(id) ? " over-limit" : ""}">
         ${mark(card(id).element, { iconOnly: true })} <button type="button" class="deck-card-name" data-action="card-details" data-value="${escape(id)}"
-          aria-label="Details for ${escape(card(id).name)}">${escape(card(id).name)}</button><b>×${count}</b>
+          aria-label="Details for ${escape(accessibleCardName(card(id)))}">${cardName(card(id))}</button><b>×${count}</b>
         ${button("remove", "−", { value: id, key: `remove-${id}`, accessible: `Remove ${card(id).name}` })}
       </div>`).join("") : '<p class="muted">Add cards from the collection.</p>'}</div>
       <div class="action-row">
@@ -555,7 +560,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
       return `<small>${escape(attached.name)} · ${bonus}</small>`;
     }).join(" ");
     const attack = power(unit, game);
-    const targetName = `${definition.name}, ${attack} ATK, ${unit.hp} HP${isFrozen(unit) ? ", Frozen" : ""}, ${player.name}, slot ${index + 1}`;
+    const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${isFrozen(unit) ? ", Frozen" : ""}, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : `type="button" data-action="inspect-unit" data-value="${unit.uid}" data-key="unit-${unit.uid}"`;
     return `<div class="field-entry${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
@@ -564,7 +569,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
           ${cardArt(definition)}
           <span class="field-badges">${mark(definition.element, { iconOnly: true })}${fieldAbilityIcons(definition)}</span>
         </span>
-        <span class="field-name" title="${escape(definition.name)}">${escape(definition.name)}</span>
+        <span class="field-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</span>
         ${attachments ? `<span class="field-items">${attachments}</span>` : ""}
         ${lane || statuses.length ? `<span class="field-status">
           ${lane ? laneIndicator(lane, blocking, liveCombat) : ""}
@@ -604,10 +609,10 @@ function hand(side, choices) {
       return `<div class="hand-entry${input.preview === entry.uid ? " is-inspected" : ""}">
         <button type="button" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
           data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
-          aria-label="${escape(definition.name)}, ${price} mana" aria-pressed="${picked}">
+          aria-label="${escape(accessibleCardName(definition))}, ${price} mana" aria-pressed="${picked}">
           ${cardArt(definition)}
           <span class="portrait-cost"><b>${price}</b>${mark(definition.element, { iconOnly: true })}</span>
-          <strong class="card-name" title="${escape(definition.name)}">${escape(definition.name)}</strong>
+          <strong class="card-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</strong>
           ${definition.type === "Unit" ? cardStats(definition.attack, definition.hp) : `<span class="portrait-type">${escape(typeLabel(definition))}</span>`}
         </button>${detailsButton(definition)}</div>`;
     }).join("") : '<p class="empty-hand">Your hand is empty.</p>'}</div>
@@ -631,7 +636,7 @@ function inspector(side, chosen) {
         ${cardArt(definition)}
         <span class="portrait-cost"><b aria-label="${price} mana">${price}</b>${mark(definition.element, { iconOnly: true })}</span>
       </div>
-      <h2>${escape(definition.name)}</h2>
+      <h2>${cardName(definition)}</h2>
       <div class="inspector-copy">
         <p class="inspector-type">${escape(typeLabel(definition))}${definition.subtype ? ` · ${escape(definition.subtype)}` : ""}</p>
         ${definition.type === "Unit" ? cardStats(unit ? power(unit, game) : definition.attack, unit?.hp ?? definition.hp) : ""}
