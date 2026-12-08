@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=wind-walk";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=board-reset";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -18,7 +18,7 @@ export function power(unit, game) {
 }
 export const isBound = (unit) => unit.items.some(({ id }) => card(id).preventsCombat);
 const canFight = (unit) => !unit.stunned && !isFrozen(unit) && !isBound(unit);
-export const isFrozen = (unit) => unit?.frozenBy != null;
+export const isFrozen = (unit) => unit?.frozenBy != null || Boolean(unit?.thawLocked);
 export const controlsEdelweiss = (game, side) => game.players[side].board.some((unit) =>
   unit.hp > 0 && card(unit.id).name.split(",")[0] === "Edelweiss");
 const controlsShiori = (game, side) => game.players[side].board.some((unit) =>
@@ -87,6 +87,7 @@ export function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0
   const game = {
     seq: 0, first, active: first, turn: 0, phase: "mulligan", choosing: first, winner: undefined, random,
     attacks: [], blocks: [], lastClash: [], window: null, thaws: [], thawResume: null, log: [], players: [],
+    absoluteZeroSources: new Set(),
   };
   game.players = decks.map((ids, side) => ({
     name: names[side], hp: START_HP, ward: 0, capacity: 0, mana: 0, manaBoosts: 0, fatigue: 0, affinities: [],
@@ -132,7 +133,13 @@ function hurt(target, amount) {
 function hitWithCard(game, target, amount, source, strike) {
   const kind = strike ? "clash" : "hit";
   if (amount > 0 && isFrozen(target) && source?.element === "Fire") {
-    thawUnit(game, findUnit(game, target.uid).side, target);
+    if (target.thawLocked) {
+      log(game, `Absolute Zero keeps ${card(target.id).name} Frozen. ${source.name} deals no damage.`, "impact");
+      battleEffect(game, target, source, "Thaw locked · No damage", kind, strike);
+      return 0;
+    }
+    delete target.frozenBy;
+    triggerOnThaw(game, findUnit(game, target.uid).side, target);
     log(game, `${source.name} thaws ${card(target.id).name}. The damage is prevented.`, "impact");
     battleEffect(game, target, source, "Thawed · No damage", kind, strike);
     return 0;
@@ -162,8 +169,7 @@ function draw(game, side, count) {
   }
 }
 
-function thawUnit(game, side, unit) {
-  delete unit.frozenBy;
+function triggerOnThaw(game, side, unit) {
   const definition = card(unit.id);
   if (definition.onThaw) {
     game.thaws.push({ side, id: unit.id });
@@ -210,9 +216,14 @@ function startTurn(game, side) {
   game.turn++;
   game.attacks = [];
   game.blocks = [];
+  const thawLockEnded = game.absoluteZeroSources.delete(side) && game.absoluteZeroSources.size === 0;
+  if (thawLockEnded) log(game, "Absolute Zero ends. Units can thaw again.");
   for (const [owner, { board }] of game.players.entries()) {
     for (const unit of board) {
-      if (unit.frozenBy === side) thawUnit(game, owner, unit);
+      const wasFrozen = isFrozen(unit);
+      if (thawLockEnded) delete unit.thawLocked;
+      if (unit.frozenBy === side) delete unit.frozenBy;
+      if (wasFrozen && !isFrozen(unit)) triggerOnThaw(game, owner, unit);
     }
   }
   const player = game.players[side];
@@ -406,6 +417,11 @@ function summon(game, side, entry, target) {
   const definition = card(entry.id);
   const unit = { ...entry, hp: definition.hp, items: [], boost: 0, ward: 0, fresh: true, exhausted: false, stunned: false };
   player.board.push(unit);
+  if (game.absoluteZeroSources.size) {
+    unit.thawLocked = true;
+    log(game, `${definition.name} enters Frozen under Absolute Zero.`);
+    battleEffect(game, unit, card("absolute-zero"), "Enters Frozen");
+  }
   if (definition.enter) effect(game, side, definition.enter, target || unitKey(unit.uid), definition);
 }
 
@@ -465,13 +481,15 @@ function triggerBearerLeave(game, side, unit) {
   return triggered;
 }
 
-function moveUnitOffField(game, side, unit, destination, source, label) {
-  const player = game.players[side];
-  battleEffect(game, unit, source, label, "leave");
-  player.board = player.board.filter((entry) => entry.uid !== unit.uid);
-  if (!card(unit.id).token) destination.push(bare(unit));
-  discardAttachments(game, side, unit);
-  triggerBearerLeave(game, side, unit);
+function moveUnitsOffField(game, moves, source) {
+  for (const { side, unit, destination, label } of moves) {
+    const player = game.players[side];
+    battleEffect(game, unit, source, label, "leave");
+    player.board = player.board.filter((entry) => entry.uid !== unit.uid);
+    if (!card(unit.id).token) destination.push(bare(unit));
+    discardAttachments(game, side, unit);
+  }
+  for (const { side, unit } of moves) triggerBearerLeave(game, side, unit);
 }
 
 function randomEnemyDamage(game, side, amount, source) {
@@ -518,7 +536,7 @@ function effect(game, side, instruction, key = "", source) {
       if (unit?.exhausted) {
         const owner = game.players[found.side];
         log(game, `${card(unit.id).name} is removed.`);
-        moveUnitOffField(game, found.side, unit, owner.discard, source, "Removed");
+        moveUnitsOffField(game, [{ side: found.side, unit, destination: owner.discard, label: "Removed" }], source);
       } else {
         draw(game, side, 1);
       }
@@ -549,6 +567,16 @@ function effect(game, side, instruction, key = "", source) {
         unit.frozenBy = side;
         battleEffect(game, unit, source, "Frozen");
       }
+      break;
+    case "absoluteZero":
+      game.absoluteZeroSources.add(side);
+      for (const { board } of game.players) {
+        for (const target of board) {
+          target.thawLocked = true;
+          battleEffect(game, target, source, "Frozen · Thaw locked");
+        }
+      }
+      log(game, `${source.name} freezes both fields and locks thawing until ${player.name}’s next turn.`);
       break;
     case "boost":
       if (unit) {
@@ -628,11 +656,19 @@ function effect(game, side, instruction, key = "", source) {
       const definition = card(unit.id);
       const label = definition.token ? "Token vanished" : "Returned to hand";
       log(game, definition.token ? `${definition.name} vanishes.` : `${definition.name} returns to ${owner.name}’s hand.`);
-      moveUnitOffField(game, found.side, unit, owner.hand, source, label);
+      moveUnitsOffField(game, [{ side: found.side, unit, destination: owner.hand, label }], source);
       if (found.side !== side && instruction.drawOnEnemy) {
         if (player.deck.length) log(game, `${player.name} draws a card from ${source.name}.`);
         draw(game, side, instruction.drawOnEnemy);
       }
+      break;
+    }
+    case "returnAllUnits": {
+      const moves = game.players.flatMap((owner, side) => owner.board.map((unit) => ({
+        side, unit, destination: owner.hand, label: card(unit.id).token ? "Token vanished" : "Returned to hand",
+      })));
+      log(game, `${source.name} clears both fields.`);
+      moveUnitsOffField(game, moves, source);
       break;
     }
     case "cancelOrRemove": {
@@ -640,7 +676,7 @@ function effect(game, side, instruction, key = "", source) {
         const removed = enemy.board[Math.floor(game.random() * enemy.board.length)];
         if (removed) {
           log(game, `${card(removed.id).name} is removed.`);
-          moveUnitOffField(game, other(side), removed, enemy.discard, source, "Removed");
+          moveUnitsOffField(game, [{ side: other(side), unit: removed, destination: enemy.discard, label: "Removed" }], source);
         }
       } else {
         const pending = game.window?.queue.find((item) => item.entry.uid === id);

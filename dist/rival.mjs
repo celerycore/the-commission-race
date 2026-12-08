@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=wind-walk";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=board-reset";
 import {
   actor, attune, blockableAttackers, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, resolveThaw, thawTargets, workshopKey,
-} from "./game.mjs?v=wind-walk";
+} from "./game.mjs?v=board-reset";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -116,6 +116,17 @@ function rateEffect(game, side, option, key) {
     }
     case "icicleDisaster": return sweepValue + (controlsEdelweiss(game, side) ? enemy.board.reduce((sum, unit) =>
       sum + (unit.hp + unit.ward > amount && !isFrozen(unit) ? 1.5 + power(unit, game) * 0.5 : 0), 0) : 0);
+    case "absoluteZero": {
+      if (game.absoluteZeroSources.has(side)) return 0;
+      const pressure = enemy.board.reduce((sum, unit) => sum + power(unit, game) * 0.8 + 0.65, 0);
+      const lostAttacks = game.phase === "deploy" ? eligibleAttackers(game).length * 1.7 : 0;
+      return pressure - lostAttacks;
+    }
+    case "returnAllUnits": {
+      const boardValue = (board) => board.reduce((sum, unit) =>
+        sum + 1 + power(unit, game) * 0.55 + unit.items.length * 0.6, 0);
+      return boardValue(enemy.board) - boardValue(mine.board);
+    }
     case "fireWall": return enemy.board.reduce((sum, unit) =>
       sum + (isFrozen(unit) ? -1 : unit.hp + unit.ward <= amount ? 3 + power(unit, game) / 2 : 0.5), 0) + (game.phase === "deploy" && eligibleAttackers(game).length
       ? Math.min(enemy.board.filter((unit) => !unit.exhausted && !unit.stunned && !isFrozen(unit) && !isBound(unit) && !unit.cannotBlock).length,

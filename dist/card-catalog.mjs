@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=wind-walk";
+import { card } from "./cards.mjs?v=board-reset";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.
@@ -77,6 +77,8 @@ const slots = [
   [71, "riki", "2026-12-08"],
   [72, "wind-blade", "2026-12-08"],
   [73, "wind-walk", "2026-12-08"],
+  [74, "absolute-zero", "2026-12-08"],
+  [75, "mega-tornado", "2026-12-08"],
 ];
 
 export const catalogNumber = (number) => String(number).padStart(3, "0");

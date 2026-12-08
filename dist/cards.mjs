@@ -112,6 +112,12 @@ export const cards = [
       "unblockable", 0, "windUnit"),
     subtype: "Technique", requiresAttunement: true,
   },
+  {
+    ...tactic("mega-tornado", "Mega Tornado", "Wind", 8,
+      "Return all Units on both fields to their owners’ hands simultaneously.",
+      "returnAllUnits", 0),
+    subtype: "Evocation", unique: true,
+  },
 
   unit("familiar", "Frostline Familiar", "Ice", 1, 1, 2, "Elemental", ""),
   unit("adept", "Glacial Blade Adept", "Ice", 3, 2, 4, "Swordswoman", ""),
@@ -123,6 +129,12 @@ export const cards = [
       "Deal 2 damage to all rival Units.\n+Edelweiss: Freeze all rival Units.",
       "icicleDisaster", 2),
     unique: true, subtype: "Evocation Conjuration",
+  },
+  {
+    ...tactic("absolute-zero", "Absolute Zero", "Ice", 8,
+      "Freeze all Units until the start of your next turn, including Units that enter the field before then. Units can’t thaw while this effect lasts.",
+      "absoluteZero", 0),
+    subtype: "Evocation", unique: true,
   },
   unit("number-five", "Number Five, Slime-Sicle", "Ice", 3, 2, 5, "Slime",
     "On Deploy, Freeze this Unit.\nOn Thaw, Freeze one target rival Unit and draw a card.",

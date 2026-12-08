@@ -1,13 +1,13 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=wind-walk";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=board-reset";
 import {
   fireballDamage, isFrozen, actor, attune, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=wind-walk";
-import { rivalStep } from "./rival.mjs?v=wind-walk";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=wind-walk";
-import { mechanics } from "./glossary.mjs?v=wind-walk";
+} from "./game.mjs?v=board-reset";
+import { rivalStep } from "./rival.mjs?v=board-reset";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=board-reset";
+import { mechanics } from "./glossary.mjs?v=board-reset";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -194,9 +194,13 @@ function cardExplanation(definition) {
     if (definition.enter.draw) notes.push("Draw the card even if you already have all eight affinities.");
     if (definition.allAffinitySlimeAttack) notes.push("The bonus applies to all your Slimes as soon as you have all eight affinities, including ones you deploy later. It lasts while Shiori is on the field.");
   } else if (definition.onThaw) {
-    notes.push("Number Five thaws when its Freeze expires or when any Fire card would damage it. Choose a rival Unit when prompted. If the rival field is empty, draw a card immediately.");
+    notes.push("Number Five thaws when its Freeze expires or when any Fire card would damage it, unless an effect locks thawing. Choose a rival Unit when prompted. If the rival field is empty, draw a card immediately.");
   } else if (definition.effect?.kind === "icicleDisaster") {
     notes.push("The damage always applies. If you control a Unit named Edelweiss when this Tactic resolves, the surviving rival Units become Frozen until your next turn.");
+  } else if (definition.effect?.kind === "absoluteZero") {
+    notes.push("This affects both fields, including Units and tokens that enter while the spell is active. Their normal On Deploy effects still resolve. Fire deals no damage to Frozen Units and cannot thaw them while Absolute Zero is active. The lock lifts at the start of your next turn.");
+  } else if (definition.effect?.kind === "returnAllUnits") {
+    notes.push("Both fields empty before On Leave effects resolve. Tokens vanish, and attached cards go to their owners’ discard piles.");
   } else if (definition.enter?.kind === "removeExhaustedOrDraw") {
     notes.push("Choose an Exhausted Unit on either side to Remove, or choose to draw. If no Unit is Exhausted, draw a card.");
   } else if (definition.enter?.target === "optionalUnit") {
@@ -236,7 +240,7 @@ function relatedMechanics(definition) {
     ["Attune", /\battune\b/i],
     ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i],
     ["Stun", /\bstun\b/i], ["Frozen", /\b(?:freeze|frozen)\b/i], ["Unique", /\bunique\b/i], ["Sacrifice", /\bsacrifice\b/i],
-    ["Return to Hand", /return a rival unit to its owner/i],
+    ["Return to Hand", /\breturn (?:a rival unit|target unit|all units on both fields) to (?:its owner|their owners)/i],
     ["Fatigue", /\bdraw\b/i],
   ];
   return terms.filter(([, pattern]) => pattern.test(text))
@@ -560,7 +564,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
     const statuses = [
       attacking && !lane ? "Attacking" : "",
       unit.unblockable ? "Unblockable" : "",
-      isFrozen(unit) ? "Frozen" : unit.stunned ? "Stunned" : unit.cannotBlock ? "Can’t block" : unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
+      unit.thawLocked ? "Frozen · Thaw locked" : isFrozen(unit) ? "Frozen" : unit.stunned ? "Stunned" : unit.cannotBlock ? "Can’t block" : unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
       unit.ward ? `Ward ${unit.ward}` : "",
       definition.allAffinitySlimeAttack ? `${player.affinities.length}/${ELEMENTS.length} affinities` : "",
     ].filter(Boolean);
