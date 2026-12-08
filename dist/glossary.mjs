@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=theocracy-paladin";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=restless";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -6,7 +6,7 @@ export const mechanics = [
   ["Elementless", "An Elementless card costs its printed mana without any attunement. Elementless is not an affinity."],
   ["Affinity", `A card’s element. The affinities are ${affinities}, and a deck can mix them.`],
   ["ATK", "Attack power. This is how much damage a Unit deals when it attacks or blocks."],
-  ["Attack", "Commit ready Units to combat on your turn. The Units you declare become exhausted."],
+  ["Attack", "Commit ready Units to combat on your turn. The Units you declare become Exhausted unless they have Restless."],
   ["Attune", "Choose a new affinity or a Mana Boost at the start of your turn. Some effects let you attune an additional missing affinity. Cards of attuned affinities cost their printed mana. Cards with an unattuned affinity cost 1 extra mana."],
   ["Block", "Assign a ready Unit to an attacking Unit. Each blocker covers one attacker. A blocker that leaves play or is stunned opens its lane."],
   ["Cancel", "An effect such as Void Screen can cancel a pending Tactic or Interrupt. The canceled card is discarded. Any costs already paid stay spent."],
@@ -23,7 +23,7 @@ export const mechanics = [
   ["Deployment Interrupt", "The Interrupt window after Deployment is locked and before attackers are chosen."],
   ["Discard", "The pile for resolved Tactics, canceled cards, removed or defeated Units, and attachments whose bearer left the field. Grave Recall can return a Unit from your discard to your hand."],
   ["Draw", "Move the top card of your deck into your hand. You draw one at the start of your turn. The starting player skips their first draw."],
-  ["Exhausted", "Attacking exhausts a Unit. It waits until its controller’s next turn to ready and take part in combat again."],
+  ["Exhausted", "Attacking exhausts a Unit unless it has Restless. An Exhausted Unit waits until its controller’s next turn to ready and take part in combat again."],
   ["Fatigue", "Drawing from an empty deck deals damage to your Workshop. The damage starts at 1 and increases by 1 with each failed draw."],
   ["Field", `The area where deployed Units stay. Each Workshop has room for up to ${FIELD_LIMIT} Units.`],
   ["Frozen", "A Frozen Unit cannot attack, block, or be sacrificed. Frozen expires at the start of the turn of the player who froze it. If any Fire card would deal damage to it first, prevent that damage and thaw the Unit unless thawing is locked."],
@@ -49,6 +49,7 @@ export const mechanics = [
   ["Remove", "Move a Unit from the field to its owner’s discard. Its attached Items also go to discard. A removed token leaves play."],
   ["Resolve", "Carry out the effect of a committed card. Units enter the field, attachments stay on their bearers, and one-time Tactics and Potions apply their effects and go to discard. Any Tactic deployed during either Deployment phase waits for the opponent to respond or pass. A queued response resolves before the card it answers."],
   ["Regenerate", "At the end of each turn, heal all damage on this Unit if it is still on the field. A Unit that leaves the field before then cannot regenerate."],
+  ["Restless", "A Unit with Restless can’t become Exhausted. It stays ready when it attacks and can block on your rival’s turn if eligible."],
   ["Return to Hand", "Move a Unit off the field and into its owner’s hand. Redeploying it restores its printed HP. A returned Token leaves play."],
   ["Rush", "A ready Unit with Rush can attack on the turn it deploys if it enters before attackers are declared."],
   ["Sacrifice", "Defeat one of your own Units to carry out an effect. Its When Defeated effects still trigger."],

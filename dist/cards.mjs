@@ -26,6 +26,7 @@ const withRecycle = (definition, recycleCost) => ({
   rule: `${definition.rule}\nRecycle ${recycleCost}: Discard this card from your hand and draw a card.`,
 });
 const rushRule = "Rush. Can attack this turn if deployed before combat.";
+const restlessRule = "Restless. This Unit can’t become Exhausted.";
 
 export const cards = [
   unit("luna-slime", "Luna Slime", ELEMENTLESS, 0, 0, 1, "Slime", "",
@@ -218,7 +219,9 @@ export const cards = [
   unit("informant", "Inkspire Informant", "Dark", 1, 1, 1, "Assassin", "When defeated, draw a card.", { fallen: "draw" }),
   unit("black-slime", "Black Alchemy Slime", "Dark", 2, 1, 2, "Slime", "When defeated, draw a card.",
     { art: "./art/black-alchemy-slime.webp", fallen: "draw" }),
-  unit("revenant", "Bellgrave Revenant", "Dark", 2, 2, 1, "Undead", "When defeated, deploy a 1/1 Shade if there is space.", { fallen: "shade" }),
+  unit("revenant", "Bellgrave Revenant", "Dark", 2, 2, 1, "Undead",
+    `${restlessRule}\nWhen defeated, deploy a 1/1 Shade if there is space.`,
+    { art: "./art/bellgrave-revenant.webp", restless: true, fallen: "shade" }),
   unit("evelyne", "Evelyne Bellgrave", "Dark", 4, 3, 3, "Necromancer", "On Deploy, return your most recently discarded Unit to hand.",
     { named: true, art: "./art/evelyne-bellgrave.webp", enter: { kind: "recoverLatest", cardType: "Unit" } }),
   interruptTactic("offering", "Obsidian Offering", "Dark", 1, "Sacrifice an allied Unit. Draw two cards.", "sacrifice", 2, "allyUnit"),
@@ -243,7 +246,8 @@ const tokens = [
     "When defeated, deal 1 damage to a random rival Unit or Workshop.",
     { token: true, fallen: { kind: "randomEnemyDamage", amount: 1 } }),
   unit("clay", "Clay Construct", "Earth", 0, 1, 1, "Token", "", { token: true }),
-  unit("shade", "Shade", "Dark", 0, 1, 1, "Token", "", { token: true }),
+  unit("shade", "Shade", "Dark", 0, 1, 1, "Token", restlessRule,
+    { art: "./art/shade.webp", restless: true, token: true }),
 ];
 const registry = new Map([...cards, ...tokens].map((card) => [card.id, card]));
 export const card = (id) => registry.get(id);

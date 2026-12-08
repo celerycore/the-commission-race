@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=theocracy-paladin";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=restless";
 import {
   fireballDamage, isFrozen, actor, attune, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=theocracy-paladin";
-import { rivalStep } from "./rival.mjs?v=theocracy-paladin";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=theocracy-paladin";
-import { mechanics } from "./glossary.mjs?v=theocracy-paladin";
+} from "./game.mjs?v=restless";
+import { rivalStep } from "./rival.mjs?v=restless";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=restless";
+import { mechanics } from "./glossary.mjs?v=restless";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -113,6 +113,7 @@ function detailsButton(definition) {
 function fieldAbilityList(definition) {
   return [
     definition.rush && ["rush", "Rush", "➟"],
+    definition.restless && ["hit", "Restless", "∞"],
     definition.enter && ["deploy", "On Deploy", "↓"],
     definition.regenerate && ["deploy", "Regenerate", "✚"],
     definition.onHit && ["hit", "On Hit", "◎"],
@@ -153,6 +154,7 @@ function cardName(definition) {
 
 const ruleKeywordClass = {
   rush: "keyword-rush",
+  restless: "keyword-hit",
   "on deploy": "keyword-deploy",
   regenerate: "keyword-deploy",
   recycle: "keyword-deploy",
@@ -165,7 +167,7 @@ const ruleKeywordClass = {
   "on hit workshop": "keyword-hit",
 };
 const formatCardRule = (rule) => rule.split("\n").map((effect) => {
-  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Rush|Regenerate|Recycle|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
+  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Rush|Restless|Regenerate|Recycle|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -248,7 +250,7 @@ function cardExplanation(definition) {
 function relatedMechanics(definition) {
   const text = `${definition.rule} ${typeLabel(definition)} ${definition.subtype ?? ""}`;
   const terms = [
-    ["Rush", /\brush\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
+    ["Rush", /\brush\b/i], ["Restless", /\brestless\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
     ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["On Thaw", /\bon thaw\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
     ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i], ["Unblockable", /\bcan[’']t be blocked\b/i],
     ["Attune", /\battune\b/i],

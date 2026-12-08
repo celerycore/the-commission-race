@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=theocracy-paladin";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=restless";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -959,7 +959,9 @@ export function lockAttacks(game, ids) {
     beginPostAttackDeployment(game);
   } else {
     game.attacks = [...ids];
-    for (const unit of legal) if (ids.includes(unit.uid)) unit.exhausted = true;
+    for (const unit of legal) {
+      if (ids.includes(unit.uid) && !card(unit.id).restless) unit.exhausted = true;
+    }
     game.phase = "block";
     log(game, `${name(game, game.active)} declares ${ids.length} attacker${ids.length === 1 ? "" : "s"}.`, "attack");
   }
