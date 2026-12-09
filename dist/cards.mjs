@@ -47,9 +47,11 @@ export const cards = [
   interruptTactic("snap", "Cinder Snap", "Fire", 1, "Deal 1 to a rival Unit.", "damage", 1, "enemyUnit"),
 
   fireTactic("fire-wall", "Fire Wall", 3, "Deal 1 damage to all rival Units. Those Units can’t block this turn.", "fireWall", 1),
-  withRecycle(fireTactic("flame-javelin", "Flame Javelin", 2,
-    "Attach to an allied Fire Unit. It has +2 ATK while this card is attached.",
-    "attach", 2, "allyFireUnit", "Conjuration Enchant"), 1),
+  withRecycle({
+    id: "flame-javelin", name: "Flame Javelin", element: "Fire", type: "Tactic", subtype: "Conjuration Enchant", cost: 2,
+    rule: "Attach to an allied Fire Unit. It has +2 ATK while this card is attached.",
+    effect: { kind: "attach", amount: 2, target: "allyElementUnit", element: "Fire" },
+  }, 1),
   {
     ...fireTactic("flame-shield", "Flame Shield", 4, "Deploy two 1/1 Fire Burning Shield tokens, as space allows.", "tokens", 2),
     effect: { kind: "tokens", amount: 2, token: "burning-shield" },
@@ -160,6 +162,12 @@ export const cards = [
   unit("edelweiss", "Edelweiss, Glacial Blade", "Ice", 5, 4, 4, "Assassin",
     "On Deploy, you may Remove one Exhausted Unit. If you don’t, draw a card.",
     { named: true, art: "./art/edelweiss-glacial-blade.webp", artScale: 1.72, enter: { kind: "removeExhaustedOrDraw", target: "exhaustedUnitOrDraw" } }),
+  {
+    id: "glacial-blade", name: "Glacial Blade", element: "Ice", type: "Tactic", subtype: "Conjuration Enchant", cost: 2,
+    rule: "Attach to an allied Ice Unit. It has +2 ATK while this card is attached.",
+    effect: { kind: "attach", amount: 2, target: "allyElementUnit", element: "Ice" },
+    art: "./art/glacial-blade.webp",
+  },
   {
     ...tactic("icicle", "Icicle Disaster", "Ice", 4,
       "Deal 2 damage to all rival Units.\n+Edelweiss: Freeze all rival Units.",

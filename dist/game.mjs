@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=sasha-water-ball";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=glacial-blade";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -370,8 +370,8 @@ function targets(game, side, effect) {
     case "optionalUnit": return [...foe, ...ally, SKIP_RETURN];
     case "unitOrEnemyWorkshop": return [...foe, workshopKey(other(side)), ...ally];
     case "allyUnit": return ally;
-    case "allyFireUnit": return game.players[side].board
-      .filter((unit) => card(unit.id).element === "Fire").map((unit) => unitKey(unit.uid));
+    case "allyElementUnit": return game.players[side].board
+      .filter((unit) => card(unit.id).element === effect.element).map((unit) => unitKey(unit.uid));
     case "enemyUnit": return foe;
     case "missingAffinity": {
       if (effect.kind === "protectWorkshop" && !controlsShiori(game, side)) return [""];

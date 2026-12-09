@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=sasha-water-ball";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=glacial-blade";
 import {
   fireballDamage, isFrozen, actor, attune, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=sasha-water-ball";
-import { rivalStep } from "./rival.mjs?v=sasha-water-ball";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=sasha-water-ball";
-import { mechanics } from "./glossary.mjs?v=sasha-water-ball";
+} from "./game.mjs?v=glacial-blade";
+import { rivalStep } from "./rival.mjs?v=glacial-blade";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=glacial-blade";
+import { mechanics } from "./glossary.mjs?v=glacial-blade";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
