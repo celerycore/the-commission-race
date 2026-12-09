@@ -934,7 +934,7 @@ export function play(game, uid, target = "", sacrifices = [], returns = [], dele
       definition.type === "Unit" ? "unit" : "tactic");
     if (definition.type === "Tactic" || definition.type === "Item") {
       openWindow(game, "tactic-response", move);
-      game.onBattleStep?.("Tactic pending", move);
+      game.onBattleStep?.(definition.type === "Item" ? "Item pending" : "Tactic pending", move);
     } else {
       if (paysSacrifice) {
         for (const unit of player.board) {
