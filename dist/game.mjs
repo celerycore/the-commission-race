@@ -1,5 +1,7 @@
 import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=execute-light";
 
+export const BASE_MANA_CAP = 8;
+export const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
 export const RANDOM_ENEMY_UNIT = "random-enemy-unit";
@@ -103,7 +105,7 @@ export function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0
     absoluteZeroSources: new Set(),
   };
   game.players = decks.map((ids, side) => ({
-    name: names[side], hp: START_HP, ward: 0, capacity: 0, mana: 0, manaBoosts: 0, fatigue: 0, affinities: [],
+    name: names[side], hp: START_HP, ward: 0, baseCapacity: 0, capacity: 0, mana: 0, manaBoosts: 0, fatigue: 0, affinities: [],
     deck: shuffled(ids.map((id) => ({ id, uid: ++game.seq })), random),
     hand: [], discard: [], board: [],
   }));
@@ -241,15 +243,18 @@ function startTurn(game, side) {
     }
   }
   const player = game.players[side];
-  player.capacity = Math.min(MAX_MANA, player.capacity + 1);
-  player.mana = player.capacity;
+  log(game, "Refresh Step");
   for (const unit of player.board) {
     unit.exhausted = false;
     unit.fresh = false;
   }
+  log(game, "Draw Step");
   if (game.turn > 1) draw(game, side, 1);
   if (checkWin(game)) return;
-  log(game, `${player.name} readies ${player.mana} mana.`);
+  player.baseCapacity = Math.min(BASE_MANA_CAP, player.baseCapacity + 1);
+  player.capacity = Math.min(MAX_MANA, player.baseCapacity + player.manaBoosts);
+  player.mana = player.capacity;
+  log(game, `Attunement Step: ${player.name} readies ${player.mana} mana (${player.baseCapacity} base + ${player.manaBoosts} bonus).`);
   const next = player.affinities.length < ELEMENTS.length || manaBoostAmount(player) > 0 ? "attune" : "start-deployment";
   resumeAfterThaw(game, next);
 }
@@ -312,8 +317,8 @@ export function attune(game, choice) {
   return true;
 }
 
-export const manaCost = (player, definition) => definition.cost + Number(!definition.requiresAttunement &&
-  definition.element !== ELEMENTLESS && !player.affinities.includes(definition.element));
+export const manaCost = (player, definition) => definition.cost +
+  (definition.requiresAttunement ? 0 : cardElements(definition).filter((element) => !player.affinities.includes(element)).length);
 export const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
   !unit.exhausted && canFight(unit) && (!unit.fresh || card(unit.id).rush));
 export const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && canFight(unit) && !unit.cannotBlock);
@@ -420,7 +425,7 @@ function targets(game, side, effect) {
 
 function cardTargets(game, side, definition) {
   const player = game.players[side];
-  if (definition.requiresAttunement && !player.affinities.includes(definition.element)) return [];
+  if (definition.requiresAttunement && cardElements(definition).some((element) => !player.affinities.includes(element))) return [];
   if (definition.type === "Unit" && player.board.length >= FIELD_LIMIT) return [];
   return targets(game, side, definition.effect ?? definition.enter);
 }
@@ -831,7 +836,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
 function openWindow(game, lane, lead = null) {
   game.window = {
     lane,
-    actor: lead ? other(lead.side) : game.active,
+    actor: lead ? other(lead.side) : lane === "clash" ? game.active : other(game.active),
     used: [false, false],
     queue: lead ? [lead] : [],
     resumePhase: lead ? game.phase : null,
@@ -922,12 +927,12 @@ export function play(game, uid, target = "", sacrifices = [], returns = [], dele
     game.window.queue.push(move);
     game.onBattleStep?.("Interrupt queued", move);
     log(game, `${player.name} queues ${definition.name}${targetText}.`, "interrupt");
-    if (game.window.queue.length === 2) closeWindow(game);
+    if (game.window.used.every(Boolean)) closeWindow(game);
     else game.window.actor = other(side);
   } else {
     log(game, `${player.name} deploys ${definition.name}${targetText}.`,
       definition.type === "Unit" ? "unit" : "tactic");
-    if (definition.type === "Tactic") {
+    if (definition.type === "Tactic" || definition.type === "Item") {
       openWindow(game, "tactic-response", move);
       game.onBattleStep?.("Tactic pending", move);
     } else {
@@ -961,8 +966,8 @@ export function passInterrupt(game) {
   if (game.phase !== "interrupt") return false;
   const window = game.window;
   log(game, `${name(game, window.actor)} passes the Interrupt.`);
-  if (window.queue.length || window.actor !== game.active) closeWindow(game);
-  else window.actor = other(window.actor);
+  // A declined lead offer closes the window; a declined answer resolves the queue.
+  closeWindow(game);
   return true;
 }
 
@@ -973,6 +978,7 @@ export function passEmptyInterrupts(game) {
 }
 
 function endTurn(game) {
+  log(game, "End Step");
   for (const player of game.players) {
     player.ward = 0;
     if (player.protectedThroughTurn === game.turn) delete player.protectedThroughTurn;
