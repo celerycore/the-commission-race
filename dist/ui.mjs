@@ -5,10 +5,10 @@ import {
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=dcg-turn-attunement";
-import { rivalStep } from "./rival.mjs?v=dcg-turn-attunement";
+} from "./game.mjs?v=hybrid-interrupt";
+import { rivalStep } from "./rival.mjs?v=hybrid-interrupt";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=execute-light";
-import { mechanics } from "./glossary.mjs?v=dcg-turn-attunement";
+import { mechanics } from "./glossary.mjs?v=hybrid-interrupt";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=interrupt-clarity";
 
@@ -911,7 +911,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         break;
       case "interrupt":
         prompt = chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
-          : pending ? `Respond to ${pendingMessage(pending)} or pass.` : "Select an Interrupt or pass.";
+          : pending ? `Respond to ${pendingMessage(pending)} or pass to resolve.` : game.window.initialPass ? "Lead with an Interrupt or pass to close the window." : "Lead with an Interrupt or pass priority to your rival.";
         controls = button("choose-playable", "Deploy Interrupt", { disabled: !choices.length, primary: Boolean(chosen), key: "choose-playable" }) +
           button("pass", "Pass", { primary: !chosen });
         break;
