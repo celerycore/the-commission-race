@@ -492,6 +492,7 @@ function summon(game, side, entry, target) {
   const definition = card(entry.id);
   const unit = { ...entry, hp: definition.hp, items: [], boost: 0, ward: 0, fresh: true, exhausted: false, stunned: false };
   player.board.push(unit);
+  battleEffect(game, unit, definition, "Deployed", "deploy");
   if (game.absoluteZeroSources.size) {
     unit.thawLocked = true;
     log(game, `${definition.name} enters Frozen under Absolute Zero.`);
@@ -865,10 +866,12 @@ function closeWindow(game) {
         cardTargets(game, move.side, definition).includes(move.target))) {
       log(game, `${definition.name} resolves.`);
       resolveCard(game, move.side, move.entry, definition, move.target, move.returns);
+      game.onBattleStep?.("Resolved", move);
     } else {
       game.players[move.side].discard.push(move.entry);
+      const fieldFull = definition.type === "Unit" && game.players[move.side].board.length >= FIELD_LIMIT;
+      game.onBattleStep?.(move.canceled ? "Canceled" : fieldFull ? "Field full" : "Target lost", move);
       if (!move.canceled) {
-        const fieldFull = definition.type === "Unit" && game.players[move.side].board.length >= FIELD_LIMIT;
         log(game, fieldFull ? `${definition.name} has no space to deploy.` : `${definition.name} loses its target.`);
       }
     }
@@ -917,6 +920,7 @@ export function play(game, uid, target = "", sacrifices = [], returns = [], dele
   if (game.phase === "interrupt") {
     game.window.used[side] = true;
     game.window.queue.push(move);
+    game.onBattleStep?.("Interrupt queued", move);
     log(game, `${player.name} queues ${definition.name}${targetText}.`, "interrupt");
     if (game.window.queue.length === 2) closeWindow(game);
     else game.window.actor = other(side);
@@ -925,6 +929,7 @@ export function play(game, uid, target = "", sacrifices = [], returns = [], dele
       definition.type === "Unit" ? "unit" : "tactic");
     if (definition.type === "Tactic") {
       openWindow(game, "tactic-response", move);
+      game.onBattleStep?.("Tactic pending", move);
     } else {
       if (paysSacrifice) {
         for (const unit of player.board) {

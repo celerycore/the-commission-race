@@ -2,7 +2,7 @@ import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=execute-light";
 import {
   actor, attune, bearerAutoEffect, blockableAttackers, controlsEdelweiss, effectForTarget, executeOutcome, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, workshopKey,
-} from "./game.mjs?v=execute-light";
+} from "./game.mjs?v=interrupt-clarity";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;

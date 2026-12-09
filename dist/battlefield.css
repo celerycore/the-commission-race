@@ -654,7 +654,10 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   .arena .field-card .field-stats { padding: 0 .1rem; font-size: .42rem; }
   .arena .field-card .field-stats b { font-size: .61rem; }
   .arena .field-card .field-status { position: absolute; inset: auto .08rem 1rem; }
-  .arena .field-card .field-status small { display: none; }
+  .arena .field-card .field-status small {
+    display: block; max-width: 100%; padding-inline: .12rem; border-radius: .16rem;
+    color: #ffefc5; background: #18352ff2; font: 700 .5rem/1.12 system-ui, sans-serif;
+  }
   .inspector-copy .inspector-type, .inspector-copy .card-rule { display: none; }
   .inspector-card { grid-template-rows: minmax(0, 1fr) auto auto; }
   .card-inspector h2 { font-size: .78rem; }

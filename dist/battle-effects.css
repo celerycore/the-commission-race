@@ -203,3 +203,41 @@
   .effect-fireball .battle-effect-shapes::before { transform: translate(-50%, -50%); }
   .battle-strike::before { left: 100%; }
 }
+
+/* Keep action feedback in the command strip so combat stats stay visible. */
+.action-replay {
+  display: flex; align-items: center; gap: .55rem; width: 100%; min-width: 0;
+  padding: .18rem .55rem; border-radius: .45rem; background: #173930; color: #fff5d9;
+  font-family: system-ui, sans-serif;
+}
+.action-replay[data-stage="Interrupt queued"], .action-replay[data-stage="Tactic pending"] {
+  border-inline-start: .25rem solid #dda3fd; background: #352841;
+}
+.action-replay[data-stage="Canceled"], .action-replay[data-stage="Target lost"] {
+  border-inline-start: .25rem solid #ffbe91; background: #4e2c22;
+}
+.effect-deploy { --effect-color: #a1ece9; }
+.action-replay > .card-art { flex: 0 0 2rem; width: 2rem; height: 2rem; border-radius: .3rem; }
+.action-replay small, .action-replay strong { display: block; line-height: 1.18; }
+.action-replay small { color: #f1ce86; font-size: .72rem; }
+.action-replay strong { font-size: .92rem; }
+.interrupt-target { outline: 2px solid #94295f; outline-offset: 1px; }
+.battle-effect-label { align-self: start; margin-top: .12rem; font-size: clamp(.57rem, 1.05vw, .85rem); }
+.effect-targeted .battle-effect-shapes { box-shadow: inset 0 0 0 3px #e77aff; }
+#battle-action.interrupt-picker {
+  position: fixed; inset: auto .3rem .3rem auto; margin: 0;
+  max-height: max(6rem, calc(100dvh - var(--picker-space) - .6rem));
+}
+#battle-action.interrupt-picker.beside-arena {
+  inset: .3rem auto auto .3rem; width: calc(var(--picker-space) - .6rem);
+  max-height: calc(100dvh - .6rem);
+}
+.interrupt-context {
+  margin: 0; padding: .3rem .48rem; border-inline-start: 3px solid #e5b45f;
+  background: #112d24; color: #ffeac1; font: 600 .85rem/1.3 system-ui, sans-serif;
+}
+#battle-action.interrupt-picker::backdrop { background: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .action-replay { animation: replay-arrive .18s ease-out; }
+  @keyframes replay-arrive { from { opacity: .6; transform: translateY(.12rem); } }
+}

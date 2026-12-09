@@ -1,5 +1,5 @@
 function effectStyle(effect) {
-  if (effect.kind === "targeted") return "targeted";
+  if (effect.kind === "targeted" || effect.kind === "deploy") return effect.kind;
   if (effect.kind === "clash") return "clash";
   if (effect.cardId === "fireball") return "fireball";
   if (effect.cardId === "icicle") return "icicle";
@@ -118,21 +118,26 @@ function showStrike(arena, from, to, strike, duration) {
   return path;
 }
 
-export async function playBattleEffects(arena, effects, announcement) {
+export async function playBattleEffects(arena, effects, announcement, action = "") {
   const frames = effectFrames(effects);
   const budget = Math.max(340, Math.floor(2600 / frames.length));
   const banner = arena.querySelector(".arena-message");
-  const summary = frames.map(summarize).join(". ");
+  const summary = frames.length ? summarize(frames.at(-1)) : action;
   const readable = frames.flatMap((frame) => [...frame.targets.values()].map((result) => result.strike
     ? `Lane ${frame.lane}: ${result.source} ${result.strike.counter ? "strikes back at" : "attacks"} ${result.name}. ${result.strike.blocked ? "Blocked. " : ""}${result.labels.join(", ")}.`
     : `${frame.source} on ${result.name}: ${result.labels.join(", ")}.`));
-  announcement.textContent = readable.join(" ");
+  announcement.textContent = [action, ...readable].filter(Boolean).join(". ");
+  if (!frames.length && action) {
+    banner.textContent = action;
+    banner.title = action;
+    await new Promise((resolve) => setTimeout(resolve, 850));
+  }
 
   for (const frame of frames) {
     const duration = frame.style === "clash"
       ? Math.max(700, Math.min(budget, 1050))
       : Math.min(budget, frame.style === "targeted" ? 550 : 1050);
-    const message = summarize(frame);
+    const message = frame.style === "targeted" && action ? action : summarize(frame);
     banner.textContent = message;
     banner.title = message;
     const markers = [];
