@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=glacial-blade";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=breakwater-auto";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -8,6 +8,7 @@ export const mechanics = [
   ["ATK", "Attack power. This is how much damage a Unit deals when it attacks or blocks."],
   ["Attack", "Commit ready Units to combat on your turn. The Units you declare become Exhausted unless they have Restless."],
   ["Attune", "Choose a new affinity or a Mana Boost at the start of your turn. Some effects let you attune an additional missing affinity. Cards of attuned affinities cost their printed mana. Cards with an unattuned affinity cost 1 extra mana."],
+  ["Auto", "An Auto effect triggers once on its controller’s turn, after Attune and before Deployment. If the turn skips Attune, it triggers before Deployment."],
   ["Block", "Assign a ready Unit to an attacking Unit. Each blocker covers one attacker. A blocker that leaves play or is stunned opens its lane."],
   ["Cancel", "An effect such as Void Screen can cancel a pending Tactic or Interrupt. The canceled card is discarded. Any costs already paid stay spent."],
   ["Can’t block", "The Unit cannot block for the rest of the turn. It can still attack if otherwise eligible."],

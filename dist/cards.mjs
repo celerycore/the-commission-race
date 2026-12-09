@@ -81,8 +81,15 @@ export const cards = [
   unit("courier", "Deepwater Courier", "Water", 4, 3, 3, "Scout", "On Deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
   unit("lookout", "Blue Alchemy Slime", "Water", 2, 1, 2, "Slime", "On Deploy, target Unit or Workshop gains Ward 1 this turn.",
     { art: "./art/blue-alchemy-slime.webp", interrupt: true, enter: { kind: "ward", amount: 1, target: "any" } }),
-  unit("sasha-navarro", "Sasha Navarro", "Water", 5, 3, 5, "Outlander", restlessRule,
+  unit("sasha-navarro", "Sasha Navarro", "Water", 5, 2, 5, "Outlander", restlessRule,
     { named: true, restless: true, art: "./art/sasha-navarro.webp" }),
+  {
+    id: "breakwater", name: "Breakwater", element: "Water", type: "Item", cost: 3, unique: true,
+    rule: "Attach to an allied Water Unit. It has +1 ATK while this Item is attached.\nIf the attached Unit is named Sasha, it gains Auto Ward 1.",
+    effect: { kind: "attach", amount: 1, target: "allyElementUnit", element: "Water" },
+    bearerAuto: { bearerName: "Sasha", kind: "selfWard", amount: 1 },
+    art: "./art/breakwater.webp",
+  },
   {
     id: "water-ball", name: "Water Ball", element: "Water", type: "Tactic", subtype: "Evocation", cost: 1,
     rule: "Deal 1 damage to a rival Unit or the rival Workshop. If the target is a Fire Unit, deal 2 damage instead.",
@@ -162,12 +169,12 @@ export const cards = [
   unit("edelweiss", "Edelweiss, Glacial Blade", "Ice", 5, 4, 4, "Assassin",
     "On Deploy, you may Remove one Exhausted Unit. If you don’t, draw a card.",
     { named: true, art: "./art/edelweiss-glacial-blade.webp", artScale: 1.72, enter: { kind: "removeExhaustedOrDraw", target: "exhaustedUnitOrDraw" } }),
-  {
+  withRecycle({
     id: "glacial-blade", name: "Glacial Blade", element: "Ice", type: "Tactic", subtype: "Conjuration Enchant", cost: 2,
     rule: "Attach to an allied Ice Unit. It has +2 ATK while this card is attached.",
     effect: { kind: "attach", amount: 2, target: "allyElementUnit", element: "Ice" },
     art: "./art/glacial-blade.webp",
-  },
+  }, 2),
   {
     ...tactic("icicle", "Icicle Disaster", "Ice", 4,
       "Deal 2 damage to all rival Units.\n+Edelweiss: Freeze all rival Units.",

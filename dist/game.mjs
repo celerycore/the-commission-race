@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=glacial-blade";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=breakwater-auto";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -15,6 +15,11 @@ export function power(unit, game) {
     ? owner.board.reduce((total, ally) => total + (ally.hp > 0 ? card(ally.id).allAffinitySlimeAttack ?? 0 : 0), 0)
     : 0;
   return Math.max(0, definition.attack + unit.boost + equippedAttack + affinityAttack);
+}
+export function bearerAutoEffect(attachment, unit) {
+  if (!attachment.bearerAuto || !unit) return undefined;
+  const { named, name } = card(unit.id);
+  if (named && name.split(/[\s,]/, 1)[0] === attachment.bearerAuto.bearerName) return attachment.bearerAuto;
 }
 export const isBound = (unit) => unit.items.some(({ id }) => card(id).preventsCombat);
 const canFight = (unit) => !unit.stunned && !isFrozen(unit) && !isBound(unit);
@@ -198,6 +203,7 @@ function resumeAfterThaw(game, next) {
   game.thawResume = null;
   if (next === "combat") combat(game);
   else if (next === "end-turn") endTurn(game);
+  else if (next === "start-deployment") beginDeployment(game);
   else game.phase = next;
 }
 
@@ -237,10 +243,9 @@ function startTurn(game, side) {
   }
   if (game.turn > 1) draw(game, side, 1);
   if (checkWin(game)) return;
-  game.phase = player.affinities.length < ELEMENTS.length || manaBoostAmount(player) > 0 ? "attune" : "deploy";
-  if (game.phase === "deploy") game.lastClash = [];
   log(game, `${player.name} readies ${player.mana} mana.`);
-  if (game.thaws.length) resumeAfterThaw(game, game.phase);
+  const next = player.affinities.length < ELEMENTS.length || manaBoostAmount(player) > 0 ? "attune" : "start-deployment";
+  resumeAfterThaw(game, next);
 }
 
 export function mulligan(game, ids) {
@@ -271,6 +276,19 @@ function gainAffinity(game, side, element) {
   return true;
 }
 
+function beginDeployment(game) {
+  const side = game.active;
+  for (const unit of game.players[side].board) {
+    for (const { id } of unit.items) {
+      const attachment = card(id);
+      const instruction = bearerAutoEffect(attachment, unit);
+      if (instruction) effect(game, side, instruction, unitKey(unit.uid), attachment);
+    }
+  }
+  game.lastClash = [];
+  game.phase = "deploy";
+}
+
 export function attune(game, choice) {
   if (game.phase !== "attune") return false;
   const player = game.players[game.active];
@@ -284,8 +302,7 @@ export function attune(game, choice) {
   } else if (!gainAffinity(game, game.active, choice) && (choice !== "skip" || player.affinities.length < ELEMENTS.length)) {
     return false;
   }
-  game.lastClash = [];
-  game.phase = "deploy";
+  beginDeployment(game);
   return true;
 }
 

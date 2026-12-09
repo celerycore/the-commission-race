@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=glacial-blade";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=breakwater-auto";
 import {
-  fireballDamage, isFrozen, actor, attune, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
+  fireballDamage, isFrozen, actor, attune, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=glacial-blade";
-import { rivalStep } from "./rival.mjs?v=glacial-blade";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=glacial-blade";
-import { mechanics } from "./glossary.mjs?v=glacial-blade";
+} from "./game.mjs?v=breakwater-auto";
+import { rivalStep } from "./rival.mjs?v=breakwater-auto";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=breakwater-auto";
+import { mechanics } from "./glossary.mjs?v=breakwater-auto";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -160,6 +160,7 @@ const ruleKeywordClass = {
   "on deploy": "keyword-deploy",
   regenerate: "keyword-deploy",
   recycle: "keyword-deploy",
+  auto: "keyword-deploy",
   "+edelweiss": "keyword-hit",
   "+riki": "keyword-hit",
   "+shiori": "keyword-hit",
@@ -169,7 +170,7 @@ const ruleKeywordClass = {
   "on hit workshop": "keyword-hit",
 };
 const formatCardRule = (rule) => rule.split("\n").map((effect) => {
-  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Rush|Restless|Regenerate|Recycle|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
+  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Rush|Restless|Regenerate|Recycle|Auto|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -183,7 +184,8 @@ function cardExplanation(definition) {
   } else if (definition.type === "Tactic") {
     notes.push("Deploy this Tactic during either Deployment phase. Your opponent can respond before it resolves.");
   } else if (definition.effect?.kind === "attach") {
-    notes.push("Choose an allied Unit for this Item. Its bonus lasts while it is attached, and the Item goes to discard when that Unit leaves the field.");
+    const bearer = definition.effect.target === "allyElementUnit" ? `${definition.effect.element} Unit` : "Unit";
+    notes.push(`Choose an allied ${bearer} for this Item. Its bonus lasts while it is attached, and the Item goes to discard when that Unit leaves the field.`);
   } else {
     notes.push("This Item applies its effect, then goes to discard.");
   }
@@ -254,7 +256,7 @@ function relatedMechanics(definition) {
   const terms = [
     ["Rush", /\brush\b/i], ["Restless", /\brestless\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
     ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["On Thaw", /\bon thaw\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
-    ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i], ["Unblockable", /\bcan[’']t be blocked\b/i],
+    ["Auto", /\bauto\b/i], ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i], ["Unblockable", /\bcan[’']t be blocked\b/i],
     ["Attune", /\battune\b/i],
     ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i], ["Delete", /\bdelete\b/i],
     ["Stun", /\bstun\b/i], ["Frozen", /\b(?:freeze|frozen)\b/i], ["Unique", /\bunique\b/i], ["Sacrifice", /\bsacrifice\b/i],
@@ -594,7 +596,9 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false }
     const attachments = unit.items.map(({ id }) => {
       const attached = card(id);
       const bonus = attached.preventsCombat ? "Can’t attack or block" : attached.hpBonus ? `+${attached.hpBonus} HP · On Leave` : `+${attached.effect.amount} ATK`;
-      return `<small>${escape(attached.name)} · ${bonus}</small>`;
+      const auto = bearerAutoEffect(attached, unit);
+      const ward = auto?.kind === "selfWard" ? ` · Auto Ward ${auto.amount}` : "";
+      return `<small>${escape(attached.name)} · ${bonus}${ward}</small>`;
     }).join(" ");
     const attack = power(unit, game);
     const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${isFrozen(unit) ? ", Frozen" : ""}, ${player.name}, slot ${index + 1}`;

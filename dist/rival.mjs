@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=glacial-blade";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=breakwater-auto";
 import {
-  actor, attune, blockableAttackers, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
+  actor, attune, bearerAutoEffect, blockableAttackers, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, workshopKey,
-} from "./game.mjs?v=glacial-blade";
+} from "./game.mjs?v=breakwater-auto";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -114,7 +114,11 @@ function rateEffect(game, side, option, key, returns = []) {
         if (mine.board.includes(target) || isBound(target)) return 0;
         return 1.2 + power(target, game) * 0.75 + Math.min(target.hp, 4) * 0.35;
       }
-      if (!hpBonus) return 1.4 + amount * 0.75 + involved;
+      if (!hpBonus) {
+        const auto = bearerAutoEffect(option.definition, target);
+        const autoWard = auto?.kind === "selfWard" ? auto.amount : 0;
+        return 1.4 + amount * 0.75 + involved + autoWard;
+      }
       if (!mine.board.includes(target)) {
         const canDefeat = eligibleAttackers(game).some((unit) => power(unit, game) >= maxHp(target) + hpBonus + target.ward);
         if (!canDefeat) return 0;
