@@ -83,13 +83,13 @@ export const cards = [
     { art: "./art/blue-alchemy-slime.webp", interrupt: true, enter: { kind: "ward", amount: 1, target: "any" } }),
   unit("sasha-navarro", "Sasha Navarro", "Water", 5, 2, 5, "Outlander", restlessRule,
     { named: true, restless: true, art: "./art/sasha-navarro.webp" }),
-  {
+  withRecycle({
     id: "breakwater", name: "Breakwater", element: "Water", type: "Item", cost: 3, unique: true,
-    rule: "Attach to an allied Water Unit. It has +1 ATK while this Item is attached.\nIf the attached Unit is named Sasha, it gains Auto Ward 1.",
-    effect: { kind: "attach", amount: 1, target: "allyElementUnit", element: "Water" },
+    rule: "Attach to an allied Water Unit. It has +2 ATK while this Item is attached.\nIf the attached Unit is named Sasha, it gains Auto Ward 1.",
+    effect: { kind: "attach", amount: 2, target: "allyElementUnit", element: "Water" },
     bearerAuto: { bearerName: "Sasha", kind: "selfWard", amount: 1 },
     art: "./art/breakwater.webp",
-  },
+  }, 2),
   {
     id: "water-ball", name: "Water Ball", element: "Water", type: "Tactic", subtype: "Evocation", cost: 1,
     rule: "Deal 1 damage to a rival Unit or the rival Workshop. If the target is a Fire Unit, deal 2 damage instead.",

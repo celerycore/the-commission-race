@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=breakwater-auto";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=breakwater-recycle";
 import {
   fireballDamage, isFrozen, actor, attune, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=breakwater-auto";
-import { rivalStep } from "./rival.mjs?v=breakwater-auto";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=breakwater-auto";
-import { mechanics } from "./glossary.mjs?v=breakwater-auto";
+} from "./game.mjs?v=breakwater-recycle";
+import { rivalStep } from "./rival.mjs?v=breakwater-recycle";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=breakwater-recycle";
+import { mechanics } from "./glossary.mjs?v=breakwater-recycle";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
