@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { ELEMENTS, presets } from "../dist/cards.mjs";
+import { newGame, mulligan, attune, manaCost, manaBoostAmount, lockDeployment, passInterrupt, lockAttacks, play, actor, lockBlocks } from "../dist/game.mjs";
+
+function duel() {
+  const g = newGame([presets[0].cards, presets[1].cards], { random: () => 0.5 });
+  mulligan(g, []); mulligan(g, []);
+  return g;
+}
+function finish(g) {
+  lockDeployment(g); passInterrupt(g);
+  lockAttacks(g, []); lockDeployment(g); passInterrupt(g);
+}
+
+test("one mana tax per missing affinity, zero for Elementless", () => {
+  const card = { cost: 3, element: "Fire", elements: ["Fire", "Lightning"] };
+  assert.equal(manaCost({ affinities: [] }, card), 5);
+  assert.equal(manaCost({ affinities: ["Fire"] }, card), 4);
+  assert.equal(manaCost({ affinities: ["Fire", "Lightning"] }, card), 3);
+  assert.equal(manaCost({ affinities: [] }, { cost: 0, element: "Elementless" }), 0);
+});
+
+test("base caps at eight; only purchased bonuses raise capacity", () => {
+  const g = duel();
+  for (let i=0;i<22;i++) {
+    const p = g.players[g.active];
+    if (g.phase === "attune") {
+      const next = ELEMENTS.find(e => !p.affinities.includes(e));
+      assert.ok(attune(g, g.active === 0 && manaBoostAmount(p) ? "mana" : next ?? "skip"));
+    }
+    assert.equal(p.capacity, Math.min(8, p.baseCapacity) + p.manaBoosts);
+    assert.ok(p.manaBoosts <= 4);
+    finish(g);
+  }
+  assert.equal(g.players[0].baseCapacity, 8);
+  assert.equal(g.players[0].capacity, 12);
+  assert.equal(g.players[1].capacity, 8);
+});
+
+test("defender leads deployment windows, attacker leads clash", () => {
+  const g=duel(); attune(g,"Fire");
+  g.players[0].board.push({id:"runner",uid:900,hp:1,items:[],boost:0,ward:0,fresh:false,exhausted:false});
+  lockDeployment(g); assert.equal(actor(g),1); passInterrupt(g);
+  assert.equal(g.phase,"attack");
+  lockAttacks(g,[900]); lockBlocks(g,[]);
+  assert.equal(actor(g),0); passInterrupt(g);
+  assert.equal(g.phase,"post-deploy");
+  lockDeployment(g); assert.equal(actor(g),1);
+});
+
+test("original Tactic plus one Interrupt each, last in first out", () => {
+  const g=duel(); attune(g,"Fire");
+  g.players[0].mana=10; g.players[1].mana=10;
+  g.players[0].hand=[{id:"volley",uid:900},{id:"void",uid:901}];
+  g.players[1].hand=[{id:"luminous",uid:902}];
+  assert.ok(play(g,900,"p1")); assert.equal(actor(g),1);
+  assert.ok(play(g,902,"p1")); assert.equal(actor(g),0);
+  assert.equal(g.window.queue.length,2);
+  assert.ok(play(g,901,"i902"));
+  assert.equal(g.window,null);
+  assert.equal(g.phase,"deploy");
+  assert.equal(g.players[1].hp,18);
+});
