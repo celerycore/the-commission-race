@@ -79,6 +79,14 @@ export const cards = [
   unit("courier", "Deepwater Courier", "Water", 4, 3, 3, "Scout", "On Deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
   unit("lookout", "Blue Alchemy Slime", "Water", 2, 1, 2, "Slime", "On Deploy, target Unit or Workshop gains Ward 1 this turn.",
     { art: "./art/blue-alchemy-slime.webp", interrupt: true, enter: { kind: "ward", amount: 1, target: "any" } }),
+  unit("sasha-navarro", "Sasha Navarro", "Water", 5, 3, 5, "Outlander", restlessRule,
+    { named: true, restless: true, art: "./art/sasha-navarro.webp" }),
+  {
+    id: "water-ball", name: "Water Ball", element: "Water", type: "Tactic", subtype: "Evocation", cost: 1,
+    rule: "Deal 1 damage to a rival Unit or the rival Workshop. If the target is a Fire Unit, deal 2 damage instead.",
+    effect: { kind: "damage", amount: 1, target: "enemy", bonus: { element: "Fire", amount: 1 } },
+    art: "./art/water-ball.webp",
+  },
   tactic("mend", "Tidal Mend", "Water", 2, "Heal an allied Unit or your Workshop by 3.", "heal", 3, "ally"),
   interruptTactic("backwash", "Backwash", "Water", 2, "Return a rival Unit to its owner's hand.", "bounce", 0, "enemyUnit"),
 

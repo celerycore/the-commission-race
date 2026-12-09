@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=gallery-portraits";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=sasha-water-ball";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -309,6 +309,12 @@ const DRAW_CARD = "draw-card";
 const SKIP_RETURN = "skip-return";
 
 export function effectForTarget(game, side, instruction, key) {
+  if (instruction?.kind === "damage" && instruction.bonus && key[0] === "u") {
+    const unit = findUnit(game, Number(key.slice(1)))?.unit;
+    if (unit && card(unit.id).element === instruction.bonus.element) {
+      return { ...instruction, amount: instruction.amount + instruction.bonus.amount };
+    }
+  }
   if (instruction?.kind !== "windBlade") return instruction;
   const allied = game.players[side].board.some((unit) => unitKey(unit.uid) === key);
   return { ...instruction, kind: allied ? "attach" : "damage" };

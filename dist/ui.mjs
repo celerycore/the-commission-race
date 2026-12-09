@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=gallery-portraits";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=sasha-water-ball";
 import {
   fireballDamage, isFrozen, actor, attune, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=gallery-portraits";
-import { rivalStep } from "./rival.mjs?v=gallery-portraits";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=gallery-portraits";
-import { mechanics } from "./glossary.mjs?v=gallery-portraits";
+} from "./game.mjs?v=sasha-water-ball";
+import { rivalStep } from "./rival.mjs?v=sasha-water-ball";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=sasha-water-ball";
+import { mechanics } from "./glossary.mjs?v=sasha-water-ball";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -751,9 +751,9 @@ function playPopup(chosen) {
     : game.phase === "interrupt" ? "Queue Interrupt" : "Confirm Deploy";
   const targetButtons = targets.filter(Boolean).map((key) => {
     let label = targetLabel(game, key, effect);
-    if (effect?.kind === "windBlade") {
+    if (effect?.kind === "windBlade" || effect?.bonus) {
       const instruction = effectForTarget(game, actor(game), effect, key);
-      label += instruction.kind === "attach" ? " · Attach +1 ATK" : " · Deal 1 damage";
+      label += instruction.kind === "attach" ? " · Attach +1 ATK" : ` · Deal ${instruction.amount} damage`;
     }
     return button("target", escape(label), { value: key, key: `target-${key}`, pressed: input.target === key });
   }).join("");
