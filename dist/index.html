@@ -47,7 +47,7 @@
       <p>Interrupt is a supertype that lets a Unit, Tactic, or Item also be queued in an Interrupt window. It resolves according to its card type. An Interrupt Unit can block if it resolves before blocks are assigned.</p>
       <p>Any Tactic or Item played during either Deployment phase opens a response window. The opponent may queue one legal Interrupt. If they do, the active player may queue one counter-Interrupt. Resolve counter, response, then original card, if still legal. The same Deployment phase resumes.</p>
       <p>Deployment Interrupt opens when Deployment is locked. Clash Interrupt opens after attackers and blocks are locked. Post-Attack Interrupt opens when Post-Attack Deployment is locked and resolves before the next turn. The defender leads at the end of either Deployment phase. The attacker leads the Clash Interrupt.</p>
-      <p>If the designated lead player passes, the window closes. If they queue an Interrupt, the other player gets one answer. Each player can use at most one Interrupt per window. The answer resolves first, then the lead. Pay mana when you queue the card. Canceled cards, cards that lose their target, and Units without field space go to discard.</p>
+      <p>In Deployment, Clash and Post-Attack Interrupt windows, the first pass transfers priority to the other player. Two passes without an Interrupt close the window. If either player leads with an Interrupt, the other may answer once, even if they initially passed. Passing with a pending card resolves the queue. Each player can use at most one Interrupt per window. The answer resolves first, then the lead. Pay mana when you queue the card. Canceled cards, cards that lose their target, and Units without field space go to discard.</p>
       <p>The game passes automatically whenever the player has no legal Interrupt.</p>
       <h3>Winning</h3>
       <p>Reduce the rival’s Workshop to zero HP. Simultaneous Workshop defeats are a draw. Drawing from an empty deck deals Fatigue damage starting at one and increasing by one each time.</p>
@@ -90,6 +90,6 @@
     <div id="battle-action-content"></div>
   </dialog>
   <p id="battle-effect-announcement" class="battle-effect-announcement" role="status"></p>
-  <script type="module" src="./ui.mjs?v=dcg-turn-attunement"></script>
+  <script type="module" src="./ui.mjs?v=hybrid-interrupt"></script>
 </body>
 </html>
