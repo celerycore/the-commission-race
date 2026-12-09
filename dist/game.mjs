@@ -838,6 +838,7 @@ function openWindow(game, lane, lead = null) {
     lane,
     actor: lead ? other(lead.side) : lane === "clash" ? game.active : other(game.active),
     used: [false, false],
+    initialPass: false,
     queue: lead ? [lead] : [],
     resumePhase: lead ? game.phase : null,
   };
@@ -966,8 +967,14 @@ export function passInterrupt(game) {
   if (game.phase !== "interrupt") return false;
   const window = game.window;
   log(game, `${name(game, window.actor)} passes the Interrupt.`);
-  // A declined lead offer closes the window; a declined answer resolves the queue.
-  closeWindow(game);
+  // A pending original card or Interrupt resolves on a pass. In a standalone
+  // window, both players get an initial opportunity before an empty window closes.
+  if (window.queue.length || window.initialPass) {
+    closeWindow(game);
+  } else {
+    window.initialPass = true;
+    window.actor = other(window.actor);
+  }
   return true;
 }
 
