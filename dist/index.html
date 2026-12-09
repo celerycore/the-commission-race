@@ -33,8 +33,8 @@
     <section class="rule-sections">
       <h3>Decks and mana</h3>
       <p>Build with exactly 21 cards and up to three copies of each card, or one for Unique cards. You can mix all eight affinities. Start at 20 HP with five cards and one partial mulligan. The starting player skips their first draw.</p>
-      <p>At the start of your turn, ready your Units, grow your mana capacity by 1, and refill it. During Attune, unlock an affinity or choose +1 Mana. A mana boost permanently raises your capacity by 1 and gives you 1 spendable mana immediately. Each player can use four boosts per duel, up to the 12 Mana cap.</p>
-      <p>Attuned affinities last the whole duel. Cards with an unattuned affinity cost 1 extra mana. Elementless cards cost their printed mana. Unspent mana carries through the rival’s turn. Auto effects resolve on your turn after Attune, just before Deployment.</p>
+      <p>Refresh your Units, draw, then gain 1 base mana capacity up to 8 and refill mana. During Attunement, unlock a missing affinity or choose +1 bonus mana. Each player can use four permanent boosts per duel. Total capacity is base plus bonus, up to 12.</p>
+      <p>Attuned affinities last the whole duel. Each missing affinity adds 1 to a card’s printed cost (two missing affinities add 2). Explicit card-specific attunement requirements still apply. Elementless cards cost their printed mana. Unspent mana carries through the rival’s turn. Auto effects resolve on your turn after Attune, just before Deployment.</p>
       <h3>Deploy and clash</h3>
       <p>Deploy Units, Tactics, and Items during either Deployment phase. A field holds up to six Units. New Units can block and can attack on their next turn. Rush lets a Unit attack on the turn it deploys if it enters before attackers are declared.</p>
       <p>Some Units let you sacrifice allies as an additional deployment cost. Pay the card’s mana and choose eligible allied Units to sacrifice. Equipment Items and some Enchant Tactics attach to Units and grant their bonuses while attached. When a Unit leaves the field, its attachments go to their owners’ discard piles. Potion Items apply their effect once, then go to discard.</p>
@@ -45,9 +45,9 @@
       <p>After combat damage or a skipped attack, enter Post-Attack Deployment. Use your remaining mana to deploy cards or hold it for the final Interrupt window.</p>
       <h3>Interrupts and responses</h3>
       <p>Interrupt is a supertype that lets a Unit, Tactic, or Item also be queued in an Interrupt window. It resolves according to its card type. An Interrupt Unit can block if it resolves before blocks are assigned.</p>
-      <p>Any Tactic deployed during Deployment or Post-Attack Deployment opens a Tactic Response window, including a Tactic with Interrupt. Pay its mana and choose any required targets. The opponent can respond with any one legal Interrupt Unit, Tactic, or Item, or pass. The response resolves first, then the Tactic resolves if it is still legal. The same Deployment phase resumes.</p>
-      <p>Deployment Interrupt opens when Deployment is locked. Clash Interrupt opens after attackers and blocks are locked. Post-Attack Interrupt opens when Post-Attack Deployment is locked and resolves before the next turn. The turn player gets the first chance to queue an Interrupt in each window.</p>
-      <p>If the first player passes, the other may lead. When either queues an Interrupt, the other gets one answer, even if they passed earlier. Each player can use at most one Interrupt per window. The answer resolves first, then the lead. Pay mana when you queue the card. Canceled cards, cards that lose their target, and Units without field space go to discard.</p>
+      <p>Any Tactic or Item played during either Deployment phase opens a response window. The opponent may queue one legal Interrupt. If they do, the active player may queue one counter-Interrupt. Resolve counter, response, then original card, if still legal. The same Deployment phase resumes.</p>
+      <p>Deployment Interrupt opens when Deployment is locked. Clash Interrupt opens after attackers and blocks are locked. Post-Attack Interrupt opens when Post-Attack Deployment is locked and resolves before the next turn. The defender leads at the end of either Deployment phase. The attacker leads the Clash Interrupt.</p>
+      <p>In Deployment, Clash and Post-Attack Interrupt windows, the first pass transfers priority to the other player. Two passes without an Interrupt close the window. If either player leads with an Interrupt, the other may answer once, even if they initially passed. Passing with a pending card resolves the queue. Each player can use at most one Interrupt per window. The answer resolves first, then the lead. Pay mana when you queue the card. Canceled cards, cards that lose their target, and Units without field space go to discard.</p>
       <p>The game passes automatically whenever the player has no legal Interrupt.</p>
       <h3>Winning</h3>
       <p>Reduce the rival’s Workshop to zero HP. Simultaneous Workshop defeats are a draw. Drawing from an empty deck deals Fatigue damage starting at one and increasing by one each time.</p>
@@ -90,6 +90,6 @@
     <div id="battle-action-content"></div>
   </dialog>
   <p id="battle-effect-announcement" class="battle-effect-announcement" role="status"></p>
-  <script type="module" src="./ui.mjs?v=interrupt-clarity"></script>
+  <script type="module" src="./ui.mjs?v=hybrid-interrupt"></script>
 </body>
 </html>

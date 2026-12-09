@@ -1,14 +1,14 @@
 import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=execute-light";
 import {
-  fireballDamage, isFrozen, actor, attune, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
+  fireballDamage, isFrozen, actor, attune, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=interrupt-clarity";
-import { rivalStep } from "./rival.mjs?v=interrupt-clarity";
+} from "./game.mjs?v=hybrid-interrupt";
+import { rivalStep } from "./rival.mjs?v=hybrid-interrupt";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=execute-light";
-import { mechanics } from "./glossary.mjs?v=execute-light";
+import { mechanics } from "./glossary.mjs?v=hybrid-interrupt";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=interrupt-clarity";
 
@@ -77,7 +77,7 @@ const isHuman = () => game && actor(game) !== null && (mode === "local" || actor
 const viewer = () => mode === "solo" ? 0 : actor(game) ?? lastViewer;
 const names = () => game.players.map((player) => player.name);
 const phaseTitle = {
-  mulligan: "Opening hand", attune: "Attune", deploy: "Deployment",
+  mulligan: "Opening hand", attune: "Attunement", deploy: "Deployment",
   attack: "Declare attacks", block: "Assign blocks", "post-deploy": "Post-Attack Deployment",
   thaw: "On Thaw", over: "Duel result",
 };
@@ -193,7 +193,7 @@ function cardExplanation(definition) {
     notes.push("You may also use this card in an Interrupt window by paying its mana cost and choosing a legal target.");
   }
   if (definition.requiresAttunement) {
-    notes.push(`You must attune ${definition.element} before you can deploy this card.`);
+    notes.push(`You must attune ${cardElements(definition).join(" and ")} before you can deploy this card.`);
   }
   if (definition.recycleCost !== undefined) {
     notes.push(`Select this card in your hand during either Deployment phase to Recycle it for ${definition.recycleCost} mana. Recycle works without attunement or a target and resolves immediately.`);
@@ -281,7 +281,7 @@ function showCardDetails(id) {
   cardDetailsContent.innerHTML = `<div class="details-layout">
     <div class="details-portrait ${elementClass(definition.element)}">${cardArt(definition)}</div>
     <div class="details-body">
-      <div class="details-meta">${mark(definition.element, { iconOnly: true })}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
+      <div class="details-meta">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
         ${entry ? `<span class="catalog-number">#${catalogNumber(entry.number)}</span>` : ""}
         <span>${escape(typeLine(definition))}</span>
         ${definition.type === "Unit" ? `<span>${definition.attack} ATK / ${definition.hp} HP</span>` : ""}</div>
@@ -290,7 +290,7 @@ function showCardDetails(id) {
       ${definition.flavor ? `<p><em>“${escape(definition.flavor)}”</em></p>` : ""}
       <h3>How to use it</h3>
       ${cardExplanation(definition).map((note) => `<p>${escape(note)}</p>`).join("")}
-      ${!definition.token && !definition.requiresAttunement ? '<p class="details-cost">' + (definition.element === ELEMENTLESS ? "Elementless cards always use their printed mana cost." : "Attune this element to pay the printed mana cost. Without that affinity, the card costs 1 extra mana.") + "</p>" : ""}
+      ${!definition.token && !definition.requiresAttunement ? '<p class="details-cost">' + (definition.element === ELEMENTLESS ? "Elementless cards always use their printed mana cost." : "Each missing affinity adds 1 mana to the printed cost. Attune all of this card’s affinities to pay its printed cost.") + "</p>" : ""}
       ${definition.type === "Unit" && fieldAbilityList(definition).length
         ? `<h3>Field icons</h3><div class="field-legend">${fieldAbilityIcons(definition, true)}</div>` : ""}
     </div></div>
@@ -301,7 +301,7 @@ function showCardDetails(id) {
 
 function cardTop(definition) {
   const { cost, element, token } = definition;
-  return `<span class="card-top">${token ? "" : `<span class="gem" aria-label="${cost} mana">${cost}</span>`}${mark(element, { iconOnly: true })}</span>`;
+  return `<span class="card-top">${token ? "" : `<span class="gem" aria-label="${cost} mana">${cost}</span>`}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((affinity) => mark(affinity, { iconOnly: true })).join("")}</span>`;
 }
 
 function cardText(definition) {
@@ -332,7 +332,7 @@ function galleryCards(entries) {
         <span class="gallery-card-header">${numberTag}${cardTop(definition)}</span>
         <span class="gallery-card-copy">${cardText(definition)}${created}</span>`
         : `${numberTag}<span class="gallery-list-label"><strong>${cardName(definition)}</strong>
-        <small>${mark(definition.element, { iconOnly: true })} ${escape(typeLine(definition))}${definition.token ? "" : ` · ${definition.cost} mana`}</small></span>${created}`}
+        <small>${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")} ${escape(typeLine(definition))}${definition.token ? "" : ` · ${definition.cost} mana`}</small></span>${created}`}
     </button></li>`;
   }).join("")}</ul>`;
 }
@@ -519,7 +519,7 @@ function nameOf(side) {
 
 function heading() {
   if (game.phase === "interrupt") {
-    return INTERRUPT_TITLES[game.window.lane];
+    return game.window.lane === "tactic-response" && card(game.window.queue[0]?.entry.id)?.type === "Item" ? "Item Response" : INTERRUPT_TITLES[game.window.lane];
   }
   return phaseTitle[game.phase];
 }
@@ -611,7 +611,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
       <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls}>
         <span class="field-artwork">
           ${cardArt(definition)}
-          <span class="field-badges">${mark(definition.element, { iconOnly: true })}${fieldAbilityIcons(definition)}</span>
+          <span class="field-badges">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${fieldAbilityIcons(definition)}</span>
         </span>
         <span class="field-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</span>
         ${attachments ? `<span class="field-items">${attachments}</span>` : ""}
@@ -651,16 +651,16 @@ function hand(side, choices) {
       const active = isHuman() && (opening || Boolean(choice));
       const picked = opening ? input.mulligan.includes(entry.uid) : input.card === entry.uid;
       const price = opening ? definition.cost : manaCost(player, definition);
-      const needsAttunement = definition.requiresAttunement && !player.affinities.includes(definition.element);
+      const needsAttunement = definition.requiresAttunement && cardElements(definition).some((element) => !player.affinities.includes(element));
       const recycleLabel = choice?.canRecycle ? `Recycle for ${definition.recycleCost} mana` : "";
       const type = recycleLabel && !choice.targets.length ? recycleLabel
-        : needsAttunement ? `Attune ${definition.element} first` : typeLabel(definition);
+        : needsAttunement ? `Attune ${cardElements(definition).filter((element) => !player.affinities.includes(element)).join(" / ")} first` : typeLabel(definition);
       return `<div class="hand-entry${input.preview === entry.uid ? " is-inspected" : ""}">
         <button type="button" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
           data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
           aria-label="${escape(accessibleCardName(definition))}, ${price} mana${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement ? `, ${type}` : ""}" aria-pressed="${picked}">
           ${cardArt(definition)}
-          <span class="portrait-cost"><b>${price}</b>${mark(definition.element, { iconOnly: true })}</span>
+          <span class="portrait-cost"><b>${price}</b>${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}</span>
           <strong class="card-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</strong>
           ${definition.type === "Unit" ? cardStats(definition.attack, definition.hp) : `<span class="portrait-type">${escape(type)}</span>`}
         </button>${detailsButton(definition)}</div>`;
@@ -683,7 +683,7 @@ function inspector(side, chosen) {
     <div class="inspector-card">
       <div class="inspector-art">
         ${cardArt(definition)}
-        <span class="portrait-cost">${definition.token ? "" : `<b aria-label="${price} mana">${price}</b>`}${mark(definition.element, { iconOnly: true })}</span>
+        <span class="portrait-cost">${definition.token ? "" : `<b aria-label="${price} mana">${price}</b>`}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}</span>
       </div>
       <h2>${cardName(definition)}</h2>
       <div class="inspector-copy">
@@ -708,7 +708,7 @@ function resources(side) {
           ${mark(element, { iconOnly: true })}<span class="affinity-check" aria-label="${attuned ? "Attuned" : "Unattuned"}">${attuned ? "✓" : ""}</span></span>`;
       }).join("")}</div>
     </div>
-    <div class="resource-panel mana-panel"><h3>Mana capacity</h3><strong>${player.mana}<small>/${player.capacity}</small></strong>
+    <div class="resource-panel mana-panel"><h3 title="${player.baseCapacity}/${BASE_MANA_CAP} base + ${player.manaBoosts}/${MAX_MANA_BOOSTS} bonus">Mana capacity</h3><strong>${player.mana}<small>/${player.capacity}</small></strong>
       <div class="mana-pips" aria-hidden="true">${pips}</div>
     </div>
   </section>`;
@@ -832,7 +832,7 @@ function renderActionPopup() {
       <div class="popup-choices">${choices.map(({ entry, definition, cost, deleteCosts, targets, canRecycle }) => {
         let label = deleteCosts ? (cost <= game.players[actor(game)].mana ? `${cost} mana or Delete cards` : "0 mana · Delete cards") : `${cost} mana`;
         if (canRecycle) label = targets.length ? `${label} or Recycle` : `Recycle for ${definition.recycleCost} mana`;
-        return button("choose-card", `${mark(definition.element, { iconOnly: true })} ${escape(definition.name)} · ${label}`,
+        return button("choose-card", `${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")} ${escape(definition.name)} · ${label}`,
           { value: entry.uid, key: `popup-card-${entry.uid}` });
       }).join("")}</div>`;
   }
@@ -872,7 +872,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
   const title = phase === "over"
     ? game.winner === null ? "Draw" : game.winner === 0 && mode === "solo" ? "You win" : `${nameOf(game.winner)} wins`
     : heading();
-  const pending = game.window?.queue[0];
+  const pending = game.window?.queue.at(-1);
   const canChoose = isHuman() && cover === null;
   const logControl = button("battle-log", "Battle Log", { key: "open-battle-log" });
   let prompt = "";
@@ -894,7 +894,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         const player = game.players[actor(game)];
         const boost = manaBoostAmount(player);
         const allAttuned = player.affinities.length === ELEMENTS.length;
-        prompt = boost ? `${MAX_MANA_BOOSTS - player.manaBoosts} mana boosts left · cap ${MAX_MANA}.`
+        prompt = boost ? `${player.baseCapacity}/${BASE_MANA_CAP} base · ${MAX_MANA_BOOSTS - player.manaBoosts} boosts left · cap ${MAX_MANA}.`
           : allAttuned ? "Continue to Deployment." : "Choose an unattuned element.";
         controls = button("show-attunement", "Attune", { key: "show-attunement", disabled: allAttuned }) +
           button("attune", `+${boost || MANA_BOOST} Mana`, { value: "mana", disabled: !boost }) +
@@ -907,11 +907,11 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
           : chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
           : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Choose a card from your hand." : "No cards can be deployed.";
         controls = button("choose-playable", "Deploy", { disabled: !choices.length, primary: Boolean(chosen), key: "choose-playable" }) +
-          button("deploy", "Lock Deployment", { primary: !chosen });
+          button("deploy", phase === "post-deploy" ? "End Turn" : "Lock Deployment", { primary: !chosen });
         break;
       case "interrupt":
         prompt = chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
-          : pending ? `Respond to ${pendingMessage(pending)} or pass.` : "Select an Interrupt or pass.";
+          : pending ? `Respond to ${pendingMessage(pending)} or pass to resolve.` : game.window.initialPass ? "Lead with an Interrupt or pass to close the window." : "Lead with an Interrupt or pass priority to your rival.";
         controls = button("choose-playable", "Deploy Interrupt", { disabled: !choices.length, primary: Boolean(chosen), key: "choose-playable" }) +
           button("pass", "Pass", { primary: !chosen });
         break;
@@ -1057,7 +1057,7 @@ function advance(change) {
     if (!arena) return;
     const clash = game.window?.lane === "clash" || game.phase === "block";
     const lanes = clash ? combatPreview(game) : game.lastClash;
-    const pendingTarget = stage === "Interrupt queued" || stage === "Tactic pending" ? move.target : "";
+    const pendingTarget = stage === "Interrupt queued" || stage === "Tactic pending" || stage === "Item pending" ? move.target : "";
     const sides = [side, other(side)].map((owner) =>
       battlefield(owner, lanes, new Set(), { liveCombat: clash, opposing: owner !== side, pendingTarget }));
     steps.push({ stage, move, sides, effects: effects.splice(0) });

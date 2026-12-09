@@ -1,8 +1,8 @@
 import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=execute-light";
 import {
-  actor, attune, bearerAutoEffect, blockableAttackers, controlsEdelweiss, effectForTarget, executeOutcome, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
+  actor, attune, cardElements, bearerAutoEffect, blockableAttackers, controlsEdelweiss, effectForTarget, executeOutcome, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, workshopKey,
-} from "./game.mjs?v=interrupt-clarity";
+} from "./game.mjs?v=hybrid-interrupt";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -17,8 +17,8 @@ function answerThreat(game, target) {
 function affinityValue(player, element, mana = player.mana) {
   return player.hand.reduce((sum, { id }) => {
     const definition = card(id);
-    if (definition.element !== element) return sum;
-    return sum + (definition.cost <= mana ? 4 : 1) + Number(definition.type === "Unit");
+    if (!cardElements(definition).includes(element)) return sum;
+    return sum + (manaCost({...player, affinities: [...player.affinities, element]}, definition) <= mana ? 4 : 1) + Number(definition.type === "Unit");
   }, 0);
 }
 
@@ -280,11 +280,11 @@ export function rivalStep(game) {
       const unlocksUnit = player.hand.some(({ id }) => {
         const definition = card(id);
         const cost = manaCost(player, definition);
-        return definition.type === "Unit" && (!definition.requiresAttunement || player.affinities.includes(definition.element)) &&
+        return definition.type === "Unit" && (!definition.requiresAttunement || cardElements(definition).every((element) => player.affinities.includes(element))) &&
           definition.cost >= 2 && cost > player.mana && cost <= player.mana + boost;
       });
       if (boost && (unlocksUnit || !choices.length)) return attune(game, "mana");
-      return attune(game, choices[0]);
+      return attune(game, choices[0] ?? "skip");
     }
     case "deploy":
     case "post-deploy":
