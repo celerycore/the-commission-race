@@ -5,10 +5,10 @@ import {
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=hybrid-interrupt";
-import { rivalStep } from "./rival.mjs?v=hybrid-interrupt";
+} from "./game.mjs?v=hybrid-interrupt-fix";
+import { rivalStep } from "./rival.mjs?v=hybrid-interrupt-fix";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=execute-light";
-import { mechanics } from "./glossary.mjs?v=hybrid-interrupt";
+import { mechanics } from "./glossary.mjs?v=hybrid-interrupt-fix";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=interrupt-clarity";
 
@@ -97,7 +97,7 @@ function deckOptions(selected, lists = decks()) {
   return lists.map((deck) => option(deck.id, validDeck(deck.cards) ? deck.name : `${deck.name} · needs edits`, selected)).join("");
 }
 
-const cardElements = [...ELEMENTS, ELEMENTLESS];
+const affinityOptions = [...ELEMENTS, ELEMENTLESS];
 function mark(element, { iconOnly = false } = {}) {
   const name = escape(element);
   return iconOnly
@@ -356,7 +356,7 @@ function galleryView() {
       <label>Search cards<input type="search" id="gallery-search" value="${escape(gallery.query)}"
         placeholder="Name, number, or type" autocomplete="off" aria-controls="gallery-results"></label>
       <label>Affinity<select id="gallery-affinity" aria-controls="gallery-results">
-        ${option("", "All affinities", gallery.element)}${cardElements.map((element) => option(element, element, gallery.element)).join("")}
+        ${option("", "All affinities", gallery.element)}${affinityOptions.map((element) => option(element, element, gallery.element)).join("")}
       </select></label>
     </div>
     <p id="gallery-count" class="muted" role="status"></p>
@@ -366,7 +366,7 @@ function galleryView() {
 
 function overview(ids) {
   const definitions = ids.map(card);
-  const byElement = cardElements.map((element) => [element, definitions.filter((entry) => entry.element === element).length]);
+  const byElement = affinityOptions.map((element) => [element, definitions.filter((entry) => entry.element === element).length]);
   const byType = CARD_TYPES.map((type) => [type, definitions.filter((entry) => entry.type === type).length]);
   const interrupts = definitions.filter((entry) => entry.interrupt).length;
   const counts = Array.from({ length: 6 }, (_, index) =>
@@ -477,7 +477,7 @@ function deckLab() {
       <div class="filters">
         <input id="search" type="search" aria-label="Search cards" placeholder="Search cards" value="${escape(draft.query)}">
         <select id="element-filter" aria-label="Filter by affinity">${option("", "All affinities", draft.element)}
-          ${cardElements.map((element) => option(element, element, draft.element)).join("")}</select>
+          ${affinityOptions.map((element) => option(element, element, draft.element)).join("")}</select>
         <select id="type-filter" aria-label="Filter by card type">${option("", "All types", draft.type)}
           ${CARD_TYPES.map((type) => option(type, type, draft.type)).join("")}</select>
         <label class="interrupt-filter"><input id="interrupt-filter" type="checkbox" ${draft.interruptOnly ? "checked" : ""}> Interrupt only</label>
