@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=breakwater-recycle";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=execute-light";
 import {
-  actor, attune, bearerAutoEffect, blockableAttackers, controlsEdelweiss, effectForTarget, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
+  actor, attune, bearerAutoEffect, blockableAttackers, controlsEdelweiss, effectForTarget, executeOutcome, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, workshopKey,
-} from "./game.mjs?v=breakwater-recycle";
+} from "./game.mjs?v=execute-light";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -32,6 +32,12 @@ function rateEffect(game, side, option, key, returns = []) {
   const sweepValue = enemy.board.reduce((sum, unit) =>
     sum + (unit.hp + unit.ward <= amount ? 3 + power(unit, game) / 2 : 0.5), 0);
   switch (kind) {
+    case "execute": {
+      if (!target || mine.board.includes(target)) return 0;
+      const outcome = executeOutcome(game, side, target);
+      const benefit = outcome === "Deleted" ? 1 : outcome === "Defeated" && card(target.id).fallen ? -1 : 0;
+      return 3 + power(target, game) * 0.55 + target.hp * 0.4 + benefit + involved;
+    }
     case "fireball":
     case "damage": {
       if (key === workshopKey(side) || mine.board.includes(target)) return 0;

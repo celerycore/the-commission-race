@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=breakwater-recycle";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=execute-light";
 import {
   fireballDamage, isFrozen, actor, attune, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=breakwater-recycle";
-import { rivalStep } from "./rival.mjs?v=breakwater-recycle";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=breakwater-recycle";
-import { mechanics } from "./glossary.mjs?v=breakwater-recycle";
+} from "./game.mjs?v=execute-light";
+import { rivalStep } from "./rival.mjs?v=execute-light";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=execute-light";
+import { mechanics } from "./glossary.mjs?v=execute-light";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=clash-trails";
 
@@ -214,6 +214,8 @@ function cardExplanation(definition) {
     notes.push("This affects both fields, including Units and tokens that enter while the spell is active. Their normal On Deploy effects still resolve. Fire deals no damage to Frozen Units and cannot thaw them while Absolute Zero is active. The lock lifts at the start of your next turn.");
   } else if (definition.effect?.kind === "returnAllUnits") {
     notes.push("Both fields empty before On Leave effects resolve. Tokens vanish, and attached cards go to their owners’ discard piles.");
+  } else if (definition.effect?.kind === "execute") {
+    notes.push("Choose a Unit on either field. Execute checks for a Light Star Unit when it resolves. Defeating the target triggers When Defeated. Removing or Deleting it skips When Defeated, and all three outcomes trigger On Leave.");
   } else if (definition.effect?.kind === "shatter") {
     notes.push("Shatter checks the target when it resolves, after any response. Ward can absorb its damage, and a Frozen Unit is Deleted even if it has Ward. You draw a card after either result. A Unit that is Deleted leaves play without being defeated.");
   } else if (definition.effect?.kind === "shatterstorm") {
@@ -257,6 +259,7 @@ function relatedMechanics(definition) {
     ["Rush", /\brush\b/i], ["Restless", /\brestless\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
     ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["On Thaw", /\bon thaw\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
     ["Auto", /\bauto\b/i], ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i], ["Unblockable", /\bcan[’']t be blocked\b/i],
+    ["Star Unit", /\bstar unit\b/i],
     ["Attune", /\battune\b/i],
     ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i], ["Delete", /\bdelete\b/i],
     ["Stun", /\bstun\b/i], ["Frozen", /\b(?:freeze|frozen)\b/i], ["Unique", /\bunique\b/i], ["Sacrifice", /\bsacrifice\b/i],

@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=breakwater-recycle";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=execute-light";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -54,6 +54,7 @@ export const mechanics = [
   ["Return to Hand", "Move a Unit off the field and into its owner’s hand. Redeploying it restores its printed HP. A returned Token leaves play."],
   ["Rush", "A ready Unit with Rush can attack on the turn it deploys if it enters before attackers are declared."],
   ["Sacrifice", "Defeat one of your own Units to carry out an effect. Its When Defeated effects still trigger."],
+  ["Star Unit", "A Unit marked with a ★ beside its name. A Light Star Unit has both the ★ and the Light affinity."],
   ["Stun", "Stops a Unit from attacking or blocking for the current turn, even after it has already been assigned. A stunned blocker opens its lane."],
   ["Subtype", "A descriptor such as Slime on a Unit, Potion on an Item, or Evocation on a Tactic. It appears beside the card type."],
   ["Supertype", "An additional classification shown before the card type, such as Token, Interrupt, or Unique."],

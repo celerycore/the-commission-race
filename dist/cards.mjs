@@ -237,6 +237,12 @@ export const cards = [
     effect: { kind: "ward", amount: 2, target: "ally" },
   },
   tactic("renewal", "Divine Renewal", "Light", 2, "Heal an allied Unit or your Workshop by 4.", "heal", 4, "ally"),
+  {
+    ...tactic("execute", "Execute", "Light", 5,
+      "Defeat target Unit. If you control a Light Star Unit, Remove the target instead, or Delete it instead if it is Dark.\nDraw a card.",
+      "execute", 0, "anyUnit"),
+    art: "./art/execute.webp",
+  },
   interruptTactic("luminous", "Luminous Ward", "Light", 2, "Give an allied Unit or your Workshop Ward 3 this turn.", "ward", 3, "ally"),
 
   unit("informant", "Inkspire Informant", "Dark", 1, 1, 1, "Assassin", "When defeated, draw a card.", { fallen: "draw" }),

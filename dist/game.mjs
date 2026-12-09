@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=breakwater-recycle";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=execute-light";
 
 export const unitKey = (id) => `u${id}`;
 export const workshopKey = (side) => `p${side}`;
@@ -22,6 +22,12 @@ export function bearerAutoEffect(attachment, unit) {
   if (named && name.split(/[\s,]/, 1)[0] === attachment.bearerAuto.bearerName) return attachment.bearerAuto;
 }
 export const isBound = (unit) => unit.items.some(({ id }) => card(id).preventsCombat);
+export function executeOutcome(game, side, target) {
+  const hasLightStar = game.players[side].board.some(({ id, hp }) =>
+    hp > 0 && card(id).element === "Light" && card(id).named);
+  if (!hasLightStar) return "Defeated";
+  return card(target.id).element === "Dark" ? "Deleted" : "Removed";
+}
 const canFight = (unit) => !unit.stunned && !isFrozen(unit) && !isBound(unit);
 export const isFrozen = (unit) => unit?.frozenBy != null || Boolean(unit?.thawLocked);
 export const controlsEdelweiss = (game, side) => game.players[side].board.some((unit) =>
@@ -585,6 +591,20 @@ function effect(game, side, instruction, key = "", source, returns = []) {
   const { kind, amount } = instruction;
   switch (kind) {
     case "damage": if (subject) hitWithCard(game, subject, amount, source); break;
+    case "execute": {
+      if (!unit) break;
+      const label = executeOutcome(game, side, unit);
+      if (label === "Defeated") {
+        unit.hp = 0;
+      } else {
+        log(game, `${source.name}: ${card(unit.id).name} is ${label.toLowerCase()}.`, "impact");
+        const destination = label === "Removed" ? game.players[found.side].discard : undefined;
+        moveUnitsOffField(game, [{ ...found, destination, label }], source);
+      }
+      cleanDefeated(game);
+      draw(game, side, 1);
+      break;
+    }
     case "shatter":
       if (!unit) break;
       if (isFrozen(unit)) {
