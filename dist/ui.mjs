@@ -301,7 +301,7 @@ function showCardDetails(id) {
 
 function cardTop(definition) {
   const { cost, element, token } = definition;
-  return `<span class="card-top">${token ? "" : `<span class="gem" aria-label="${cost} mana">${cost}</span>`}${mark(element, { iconOnly: true })}</span>`;
+  return `<span class="card-top">${token ? "" : `<span class="gem" aria-label="${cost} mana">${cost}</span>`}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((affinity) => mark(affinity, { iconOnly: true })).join("")}</span>`;
 }
 
 function cardText(definition) {
@@ -519,7 +519,7 @@ function nameOf(side) {
 
 function heading() {
   if (game.phase === "interrupt") {
-    return INTERRUPT_TITLES[game.window.lane];
+    return game.window.lane === "tactic-response" && card(game.window.queue[0]?.entry.id)?.type === "Item" ? "Item Response" : INTERRUPT_TITLES[game.window.lane];
   }
   return phaseTitle[game.phase];
 }
@@ -872,7 +872,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
   const title = phase === "over"
     ? game.winner === null ? "Draw" : game.winner === 0 && mode === "solo" ? "You win" : `${nameOf(game.winner)} wins`
     : heading();
-  const pending = game.window?.queue[0];
+  const pending = game.window?.queue.at(-1);
   const canChoose = isHuman() && cover === null;
   const logControl = button("battle-log", "Battle Log", { key: "open-battle-log" });
   let prompt = "";
@@ -1057,7 +1057,7 @@ function advance(change) {
     if (!arena) return;
     const clash = game.window?.lane === "clash" || game.phase === "block";
     const lanes = clash ? combatPreview(game) : game.lastClash;
-    const pendingTarget = stage === "Interrupt queued" || stage === "Tactic pending" ? move.target : "";
+    const pendingTarget = stage === "Interrupt queued" || stage === "Tactic pending" || stage === "Item pending" ? move.target : "";
     const sides = [side, other(side)].map((owner) =>
       battlefield(owner, lanes, new Set(), { liveCombat: clash, opposing: owner !== side, pendingTarget }));
     steps.push({ stage, move, sides, effects: effects.splice(0) });
