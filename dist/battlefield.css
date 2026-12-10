@@ -759,8 +759,8 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
     --arena-padding: clamp(.22rem, .7vw, .5rem);
     --action-height: 4rem;
     --workshop-height: clamp(3.1rem, 5.8vw, 3.45rem);
-    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
-    grid-template-rows: minmax(14rem, 1fr) minmax(var(--action-height), auto)
+    grid-template-columns: min(35%, 16dvh, 11rem) minmax(0, 1fr);
+    grid-template-rows: minmax(min(14rem, 30dvh), 1fr) minmax(var(--action-height), auto)
                        clamp(4.45rem, 14dvh, 7.5rem) auto auto;
     grid-template-areas: "arena arena" "actions actions" "hand hand"
                          "inspector resources" "inspector tools";
@@ -872,12 +872,13 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   .hand-card :is(.card-name, .portrait-type), .hand-entry > .card-info-button { display: none; }
 
   .card-inspector .inspector-card {
-    grid-template: "art" minmax(3.25rem, 1fr) "name" auto "rule" auto / minmax(0, 1fr);
+    grid-template: "art" auto "name" auto "rule" minmax(0, 1fr) / minmax(0, 1fr);
   }
   .card-inspector .inspector-card:has(> .preview-recycle) {
-    grid-template: "art art" minmax(3.25rem, 1fr) "name recycle" auto "rule recycle" auto
+    grid-template: "art art" auto "name name" auto "rule recycle" minmax(0, 1fr)
                    / minmax(0, 1fr) auto;
   }
+  .inspector-art { width: 100%; align-self: start; aspect-ratio: var(--card-ratio); }
   .inspector-type { display: none; }
   .inspector-copy .card-rule { max-height: 2.95rem; }
   .battlefield-screen .preview-recycle {
