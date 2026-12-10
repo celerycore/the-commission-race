@@ -196,7 +196,7 @@ function cardExplanation(definition) {
     notes.push(`You must attune ${cardElements(definition).join(" and ")} before you can deploy this card.`);
   }
   if (definition.recycleCost !== undefined) {
-    notes.push(`Select this card in your hand during either Deployment phase to Recycle it for ${definition.recycleCost} mana. Recycle works without attunement or a target and resolves immediately.`);
+    notes.push(`Use the Recycle button beneath the card art during either Deployment phase to Recycle it for ${definition.recycleCost} mana. Recycle works without attunement or a target and resolves immediately.`);
   }
   if (definition.effect?.kind === "protectWorkshop") {
     notes.push("The Brush checks your affinities before +Shiori. Full protection covers the rest of the current turn through your rival’s next turn, even if you deploy it during their turn.");
@@ -672,19 +672,30 @@ function hand(side, choices) {
   </section>`;
 }
 
-function inspector(side, chosen) {
+function inspector(side, chosen, choices) {
   const player = game.players[side];
   const unit = game.players.flatMap(({ board }) => board).find(({ uid }) => uid === input.preview);
   const entry = chosen?.entry ?? unit ?? player.hand.find(({ uid }) => uid === input.preview) ?? player.hand[0];
   if (!entry) return '<aside class="card-inspector empty-inspector"><p>Select a card or Unit to inspect it.</p></aside>';
   const definition = card(entry.id);
   const price = chosen?.cost ?? (game.phase === "mulligan" || unit ? definition.cost : manaCost(player, definition));
+  const recycleCost = definition.recycleCost;
+  const canRecycle = choices.some((choice) => choice.entry.uid === entry.uid && choice.canRecycle);
+  const recycleAction = recycleCost === undefined ? "" : `
+    <button type="button" class="preview-recycle" data-action="recycle" data-value="${entry.uid}"
+      data-key="preview-recycle-${entry.uid}" ${canRecycle ? "" : "disabled"}
+      aria-label="Recycle ${escape(definition.name)} for ${recycleCost} mana"
+      title="${canRecycle ? "Discard this card and draw one card" : "Recycle requires a card in hand, enough mana, and your Deployment phase"}">
+      <img src="./art/recycle-preview.webp" alt="">
+      <strong>Recycle</strong><small>${recycleCost} mana</small>
+    </button>`;
   return `<aside class="card-inspector ${elementClass(definition.element)}" aria-label="Card preview">
     <div class="inspector-card">
       <div class="inspector-art">
         ${cardArt(definition)}
         <span class="portrait-cost">${definition.token ? "" : `<b aria-label="${price} mana">${price}</b>`}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}</span>
       </div>
+      ${recycleAction}
       <h2>${cardName(definition)}</h2>
       <div class="inspector-copy">
         <p class="inspector-type">${escape(typeLine(definition))}</p>
@@ -740,7 +751,7 @@ function playReady(chosen) {
 }
 
 function playPopup(chosen) {
-  const { definition, cost, targets, deleteCosts, canRecycle } = chosen;
+  const { definition, cost, targets, deleteCosts } = chosen;
   const { mana } = game.players[actor(game)];
   const canPayMana = mana >= cost;
   const ready = playReady(chosen);
@@ -790,9 +801,6 @@ function playPopup(chosen) {
       ${targets.length ? button("cast", caption, { primary: !deletesReady, disabled: !ready || !canPayMana, key: "confirm-cast" }) : ""}
       ${deleteCosts ? button("cast", "Delete Cards & Deploy (0 Mana)", {
         value: "delete", primary: Boolean(deletesReady), disabled: !ready || !deletesReady, key: "confirm-delete-cast",
-      }) : ""}
-      ${canRecycle ? button("recycle", `Recycle · ${definition.recycleCost} mana`, {
-        value: chosen.entry.uid, primary: !targets.length, key: "recycle-card",
       }) : ""}
       ${boardTargets.length ? button("target-on-board", "Choose on Battlefield", { key: "target-on-board" }) : ""}
       ${button("cancel-play", "Cancel Selection")}
@@ -994,7 +1002,7 @@ function matchView() {
   const message = pending ? pendingMessage(pending) : effectSummary || game.log[0]?.text || "";
   const canEndTurn = isHuman() && game.phase === "post-deploy";
   return `<div class="duel-layout battlefield-screen">
-    ${inspector(side, chosen)}
+    ${inspector(side, chosen, choices)}
     <section class="arena battlefield-frame" id="battlefields" aria-label="Battlefield">
       <p class="arena-message" title="${escape(message)}">${escape(message)}</p>
       ${battlefield(side, lanes, boardTargets, { liveCombat })}
@@ -1037,7 +1045,13 @@ function selectHandCard(uid) {
     input.target = choice.targets.length === 1 && !isBoardTarget(onlyTarget) ? onlyTarget : null;
   }
   render();
-  if (choice && !battleAction.open) openActionPopup("play", `card-${uid}`);
+  if (choice?.canRecycle) {
+    popupTrigger = null;
+    closeActionPopup();
+    app.querySelector(`[data-key="preview-recycle-${uid}"]`)?.focus({ preventScroll: true });
+  } else if (choice && !battleAction.open) {
+    openActionPopup("play", `card-${uid}`);
+  }
 }
 
 function render({ focus = false, resetHand = false } = {}) {
@@ -1350,7 +1364,13 @@ document.addEventListener("click", (event) => {
   }
   switch (action) {
     case "choose-card": selectHandCard(uid); break;
-    case "choose-playable": openActionPopup("play", "choose-playable"); break;
+    case "choose-playable": {
+      const chosen = selectedPlay();
+      if (chosen?.canRecycle && !chosen.targets.length) {
+        app.querySelector(`[data-key="preview-recycle-${chosen.entry.uid}"]`)?.focus({ preventScroll: true });
+      } else openActionPopup("play", "choose-playable");
+      break;
+    }
     case "show-attunement": openActionPopup("attune", "show-attunement"); break;
     case "target-on-board":
       popupTrigger = null;

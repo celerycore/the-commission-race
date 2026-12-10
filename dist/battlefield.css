@@ -810,3 +810,39 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   .inspector-art .portrait-cost b { font-size: .86rem; }
   .inspector-art .portrait-cost .element-icon { width: .95rem; }
 }
+
+.inspector-card:has(> .preview-recycle) {
+  grid-template-rows: minmax(0, 1fr) auto auto clamp(6rem, 24%, 11rem);
+}
+.battlefield-screen .preview-recycle {
+  justify-self: center;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .1rem;
+  inline-size: clamp(3.1rem, 13vw, 4.15rem);
+  min-height: 0;
+  aspect-ratio: 1;
+  margin: .22rem 0;
+  padding: .16rem;
+  border: 2px solid #64c4ab;
+  border-radius: .45rem;
+  background: #243137;
+  color: #f4fffd;
+  font: 750 .62rem/1 system-ui, sans-serif;
+  text-transform: uppercase;
+}
+.preview-recycle img { display: block; width: 77%; height: auto; }
+.preview-recycle small { color: #a6e9da; font: 650 .61rem/1 system-ui, sans-serif; text-transform: none; }
+.battlefield-screen .preview-recycle:hover:not(:disabled) { border-color: #a0ffe4; box-shadow: 0 0 .55rem #65e2bb9c; }
+.battlefield-screen .preview-recycle:active:not(:disabled) { box-shadow: inset 0 2px .35rem #080f13; }
+.battlefield-screen .preview-recycle:disabled { opacity: .66; }
+@media (orientation: portrait), (min-width: 59rem) and (min-height: 37rem) {
+  .inspector-card:has(> .preview-recycle) {
+    grid-template: "art" minmax(0, 1fr) "recycle" auto "name" auto "type" auto "rule" auto / minmax(0, 1fr);
+  }
+  .battlefield-screen .preview-recycle { grid-area: recycle; }
+}
+@media (orientation: landscape) and (max-height: 36rem) {
+  .inspector-card:has(> .preview-recycle) { grid-template-rows: minmax(0, 1fr) auto auto auto; }
+}
