@@ -210,7 +210,8 @@
   padding: .18rem .55rem; border-radius: .45rem; background: #173930; color: #fff5d9;
   font-family: system-ui, sans-serif;
 }
-.action-replay[data-stage="Interrupt queued"], .action-replay[data-stage="Tactic pending"] {
+.action-replay[data-stage="Interrupt queued"], .action-replay[data-stage="Tactic pending"],
+.action-replay[data-stage="Item pending"] {
   border-inline-start: .25rem solid #dda3fd; background: #352841;
 }
 .action-replay[data-stage="Canceled"], .action-replay[data-stage="Target lost"] {
@@ -240,4 +241,13 @@
 @media (prefers-reduced-motion: no-preference) {
   .action-replay { animation: replay-arrive .18s ease-out; }
   @keyframes replay-arrive { from { opacity: .6; transform: translateY(.12rem); } }
+}
+
+.interrupt-notice .phase-label { border-inline-start: .22rem solid #e4a6fd; }
+.interrupt-notice .phase-label p { color: #fff1c7; }
+.interrupt-context p { margin: .25rem 0 0; }
+.interrupt-context ol { margin: .3rem 0 0; padding-inline-start: 1.4rem; }
+@media (orientation: landscape) and (max-height: 36rem) {
+  .interrupt-notice .phase-label h2 { font-size: .75rem; }
+  .interrupt-notice .phase-label p { margin-block: 0; font-size: .67rem; }
 }

@@ -912,7 +912,7 @@ export function play(game, uid, target = "", sacrifices = [], returns = [], dele
   const targetSeparator = targetEffect?.kind === "cancelOrRemove" || definition.enter?.target ? " · " : " on ";
   const targetText = targetName ? `${targetSeparator}${targetName}` : "";
   const move = { side, entry, target, targetName, canceled: false, returns: [...returns] };
-  if (game.phase === "interrupt" || definition.type === "Tactic") {
+  if (game.phase === "interrupt" || definition.type === "Tactic" || definition.type === "Item") {
     const targetId = Number(target.slice(1));
     const recipient = target[0] === "u" ? findUnit(game, targetId)?.unit
       : target[0] === "p" ? game.players[targetId] : null;
@@ -963,10 +963,10 @@ export function lockDeployment(game) {
   return true;
 }
 
-export function passInterrupt(game) {
+export function passInterrupt(game, reason = "") {
   if (game.phase !== "interrupt") return false;
   const window = game.window;
-  log(game, `${name(game, window.actor)} passes the Interrupt.`);
+  log(game, `${name(game, window.actor)} passes the Interrupt${reason ? ` · ${reason}` : ""}.`);
   // A pending original card or Interrupt resolves on a pass. In a standalone
   // window, both players get an initial opportunity before an empty window closes.
   if (window.queue.length || window.initialPass) {
@@ -980,7 +980,7 @@ export function passInterrupt(game) {
 
 export function passEmptyInterrupts(game) {
   while (game.phase === "interrupt" && playable(game).length === 0) {
-    passInterrupt(game);
+    passInterrupt(game, "No legal Interrupt");
   }
 }
 

@@ -5,8 +5,8 @@ import {
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=hybrid-interrupt-fix";
-import { rivalStep } from "./rival.mjs?v=hybrid-interrupt-fix";
+} from "./game.mjs?v=interrupt-notices";
+import { rivalStep } from "./rival.mjs?v=interrupt-notices";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=execute-light";
 import { mechanics } from "./glossary.mjs?v=hybrid-interrupt-fix";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
@@ -836,11 +836,15 @@ function renderActionPopup() {
           { value: entry.uid, key: `popup-card-${entry.uid}` });
       }).join("")}</div>`;
   }
-  const pending = game.window?.queue.at(-1);
-  if (pending) {
-    const context = document.createElement("p");
+  if (game.window) {
+    const notice = interruptNotice();
+    const context = document.createElement("section");
     context.className = "interrupt-context";
-    context.textContent = `Pending · ${pendingMessage(pending)}`;
+    const queue = [...game.window.queue].reverse();
+    context.innerHTML = `<strong>${escape(heading())} · ${escape(notice.priority)}</strong>
+      <p>${escape(notice.detail)}</p>
+      ${queue.length ? `<ol aria-label="Pending cards in resolution order">${queue.map((move) =>
+        `<li>${escape(pendingMessage(move))}</li>`).join("")}</ol>` : ""}`;
     battleActionContent.prepend(context);
   }
   battleAction.classList.toggle("interrupt-picker", game.phase === "interrupt");
@@ -867,12 +871,32 @@ function decisionClock() {
   return isHuman() && seconds && deadline !== null ? '<span id="clock" class="clock"></span>' : "";
 }
 
+function interruptNotice() {
+  const { actor: side, queue, lane, initialPass } = game.window;
+  const latest = queue.at(-1);
+  const canCounter = latest && (lane !== "tactic-response" || queue.length > 1);
+  const priority = mode === "solo" && side === 0 ? "Your priority" : `${nameOf(side)} has priority`;
+  const timing = lane === "clash" ? "Before combat damage"
+    : lane === "deployment" ? "Before attackers are declared"
+    : lane === "post-deployment" ? "Before the turn ends"
+    : `Before ${card(queue[0].entry.id).name} resolves`;
+  const pass = latest ? "Pass & Resolve" : initialPass ? "Pass & Continue" : "Pass Priority";
+  const next = latest ? "Passing resolves the newest card first."
+    : initialPass ? "Passing closes this window."
+    : `Passing gives ${nameOf(other(side))} a chance to Interrupt.`;
+  return {
+    priority, timing, pass,
+    action: latest ? (canCounter ? "Counter with an Interrupt" : "Respond with an Interrupt") : "Lead with an Interrupt",
+    detail: `${timing}. ${next}`,
+  };
+}
+
 function actionPanel(chosen, boardTargets, lanes, choices) {
   const phase = game.phase;
   const title = phase === "over"
     ? game.winner === null ? "Draw" : game.winner === 0 && mode === "solo" ? "You win" : `${nameOf(game.winner)} wins`
     : heading();
-  const pending = game.window?.queue.at(-1);
+  const notice = phase === "interrupt" && cover === null ? interruptNotice() : null;
   const canChoose = isHuman() && cover === null;
   const logControl = button("battle-log", "Battle Log", { key: "open-battle-log" });
   let prompt = "";
@@ -883,7 +907,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
     prompt = `Pass to ${nameOf(cover)}.`;
     controls = button("ready", "Ready", { primary: true }) + button("duel-menu", "Menu", { key: "open-duel-menu" });
   } else if (!canChoose) {
-    prompt = `${nameOf(actor(game))} is choosing.`;
+    prompt = notice ? `${notice.priority} · ${notice.timing}` : `${nameOf(actor(game))} is choosing.`;
   } else {
     switch (phase) {
       case "mulligan":
@@ -911,9 +935,10 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         break;
       case "interrupt":
         prompt = chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
-          : pending ? `Respond to ${pendingMessage(pending)} or pass to resolve.` : game.window.initialPass ? "Lead with an Interrupt or pass to close the window." : "Lead with an Interrupt or pass priority to your rival.";
-        controls = button("choose-playable", "Deploy Interrupt", { disabled: !choices.length, primary: Boolean(chosen), key: "choose-playable" }) +
-          button("pass", "Pass", { primary: !chosen });
+          : `${notice.priority} · ${notice.timing}`;
+        controls = button("choose-playable", notice.action.startsWith("Counter") ? "Counter" : "Interrupt", {
+          disabled: !choices.length, primary: true, accessible: notice.action, key: "choose-playable",
+        }) + button("pass", notice.pass, { accessible: `${notice.pass}. ${notice.detail}` });
         break;
       case "attack":
         prompt = eligibleAttackers(game).length ? `Select ready Units · ${input.attackers.length} selected.` : "No ready Units can attack.";
@@ -936,7 +961,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         break;
     }
   }
-  return `<section class="battle-actions" aria-labelledby="phase-title">
+  return `<section class="battle-actions${notice ? " interrupt-notice" : ""}" aria-labelledby="phase-title">
     <div class="phase-strip">
       <div class="phase-label"><h2 id="phase-title" tabindex="-1">${escape(title)}</h2>
         ${prompt ? `<p role="status" title="${escape(prompt)}">${escape(prompt)}</p>` : ""}</div>
@@ -1211,7 +1236,7 @@ function expireDecision() {
     case "post-deploy": advance(() => lockDeployment(game)); break;
     case "attack": advance(() => lockAttacks(game, input.attackers)); break;
     case "block": advance(() => lockBlocks(game, input.blocks)); break;
-    case "interrupt": advance(() => passInterrupt(game)); break;
+    case "interrupt": advance(() => passInterrupt(game, "Time expired")); break;
     case "thaw": advance(() => resolveThaw(game, thawTargets(game)[0])); break;
   }
 }
