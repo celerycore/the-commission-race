@@ -227,7 +227,7 @@ export const cards = [
   {
     ...interruptTactic("arc", "Lightning Bolt", "Lightning", 3,
       "Deal 3 damage to any Unit or Workshop.", "damage", 3, "any"),
-    subtype: "Evocation",
+    subtype: "Evocation", art: "./art/lightning-bolt.webp",
   },
   interruptTactic("static", "Static Cut", "Lightning", 2, "Deal 2 to a rival Unit.", "damage", 2, "enemyUnit"),
 
