@@ -537,8 +537,8 @@ function workshop(side, boardTargets, pendingTarget) {
       <span class="workshop-hp" aria-label="${Math.max(0, player.hp)} HP">♥ ${Math.max(0, player.hp)}</span></div>
     <div class="workshop-counts">
       <span title="Cards in hand" aria-label="${player.hand.length} cards in hand">▤ ${player.hand.length}</span>
-      <span title="Cards in deck" aria-label="${player.deck.length} cards in deck">▰ ${player.deck.length}</span>
-      <span title="Cards in discard" aria-label="${player.discard.length} cards in discard">▿ ${player.discard.length}</span>
+      <span data-pile="deck" title="Cards in deck" aria-label="${player.deck.length} cards in deck">▰ ${player.deck.length}</span>
+      <span data-pile="discard" title="Cards in discard" aria-label="${player.discard.length} cards in discard">▿ ${player.discard.length}</span>
       <span title="Mana remaining / capacity" aria-label="${player.mana} mana, ${player.capacity} capacity">◆ ${player.mana}/${player.capacity}</span>
     </div>
     ${player.affinities.length ? `<div class="workshop-affinities" aria-label="Attuned elements">
@@ -1083,7 +1083,77 @@ function scheduleRival(delay = 230) {
   aiTimer = setTimeout(() => advance(() => rivalStep(game)), delay);
 }
 
-function advance(change) {
+function recycleNotice(message) {
+  const banner = app.querySelector(".arena-message");
+  if (banner) banner.textContent = banner.title = message;
+  effectAnnouncement.textContent = message;
+}
+
+async function moveRecycleCard(entry, origin, destination, pile, stage) {
+  pile?.classList.add("recycle-pile-active");
+  let flight;
+  try {
+    if (!origin || !destination || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      return;
+    }
+    const definition = card(entry.id);
+    flight = document.createElement("div");
+    flight.className = "recycle-flight";
+    flight.dataset.stage = stage;
+    flight.setAttribute("aria-hidden", "true");
+    flight.innerHTML = `${cardArt(definition)}<strong>${escape(definition.name)}</strong>`;
+    document.body.append(flight);
+    const pose = (bounds, size, tilt) =>
+      `translate(${bounds.x + bounds.width / 2}px, ${bounds.y + bounds.height / 2}px) translate(-50%, -50%) scale(${size}) rotate(${tilt}deg)`;
+    await flight.animate([
+      { transform: pose(origin, stage === "discard" ? 1 : .35, -7), opacity: .88 },
+      { transform: pose(destination, stage === "discard" ? .3 : 1, stage === "discard" ? 10 : 0), opacity: 1 },
+    ], { duration: stage === "discard" ? 280 : 320, easing: "cubic-bezier(.22,.7,.3,1)", fill: "both" }).finished;
+  } finally {
+    flight?.remove();
+    pile?.classList.remove("recycle-pile-active");
+  }
+}
+
+async function replayRecycle(side, discarded, drawn, fatigue) {
+  const pile = (name) => app.querySelector(`[data-battle-target="${workshopKey(side)}"] [data-pile="${name}"]`);
+  const handCard = (entry) => app.querySelector(`[data-key="card-${entry.uid}"]`);
+  const outgoing = handCard(discarded);
+  const rail = outgoing?.closest(".hand-scroll")?.getBoundingClientRect();
+  const handBounds = outgoing?.getBoundingClientRect();
+  const visible = handBounds && rail && handBounds.right > rail.left && handBounds.left < rail.right;
+  const origin = visible ? handBounds : app.querySelector(".inspector-art")?.getBoundingClientRect();
+  const discard = pile("discard");
+  const discardMessage = `Discarded ${card(discarded.id).name}`;
+  recycleNotice(`Recycling ${card(discarded.id).name}`);
+  outgoing?.closest(".hand-entry")?.classList.add("recycle-in-transit");
+  await moveRecycleCard(discarded, origin, discard?.getBoundingClientRect(), discard, "discard");
+
+  if (!drawn) {
+    const message = `${discardMessage} · Empty deck · Fatigue ${fatigue}`;
+    recycleNotice(message);
+    return message;
+  }
+  input = emptyInput();
+  render();
+  const incoming = handCard(drawn);
+  const slot = incoming?.closest(".hand-entry");
+  slot?.classList.add("recycle-in-transit");
+  const onlyCardPreview = game.players[side].hand.length === 1 ? app.querySelector(".inspector-card") : null;
+  onlyCardPreview?.classList.add("recycle-in-transit");
+  incoming?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  const deck = pile("deck");
+  recycleNotice(`${discardMessage} · Drawing one card`);
+  await moveRecycleCard(drawn, deck?.getBoundingClientRect(), incoming?.getBoundingClientRect(), deck, "draw");
+  slot?.classList.remove("recycle-in-transit");
+  onlyCardPreview?.classList.remove("recycle-in-transit");
+  const message = `${discardMessage} · Drew ${card(drawn.id).name}`;
+  recycleNotice(message);
+  return message;
+}
+
+function advance(change, recycleUid) {
   if (showingEffects) return;
   const before = actor(game);
   const previousPhase = game.phase;
@@ -1091,6 +1161,9 @@ function advance(change) {
   const effects = [];
   const steps = [];
   const side = viewer();
+  const player = game.players[side];
+  const discarded = recycleUid === undefined ? null : player.hand.find(({ uid }) => uid === recycleUid);
+  const drawn = discarded ? player.deck[0] : null;
   const arena = app.querySelector(".arena");
   const captureStep = (stage, move) => {
     if (!arena) return;
@@ -1132,9 +1205,10 @@ function advance(change) {
     cover = mode === "local" && after !== null && after !== before ? after : null;
     armClock();
     render({ focus: steps.length > 0 || previousPhase !== game.phase || before !== after, resetHand: before !== after });
+    if (drawn) app.querySelector(`[data-key="card-${drawn.uid}"]`)?.focus({ preventScroll: true });
     scheduleRival(steps.length ? 850 : 230);
   };
-  if (!steps.length) {
+  if (!steps.length && !discarded) {
     finish();
     return;
   }
@@ -1142,6 +1216,10 @@ function advance(change) {
   app.inert = true;
   deadline = null;
   clearTimeout(aiTimer);
+  if (discarded) {
+    replayRecycle(side, discarded, drawn, player.fatigue).then(finish, () => finish());
+    return;
+  }
   const strip = app.querySelector(".phase-strip");
   async function replay() {
     let summary = "";
@@ -1407,7 +1485,7 @@ document.addEventListener("click", (event) => {
     }
     case "cast": advance(() => play(game, input.card, input.target, input.sacrifices, input.returns,
       value === "delete" ? input.deletions : [])); break;
-    case "recycle": advance(() => recycle(game, uid)); break;
+    case "recycle": advance(() => recycle(game, uid), uid); break;
     case "mulligan": advance(() => mulligan(game, input.mulligan)); break;
     case "attune": advance(() => attune(game, value)); break;
     case "deploy": advance(() => lockDeployment(game)); break;

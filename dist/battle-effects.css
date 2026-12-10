@@ -251,3 +251,36 @@
   .interrupt-notice .phase-label h2 { font-size: .75rem; }
   .interrupt-notice .phase-label p { margin-block: 0; font-size: .67rem; }
 }
+
+.recycle-flight {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 20;
+  pointer-events: none;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: clamp(3rem, 13vw, 4.8rem);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 2px solid #8de6cd;
+  border-radius: .4rem;
+  color: #effff9;
+  background: #164136;
+  box-shadow: 0 .25rem .8rem #071610bb;
+}
+.recycle-flight .card-art { width: 100%; height: 100%; min-height: 0; border: 0; }
+.recycle-flight strong {
+  padding: .16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 750 .62rem/1.08 system-ui, sans-serif;
+}
+.recycle-in-transit { visibility: hidden; }
+.recycle-pile-active {
+  border-radius: .2rem;
+  outline: 2px solid #287d62;
+  outline-offset: 1px;
+  background: #c9f5d2;
+  color: #194833;
+}
