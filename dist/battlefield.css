@@ -759,9 +759,13 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
     --arena-padding: clamp(.22rem, .7vw, .5rem);
     --action-height: 4rem;
     --workshop-height: clamp(3.1rem, 5.8vw, 3.45rem);
-    grid-template-columns: min(35%, 16dvh, 11rem) minmax(0, 1fr);
+    --preview-width: min(calc((100vw - .5rem) * .35), 16dvh, 11rem);
+    --preview-footer: clamp(4.1rem, 8.8dvh, 5.5rem);
+    --preview-tracks: calc(var(--preview-width) / var(--card-width-factor) + var(--preview-footer) - var(--arena-gap));
+    grid-template-columns: var(--preview-width) minmax(0, 1fr);
     grid-template-rows: minmax(min(14rem, 30dvh), 1fr) minmax(var(--action-height), auto)
-                       clamp(4.45rem, 14dvh, 7.5rem) auto auto;
+                       clamp(4.45rem, 14dvh, 7.5rem)
+                       calc(var(--preview-tracks) * .55) calc(var(--preview-tracks) * .45);
     grid-template-areas: "arena arena" "actions actions" "hand hand"
                          "inspector resources" "inspector tools";
     overflow: auto;
@@ -872,15 +876,16 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   .hand-card :is(.card-name, .portrait-type), .hand-entry > .card-info-button { display: none; }
 
   .card-inspector .inspector-card {
-    grid-template: "art" auto "name" auto "rule" minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template: "art" auto "name" 1.65rem "rule" minmax(0, 1fr) / minmax(0, 1fr);
   }
   .card-inspector .inspector-card:has(> .preview-recycle) {
-    grid-template: "art art" auto "name name" auto "rule recycle" minmax(0, 1fr)
+    grid-template: "art art" auto "name recycle" 1.65rem "rule recycle" minmax(0, 1fr)
                    / minmax(0, 1fr) auto;
   }
   .inspector-art { width: 100%; align-self: start; aspect-ratio: var(--card-ratio); }
+  .card-inspector h2 { display: block; white-space: nowrap; text-overflow: ellipsis; }
   .inspector-type { display: none; }
-  .inspector-copy .card-rule { max-height: 2.95rem; }
+  .inspector-copy .card-rule { max-height: none; }
   .battlefield-screen .preview-recycle {
     align-self: center;
     inline-size: 2.65rem;
