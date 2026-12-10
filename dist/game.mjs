@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=two-copy-prototypes";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=portrait-art";
 
 export const BASE_MANA_CAP = 8;
 export const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));

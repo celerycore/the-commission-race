@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=two-copy-prototypes";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=portrait-art";
 import {
   actor, attune, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, effectForTarget, executeOutcome, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, workshopKey,
-} from "./game.mjs?v=two-copy-prototypes";
+} from "./game.mjs?v=portrait-art";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;

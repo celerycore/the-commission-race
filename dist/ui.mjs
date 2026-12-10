@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=two-copy-prototypes";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=portrait-art";
 import {
   fireballDamage, isFrozen, actor, attune, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=two-copy-prototypes";
-import { rivalStep } from "./rival.mjs?v=two-copy-prototypes";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=two-copy-prototypes";
-import { mechanics } from "./glossary.mjs?v=two-copy-prototypes";
+} from "./game.mjs?v=portrait-art";
+import { rivalStep } from "./rival.mjs?v=portrait-art";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=portrait-art";
+import { mechanics } from "./glossary.mjs?v=portrait-art";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=interrupt-clarity";
 
@@ -21,6 +21,9 @@ const glossaryList = document.querySelector("#glossary-list");
 const cardDetails = document.querySelector("#card-details");
 const cardDetailsTitle = document.querySelector("#card-details-title");
 const cardDetailsContent = document.querySelector("#card-details-content");
+const fullCardArt = document.querySelector("#full-card-art");
+const fullArtTitle = document.querySelector("#full-art-title");
+const fullArtContent = document.querySelector("#full-art-content");
 const battleLog = document.querySelector("#battle-log");
 const duelMenu = document.querySelector("#duel-menu");
 const battleAction = document.querySelector("#battle-action");
@@ -279,7 +282,10 @@ function showCardDetails(id) {
   const terms = relatedMechanics(definition);
   const entry = catalogEntry(id);
   cardDetailsContent.innerHTML = `<div class="details-layout">
-    <div class="details-portrait ${elementClass(definition.element)}">${cardArt(definition)}</div>
+    <div class="details-portrait ${elementClass(definition.element)}">
+      ${cardArt(definition)}
+      ${button("full-card-art", "View full card art", { value: id })}
+    </div>
     <div class="details-body">
       <div class="details-meta">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
         ${entry ? `<span class="catalog-number">#${catalogNumber(entry.number)}</span>` : ""}
@@ -297,6 +303,17 @@ function showCardDetails(id) {
     ${terms.length ? `<section class="details-terms"><h3>Related rules</h3><dl>${terms.map(([term, meaning]) =>
       `<div><dt>${escape(term)}</dt><dd>${escape(meaning)}</dd></div>`).join("")}</dl></section>` : ""}`;
   cardDetails.showModal();
+}
+
+function showFullCardArt(id) {
+  const definition = card(id);
+  if (!definition || !cardDetails.open || fullCardArt.open) return;
+  fullArtTitle.textContent = definition.name;
+  const label = `Artwork for ${definition.name}`;
+  fullArtContent.innerHTML = definition.art
+    ? `<img src="${escape(definition.art)}" alt="${escape(label)}">`
+    : `<div role="img" aria-label="${escape(label)}" class="${elementClass(definition.element)}">${cardArt(definition)}</div>`;
+  fullCardArt.showModal();
 }
 
 function cardTop(definition) {
@@ -1395,6 +1412,7 @@ document.addEventListener("click", (event) => {
   const uid = Number(value);
   switch (action) {
     case "card-details": showCardDetails(value); return;
+    case "full-card-art": showFullCardArt(value); return;
     case "rules": rules.showModal(); return;
     case "glossary": renderGlossary(); glossary.showModal(); return;
     case "sound":

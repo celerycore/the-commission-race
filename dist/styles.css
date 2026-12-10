@@ -270,7 +270,17 @@ dialog::backdrop { background: #030b0bba; }
 .card-details-header h2 { font-size: clamp(1.4rem, 4vw, 2rem); }
 .card-details-header form { flex: none; }
 .details-layout { display: grid; grid-template-columns: minmax(12rem, .9fr) minmax(0, 1.25fr); gap: 1rem; margin-top: .8rem; }
-.details-portrait .card-art { aspect-ratio: 4 / 3; }
+.details-portrait { display: grid; align-content: start; justify-items: center; gap: .5rem; }
+.details-portrait .card-art { width: min(100%, 17rem, 36dvh); aspect-ratio: 2 / 3; }
+.details-portrait .card-art::before { inset: 50% auto auto 50%; width: 150%; transform: translate(-50%, -50%); }
+.details-portrait .card-art img { object-position: center; transform: none; }
+.full-art-dialog { width: min(calc(100% - 1.3rem), 58rem); max-height: 94dvh; }
+.full-art-dialog .section-head { margin-bottom: .65rem; }
+.full-art-dialog .section-head form { flex: none; }
+#full-art-content { display: grid; place-items: center; }
+#full-art-content > img { display: block; max-width: 100%; max-height: 76dvh; object-fit: contain; }
+#full-art-content .card-art { width: min(70vw, 76dvh); aspect-ratio: 1; }
+#full-art-content .card-art::before { top: 50%; transform: translateY(-50%); }
 .details-body { display: grid; align-content: start; gap: .42rem; line-height: 1.5; }
 .details-body h3, .details-terms h3 { margin-top: .3rem; color: #f1cb97; font-size: .9rem; letter-spacing: .025em; }
 .details-body p, .details-terms dd { font-size: .94rem; color: #e5eee8; }
@@ -301,7 +311,6 @@ dialog::backdrop { background: #030b0bba; }
   .catalog { grid-template-columns: repeat(auto-fill, minmax(8.7rem, 1fr)); }
   .duel-shortcuts, .lab-shortcuts { grid-column: auto; }
   .details-layout { grid-template-columns: minmax(0, 1fr); }
-  .details-portrait .card-art { max-height: 14rem; aspect-ratio: 16 / 7; }
 }
 @media (max-width: 35rem) {
   .masthead, main { width: calc(100% - .85rem); }
@@ -331,7 +340,6 @@ dialog::backdrop { background: #030b0bba; }
   .duel-shortcuts { flex-wrap: nowrap; overflow-x: auto; }
   .duel-shortcuts a { white-space: nowrap; }
   .card-details-dialog { padding: .75rem; }
-  .details-portrait .card-art { max-height: 10rem; }
 }
 
 @media (max-width: 35rem) and (orientation: portrait) {
