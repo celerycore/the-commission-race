@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=portrait-art";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=astraeum-art";
 
 export const BASE_MANA_CAP = 8;
 export const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -555,7 +555,7 @@ function cleanDefeated(game, afterRemoval) {
     if (definition.fallen === "draw") draw(game, side, 1);
     if (definition.fallen === "shade") summon(game, side, { id: "shade", uid: ++game.seq });
     if (definition.fallen?.kind === "randomEnemyDamage") {
-      randomEnemyDamage(game, side, definition.fallen.amount, definition);
+      randomDamage(game, [game.players[other(side)]], definition.fallen.amount, definition);
       cleanDefeated(game);
     }
   }
@@ -582,7 +582,7 @@ function triggerUnitLeave(game, side, unit) {
   const unitDefinition = card(unit.id);
   let triggered = false;
   if (unitDefinition.onLeave?.kind === "randomEnemyDamage") {
-    randomEnemyDamage(game, side, unitDefinition.onLeave.amount, unitDefinition);
+    randomDamage(game, [game.players[other(side)]], unitDefinition.onLeave.amount, unitDefinition);
     triggered = true;
   }
   for (const item of unit.items) {
@@ -608,13 +608,12 @@ function moveUnitsOffField(game, moves, source) {
   for (const { side, unit } of moves) triggerUnitLeave(game, side, unit);
 }
 
-function randomEnemyDamage(game, side, amount, source) {
-  const enemy = game.players[other(side)];
-  const candidates = [...enemy.board.filter((unit) => unit.hp > 0), enemy];
+function randomDamage(game, workshops, amount, source) {
+  const candidates = workshops.flatMap((workshop) => [...workshop.board.filter((unit) => unit.hp > 0), workshop]);
   const target = candidates[Math.floor(game.random() * candidates.length)];
   const damage = hitWithCard(game, target, amount, source);
-  const targetName = target === enemy ? enemy.name : card(target.id).name;
-  log(game, `${source?.name ?? game.players[side].name} deals ${damage} damage to ${targetName}.`, "impact");
+  const targetName = target.uid === undefined ? target.name : card(target.id).name;
+  log(game, `${source.name} deals ${damage} damage to ${targetName}.`, "impact");
 }
 
 function effect(game, side, instruction, key = "", source, returns = []) {
@@ -687,8 +686,9 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       hitWithCard(game, subject, fireballDamage(player.mana), source);
       player.mana = 0;
       break;
+    case "randomDamage":
     case "randomEnemyDamage":
-      randomEnemyDamage(game, side, amount, source);
+      randomDamage(game, kind === "randomDamage" ? game.players : [enemy], amount, source);
       break;
     case "heal":
     case "healWorkshop": {

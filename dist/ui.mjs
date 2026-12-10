@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=portrait-art";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=astraeum-art";
 import {
   fireballDamage, isFrozen, actor, attune, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=portrait-art";
-import { rivalStep } from "./rival.mjs?v=portrait-art";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=portrait-art";
-import { mechanics } from "./glossary.mjs?v=portrait-art";
+} from "./game.mjs?v=astraeum-art";
+import { rivalStep } from "./rival.mjs?v=astraeum-art";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=astraeum-art";
+import { mechanics } from "./glossary.mjs?v=astraeum-art";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=interrupt-clarity";
 
@@ -232,6 +232,8 @@ function cardExplanation(definition) {
     notes.push("Choose a Unit already on either field or either Workshop. During Clash Interrupt, it gains Ward 1 when the Slime resolves, before combat damage. If an Interrupt answers the Slime, that answer resolves first and can remove the target before Ward is granted. Ward is consumed as it absorbs damage.");
   } else if (definition.enter?.kind === "ward" && definition.enter.target === "ally") {
     notes.push(`Choose an allied Unit already on the field or your Workshop. During Clash Interrupt, the target gains Ward ${definition.enter.amount} before combat damage. Ward is consumed as it absorbs damage.`);
+  } else if (definition.enter?.kind === "randomDamage") {
+    notes.push("Every Unit on either field, including Astraeum Apprentice itself, and both Workshops are possible targets. The target is chosen automatically.");
   } else if (definition.enter?.kind === "randomEnemyDamage" || definition.onLeave?.kind === "randomEnemyDamage") {
     notes.push("Each rival Unit and the rival Workshop is a possible random target. If the rival field is empty, the Workshop is hit.");
   } else if (definition.effect?.kind === "cancelOrRemove") {

@@ -102,3 +102,41 @@ test("Flanking Courier draws only after damaging the Workshop while another atta
     assert.equal(player.hand.length, drawn);
   }
 });
+
+test("Astraeum Apprentice can hit either Workshop or Unit, including itself", () => {
+  const targets = ["u101", "u100", "p0", "u102", "p1"];
+  for (const [index, target] of targets.entries()) {
+    const game = duel();
+    const [owner, rival] = game.players;
+    owner.affinities.push("Lightning");
+    owner.hand = [entry("spark", 100)];
+    owner.board = [unit("runner", 101, 1)];
+    rival.board = [unit("tidemote", 102, 2)];
+    game.random = () => (index + 0.5) / targets.length;
+    game.battleEffects = [];
+    assert.ok(play(game, 100));
+    assert.deepEqual(game.battleEffects.filter(({ kind }) => kind === "hit").map((hit) => hit.target), [target]);
+    const apprentice = owner.board.find(({ uid }) => uid === 100);
+    if (target === "u100") {
+      assert.equal(apprentice, undefined);
+      assert.ok(owner.discard.some(({ uid }) => uid === 100));
+    } else {
+      assert.equal(power(apprentice, game), 2);
+      assert.equal(apprentice.hp, 1);
+    }
+  }
+});
+
+test("Astraeum Conductor still targets the rival side when it leaves", () => {
+  const game = duel();
+  const [owner, rival] = game.players;
+  owner.hand = [entry("backwash", 100)];
+  rival.board = [unit("conductor", 101, 2)];
+  rival.board.push(unit("runner", 102, 1));
+  game.random = () => 0.99;
+  assert.ok(play(game, 100, "u101"));
+  passEmptyInterrupts(game);
+  assert.equal(owner.hp, 19);
+  assert.equal(rival.hp, 20);
+  assert.deepEqual(rival.hand, [entry("conductor", 101)]);
+});

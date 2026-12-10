@@ -202,9 +202,9 @@ export const cards = [
       flavor: "All it wanted was a cuddle.", enter: { kind: "freeze" }, onThaw: true }),
   interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun a rival Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 
-  unit("spark", "Spark Apprentice", "Lightning", 1, 1, 1, "Mage",
-    "On Deploy, deal 1 damage to a random rival Unit or the rival Workshop.",
-    { enter: { kind: "randomEnemyDamage", amount: 1 } }),
+  unit("spark", "Astraeum Apprentice", "Lightning", 1, 2, 1, "Mage",
+    "On Deploy, deal 1 damage to a random Unit or Workshop.",
+    { art: "./art/astraeum-apprentice.webp", enter: { kind: "randomDamage", amount: 1 } }),
   unit("riona", "Riona, Volthazar Bearer", "Lightning", 4, 3, 2, "Brawler",
     `${rushRule}\nOn Hit Workshop, return your most recently discarded Lightning Interrupt Tactic to hand.`,
     {
@@ -213,7 +213,7 @@ export const cards = [
     }),
   unit("conductor", "Astraeum Conductor", "Lightning", 4, 4, 2, "Mage",
     "On Leave, deal 1 damage to a random rival Unit or the rival Workshop.",
-    { onLeave: { kind: "randomEnemyDamage", amount: 1 } }),
+    { art: "./art/astraeum-conductor.webp", onLeave: { kind: "randomEnemyDamage", amount: 1 } }),
   unit("astra-slime", "Astra Slime", "Lightning", 4, 2, 2, "Slime",
     `${rushRule}\nOn Hit Workshop, draw a card.`,
     { art: "./art/astra-slime.webp", rush: true, onHit: { against: "Workshop", kind: "draw", amount: 1 } }),
@@ -321,7 +321,7 @@ export const presets = [
   },
   {
     id: "riona", name: "Riona’s Volthazar", role: "Lightning tempo",
-    plan: "Open with Spark Apprentice and the Capital Guild Vanguard. Hold Lightning Punch for a blocker so Riona can hit the Workshop and recover a Lightning Interrupt Tactic.",
+    plan: "Open with Astraeum Apprentice and the Capital Guild Vanguard. Hold Lightning Punch for a blocker so Riona can hit the Workshop and recover a Lightning Interrupt Tactic.",
     cards: expand([
       ["spark", 2], ["riona", 2], ["aelune", 2], ["duelist", 2],
       ["flanking-courier", 2], ["conductor", 1],
