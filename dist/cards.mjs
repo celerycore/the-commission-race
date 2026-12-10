@@ -2,7 +2,7 @@ export const ELEMENTS = ["Fire", "Water", "Earth", "Wind", "Ice", "Lightning", "
 export const ELEMENTLESS = "Elementless";
 export const CARD_TYPES = ["Unit", "Tactic", "Item"];
 export const DECK_SIZE = 21;
-export const MAX_COPIES = 3;
+export const MAX_COPIES = 2;
 export const START_HP = 20;
 export const MAX_MANA = 12;
 export const MANA_BOOST = 1;
@@ -34,6 +34,9 @@ export const cards = [
   unit("runner", "Cinder Runner", "Fire", 1, 1, 1, "Scout", rushRule, { rush: true }),
   unit("duelist", "Capital Guild Vanguard", "Fire", 2, 2, 1, "Warrior", rushRule,
     { rush: true, art: "./art/capital-guild-vanguard-armored.webp" }),
+  unit("flanking-courier", "Flanking Courier", "Fire", 2, 2, 1, "Scout",
+    `${rushRule}\nOn Hit Workshop, if the rival assigned a blocker to another attacker this combat, draw a card.`,
+    { rush: true, onHit: { against: "Workshop", kind: "draw", amount: 1, requiresOtherAssignedBlock: true } }),
   unit("dungeon-survivor", "Dungeon Survivor", "Fire", 3, 3, 1, "Berserker",
     `You must be Fire attuned to deploy this card.\n${rushRule}`,
     { art: "./art/dungeon-survivor.webp", requiresAttunement: true, rush: true }),
@@ -96,6 +99,9 @@ export const cards = [
     effect: { kind: "damage", amount: 1, target: "enemy", bonus: { element: "Fire", amount: 1 } },
     art: "./art/water-ball.webp",
   },
+  tactic("sound-the-depths", "Sound the Depths", "Water", 1,
+    "Look at the top three cards of your deck, or as many as remain. Put one into your hand if able. Put the rest on the bottom in any order.",
+    "soundDepths", 3),
   tactic("mend", "Tidal Mend", "Water", 2, "Heal an allied Unit or your Workshop by 3.", "heal", 3, "ally"),
   interruptTactic("backwash", "Backwash", "Water", 2, "Return a rival Unit to its owner's hand.", "bounce", 0, "enemyUnit"),
 
@@ -125,6 +131,9 @@ export const cards = [
   unit("windrunner", "Capital Windrunner", "Wind", 1, 2, 1, "Scout", ""),
   unit("glider", "Falkirk Glider", "Wind", 2, 1, 2, "Scout", "On Deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
   unit("strider", "Azure Forest Strider", "Wind", 3, 2, 3, "Scout", rushRule, { rush: true }),
+  unit("last-light-courier", "Last-Light Courier", "Wind", 3, 2, 2, "Scout",
+    `${rushRule}\nOn Deploy, if your deck has five or fewer cards, this Unit gets +2 ATK this turn.`,
+    { rush: true, enter: { kind: "boost", amount: 2, maxDeckSize: 5 } }),
   unit("codex-slime", "Codex Slime", "Wind", 5, 2, 3, "Slime",
     "On Deploy, attune a missing affinity of your choice, then draw a card.",
     { art: "./art/codex-slime.webp", enter: { kind: "attune", target: "missingAffinity", draw: 1 } }),
@@ -298,45 +307,47 @@ export const presets = [
     id: "aelune-strategems", name: "Aelune’s Strategems", role: "Fire tactics",
     plan: "Open with Rush Units and use Summon Foxfire to hold the field. Clear a lane with Fire Wall, then finish with Fireball.",
     cards: expand([
-      ["aelune", 3], ["runner", 3], ["duelist", 3], ["snap", 1], ["foxfire", 3],
+      ["aelune", 2], ["runner", 2], ["duelist", 2], ["snap", 1], ["foxfire", 2],
+      ["dungeon-survivor", 1], ["summon-will-o-wisp", 1], ["flanking-courier", 2],
       ["fire-wall", 2], ["flame-javelin", 1], ["flame-shield", 2], ["fireball", 2], ["volley", 1],
     ]),
   },
   {
     id: "rush", name: "Cinerosa Rush", role: "Aggro",
     plan: "Deploy cheap Rush Units and turn open lanes into damage. Use Aelune to recover a spent Tactic.",
-    cards: expand([["runner",3],["duelist",3],["aelune",2],["volley",2],["snap",2],["windrunner",3],["glider",2],["strider",1],["tailwind",1],["slipstream",2]]),
+    cards: expand([["runner",2],["duelist",2],["aelune",2],["volley",2],["snap",2],["windrunner",2],["flanking-courier",1],["dungeon-survivor",1],["last-light-courier",1],["glider",2],["strider",1],["tailwind",1],["slipstream",2]]),
   },
   {
     id: "riona", name: "Riona’s Volthazar", role: "Lightning tempo",
     plan: "Open with Spark Apprentice and the Capital Guild Vanguard. Hold Lightning Punch for a blocker so Riona can hit the Workshop and recover a Lightning Interrupt Tactic.",
     cards: expand([
-      ["spark", 3], ["riona", 3], ["aelune", 2], ["duelist", 3],
+      ["spark", 2], ["riona", 2], ["aelune", 2], ["duelist", 2],
+      ["flanking-courier", 2], ["conductor", 1],
       ["knuckle-dusters", 2], ["lightning-punch", 2], ["arc", 2], ["static", 2], ["volley", 2],
     ]),
   },
   {
     id: "control", name: "Glacial Sanctuary", role: "Control",
     plan: "Stabilize with Blue Alchemy Slime and use Number Five’s On Thaw to freeze a threat. Deploy Edelweiss before Icicle Disaster to Freeze the rival field.",
-    cards: expand([["familiar",2],["adept",2],["edelweiss",2],["icicle",1],["stasis",2],["number-five",1],["tidemote",2],["keeper",1],["lookout",2],["backwash",2],["celestine",2],["renewal",1],["luminous",1]]),
+    cards: expand([["familiar",2],["adept",2],["edelweiss",2],["icicle",1],["stasis",2],["number-five",1],["tidemote",2],["keeper",1],["lookout",2],["backwash",2],["celestine",2],["sound-the-depths",1],["luminous",1]]),
   },
   {
     id: "reclaim", name: "Bellgrave Reclamation", role: "Sacrifice",
     plan: "Hold lanes with Clayguards while the Revenants trade. Recover fallen Units with Evelyne and Grave Recall.",
-    cards: expand([["informant",3],["revenant",3],["evelyne",2],["offering",2],["recall",2],["void",2],["sentry",2],["clayguard",2],["brace",1],["backwash",1],["keeper",1]]),
+    cards: expand([["informant",2],["revenant",2],["black-slime",2],["evelyne",2],["offering",2],["recall",2],["void",2],["sentry",2],["clayguard",2],["brace",1],["backwash",1],["keeper",1]]),
   },
   {
     id: "toolbox", name: "Outlander Toolbox", role: "Eight-affinity brew",
     plan: "Lead with Lightning, then access all eight affinities for answers such as Backwash, Stasis, and Void Screen.",
-    cards: expand([["spark",2],["riona",3],["arc",2],["static",1],["runner",2],["duelist",1],["lookout",1],["backwash",1],["clayguard",1],["lightning-punch",1],["glider",2],["adept",1],["stasis",1],["celestine",1],["void",1]]),
+    cards: expand([["spark",2],["riona",2],["astra-slime",1],["arc",2],["static",1],["runner",2],["duelist",1],["lookout",1],["backwash",1],["clayguard",1],["lightning-punch",1],["glider",2],["adept",1],["stasis",1],["celestine",1],["void",1]]),
   },
   {
     id: "gart", name: "Gart’s Atelier", role: "Alchemy midrange",
     plan: "Open with an Informant or Acolyte, then add Clayguards and Slimes. Use Void Screen to clear a lane, then deploy the Marble Golem and trade spare Units for cards.",
     cards: expand([
-      ["gart", 2], ["black-slime", 2], ["informant", 1], ["void", 3], ["evocation-gravity", 1],
+      ["gart", 2], ["black-slime", 2], ["informant", 1], ["void", 2], ["evocation-gravity", 2],
       ["white-slime", 2], ["acolyte", 2], ["defense-potion", 2],
-      ["sentry", 1], ["clayguard", 3], ["automaton", 1], ["marble-golem", 1],
+      ["sentry", 2], ["clayguard", 2], ["automaton", 1], ["marble-golem", 1],
     ]),
   },
 ];

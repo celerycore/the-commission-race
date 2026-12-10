@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=execute-light";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=two-copy-prototypes";
 import {
   fireballDamage, isFrozen, actor, attune, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
-  recyclable, recycle, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
+  recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=interrupt-notices";
-import { rivalStep } from "./rival.mjs?v=interrupt-notices";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=execute-light";
-import { mechanics } from "./glossary.mjs?v=hybrid-interrupt-fix";
+} from "./game.mjs?v=two-copy-prototypes";
+import { rivalStep } from "./rival.mjs?v=two-copy-prototypes";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=two-copy-prototypes";
+import { mechanics } from "./glossary.mjs?v=two-copy-prototypes";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=interrupt-clarity";
 
@@ -79,7 +79,7 @@ const names = () => game.players.map((player) => player.name);
 const phaseTitle = {
   mulligan: "Opening hand", attune: "Attunement", deploy: "Deployment",
   attack: "Declare attacks", block: "Assign blocks", "post-deploy": "Post-Attack Deployment",
-  thaw: "On Thaw", over: "Duel result",
+  "sound-depths": "Sound the Depths", thaw: "On Thaw", over: "Duel result",
 };
 
 function button(action, label, { value, disabled = false, primary = false, pressed, key, accessible } = {}) {
@@ -964,6 +964,14 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
           : button("confirm-blocks", "Confirm Blockers", { primary: true }) + button("blocks", "Lock Combat", { disabled: true });
         break;
       }
+      case "sound-depths":
+        prompt = game.depths.selected === undefined ? "Choose a card to put into your hand."
+          : "Choose which card goes above the other on the bottom of your deck.";
+        controls = depthChoices(game).map(({ id, uid }) =>
+          button("choose-depth-card", accessibleCardName(card(id)), { value: uid, key: `depth-card-${uid}` }) +
+          button("card-details", "ⓘ", { value: id, accessible: `Details for ${accessibleCardName(card(id))}` })
+        ).join("");
+        break;
       case "thaw":
         prompt = `${card(game.thaws[0].id).name} thawed. Tap a rival Unit to Freeze it and draw a card.`;
         break;
@@ -1329,6 +1337,7 @@ function expireDecision() {
     case "attack": advance(() => lockAttacks(game, input.attackers)); break;
     case "block": advance(() => lockBlocks(game, input.blocks)); break;
     case "interrupt": advance(() => passInterrupt(game, "Time expired")); break;
+    case "sound-depths": advance(() => chooseDepthCard(game, depthChoices(game)[0].uid)); break;
     case "thaw": advance(() => resolveThaw(game, thawTargets(game)[0])); break;
   }
 }
@@ -1485,6 +1494,7 @@ document.addEventListener("click", (event) => {
     }
     case "cast": advance(() => play(game, input.card, input.target, input.sacrifices, input.returns,
       value === "delete" ? input.deletions : [])); break;
+    case "choose-depth-card": advance(() => chooseDepthCard(game, uid)); break;
     case "recycle": advance(() => recycle(game, uid), uid); break;
     case "mulligan": advance(() => mulligan(game, input.mulligan)); break;
     case "attune": advance(() => attune(game, value)); break;

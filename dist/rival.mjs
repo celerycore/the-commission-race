@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=execute-light";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=two-copy-prototypes";
 import {
-  actor, attune, cardElements, bearerAutoEffect, blockableAttackers, controlsEdelweiss, effectForTarget, executeOutcome, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
+  actor, attune, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, effectForTarget, executeOutcome, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, workshopKey,
-} from "./game.mjs?v=interrupt-notices";
+} from "./game.mjs?v=two-copy-prototypes";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -164,6 +164,7 @@ function rateEffect(game, side, option, key, returns = []) {
       sum + (isFrozen(unit) ? -1 : unit.hp + unit.ward <= amount ? 3 + power(unit, game) / 2 : 0.5), 0) + (game.phase === "deploy" && eligibleAttackers(game).length
       ? Math.min(enemy.board.filter((unit) => !unit.exhausted && !unit.stunned && !isFrozen(unit) && !isBound(unit) && !unit.cannotBlock).length,
         eligibleAttackers(game).length) * 1.5 : 0);
+    case "soundDepths": return mine.deck.length ? (mine.hand.length < 4 ? 3.4 : 2.1) : 0;
     case "draw": return mine.deck.length < amount ? 0 : mine.hand.length < 4 ? 4.3 : 2.1;
     case "attune": {
       const extraAffinity = key ? 1 + affinityValue(mine, key.slice(1), mine.mana - option.cost) / 4 : 0;
@@ -296,6 +297,18 @@ export function rivalStep(game) {
         if (entry) return recycle(game, entry.uid);
       }
       return isDeploymentPhase(game.phase) ? lockDeployment(game) : passInterrupt(game);
+    }
+    case "sound-depths": {
+      const options = depthChoices(game);
+      if (game.depths.selected === undefined) {
+        const value = (entry) => {
+          const definition = card(entry.id);
+          const cost = manaCost(player, definition);
+          return (cost <= player.mana ? 4 : 0) + (definition.type === "Unit" ? 2 : 0) - cost * 0.25;
+        };
+        options.sort((a, b) => value(b) - value(a));
+      }
+      return chooseDepthCard(game, options[0].uid);
     }
     case "thaw": {
       const value = (key) => {

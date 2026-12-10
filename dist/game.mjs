@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=execute-light";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=two-copy-prototypes";
 
 export const BASE_MANA_CAP = 8;
 export const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -120,6 +120,7 @@ export function actor(game) {
     case "mulligan": return game.choosing;
     case "interrupt": return game.window.actor;
     case "block": return other(game.active);
+    case "sound-depths": return game.depths.side;
     case "thaw": return game.thaws[0].side;
     default: return game.active;
   }
@@ -224,6 +225,35 @@ export function resolveThaw(game, target) {
   log(game, `${card(id).name} freezes ${card(unit.id).name} and draws a card.`, "impact");
   draw(game, side, 1);
   if (!checkWin(game)) resumeAfterThaw(game, game.thawResume);
+  return true;
+}
+
+export function depthChoices(game) {
+  if (game.phase !== "sound-depths") return [];
+  const { side, count, selected } = game.depths;
+  return game.players[side].deck.slice(0, count).filter(({ uid }) => uid !== selected);
+}
+
+export function chooseDepthCard(game, uid) {
+  if (!depthChoices(game).some((entry) => entry.uid === uid)) return false;
+  const { side, count, selected, resume } = game.depths;
+  if (selected === undefined && count === 3) {
+    game.depths.selected = uid;
+    return true;
+  }
+  const player = game.players[side];
+  const toHand = selected ?? uid;
+  const revealed = player.deck.splice(0, count);
+  player.hand.push(revealed.find((entry) => entry.uid === toHand));
+  const remaining = revealed.filter((entry) => entry.uid !== toHand);
+  if (selected !== undefined) {
+    player.deck.push(remaining.find((entry) => entry.uid === uid), remaining.find((entry) => entry.uid !== uid));
+  } else {
+    player.deck.push(...remaining);
+  }
+  log(game, `${name(game, side)} puts a card into hand with Sound the Depths.`);
+  delete game.depths;
+  resumeAfterThaw(game, resume);
   return true;
 }
 
@@ -669,6 +699,11 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       battleEffect(game, recipient, source, recipient.hp > previous ? `+${recipient.hp - previous} HP` : "Already at full HP");
       break;
     }
+    case "soundDepths": {
+      const count = Math.min(amount, player.deck.length);
+      if (count) game.depths = { side, count };
+      break;
+    }
     case "draw": draw(game, side, amount); break;
     case "attune":
       if (key[0] === "a") gainAffinity(game, side, key.slice(1));
@@ -721,7 +756,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       log(game, `${source.name} freezes both fields and locks thawing until ${player.name}’s next turn.`);
       break;
     case "boost":
-      if (unit) {
+      if (unit && (instruction.maxDeckSize === undefined || player.deck.length <= instruction.maxDeckSize)) {
         unit.boost += amount;
         battleEffect(game, unit, source, `+${amount} ATK`);
       }
@@ -886,6 +921,11 @@ function closeWindow(game) {
   if (checkWin(game)) return;
   const next = window.resumePhase ??
     (window.lane === "deployment" ? "attack" : window.lane === "clash" ? "combat" : "end-turn");
+  if (game.depths) {
+    game.depths.resume = next;
+    game.phase = "sound-depths";
+    return;
+  }
   resumeAfterThaw(game, next);
 }
 
@@ -1098,7 +1138,8 @@ function combat(game) {
       : `${source.name} clashes with ${card(target.id).name}.`, "impact");
     const targetType = hitWorkshop ? "Workshop" : "Unit";
     const trigger = source.onHit;
-    if (damage > 0 && trigger && (!trigger.against || trigger.against === targetType)) {
+    if (damage > 0 && trigger && (!trigger.against || trigger.against === targetType) &&
+        (!trigger.requiresOtherAssignedBlock || game.blocks.some(({ attack }) => unitKey(attack) !== strike.origin))) {
       onHitEffects.push({ trigger, source });
     }
   }
