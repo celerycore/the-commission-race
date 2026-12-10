@@ -759,10 +759,11 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
     --arena-padding: clamp(.22rem, .7vw, .5rem);
     --action-height: 4rem;
     --workshop-height: clamp(3.1rem, 5.8vw, 3.45rem);
-    grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
-    grid-template-rows: minmax(0, min(61dvh, 82vw)) minmax(var(--action-height), auto) clamp(4.45rem, 16dvh, 8rem) auto;
-    grid-template-areas: "inspector arena" "actions actions" "hand hand" "resources tools";
-    align-content: start;
+    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+    grid-template-rows: minmax(14rem, 1fr) minmax(var(--action-height), auto)
+                       clamp(4.45rem, 14dvh, 7.5rem) auto auto;
+    grid-template-areas: "arena arena" "actions actions" "hand hand"
+                         "inspector resources" "inspector tools";
     overflow: auto;
   }
   .arena {
@@ -845,4 +846,44 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
 }
 @media (orientation: landscape) and (max-height: 36rem) {
   .inspector-card:has(> .preview-recycle) { grid-template-rows: minmax(0, 1fr) auto auto auto; }
+}
+
+@media (orientation: portrait) {
+  .battlefield-screen .hand-card { padding: 0; }
+  .battlefield-screen .hand-card > .card-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: inherit;
+  }
+  .hand-card > .portrait-cost { z-index: 1; }
+  .hand-card > .portrait-stats {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 1;
+    padding: .2rem .13rem;
+    border-radius: 0;
+    background: #18140ee6;
+    color: #fff3d7;
+  }
+  .hand-card .portrait-stats span:nth-child(2) [aria-hidden="true"] { color: #ffc0b7; }
+  .hand-card :is(.card-name, .portrait-type), .hand-entry > .card-info-button { display: none; }
+
+  .card-inspector .inspector-card {
+    grid-template: "art" minmax(3.25rem, 1fr) "name" auto "rule" auto / minmax(0, 1fr);
+  }
+  .card-inspector .inspector-card:has(> .preview-recycle) {
+    grid-template: "art art" minmax(3.25rem, 1fr) "name recycle" auto "rule recycle" auto
+                   / minmax(0, 1fr) auto;
+  }
+  .inspector-type { display: none; }
+  .inspector-copy .card-rule { max-height: 2.95rem; }
+  .battlefield-screen .preview-recycle {
+    align-self: center;
+    inline-size: 2.65rem;
+    margin-inline: .18rem;
+    font-size: .54rem;
+  }
 }
