@@ -103,27 +103,23 @@ test("Flanking Courier draws only after damaging the Workshop while another atta
   }
 });
 
-test("Astraeum Apprentice can hit either Workshop or Unit, including itself", () => {
-  const targets = ["u101", "u100", "p0", "u102", "p1"];
+test("Astraeum Apprentice can hit either Workshop or another Unit, even another Apprentice", () => {
+  const targets = ["u101", "p0", "u102", "p1"];
   for (const [index, target] of targets.entries()) {
     const game = duel();
     const [owner, rival] = game.players;
     owner.affinities.push("Lightning");
     owner.hand = [entry("spark", 100)];
-    owner.board = [unit("runner", 101, 1)];
+    owner.board = [unit("spark", 101, 1)];
     rival.board = [unit("tidemote", 102, 2)];
     game.random = () => (index + 0.5) / targets.length;
     game.battleEffects = [];
     assert.ok(play(game, 100));
     assert.deepEqual(game.battleEffects.filter(({ kind }) => kind === "hit").map((hit) => hit.target), [target]);
     const apprentice = owner.board.find(({ uid }) => uid === 100);
-    if (target === "u100") {
-      assert.equal(apprentice, undefined);
-      assert.ok(owner.discard.some(({ uid }) => uid === 100));
-    } else {
-      assert.equal(power(apprentice, game), 2);
-      assert.equal(apprentice.hp, 1);
-    }
+    assert.ok(apprentice);
+    assert.equal(power(apprentice, game), 2);
+    assert.equal(apprentice.hp, 1);
   }
 });
 

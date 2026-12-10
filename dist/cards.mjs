@@ -203,8 +203,8 @@ export const cards = [
   interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun a rival Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
 
   unit("spark", "Astraeum Apprentice", "Lightning", 1, 2, 1, "Mage",
-    "On Deploy, deal 1 damage to a random Unit or Workshop.",
-    { art: "./art/astraeum-apprentice.webp", enter: { kind: "randomDamage", amount: 1 } }),
+    "On Deploy, deal 1 damage to a random target among all other Units and both Workshops.",
+    { art: "./art/astraeum-apprentice.webp", enter: { kind: "randomOtherDamage", amount: 1 } }),
   unit("riona", "Riona, Volthazar Bearer", "Lightning", 4, 3, 2, "Brawler",
     `${rushRule}\nOn Hit Workshop, return your most recently discarded Lightning Interrupt Tactic to hand.`,
     {

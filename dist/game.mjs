@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=astraeum-art";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=apprentice-targeting";
 
 export const BASE_MANA_CAP = 8;
 export const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -608,8 +608,10 @@ function moveUnitsOffField(game, moves, source) {
   for (const { side, unit } of moves) triggerUnitLeave(game, side, unit);
 }
 
-function randomDamage(game, workshops, amount, source) {
-  const candidates = workshops.flatMap((workshop) => [...workshop.board.filter((unit) => unit.hp > 0), workshop]);
+function randomDamage(game, workshops, amount, source, excludedUnit) {
+  const candidates = workshops.flatMap((workshop) => [
+    ...workshop.board.filter((unit) => unit.hp > 0 && unit !== excludedUnit), workshop,
+  ]);
   const target = candidates[Math.floor(game.random() * candidates.length)];
   const damage = hitWithCard(game, target, amount, source);
   const targetName = target.uid === undefined ? target.name : card(target.id).name;
@@ -686,9 +688,11 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       hitWithCard(game, subject, fireballDamage(player.mana), source);
       player.mana = 0;
       break;
-    case "randomDamage":
+    case "randomOtherDamage":
+      randomDamage(game, game.players, amount, source, unit);
+      break;
     case "randomEnemyDamage":
-      randomDamage(game, kind === "randomDamage" ? game.players : [enemy], amount, source);
+      randomDamage(game, [enemy], amount, source);
       break;
     case "heal":
     case "healWorkshop": {
