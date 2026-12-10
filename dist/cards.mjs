@@ -211,7 +211,7 @@ export const cards = [
       named: true, art: "./art/riona-volthazar-bearer.webp", rush: true,
       onHit: { against: "Workshop", kind: "recoverLatest", cardType: "Tactic", element: "Lightning", interruptOnly: true },
     }),
-  unit("conductor", "Astraeum Conductor", "Lightning", 4, 4, 2, "Mage",
+  unit("conductor", "Astraeum Conductor", "Lightning", 4, 4, 3, "Mage",
     "On Leave, deal 1 damage to a random rival Unit or the rival Workshop.",
     { art: "./art/astraeum-conductor.webp", onLeave: { kind: "randomEnemyDamage", amount: 1 } }),
   unit("astra-slime", "Astra Slime", "Lightning", 4, 2, 2, "Slime",

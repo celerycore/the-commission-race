@@ -127,7 +127,7 @@ test("Astraeum Conductor still targets the rival side when it leaves", () => {
   const game = duel();
   const [owner, rival] = game.players;
   owner.hand = [entry("backwash", 100)];
-  rival.board = [unit("conductor", 101, 2)];
+  rival.board = [unit("conductor", 101, 3)];
   rival.board.push(unit("runner", 102, 1));
   game.random = () => 0.99;
   assert.ok(play(game, 100, "u101"));

@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=lightning-bolt-art";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=conductor-hp";
 import {
   fireballDamage, isFrozen, actor, attune, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=lightning-bolt-art";
-import { rivalStep } from "./rival.mjs?v=lightning-bolt-art";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=lightning-bolt-art";
-import { mechanics } from "./glossary.mjs?v=lightning-bolt-art";
+} from "./game.mjs?v=conductor-hp";
+import { rivalStep } from "./rival.mjs?v=conductor-hp";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=conductor-hp";
+import { mechanics } from "./glossary.mjs?v=conductor-hp";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=interrupt-clarity";
 
