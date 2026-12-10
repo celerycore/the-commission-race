@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=apprentice-targeting";
+import { card } from "./cards.mjs?v=celestine-initiate";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.
@@ -92,6 +92,7 @@ const slots = [
   [86, "flanking-courier", "2026-12-10"],
   [87, "sound-the-depths", "2026-12-10"],
   [88, "last-light-courier", "2026-12-10"],
+  [89, "theocracy-initiate", "2026-12-10"],
 ];
 
 export const catalogNumber = (number) => String(number).padStart(3, "0");

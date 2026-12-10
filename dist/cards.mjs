@@ -21,9 +21,9 @@ const item = (id, name, element, cost, attackBonus, traits = {}) => ({
 });
 const fireTactic = (id, name, cost, rule, kind, amount, target, subtype = "Evocation") =>
   ({ ...tactic(id, name, "Fire", cost, rule, kind, amount, target), subtype });
-const withRecycle = (definition, recycleCost) => ({
+const withRecycle = (definition, recycleCost, extraRule = "") => ({
   ...definition, recycleCost,
-  rule: `${definition.rule}\nRecycle ${recycleCost}: Discard this card from your hand and draw a card.`,
+  rule: `${definition.rule}\nRecycle ${recycleCost}: Discard this card from your hand and draw a card.${extraRule ? ` ${extraRule}` : ""}`,
 });
 const rushRule = "Rush. Can attack this turn if deployed before combat.";
 const restlessRule = "Restless. This Unit can’t become Exhausted.";
@@ -234,8 +234,13 @@ export const cards = [
   unit("acolyte", "Lantern Acolyte", "Light", 1, 1, 2, "Cleric", "On Deploy, heal your Workshop by 1.", { enter: { kind: "healWorkshop", amount: 1 } }),
   unit("white-slime", "White Alchemy Slime", "Light", 2, 1, 2, "Slime", "On Deploy, heal your Workshop by 2.",
     { art: "./art/white-alchemy-slime.webp", enter: { kind: "healWorkshop", amount: 2 } }),
-  unit("celestine", "Sister Celestine", "Light", 3, 2, 3, "Cleric", "On Deploy, heal your Workshop by 3.",
-    { named: true, art: "./art/sister-celestine.webp", enter: { kind: "healWorkshop", amount: 3 } }),
+  withRecycle(unit("celestine", "Sister Celestine", "Light", 7, 3, 5, "Cleric",
+    "On Deploy, give your Workshop Ward 3 this turn if it has 8 HP or less, then heal it by 4.",
+    {
+      named: true, interrupt: true, art: "./art/sister-celestine.webp",
+      enter: { kind: "healWorkshop", amount: 4, criticalWard: { amount: 3, maxHp: 8 } },
+      onRecycle: { kind: "tokens", amount: 1, token: "theocracy-initiate" },
+    }), 3, "Then deploy a Theocracy Initiate token if there is space."),
   unit("paladin", "Theocracy Paladin", "Light", 4, 3, 4, "Paladin",
     "On Deploy, give target allied Unit or your Workshop Ward 2 this turn.",
     { interrupt: true, enter: { kind: "ward", amount: 2, target: "ally" } }),
@@ -286,6 +291,9 @@ const tokens = [
     "When defeated, deal 1 damage to a random rival Unit or Workshop.",
     { token: true, fallen: { kind: "randomEnemyDamage", amount: 1 } }),
   unit("clay", "Clay Construct", "Earth", 0, 1, 1, "Construct", "", { token: true }),
+  unit("theocracy-initiate", "Theocracy Initiate", "Light", 0, 1, 2, "Cleric",
+    "On Deploy, heal your Workshop by 1.",
+    { token: true, enter: { kind: "healWorkshop", amount: 1 } }),
   unit("shade", "Shade", "Dark", 0, 1, 1, "Undead", restlessRule,
     { art: "./art/shade.webp", restless: true, token: true }),
 ];

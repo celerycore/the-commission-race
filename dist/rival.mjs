@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=apprentice-targeting";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=celestine-initiate";
 import {
   actor, attune, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, effectForTarget, executeOutcome, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, workshopKey,
-} from "./game.mjs?v=apprentice-targeting";
+} from "./game.mjs?v=celestine-initiate";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;

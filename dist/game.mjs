@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=apprentice-targeting";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=celestine-initiate";
 
 export const BASE_MANA_CAP = 8;
 export const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -144,6 +144,13 @@ function hurt(target, amount) {
   target.ward -= amount - damage;
   target.hp -= damage;
   return damage;
+}
+
+function grantWard(game, recipient, amount, source) {
+  recipient.ward += amount;
+  const name = recipient.uid === undefined ? recipient.name : card(recipient.id).name;
+  log(game, `${source.name} gives Ward ${amount} to ${name}.`);
+  battleEffect(game, recipient, source, `+${amount} Ward`);
 }
 
 function hitWithCard(game, target, amount, source, strike) {
@@ -517,6 +524,8 @@ export function recycle(game, uid) {
   player.discard.push(entry);
   log(game, `${player.name} recycles ${definition.name}.`);
   draw(game, side, 1);
+  if (checkWin(game) || !definition.onRecycle) return true;
+  effect(game, side, definition.onRecycle, "", definition);
   checkWin(game);
   return true;
 }
@@ -699,6 +708,8 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       const recipient = kind === "healWorkshop" ? player : subject;
       if (!recipient) break;
       const previous = recipient.hp;
+      const { criticalWard } = instruction;
+      if (criticalWard && previous <= criticalWard.maxHp) grantWard(game, recipient, criticalWard.amount, source);
       recipient.hp = Math.min(kind === "heal" && unit ? maxHp(unit) : START_HP, recipient.hp + amount);
       battleEffect(game, recipient, source, recipient.hp > previous ? `+${recipient.hp - previous} HP` : "Already at full HP");
       break;
@@ -737,10 +748,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
     case "selfWard": {
       const recipient = kind === "ward" ? subject : unit;
       if (!recipient) break;
-      recipient.ward += amount;
-      const recipientName = recipient === unit ? card(unit.id).name : recipient.name;
-      log(game, `${source.name} gives Ward ${amount} to ${recipientName}.`);
-      battleEffect(game, recipient, source, `+${amount} Ward`);
+      grantWard(game, recipient, amount, source);
       break;
     }
     case "freeze":

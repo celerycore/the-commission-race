@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=apprentice-targeting";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=celestine-initiate";
 import {
   fireballDamage, isFrozen, actor, attune, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=apprentice-targeting";
-import { rivalStep } from "./rival.mjs?v=apprentice-targeting";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=apprentice-targeting";
-import { mechanics } from "./glossary.mjs?v=apprentice-targeting";
+} from "./game.mjs?v=celestine-initiate";
+import { rivalStep } from "./rival.mjs?v=celestine-initiate";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=celestine-initiate";
+import { mechanics } from "./glossary.mjs?v=celestine-initiate";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=interrupt-clarity";
 
@@ -200,6 +200,10 @@ function cardExplanation(definition) {
   }
   if (definition.recycleCost !== undefined) {
     notes.push(`Use the Recycle button beneath the card art during either Deployment phase to Recycle it for ${definition.recycleCost} mana. Recycle works without attunement or a target and resolves immediately.`);
+  }
+  if (definition.onRecycle?.kind === "tokens") {
+    const token = card(definition.onRecycle.token);
+    notes.push(`After drawing, deploy ${token.name}, a ${token.attack}/${token.hp} ${token.element} Token Unit – ${token.subtype}. ${token.rule} If your field is full, you still discard and draw.`);
   }
   if (definition.effect?.kind === "protectWorkshop") {
     notes.push("The Brush checks your affinities before +Shiori. Full protection covers the rest of the current turn through your rival’s next turn, even if you deploy it during their turn.");
@@ -700,11 +704,14 @@ function inspector(side, chosen, choices) {
   const price = chosen?.cost ?? (game.phase === "mulligan" || unit ? definition.cost : manaCost(player, definition));
   const recycleCost = definition.recycleCost;
   const canRecycle = choices.some((choice) => choice.entry.uid === entry.uid && choice.canRecycle);
+  const recycleHint = definition.onRecycle?.kind === "tokens"
+    ? `Discard and draw, then deploy ${card(definition.onRecycle.token).name} if there is space`
+    : "Discard this card and draw one card";
   const recycleAction = recycleCost === undefined ? "" : `
     <button type="button" class="preview-recycle" data-action="recycle" data-value="${entry.uid}"
       data-key="preview-recycle-${entry.uid}" ${canRecycle ? "" : "disabled"}
       aria-label="Recycle ${escape(definition.name)} for ${recycleCost} mana"
-      title="${canRecycle ? "Discard this card and draw one card" : "Recycle requires a card in hand, enough mana, and your Deployment phase"}">
+      title="${canRecycle ? escape(recycleHint) : "Recycle requires a card in hand, enough mana, and your Deployment phase"}">
       <img src="./art/recycle-preview.webp" alt="">
       <strong>Recycle</strong><small>${recycleCost} mana</small>
     </button>`;
@@ -1244,7 +1251,15 @@ function advance(change, recycleUid) {
   deadline = null;
   clearTimeout(aiTimer);
   if (discarded) {
-    replayRecycle(side, discarded, drawn, player.fatigue).then(finish, () => finish());
+    replayRecycle(side, discarded, drawn, player.fatigue).then(async (summary) => {
+      const recycleEffects = steps.flatMap((step) => step.effects);
+      if (!recycleEffects.length) return summary;
+      if (!drawn) {
+        input = emptyInput();
+        render();
+      }
+      return playBattleEffects(app.querySelector(".arena"), recycleEffects, effectAnnouncement, summary);
+    }).then(finish, () => finish());
     return;
   }
   const strip = app.querySelector(".phase-strip");
