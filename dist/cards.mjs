@@ -127,7 +127,7 @@ export const cards = [
     "When this Unit blocks, it gains Ward 1 this turn.",
     { blockWard: 1, art: "./art/spellblade-barrier-elf-regular.webp",
       specialArt: { chance: 0.01, path: "./art/spellblade-barrier-elf-special.webp" } }),
-  unit("archer-barrier-elf", "Archer Barrier Elf", "Earth", 3, 2, 2, "Archer",
+  unit("archer-barrier-elf", "Archer Barrier Elf", "Wind", 3, 2, 2, "Archer",
     "On Deploy, deal 1 damage to a target rival Unit or Workshop.",
     { enter: { kind: "damage", amount: 1, target: "enemy" },
       art: "./art/archer-barrier-elf-regular.webp", soakedArt: "./art/archer-barrier-elf-regular-wet.webp",
