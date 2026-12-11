@@ -212,9 +212,6 @@ function cardExplanation(definition) {
   if (definition.hpBonus && !definition.healOnAttach) {
     notes.push(`The bearer’s current and maximum HP both increase by ${definition.hpBonus}. It keeps any damage it has already taken.`);
   }
-  if (definition.specialArt) {
-    notes.push(`Each time this card enters your hand from the deck, it has a ${definition.specialArt.chance * 100}% chance to show its special artwork. Both versions have the same abilities.`);
-  }
   if (definition.requiresAttunement) {
     notes.push(`You must attune ${cardElements(definition).join(" and ")} before you can deploy this card.`);
   }
