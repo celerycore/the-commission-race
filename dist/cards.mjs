@@ -29,6 +29,8 @@ const rushRule = "Rush. Can attack this turn if deployed before combat.";
 const restlessRule = "Restless. This Unit can’t become Exhausted.";
 
 export const cards = [
+  { id: "disorientation-powder", name: "Disorientation Powder", element: "Wind", type: "Item", cost: 2, interrupt: true,
+    rule: "Apply Confuse to any Unit.", effect: { kind: "confuse", amount: 0, target: "anyUnit" } },
   unit("luna-slime", "Luna Slime", ELEMENTLESS, 0, 0, 1, "Slime", "",
     { art: "./art/luna-slime.webp" }),
   unit("runner", "Cinder Runner", "Fire", 1, 1, 1, "Scout", rushRule, { rush: true }),
