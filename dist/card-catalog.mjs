@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=earth-spellblade";
+import { card } from "./cards.mjs?v=guild-confuse";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.
@@ -98,6 +98,7 @@ const slots = [
   [92, "stone-skin", "2026-12-11"],
   [93, "spellblade-barrier-elf", "2026-12-11"],
   [94, "earthen-rampart", "2026-12-11"],
+  [95, "disorientation-powder", "2026-12-11"],
 ];
 
 export const catalogNumber = (number) => String(number).padStart(3, "0");
