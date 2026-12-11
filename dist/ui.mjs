@@ -85,9 +85,10 @@ const phaseTitle = {
   "sound-depths": "Sound the Depths", thaw: "On Thaw", over: "Duel result",
 };
 
-function button(action, label, { value, disabled = false, primary = false, pressed, key, accessible, specialArt } = {}) {
+function button(action, label, { value, disabled = false, primary = false, pressed, key, accessible, specialArt, soaked } = {}) {
   return `<button type="button" data-action="${action}" ${value === undefined ? "" : `data-value="${escape(value)}"`}
     ${specialArt ? "data-special-art" : ""}
+    ${soaked ? "data-soaked" : ""}
     ${key ? `data-key="${escape(key)}"` : ""} ${primary ? 'class="primary"' : ""} ${disabled ? "disabled" : ""}
     ${accessible ? `aria-label="${escape(accessible)}"` : ""}
     ${pressed === undefined ? "" : `aria-pressed="${pressed}"`}>${label}</button>`;
@@ -109,9 +110,10 @@ function mark(element, { iconOnly = false } = {}) {
     : `<span class="mark ${elementClass(element)}"><span class="element-icon" aria-hidden="true"></span><span>${name}</span></span>`;
 }
 
-function detailsButton(definition, specialArt) {
+function detailsButton(definition, specialArt, soaked) {
   return `<button type="button" class="card-info-button" data-action="card-details"
     ${specialArt ? "data-special-art" : ""}
+    ${soaked ? "data-soaked" : ""}
     data-value="${escape(definition.id)}" aria-label="Details for ${escape(definition.name)}"><span class="info-icon" aria-hidden="true">ⓘ</span> <span class="info-label">Details</span></button>`;
 }
 
@@ -137,15 +139,20 @@ function fieldAbilityIcons(definition, showLabels = false) {
   }).join("");
 }
 
-function artPath(definition, specialArt) {
+function artPath(definition, specialArt, soaked) {
+  if (soaked) {
+    if (specialArt && definition.specialArt?.soakedPath) return definition.specialArt.soakedPath;
+    if (!specialArt && definition.soakedArt) return definition.soakedArt;
+  }
   return specialArt && definition.specialArt ? definition.specialArt.path : definition.art;
 }
 
-function cardArt(definition, specialArt) {
-  const path = artPath(definition, specialArt);
+function cardArt(definition, specialArt, soaked) {
+  const path = artPath(definition, specialArt, soaked);
   if (path) {
+    const fallback = definition.soakedArt ? `<span class="card-art unit-art" style="--art-x: ${(ELEMENTS.indexOf(definition.element) % 4) * (100 / 3)}%; --art-y: ${ELEMENTS.indexOf(definition.element) < 4 ? 0 : 100}%"></span>` : "";
     return `<span class="card-art" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
-      <img src="${escape(path)}" alt="" draggable="false"></span>`;
+      ${fallback}<img src="${escape(path)}" alt="" draggable="false" onerror="this.remove()"></span>`;
   }
   const index = ELEMENTS.indexOf(definition.element);
   const column = (index % 4) * (100 / 3);
@@ -300,7 +307,7 @@ function relatedMechanics(definition) {
     .map(([term]) => mechanics.find(([name]) => name === term)).filter(Boolean);
 }
 
-function showCardDetails(id, specialArt) {
+function showCardDetails(id, specialArt, soaked) {
   const definition = card(id);
   if (!definition) return;
   cardDetailsTitle.innerHTML = cardName(definition);
@@ -308,8 +315,8 @@ function showCardDetails(id, specialArt) {
   const entry = catalogEntry(id);
   cardDetailsContent.innerHTML = `<div class="details-layout">
     <div class="details-portrait ${elementClass(definition.element)}">
-      ${cardArt(definition, specialArt)}
-      ${button("full-card-art", "View full card art", { value: id, specialArt })}
+      ${cardArt(definition, specialArt, soaked)}
+      ${button("full-card-art", "View full card art", { value: id, specialArt, soaked })}
     </div>
     <div class="details-body">
       <div class="details-meta">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
@@ -330,12 +337,12 @@ function showCardDetails(id, specialArt) {
   cardDetails.showModal();
 }
 
-function showFullCardArt(id, specialArt) {
+function showFullCardArt(id, specialArt, soaked) {
   const definition = card(id);
   if (!definition || !cardDetails.open || fullCardArt.open) return;
   fullArtTitle.textContent = definition.name;
-  const label = `${specialArt ? "Special artwork" : "Artwork"} for ${definition.name}`;
-  const path = artPath(definition, specialArt);
+  const label = `${soaked ? "Soaked " : ""}${specialArt ? "Special artwork" : "Artwork"} for ${definition.name}`;
+  const path = artPath(definition, specialArt, soaked);
   fullArtContent.innerHTML = path
     ? `<img src="${escape(path)}" alt="${escape(label)}">`
     : `<div role="img" aria-label="${escape(label)}" class="${elementClass(definition.element)}">${cardArt(definition)}</div>`;
@@ -663,7 +670,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     return `<div class="field-entry${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
       <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls}>
         <span class="field-artwork">
-          ${cardArt(definition, unit.specialArt)}
+          ${cardArt(definition, unit.specialArt, unit.soaked)}
           <span class="field-badges">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${fieldAbilityIcons(definition)}</span>
         </span>
         <span class="field-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</span>
@@ -677,7 +684,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
           <span><b>${unit.hp}</b> <span>HP</span></span>
         </span>
       </button>
-      ${detailsButton(definition, unit.specialArt)}
+      ${detailsButton(definition, unit.specialArt, unit.soaked)}
     </div>`;
   }).join("");
   const emptySlots = '<div class="empty-slot" role="listitem" aria-label="Empty slot"></div>'.repeat(FIELD_LIMIT - player.board.length);
@@ -748,7 +755,7 @@ function inspector(side, chosen, choices) {
   return `<aside class="card-inspector ${elementClass(definition.element)}" aria-label="Card preview">
     <div class="inspector-card">
       <div class="inspector-art">
-        ${cardArt(definition, entry.specialArt)}
+        ${cardArt(definition, entry.specialArt, entry.soaked)}
         <span class="portrait-cost">${definition.token ? "" : `<b aria-label="${price} mana">${price}</b>`}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}</span>
       </div>
       ${recycleAction}
@@ -757,7 +764,7 @@ function inspector(side, chosen, choices) {
         <p class="inspector-type">${escape(typeLine(definition))}</p>
         ${definition.type === "Unit" ? cardStats(unit ? power(unit, game) : definition.attack, unit?.hp ?? definition.hp) : ""}
         ${definition.rule ? `<p class="card-rule" tabindex="0">${formatCardRule(definition.rule)}</p>` : ""}
-        ${detailsButton(definition, entry.specialArt)}
+        ${detailsButton(definition, entry.specialArt, entry.soaked)}
       </div>
     </div>
   </aside>`;
@@ -1466,8 +1473,8 @@ document.addEventListener("click", (event) => {
   const { action, value } = target.dataset;
   const uid = Number(value);
   switch (action) {
-    case "card-details": showCardDetails(value, target.hasAttribute("data-special-art")); return;
-    case "full-card-art": showFullCardArt(value, target.hasAttribute("data-special-art")); return;
+    case "card-details": showCardDetails(value, target.hasAttribute("data-special-art"), target.hasAttribute("data-soaked")); return;
+    case "full-card-art": showFullCardArt(value, target.hasAttribute("data-special-art"), target.hasAttribute("data-soaked")); return;
     case "rules": rules.showModal(); return;
     case "glossary": renderGlossary(); glossary.showModal(); return;
     case "sound":

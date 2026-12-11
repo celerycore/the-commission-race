@@ -104,6 +104,7 @@ const slots = [
   [98, "shock-capsule", "2026-12-11"],
   [99, "flash-bomb", "2026-12-11"],
   [100, "sleep-evocation", "2026-12-11"],
+  [101, "archer-barrier-elf", "2026-12-11"],
 ];
 
 export const catalogNumber = (number) => String(number).padStart(3, "0");
