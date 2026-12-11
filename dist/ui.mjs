@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=guild-confuse";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=status-effects";
 import {
-  fireballDamage, isFrozen, actor, attune, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
+  fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=guild-confuse";
-import { rivalStep } from "./rival.mjs?v=guild-confuse";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=guild-confuse";
-import { mechanics } from "./glossary.mjs?v=guild-confuse";
+} from "./game.mjs?v=status-effects";
+import { rivalStep } from "./rival.mjs?v=status-effects";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=status-effects";
+import { mechanics } from "./glossary.mjs?v=status-effects";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=interrupt-clarity";
 
@@ -38,7 +38,7 @@ const elementClass = (element) => element.toLowerCase();
 const other = (side) => 1 - side;
 const options = { yours: "rush", rival: "control", mode: "solo", first: "0", seconds: "0" };
 const emptyInput = () => ({
-  card: null, preview: null, target: null, sacrifices: [], returns: [], deletions: [], mulligan: [],
+  card: null, cardMode: null, preview: null, target: null, sacrifices: [], returns: [], deletions: [], mulligan: [],
   attackers: [], blocks: [], lane: null, blocksConfirmed: false,
 });
 
@@ -228,7 +228,7 @@ function cardExplanation(definition) {
   if (definition.effect?.kind === "protectWorkshop") {
     notes.push("The Brush checks your affinities before +Shiori. Full protection covers the rest of the current turn through your rival’s next turn, even if you deploy it during their turn.");
   } else if (definition.deploySacrifice) {
-    notes.push("Pay the usual mana cost. You can also select two allied Units on the field to sacrifice and draw two cards. Frozen Units cannot be sacrificed.");
+    notes.push("Pay the usual mana cost. You can also select two allied Units on the field to sacrifice and draw two cards. Frozen and Petrified Units cannot be sacrificed.");
   } else if (definition.enter?.kind === "attune") {
     notes.push("Choose an affinity you haven’t attuned yet. This is in addition to your turn’s Attune choice and doesn’t spend a Mana Boost.");
     if (definition.enter.draw) notes.push("Draw the card even if you already have all eight affinities.");
@@ -236,7 +236,7 @@ function cardExplanation(definition) {
   } else if (definition.onThaw) {
     notes.push("Number Five thaws when its Freeze expires or when any Fire card would damage it, unless an effect locks thawing. Choose a rival Unit when prompted. If the rival field is empty, draw a card immediately.");
   } else if (definition.effect?.kind === "icicleDisaster") {
-    notes.push("The damage always applies. If you control a Unit named Edelweiss when this Tactic resolves, the surviving rival Units become Frozen until your next turn.");
+    notes.push("The damage always applies. If you control a Unit named Edelweiss when this Tactic resolves, the surviving rival Units become Frozen through the end of your next turn.");
   } else if (definition.effect?.kind === "absoluteZero") {
     notes.push("This affects both fields, including Units and tokens that enter while the spell is active. Their normal On Deploy effects still resolve. Fire deals no damage to Frozen Units and cannot thaw them while Absolute Zero is active. The lock lifts at the start of your next turn.");
   } else if (definition.effect?.kind === "returnAllUnits") {
@@ -244,10 +244,10 @@ function cardExplanation(definition) {
   } else if (definition.effect?.kind === "execute") {
     notes.push("Choose a Unit on either field. Execute checks for a Light Star Unit when it resolves. Defeating the target triggers When Defeated. Removing or Deleting it skips When Defeated, and all three outcomes trigger On Leave.");
   } else if (definition.effect?.kind === "shatter") {
-    notes.push("Shatter checks the target when it resolves, after any response. Ward can absorb its damage, and a Frozen Unit is Deleted even if it has Ward. You draw a card after either result. A Unit that is Deleted leaves play without being defeated.");
+    notes.push("Shatter checks the target when it resolves, after any response. Ward can absorb its damage, and a Frozen or Petrified Unit is Deleted even if it has Ward. You draw a card after either result. A Unit that is Deleted leaves play without being defeated.");
   } else if (definition.effect?.kind === "shatterstorm") {
     notes.push("Choose one Wind Blade and one Mega Tornado from your hand or discard. You can use one from each pile. Both cards leave the duel as soon as you deploy Shatterstorm, even if your rival cancels it.");
-    notes.push("With Riki on your field, select any number of Units on either field before your rival can respond. On resolution, return the selected Units that are still present, then check which remaining Units are Frozen. Ward can absorb the damage. Draw one card even if both fields are empty.");
+    notes.push("With Riki on your field, select any number of Units on either field before your rival can respond. On resolution, return the selected Units that are still present, then check which remaining Units are Frozen or Petrified. Ward can absorb the damage. Draw one card even if both fields are empty.");
   } else if (definition.enter?.kind === "removeExhaustedOrDraw") {
     notes.push("Choose an Exhausted Unit on either side to Remove, or choose to draw. If no Unit is Exhausted, draw a card.");
   } else if (definition.enter?.target === "optionalUnit") {
@@ -272,6 +272,8 @@ function cardExplanation(definition) {
     notes.push("On an allied Unit, Wind Blade stays attached until that Unit leaves the field, then goes to your discard. On a rival Unit or the rival Workshop, it applies its damage and goes to your discard when it resolves.");
   } else if (definition.effect?.kind === "unblockable") {
     notes.push("Choose a Wind Unit on either field. During Clash Interrupt, Wind Walk cancels any block assigned to that Unit, so its attack hits the Workshop if it can still attack. The effect expires at the end of the current turn.");
+  } else if (definition.modes) {
+    notes.push("Choose a mode before choosing a target. Damage can hit either Workshop or any Unit. Apply Soaked can only target a Unit.");
   } else if (definition.effect?.target === "any") {
     notes.push("Choose any Unit or either Workshop, including your own.");
   } else if (definition.effect?.kind === "recover") {
@@ -636,7 +638,16 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     const statuses = [
       attacking && !lane ? "Attacking" : "",
       unit.unblockable ? "Unblockable" : "",
-      unit.thawLocked ? "Frozen · Thaw locked" : isFrozen(unit) ? "Frozen" : unit.stunned ? "Stunned" : unit.confusedUntil != null ? "Confused" : unit.cannotBlock ? "Can’t block" : unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
+      unit.thawLocked ? "Frozen · Thaw locked" : isFrozen(unit) ? "Frozen" : "",
+      unit.petrified ? "Petrified" : "",
+      unit.sleepTurns != null ? "Sleeping" : "",
+      unit.burnTurns != null ? "Burning" : "",
+      unit.soaked ? `Soaked ×${unit.soaked}` : "",
+      unit.stunnedUntil != null ? "Stunned" : "",
+      unit.confusedUntil != null ? "Confused" : "",
+      unit.blinded ? "Blinded" : "",
+      unit.cannotBlock ? "Can’t block" : "",
+      unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
       unit.ward ? `Ward ${unit.ward}` : "",
       definition.allAffinitySlimeAttack ? `${player.affinities.length}/${ELEMENTS.length} affinities` : "",
     ].filter(Boolean);
@@ -787,7 +798,10 @@ function handActions(side = actor(game)) {
 }
 
 function selectedPlay(choices = handActions()) {
-  return choices.find((item) => item.entry.uid === input.card);
+  const chosen = choices.find((item) => item.entry.uid === input.card);
+  if (!chosen?.modes) return chosen;
+  const selected = chosen.modes.find(({ id }) => id === input.cardMode);
+  return { ...chosen, targets: selected?.targets ?? [], selectedMode: selected };
 }
 
 const isBoardTarget = (key) => /^[up]\d+$/.test(key);
@@ -804,7 +818,7 @@ function playPopup(chosen) {
   const canPayMana = mana >= cost;
   const ready = playReady(chosen);
   const deletesReady = deleteCosts?.every(({ choices }) => choices.some(({ uid }) => input.deletions.includes(uid)));
-  const effect = definition.effect ?? definition.enter;
+  const effect = cardEffect(definition, chosen.selectedMode?.id);
   const sacrificeCount = definition.deploySacrifice?.count ?? 0;
   const sacrificeTargets = chosen.sacrifices ?? [];
   const returnTargets = chosen.returnTargets ?? [];
@@ -824,8 +838,11 @@ function playPopup(chosen) {
     return button("target", escape(label), { value: key, key: `target-${key}`, pressed: input.target === key });
   }).join("");
   return `<p class="popup-card"><strong>${escape(definition.name)}</strong>
-      ${targets.length ? `<span>${fireball ? `All mana · ${fireballDamage(mana - cost)} damage` : `${cost} mana`}</span>` : ""}</p>
+      ${targets.length || chosen.modes ? `<span>${fireball ? `All mana · ${fireballDamage(mana - cost)} damage` : `${cost} mana`}</span>` : ""}</p>
     ${definition.rule ? `<p class="popup-rule">${formatCardRule(definition.rule)}</p>` : ""}
+    ${chosen.modes ? `<div class="popup-choices" role="group" aria-label="Card mode">${chosen.modes.map(({ id, label, targets }) =>
+      button("card-mode", escape(label), { value: id, key: `card-mode-${id}`, pressed: input.cardMode === id, disabled: !targets.length })
+    ).join("")}</div>` : ""}
     ${oneClick ? "" : requiresDiscard ? `<label>Choose a Unit from discard
       <select id="discard-target" data-key="discard-target">
         <option value="" disabled ${input.target === null ? "selected" : ""}>Choose a Unit</option>
@@ -883,7 +900,7 @@ function renderActionPopup() {
       })).join("")}</div>`;
   } else {
     const chosen = selectedPlay(choices);
-    battleActionTitle.textContent = game.phase === "interrupt" ? "Deploy Interrupt" : chosen?.targets.length === 0 ? "Recycle" : "Deploy";
+    battleActionTitle.textContent = game.phase === "interrupt" ? "Deploy Interrupt" : chosen?.canRecycle && chosen.targets.length === 0 ? "Recycle" : "Deploy";
     battleActionContent.innerHTML = chosen ? playPopup(chosen) : `<p>Choose a card from your hand.</p>
       <div class="popup-choices">${choices.map(({ entry, definition, cost, deleteCosts, targets, canRecycle }) => {
         let label = deleteCosts ? (cost <= game.players[actor(game)].mana ? `${cost} mana or Delete cards` : "0 mana · Delete cards") : `${cost} mana`;
@@ -1035,7 +1052,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
 }
 
 function pendingMessage(move) {
-  return [card(move.entry.id).name, move.targetName].filter(Boolean).join(" → ");
+  return [card(move.entry.id).name, move.modeLabel, move.targetName].filter(Boolean).join(" · ");
 }
 
 function matchView() {
@@ -1090,6 +1107,7 @@ function selectHandCard(uid) {
   const choice = isHuman() ? handActions().find(({ entry }) => entry.uid === uid) : null;
   input.preview = uid;
   input.card = null;
+  input.cardMode = null;
   input.target = null;
   input.sacrifices = [];
   input.returns = [];
@@ -1346,6 +1364,7 @@ function cancelPlay() {
   const cardId = input.card;
   closeActionPopup();
   input.card = null;
+  input.cardMode = null;
   input.target = null;
   input.sacrifices = [];
   input.returns = [];
@@ -1530,6 +1549,13 @@ document.addEventListener("click", (event) => {
           : '.phase-commands [data-action="confirm-blocks"]')?.focus({ preventScroll: true });
       }
       break;
+    case "card-mode": {
+      if (!selectedPlay()?.modes?.some(({ id, targets }) => id === value && targets.length)) break;
+      input.cardMode = value;
+      input.target = null;
+      render();
+      break;
+    }
     case "target":
       if (game.phase === "thaw") advance(() => resolveThaw(game, value));
       else {
@@ -1550,7 +1576,7 @@ document.addEventListener("click", (event) => {
       break;
     }
     case "cast": advance(() => play(game, input.card, input.target, input.sacrifices, input.returns,
-      value === "delete" ? input.deletions : [])); break;
+      value === "delete" ? input.deletions : [], input.cardMode)); break;
     case "choose-depth-card": advance(() => chooseDepthCard(game, uid)); break;
     case "recycle": advance(() => recycle(game, uid), uid); break;
     case "mulligan": advance(() => mulligan(game, input.mulligan)); break;

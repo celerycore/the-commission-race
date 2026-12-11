@@ -28,9 +28,20 @@ const withRecycle = (definition, recycleCost, extraRule = "") => ({
 const rushRule = "Rush. Can attack this turn if deployed before combat.";
 const restlessRule = "Restless. This Unit can’t become Exhausted.";
 
+const guildItem = (id, name, element, cost, kind, status, interrupt = false) => ({
+  id, name, element, type: "Item", cost, interrupt,
+  rule: `Apply ${status} to any Unit.`,
+  flavor: "Capital Adventurers Guild",
+  effect: { kind, amount: 0, target: "anyUnit" },
+});
+
 export const cards = [
-  { id: "disorientation-powder", name: "Disorientation Powder", element: "Wind", type: "Item", cost: 2, interrupt: true,
-    rule: "Apply Confuse to any Unit.", effect: { kind: "confuse", amount: 0, target: "anyUnit" } },
+  guildItem("disorientation-powder", "Disorientation Powder", "Wind", 2, "confuse", "Confuse", true),
+  guildItem("incendiary-flask", "Incendiary Flask", "Fire", 2, "burn", "Burn"),
+  guildItem("shock-capsule", "Shock Capsule", "Lightning", 2, "stun", "Stunned", true),
+  guildItem("flash-bomb", "Flash Bomb", "Light", 1, "blind", "Blind", true),
+  tactic("petrification", "Petrification", "Earth", 4, "Petrify any Unit.", "petrify", 0, "anyUnit"),
+  tactic("sleep-evocation", "Sleep Evocation", "Dark", 3, "Put any Unit to Sleep.", "sleep", 0, "anyUnit"),
   unit("luna-slime", "Luna Slime", ELEMENTLESS, 0, 0, 1, "Slime", "",
     { art: "./art/luna-slime.webp" }),
   unit("runner", "Cinder Runner", "Fire", 1, 1, 1, "Scout", rushRule, { rush: true }),
@@ -97,8 +108,11 @@ export const cards = [
   }, 2),
   {
     id: "water-ball", name: "Water Ball", element: "Water", type: "Tactic", subtype: "Evocation", cost: 1,
-    rule: "Deal 1 damage to a rival Unit or the rival Workshop. If the target is a Fire Unit, deal 2 damage instead.",
-    effect: { kind: "damage", amount: 1, target: "enemy", bonus: { element: "Fire", amount: 1 } },
+    rule: "Choose one. Deal 1 Water damage to any Unit or Workshop (2 to a Fire Unit), or apply Soaked to any Unit.",
+    modes: [
+      { id: "damage", label: "Deal damage", effect: { kind: "damage", amount: 1, target: "any", bonus: { element: "Fire", amount: 1 } } },
+      { id: "soak", label: "Apply Soaked", effect: { kind: "soak", amount: 0, target: "anyUnit" } },
+    ],
     art: "./art/water-ball.webp",
   },
   tactic("sound-the-depths", "Sound the Depths", "Water", 1,
@@ -182,13 +196,13 @@ export const cards = [
   },
   {
     ...tactic("shatter", "Shatter", "Wind", 4,
-      "Target a Unit. If it is Frozen, Delete it. Otherwise, deal 1 damage to it. Draw a card.",
+      "Target a Unit. If it is Frozen or Petrified, Delete it. Otherwise, deal 1 damage to it. Draw a card.",
       "shatter", 1, "anyUnit"),
     subtype: "Evocation",
   },
   {
     ...tactic("shatterstorm", "Shatterstorm", "Wind", 9,
-      "You may Delete a Wind Blade and a Mega Tornado from your hand and/or discard to deploy this card without paying its original cost.\n+Riki: If you control Riki when you deploy this card, choose any number of Units on either field. Return those Units to their owners’ hands first.\nDelete all remaining Frozen Units. Deal 1 damage to all other remaining Units. Draw a card.",
+      "You may Delete a Wind Blade and a Mega Tornado from your hand and/or discard to deploy this card without paying its original cost.\n+Riki: If you control Riki when you deploy this card, choose any number of Units on either field. Return those Units to their owners’ hands first.\nDelete all remaining Frozen and Petrified Units. Deal 1 damage to all other remaining Units. Draw a card.",
       "shatterstorm", 1),
     subtype: "Evocation", unique: true, deployDelete: ["wind-blade", "mega-tornado"],
   },
@@ -220,7 +234,7 @@ export const cards = [
     "On Deploy, Freeze this Unit.\nOn Thaw, Freeze one target rival Unit and draw a card.",
     { named: true, art: "./art/number-five-slime-sicle.webp",
       flavor: "All it wanted was a cuddle.", enter: { kind: "freeze" }, onThaw: true }),
-  interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Stun a rival Unit this turn. It cannot attack or block.", "stun", 0, "enemyUnit"),
+  interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Freeze any Unit.", "freeze", 0, "anyUnit"),
 
   unit("spark", "Astraeum Apprentice", "Lightning", 1, 2, 1, "Mage",
     "On Deploy, deal 1 damage to a random target among all other Units and both Workshops.",

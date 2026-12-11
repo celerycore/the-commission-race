@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=guild-confuse";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=status-effects";
 
 export const BASE_MANA_CAP = 8;
 export const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -10,6 +10,7 @@ export const maxHp = (unit) => card(unit.id).hp +
 export const fireballDamage = (mana) => 1 + mana;
 export const missingAffinities = (player) => ELEMENTS.filter((element) => !player.affinities.includes(element));
 export function power(unit, game) {
+  if (unit.blinded) return 0;
   const definition = card(unit.id);
   const equippedAttack = unit.items.reduce((total, item) => total + card(item.id).effect.amount, 0);
   const owner = definition.subtype === "Slime" ? game?.players.find((player) => player.board.includes(unit)) : undefined;
@@ -30,8 +31,9 @@ export function executeOutcome(game, side, target) {
   if (!hasLightStar) return "Defeated";
   return card(target.id).element === "Dark" ? "Deleted" : "Removed";
 }
-const canFight = (unit) => !unit.stunned && !isFrozen(unit) && !isBound(unit);
-export const isFrozen = (unit) => unit?.frozenBy != null || Boolean(unit?.thawLocked);
+const canFight = (unit) => !isFrozen(unit) && !unit.petrified && unit.sleepTurns == null && !isBound(unit);
+export const isFrozen = (unit) => unit?.frozenUntil != null || Boolean(unit?.thawLocked);
+export const isShatterable = (unit) => isFrozen(unit) || Boolean(unit?.petrified);
 export const controlsEdelweiss = (game, side) => game.players[side].board.some((unit) =>
   unit.hp > 0 && card(unit.id).name.split(",")[0] === "Edelweiss");
 const controlsShiori = (game, side) => game.players[side].board.some((unit) =>
@@ -153,22 +155,127 @@ function grantWard(game, recipient, amount, source) {
   battleEffect(game, recipient, source, `+${amount} Ward`);
 }
 
+function clearOverriddenStatuses(unit) {
+  delete unit.confusedUntil;
+  delete unit.stunnedUntil;
+  delete unit.burnTurns;
+  delete unit.soaked;
+  delete unit.blinded;
+}
+
+function applyFreeze(game, side, unit, source) {
+  clearOverriddenStatuses(unit);
+  unit.frozenUntil = game.turn + (game.active === side ? 2 : 1);
+  battleEffect(game, unit, source, "Frozen");
+}
+
+export function statusCanAffect(kind, unit) {
+  if (!unit) return false;
+  const frozen = isFrozen(unit);
+  switch (kind) {
+    case "freeze": return true;
+    case "petrify": return !unit.petrified && !unit.soaked;
+    case "soak": return !frozen;
+    case "burn": return !frozen && !unit.petrified && !unit.soaked && unit.burnTurns == null;
+    case "sleep": return !unit.petrified && !unit.soaked && unit.burnTurns == null;
+    case "confuse": return !frozen && !unit.petrified && unit.sleepTurns == null &&
+      unit.stunnedUntil == null && unit.confusedUntil == null;
+    case "stun": return !frozen && !unit.petrified;
+    case "blind": return !frozen && !unit.petrified && unit.sleepTurns == null && !unit.blinded;
+    default: return false;
+  }
+}
+
+function applyStatus(game, kind, unit, owner, source) {
+  if (!unit) return;
+  const unitName = card(unit.id).name;
+  if (!statusCanAffect(kind, unit)) {
+    log(game, `${source.name} has no status effect on ${unitName}.`);
+    return;
+  }
+  const nextOwnerTurn = game.turn + (game.active === owner ? 2 : 1);
+  let label;
+  switch (kind) {
+    case "petrify":
+      clearOverriddenStatuses(unit);
+      delete unit.sleepTurns;
+      unit.petrified = true;
+      label = "Petrified";
+      break;
+    case "soak":
+      if (unit.petrified) {
+        delete unit.petrified;
+        label = "Petrify removed";
+      } else if (unit.burnTurns != null) {
+        delete unit.burnTurns;
+        label = "Burn removed";
+      } else {
+        const woke = unit.sleepTurns != null;
+        delete unit.sleepTurns;
+        unit.soaked = (unit.soaked ?? 0) + 1;
+        label = woke ? "Woke up · Soaked" : `Soaked ×${unit.soaked}`;
+      }
+      break;
+    case "burn":
+      delete unit.sleepTurns;
+      unit.burnTurns = 0;
+      label = "Burning";
+      break;
+    case "sleep":
+      delete unit.confusedUntil;
+      delete unit.stunnedUntil;
+      unit.sleepTurns = 0;
+      label = "Sleeping";
+      break;
+    case "confuse":
+      unit.confusedUntil = nextOwnerTurn;
+      label = "Confused";
+      break;
+    case "stun":
+      delete unit.confusedUntil;
+      delete unit.sleepTurns;
+      unit.stunnedUntil = nextOwnerTurn;
+      label = "Stunned";
+      break;
+    case "blind":
+      unit.blinded = true;
+      label = "Blinded";
+      break;
+  }
+  log(game, `${unitName} · ${label}.`);
+  battleEffect(game, unit, source, label);
+}
+
+function damageReaction(target, amount, source, strike) {
+  if (amount <= 0) return;
+  if (isFrozen(target) && source?.element === "Fire") return target.thawLocked ? "Thaw locked" : "Thawed";
+  if (source?.element === "Lightning") {
+    if (target.petrified) return "Lightning immunity";
+    if (target.sleepTurns != null) return "Woke up";
+  }
+  if (!strike && source?.element === "Water" && target.burnTurns != null) return "Burn extinguished";
+}
+
+export function damageBeforeWard(target, amount, source, strike) {
+  if (damageReaction(target, amount, source, strike)) return 0;
+  return target.petrified ? Math.max(0, amount - 1) : amount;
+}
+
 function hitWithCard(game, target, amount, source, strike) {
   const kind = strike ? "clash" : "hit";
-  if (amount > 0 && isFrozen(target) && source?.element === "Fire") {
-    if (target.thawLocked) {
-      log(game, `Absolute Zero keeps ${card(target.id).name} Frozen. ${source.name} deals no damage.`, "impact");
-      battleEffect(game, target, source, "Thaw locked · No damage", kind, strike);
-      return 0;
-    }
-    delete target.frozenBy;
-    triggerOnThaw(game, findUnit(game, target.uid).side, target);
-    log(game, `${source.name} thaws ${card(target.id).name}. The damage is prevented.`, "impact");
-    battleEffect(game, target, source, "Thawed · No damage", kind, strike);
+  const reaction = damageReaction(target, amount, source, strike);
+  if (reaction) {
+    if (reaction === "Thawed") {
+      delete target.frozenUntil;
+      triggerOnThaw(game, findUnit(game, target.uid).side, target);
+    } else if (reaction === "Woke up") delete target.sleepTurns;
+    else if (reaction === "Burn extinguished") delete target.burnTurns;
+    log(game, `${card(target.id).name} · ${reaction}. ${source.name} deals no damage.`, "impact");
+    battleEffect(game, target, source, `${reaction} · No damage`, kind, strike);
     return 0;
   }
   const wardBefore = target.ward;
-  const damage = hurt(target, amount);
+  const damage = hurt(target, damageBeforeWard(target, amount, source, strike));
   const absorbed = wardBefore - target.ward;
   if (amount > 0 || (strike && !strike.counter)) {
     const wardLabel = absorbed > 0 ? `Ward absorbed ${absorbed}` : "";
@@ -233,9 +340,7 @@ export function resolveThaw(game, target) {
   if (game.phase !== "thaw" || !thawTargets(game).includes(target)) return false;
   const { side, id } = game.thaws.shift();
   const unit = findUnit(game, Number(target.slice(1))).unit;
-  delete unit.confusedUntil;
-        unit.frozenBy = side;
-  battleEffect(game, unit, card(id), "Frozen");
+  applyFreeze(game, side, unit, card(id));
   log(game, `${card(id).name} freezes ${card(unit.id).name} and draws a card.`, "impact");
   draw(game, side, 1);
   if (!checkWin(game)) resumeAfterThaw(game, game.thawResume);
@@ -282,7 +387,6 @@ function startTurn(game, side) {
     for (const unit of board) {
       const wasFrozen = isFrozen(unit);
       if (thawLockEnded) delete unit.thawLocked;
-      if (unit.frozenBy === side) delete unit.frozenBy;
       if (wasFrozen && !isFrozen(unit)) triggerOnThaw(game, owner, unit);
     }
   }
@@ -408,7 +512,7 @@ export function targetLabel(game, key, effect) {
         return `Remove ${card(found.unit.id).name} · ${owner}${power(found.unit, game)}/${found.unit.hp}`;
       }
       const label = `${owner}${card(found.unit.id).name} · ${power(found.unit, game)}/${found.unit.hp}`;
-      return effect?.kind === "shatter" ? `${label} · ${isFrozen(found.unit) ? "Delete" : "Deal 1 damage"}` : label;
+      return effect?.kind === "shatter" ? `${label} · ${isShatterable(found.unit) ? "Delete" : "Deal 1 damage"}` : label;
     }
     case "p": return `${name(game, uid)} · ${Math.max(0, game.players[uid].hp)} HP`;
     case "a": return `Attune ${key.slice(1)}`;
@@ -425,7 +529,7 @@ export function targetLabel(game, key, effect) {
 }
 
 const sacrificeTargets = (game, side) => game.players[side].board
-  .filter((unit) => unit.hp > 0 && !isFrozen(unit)).map((unit) => unitKey(unit.uid));
+  .filter((unit) => unit.hp > 0 && !isShatterable(unit)).map((unit) => unitKey(unit.uid));
 
 function targets(game, side, effect) {
   const ally = game.players[side].board.map((unit) => unitKey(unit.uid));
@@ -468,11 +572,15 @@ function targets(game, side, effect) {
   }
 }
 
-function cardTargets(game, side, definition) {
+export const cardEffect = (definition, mode) => definition.modes
+  ? (mode == null ? definition.modes[0] : definition.modes.find(({ id }) => id === mode))?.effect
+  : definition.effect ?? definition.enter;
+
+function cardTargets(game, side, definition, mode) {
   const player = game.players[side];
   if (definition.requiresAttunement && cardElements(definition).some((element) => !player.affinities.includes(element))) return [];
   if (definition.type === "Unit" && player.board.length >= FIELD_LIMIT) return [];
-  return targets(game, side, definition.effect ?? definition.enter);
+  return targets(game, side, cardEffect(definition, mode));
 }
 
 function deployDeleteChoices(player, cardIds) {
@@ -499,6 +607,9 @@ export function playable(game, side = actor(game)) {
     if (!definition.deploySacrifice) {
       if (!choices.length) return [];
       const option = { entry, definition, cost, targets: choices };
+      if (definition.modes) {
+        option.modes = definition.modes.map((mode) => ({ ...mode, targets: cardTargets(game, side, definition, mode.id) }));
+      }
       if (deleteCosts) option.deleteCosts = deleteCosts;
       if (definition.effect?.kind === "shatterstorm" && controlsRiki(game, side)) {
         option.returnTargets = targets(game, side, { target: "anyUnit" });
@@ -542,7 +653,7 @@ function summon(game, side, entry, target) {
   const player = game.players[side];
   if (player.board.length >= FIELD_LIMIT) return;
   const definition = card(entry.id);
-  const unit = { ...entry, hp: definition.hp, items: [], boost: 0, ward: 0, fresh: true, exhausted: false, stunned: false };
+  const unit = { ...entry, hp: definition.hp, items: [], boost: 0, ward: 0, fresh: true, exhausted: false };
   player.board.push(unit);
   battleEffect(game, unit, definition, "Deployed", "deploy");
   if (game.absoluteZeroSources.size) {
@@ -661,7 +772,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
     }
     case "shatter":
       if (!unit) break;
-      if (isFrozen(unit)) {
+      if (isShatterable(unit)) {
         log(game, `${source.name} deletes ${card(unit.id).name}.`, "impact");
         moveUnitsOffField(game, [{ side: found.side, unit, label: "Deleted" }], source);
       } else {
@@ -690,7 +801,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       const deleted = [];
       for (const [side, owner] of game.players.entries()) {
         for (const unit of owner.board) {
-          if (isFrozen(unit)) deleted.push({ side, unit, label: "Deleted" });
+          if (isShatterable(unit)) deleted.push({ side, unit, label: "Deleted" });
           else hitWithCard(game, unit, amount, source);
         }
       }
@@ -760,23 +871,22 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       break;
     }
     case "confuse":
-      if (unit && !unit.stunned && !isFrozen(unit) && unit.confusedUntil == null && !unit.petrified && !unit.sleeping) {
-        unit.confusedUntil = game.turn + (found.side === game.active ? 2 : 1);
-        battleEffect(game, unit, source, "Confused");
-      }
+    case "stun":
+    case "petrify":
+    case "soak":
+    case "sleep":
+    case "burn":
+    case "blind":
+      applyStatus(game, kind, unit, found?.side, source);
       break;
     case "freeze":
-      if (unit) {
-        delete unit.confusedUntil;
-        unit.frozenBy = side;
-        battleEffect(game, unit, source, "Frozen");
-      }
+      if (unit) applyFreeze(game, side, unit, source);
       break;
     case "absoluteZero":
       game.absoluteZeroSources.add(side);
       for (const { board } of game.players) {
         for (const target of board) {
-          delete target.confusedUntil;
+          clearOverriddenStatuses(target);
           target.thawLocked = true;
           battleEffect(game, target, source, "Frozen · Thaw locked");
         }
@@ -787,13 +897,6 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       if (unit && (instruction.maxDeckSize === undefined || player.deck.length <= instruction.maxDeckSize)) {
         unit.boost += amount;
         battleEffect(game, unit, source, `+${amount} ATK`);
-      }
-      break;
-    case "stun":
-      if (unit) {
-        delete unit.confusedUntil;
-        unit.stunned = true;
-        battleEffect(game, unit, source, "Stunned");
       }
       break;
     case "unblockable": {
@@ -817,9 +920,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       for (const defender of enemy.board) {
         hitWithCard(game, defender, amount, source);
         if (freeze && defender.hp > 0) {
-          delete defender.confusedUntil;
-          defender.frozenBy = side;
-          battleEffect(game, defender, source, "Frozen");
+          applyFreeze(game, side, defender, source);
         }
       }
       if (freeze && enemy.board.some((unit) => unit.hp > 0)) {
@@ -911,12 +1012,12 @@ function openWindow(game, lane, lead = null) {
   log(game, `${INTERRUPT_TITLES[lane]} window opens.`);
 }
 
-function resolveCard(game, side, entry, definition, target, returns = []) {
+function resolveCard(game, side, entry, definition, target, returns = [], mode) {
   if (definition.type === "Unit") {
     summon(game, side, entry, target);
     return;
   }
-  const instruction = effectForTarget(game, side, definition.effect, target);
+  const instruction = effectForTarget(game, side, cardEffect(definition, mode), target);
   if (instruction.kind === "attach") {
     const bearer = findUnit(game, Number(target.slice(1))).unit;
     bearer.items.push({ ...entry, owner: side });
@@ -934,9 +1035,9 @@ function closeWindow(game) {
     const definition = card(move.entry.id);
     // The Brush's affinity choice is conditional. Losing Shiori leaves its Ward intact.
     if (!move.canceled && (definition.effect?.kind === "protectWorkshop" ||
-        cardTargets(game, move.side, definition).includes(move.target))) {
+        cardTargets(game, move.side, definition, move.mode).includes(move.target))) {
       log(game, `${definition.name} resolves.`);
-      resolveCard(game, move.side, move.entry, definition, move.target, move.returns);
+      resolveCard(game, move.side, move.entry, definition, move.target, move.returns, move.mode);
       game.onBattleStep?.("Resolved", move);
     } else {
       game.players[move.side].discard.push(move.entry);
@@ -959,10 +1060,13 @@ function closeWindow(game) {
   resumeAfterThaw(game, next);
 }
 
-export function play(game, uid, target = "", sacrifices = [], returns = [], deletions = []) {
+export function play(game, uid, target = "", sacrifices = [], returns = [], deletions = [], mode) {
   const side = actor(game);
   const option = playable(game, side).find(({ entry }) => entry.uid === uid);
-  if (!option || !option.targets.includes(target)) return false;
+  if (!option) return false;
+  const selectedMode = option.modes?.find(({ id }) => id === (mode ?? option.modes[0].id));
+  if ((mode != null || option.modes) && !selectedMode) return false;
+  if (!(selectedMode?.targets ?? option.targets).includes(target)) return false;
   const player = game.players[side];
   const { entry, definition, cost } = option;
   if (!Array.isArray(sacrifices) || !Array.isArray(returns) || !Array.isArray(deletions)) return false;
@@ -977,11 +1081,12 @@ export function play(game, uid, target = "", sacrifices = [], returns = [], dele
     if (!option.sacrifices || game.phase === "interrupt" || sacrifices.length !== definition.deploySacrifice.count ||
         new Set(sacrifices).size !== sacrifices.length || !sacrifices.every((key) => option.sacrifices.includes(key))) return false;
   } else if (option.canDeployNormally === false) return false;
-  const targetEffect = definition.effect ?? definition.enter;
+  const targetEffect = cardEffect(definition, selectedMode?.id);
   const targetName = targetLabel(game, target, targetEffect);
   const targetSeparator = targetEffect?.kind === "cancelOrRemove" || definition.enter?.target ? " · " : " on ";
-  const targetText = targetName ? `${targetSeparator}${targetName}` : "";
-  const move = { side, entry, target, targetName, canceled: false, returns: [...returns] };
+  const targetText = `${selectedMode ? ` · ${selectedMode.label}` : ""}${targetName ? `${targetSeparator}${targetName}` : ""}`;
+  const move = { side, entry, target, targetName, canceled: false, returns: [...returns],
+    mode: selectedMode?.id, modeLabel: selectedMode?.label };
   if (game.phase === "interrupt" || definition.type === "Tactic" || definition.type === "Item") {
     const targetId = Number(target.slice(1));
     const recipient = target[0] === "u" ? findUnit(game, targetId)?.unit
@@ -1054,9 +1159,30 @@ export function passEmptyInterrupts(game) {
   }
 }
 
+const burnDamage = { name: "Burn", element: "Fire" };
+
+function recoverStatus(game, unit, field, label) {
+  const turn = ++unit[field];
+  const roll = turn < 5 ? Math.floor(game.random() * 6) + 1 : null;
+  const recovered = roll === null || roll >= 7 - turn;
+  const result = recovered ? "recovers" : "remains affected";
+  log(game, `${card(unit.id).name} · ${label} turn ${turn}${roll === null ? "" : `, rolled ${roll}`} · ${result}.`);
+  if (recovered) delete unit[field];
+}
+
 function endTurn(game) {
   log(game, "End Step");
-  for (const player of game.players) {
+  for (const unit of game.players[game.active].board) {
+    if (unit.burnTurns != null) {
+      const damage = hitWithCard(game, unit, 1, burnDamage);
+      log(game, `${card(unit.id).name} takes ${damage} Burn damage.`, "impact");
+      if (unit.hp > 0) recoverStatus(game, unit, "burnTurns", "Burn");
+    }
+    if (unit.sleepTurns != null) recoverStatus(game, unit, "sleepTurns", "Sleep");
+  }
+  cleanDefeated(game);
+  if (checkWin(game)) return;
+  for (const [side, player] of game.players.entries()) {
     player.ward = 0;
     if (player.protectedThroughTurn === game.turn) delete player.protectedThroughTurn;
     for (const unit of player.board) {
@@ -1067,7 +1193,14 @@ function endTurn(game) {
       unit.ward = 0;
       unit.boost = 0;
       if (unit.confusedUntil != null && game.turn >= unit.confusedUntil) delete unit.confusedUntil;
-      unit.stunned = false;
+      if (unit.stunnedUntil != null && game.turn >= unit.stunnedUntil) delete unit.stunnedUntil;
+      if (unit.frozenUntil != null && game.turn >= unit.frozenUntil) {
+        delete unit.frozenUntil;
+        if (!isFrozen(unit)) triggerOnThaw(game, side, unit);
+      }
+      if (unit.soaked && unit.foughtThisTurn && --unit.soaked === 0) delete unit.soaked;
+      delete unit.foughtThisTurn;
+      delete unit.blinded;
       unit.cannotBlock = false;
       unit.unblockable = false;
     }
@@ -1138,8 +1271,9 @@ export function combatPreview(game, blocks = game.blocks) {
     const strike = power(attacker, game);
     const ward = blocker && game.phase === "block" ? wardWhenBlocking(blocker) : blocker?.ward ?? workshopWard;
     const damageToDefender = !blocker && defender.protectedThroughTurn != null
-      ? 0 : damageAfterWard(strike, ward);
-    const damageToAttacker = blocker ? damageAfterWard(power(blocker, game), attacker.ward) : 0;
+      ? 0 : damageAfterWard(damageBeforeWard(blocker ?? defender, strike, card(attacker.id), true), ward);
+    const damageToAttacker = blocker
+      ? damageAfterWard(damageBeforeWard(attacker, power(blocker, game), card(blocker.id), true), attacker.ward) : 0;
     if (!blocker) workshopWard -= strike - damageToDefender;
     return { ...lane, damageToDefender, damageToAttacker };
   });
@@ -1149,17 +1283,26 @@ function combat(game) {
   const side = game.active;
   const enemy = game.players[other(side)];
   const hits = [];
-  // Roll once per actual combat attempt, after the clash Interrupt window.
-  const passesConfuse = (unit) => {
-    if (!unit || unit.confusedUntil == null || !canFight(unit)) return true;
+  // Resolve status checks once per attack or block, after the clash Interrupt window.
+  const attemptsCombat = (unit, action) => {
+    if (!unit || !canFight(unit) || (action === "block" && unit.cannotBlock)) return false;
+    if (unit.stunnedUntil != null) {
+      delete unit.stunnedUntil;
+      log(game, `${card(unit.id).name} loses its ${action} to Stunned.`);
+      return false;
+    }
+    if (unit.confusedUntil == null) return true;
     const roll = Math.floor(game.random() * 6) + 1;
     log(game, `${card(unit.id).name} rolls ${roll} for Confuse: ${roll >= 4 ? "success" : "action fails"}.`);
     return roll >= 4;
   };
-  game.attacks = game.attacks.filter((id) => passesConfuse(findUnit(game, id)?.unit));
-  game.blocks = game.blocks.filter(({ attack, block }) => game.attacks.includes(attack) && passesConfuse(findUnit(game, block)?.unit));
+  game.attacks = game.attacks.filter((id) => attemptsCombat(findUnit(game, id)?.unit, "attack"));
+  game.blocks = game.blocks.filter(({ attack, block }) => game.attacks.includes(attack) &&
+    attemptsCombat(findUnit(game, block)?.unit, "block"));
   game.lastClash = combatPreview(game);
   for (const { number, attacker, blocker } of game.lastClash) {
+    attacker.foughtThisTurn = true;
+    if (blocker) blocker.foughtThisTurn = true;
     if (!blocker && game.blocks.some(({ attack }) => attack === attacker.uid)) {
       log(game, `Lane ${number} opens.`);
     }

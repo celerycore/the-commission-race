@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=guild-confuse";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=status-effects";
 import {
-  actor, attune, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, effectForTarget, executeOutcome, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
+  actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey,
-} from "./game.mjs?v=guild-confuse";
+} from "./game.mjs?v=status-effects";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -25,7 +25,7 @@ function affinityValue(player, element, mana = player.mana) {
 function rateEffect(game, side, option, key, returns = []) {
   const mine = game.players[side];
   const enemy = game.players[1 - side];
-  const instruction = effectForTarget(game, side, option.definition.effect ?? option.definition.enter, key);
+  const instruction = effectForTarget(game, side, cardEffect(option.definition, option.mode), key);
   const { kind, amount } = instruction;
   const target = targetUnit(game, key);
   const involved = answerThreat(game, target);
@@ -44,12 +44,14 @@ function rateEffect(game, side, option, key, returns = []) {
       const damage = kind === "fireball" ? fireballDamage(mine.mana - option.cost) : amount;
       if (isFrozen(target) && option.definition.element === "Fire") return 0;
       if (!target) return enemy.hp + enemy.ward <= damage ? 30 : kind === "fireball" ? damage * 0.68 : 1.8;
-      return damage >= target.hp + target.ward ? 4 + power(target, game) + involved : 1 + damage / 2 + involved;
+      const effective = damageBeforeWard(target, damage, option.definition);
+      return effective === 0 ? 0
+        : effective >= target.hp + target.ward ? 4 + power(target, game) + involved : 1 + effective / 2 + involved;
     }
     case "shatter": {
       if (!target || mine.board.includes(target)) return 0;
       const drawValue = mine.deck.length ? 1.6 : -mine.fatigue - 1;
-      if (isFrozen(target)) return 3 + power(target, game) * 0.7 + card(target.id).cost * 0.45 + drawValue;
+      if (isShatterable(target)) return 3 + power(target, game) * 0.7 + card(target.id).cost * 0.45 + drawValue;
       const damageValue = target.ward >= amount ? 0.3
         : target.hp <= amount - target.ward ? 3 + power(target, game) * 0.7 : 0.8;
       return damageValue + drawValue;
@@ -58,7 +60,7 @@ function rateEffect(game, side, option, key, returns = []) {
       const boardLoss = (board, saved = []) => board.reduce((sum, unit) => {
         const damage = Math.max(0, amount - unit.ward);
         if (saved.includes(unitKey(unit.uid))) return sum + 0.8 + unit.items.length * 0.5;
-        if (isFrozen(unit) || unit.hp <= damage) {
+        if (isShatterable(unit) || unit.hp <= damage) {
           return sum + 3 + power(unit, game) * 0.7 + card(unit.id).cost * 0.45;
         }
         return sum + (damage ? 0.8 : 0.3);
@@ -72,7 +74,7 @@ function rateEffect(game, side, option, key, returns = []) {
     case "protectWorkshop": {
       const lead = game.window?.queue[0];
       const direct = lead?.target === workshopKey(side) &&
-        ["damage", "fireball"].includes(effectForTarget(game, lead.side, card(lead.entry.id).effect, lead.target)?.kind);
+        ["damage", "fireball"].includes(effectForTarget(game, lead.side, cardEffect(card(lead.entry.id), lead.mode), lead.target)?.kind);
       const incoming = direct || (game.window?.lane === "clash" && game.active !== side && game.attacks.length > game.blocks.length);
       const wardValue = incoming && mine.protectedThroughTurn == null ? 4 : 0;
       const fullProtection = mine.affinities.length === ELEMENTS.length && mine.protectedThroughTurn == null;
@@ -81,12 +83,12 @@ function rateEffect(game, side, option, key, returns = []) {
     }
     case "ward": {
       const lead = game.window?.lane === "tactic-response" ? game.window.queue[0] : null;
-      const threat = lead && effectForTarget(game, lead.side, card(lead.entry.id).effect, lead.target);
+      const threat = lead && effectForTarget(game, lead.side, cardEffect(card(lead.entry.id), lead.mode), lead.target);
       const directDamage = ["damage", "fireball"].includes(threat?.kind) ||
-        (threat?.kind === "shatter" && target && !isFrozen(target));
+        (threat?.kind === "shatter" && target && !isShatterable(target));
       const direct = directDamage && lead.target === key;
       const sweep = target && (["icicleDisaster", "fireWall"].includes(threat?.kind) ||
-        (threat?.kind === "shatterstorm" && !isFrozen(target) && !lead.returns?.includes(key)));
+        (threat?.kind === "shatterstorm" && !isShatterable(target) && !lead.returns?.includes(key)));
       if (direct || sweep) {
         if (isFrozen(target) && card(lead.entry.id).element === "Fire") return 0;
         const ward = (target ?? mine).ward;
@@ -105,7 +107,7 @@ function rateEffect(game, side, option, key, returns = []) {
     }
     case "unblockable": {
       if (!target || !mine.board.includes(target) || game.active !== side || target.unblockable ||
-          target.stunned || isFrozen(target) || isBound(target)) return 0;
+          target.stunnedUntil != null || isShatterable(target) || target.sleepTurns != null || isBound(target)) return 0;
       const strike = power(target, game);
       const block = game.blocks.find(({ attack }) => attack === target.uid);
       if (game.window?.lane === "clash" && block) return 2 + strike;
@@ -138,12 +140,25 @@ function rateEffect(game, side, option, key, returns = []) {
       return mine.hp + mine.ward <= onBearerLeaveDamage ? 0
         : 1 + (maxHp(target) - target.hp) * 1.5 + power(target, game) / 2 - collateral;
     }
+    case "soak":
+      if (!statusCanAffect(kind, target) || !mine.board.includes(target)) return 0;
+      return target.petrified || target.sleepTurns != null ? 3 + power(target, game) * 0.5
+        : target.burnTurns != null ? 2.5 : 0;
+    case "burn":
+    case "blind":
+    case "sleep":
+    case "freeze":
+    case "petrify":
     case "confuse":
-      return target && enemy.board.includes(target) && !target.stunned && !isFrozen(target) && target.confusedUntil == null ? 1.5 + power(target, game) * 0.5 : 0;
-    case "stun":
-      return game.window?.lane === "post-deployment" || target.stunned || isFrozen(target) || isBound(target) ||
-        (game.window?.lane === "deployment" && target.exhausted) ? 0
-        : 1.5 + power(target, game) / 2 + involved;
+    case "stun": {
+      if (!enemy.board.includes(target) || !statusCanAffect(kind, target)) return 0;
+      const attack = power(target, game);
+      if (kind === "burn") return target.sleepTurns != null ? 0 : target.hp <= 1 ? 4 + attack : 1.5 + attack / 4;
+      if (kind === "blind") return involved ? attack + involved : 0;
+      if (kind === "stun" && target.stunnedUntil != null) return 0;
+      if (isBound(target) || isShatterable(target) || target.sleepTurns != null) return 0;
+      return 1.5 + attack * 0.6 + involved;
+    }
     case "bounce": {
       if (!target) return 0;
       if (mine.board.includes(target)) return -1;
@@ -165,7 +180,7 @@ function rateEffect(game, side, option, key, returns = []) {
     }
     case "fireWall": return enemy.board.reduce((sum, unit) =>
       sum + (isFrozen(unit) ? -1 : unit.hp + unit.ward <= amount ? 3 + power(unit, game) / 2 : 0.5), 0) + (game.phase === "deploy" && eligibleAttackers(game).length
-      ? Math.min(enemy.board.filter((unit) => !unit.exhausted && !unit.stunned && !isFrozen(unit) && !isBound(unit) && !unit.cannotBlock).length,
+      ? Math.min(enemy.board.filter((unit) => !unit.exhausted && !isShatterable(unit) && unit.sleepTurns == null && !isBound(unit) && !unit.cannotBlock).length,
         eligibleAttackers(game).length) * 1.5 : 0);
     case "soundDepths": return mine.deck.length ? (mine.hand.length < 4 ? 3.4 : 2.1) : 0;
     case "draw": return mine.deck.length < amount ? 0 : mine.hand.length < 4 ? 4.3 : 2.1;
@@ -202,12 +217,14 @@ function bestPlay(game, side) {
     .map((entry) => manaCost(mine, card(entry.id)))
     .filter((cost) => cost <= mine.mana).sort((a, b) => a - b)[0];
   let best = null;
-  for (const option of choices) for (const target of option.targets) {
+  const plays = choices.flatMap((option) => option.modes
+    ? option.modes.map(({ id, targets }) => ({ ...option, mode: id, targets })) : [option]);
+  for (const option of plays) for (const target of option.targets) {
     const definition = option.definition;
     const returns = option.returnTargets?.filter((key) => {
       const unit = targetUnit(game, key);
       return mine.board.includes(unit) && !card(unit.id).token &&
-        (isFrozen(unit) || unit.hp + unit.ward <= definition.effect.amount);
+        (isShatterable(unit) || unit.hp + unit.ward <= definition.effect.amount);
     }) ?? [];
     const impact = definition.type === "Unit"
       ? 3 + definition.attack * 0.75 + definition.hp * 0.3 + Number(Boolean(definition.rush)) / 2
@@ -247,7 +264,7 @@ function bestPlay(game, side) {
     }
     const score = impact + enterScore + wardScore + (removedEnemy ? 2 : 0) - paymentPenalty
       + (sacrifices.length ? sacrificeScore : 0);
-    if (score > 0.9 && (!best || score > best.score)) best = { uid: option.entry.uid, target, score, sacrifices, returns, deletions };
+    if (score > 0.9 && (!best || score > best.score)) best = { uid: option.entry.uid, target, score, sacrifices, returns, deletions, mode: option.mode };
   }
   return best;
 }
@@ -259,8 +276,10 @@ function buildBlocks(game) {
   const chosen = [];
   for (const attacker of enemies) {
     if (power(attacker, game) === 0 || !available.length) continue;
-    const worth = (unit) => Number(power(unit, game) >= attacker.hp + attacker.ward) * 5 +
-      Number(power(attacker, game) < unit.hp + wardWhenBlocking(unit)) * 3 - card(unit.id).cost / 4;
+    const worth = (unit) => unit.stunnedUntil != null ? -100
+      : Number(power(unit, game) >= attacker.hp + attacker.ward) * 5 +
+        Number(power(attacker, game) < unit.hp + wardWhenBlocking(unit)) * 3 -
+        Number(unit.confusedUntil != null) * 2 - card(unit.id).cost / 4;
     available.sort((a, b) => worth(b) - worth(a));
     chosen.push({ attack: attacker.uid, block: available.shift().uid });
   }
@@ -294,7 +313,7 @@ export function rivalStep(game) {
     case "post-deploy":
     case "interrupt": {
       const best = bestPlay(game, side);
-      if (best) return play(game, best.uid, best.target, best.sacrifices, best.returns, best.deletions);
+      if (best) return play(game, best.uid, best.target, best.sacrifices, best.returns, best.deletions, best.mode);
       if (game.phase === "post-deploy" && player.deck.length) {
         const [entry] = recyclable(game, side);
         if (entry) return recycle(game, entry.uid);
@@ -322,7 +341,7 @@ export function rivalStep(game) {
       return resolveThaw(game, target);
     }
     case "attack": {
-      const ready = eligibleAttackers(game).filter((unit) => power(unit, game) > 0);
+      const ready = eligibleAttackers(game).filter((unit) => power(unit, game) > 0 && unit.stunnedUntil == null);
       const rival = game.players[1 - side];
       const blocks = eligibleBlockers(game);
       const urgent = rival.hp <= ready.reduce((sum, unit) => sum + power(unit, game), 0) || ready.length > blocks.length;

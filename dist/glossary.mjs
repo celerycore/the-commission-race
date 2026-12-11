@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=guild-confuse";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=status-effects";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -9,7 +9,7 @@ export const mechanics = [
   ["Attack", "Commit ready Units to combat on your turn. The Units you declare become Exhausted unless they have Restless."],
   ["Attune", "Choose a new affinity or a Mana Boost at the start of your turn. Some effects let you attune an additional missing affinity. Each missing affinity adds 1 mana; dual-affinity cards pay up to 2 extra mana. Fully attuned cards pay printed cost."],
   ["Auto", "An Auto effect triggers once on its controller’s turn, after Attune and before Deployment. If the turn skips Attune, it triggers before Deployment."],
-  ["Block", "Assign a ready Unit to an attacking Unit. Each blocker covers one attacker. A blocker that leaves play or is stunned opens its lane."],
+  ["Block", "Assign a ready Unit to an attacking Unit. Each blocker covers one attacker. If the assigned blocker leaves play or its block fails, the lane opens."],
   ["Cancel", "An effect such as Void Screen can cancel a pending Tactic or Interrupt. The canceled card is discarded. Any costs already paid stay spent."],
   ["Can’t block", "The Unit cannot block for the rest of the turn. It can still attack if otherwise eligible."],
   ["Enchant", "An attached Tactic grants its stated effect while its bearer remains on the field. When the bearer leaves, the Tactic goes to its owner’s discard."],
@@ -27,7 +27,7 @@ export const mechanics = [
   ["Exhausted", "Attacking exhausts a Unit unless it has Restless. An Exhausted Unit waits until its controller’s next turn to ready and take part in combat again."],
   ["Fatigue", "Drawing from an empty deck deals damage to your Workshop. The damage starts at 1 and increases by 1 with each failed draw."],
   ["Field", `The area where deployed Units stay. Each Workshop has room for up to ${FIELD_LIMIT} Units.`],
-  ["Frozen", "A Frozen Unit cannot attack, block, or be sacrificed. Frozen expires at the start of the turn of the player who froze it. If any Fire card would deal damage to it first, prevent that damage and thaw the Unit unless thawing is locked."],
+  ["Frozen", "A Frozen Unit cannot attack, block, or be sacrificed. It thaws at the end of the freezing player’s next turn. Fire damage is prevented and thaws the Unit early unless thawing is locked. Freeze clears Confuse, Stunned, Blind, Burn and Soaked, and can coexist with Sleep or Petrify."],
   ["Heal", "Restore lost HP on a Unit or Workshop, up to its current maximum HP."],
   ["HP", "Hit points. Damage lowers HP and normally persists between turns. A Unit is defeated at zero HP."],
   ["Interrupt", "A supertype that lets you queue a Unit, Tactic, or Item in an Interrupt window as well as deploy it during either Deployment phase. Each player may queue one card per window and pays its mana when queuing it."],
@@ -55,7 +55,13 @@ export const mechanics = [
   ["Rush", "A ready Unit with Rush can attack on the turn it deploys if it enters before attackers are declared."],
   ["Sacrifice", "Defeat one of your own Units to carry out an effect. Its When Defeated effects still trigger."],
   ["Star Unit", "A Unit marked with a ★ beside its name. A Light Star Unit has both the ★ and the Light affinity."],
-  ["Stun", "Stops a Unit from attacking or blocking for the current turn, even after it has already been assigned. A stunned blocker opens its lane."],
+  ["Blind", "The Unit’s ATK is fixed at 0 through the end of the turn. It can attack, block or be sacrificed, but its attacks cannot trigger On Hit."],
+  ["Burn", "The Unit takes 1 non-combat Fire damage at the end of its controller’s turn, then rolls to recover if it survives. The recovery odds are the same as for Sleep. Non-combat Water damage is prevented and extinguishes Burn. Applying Soaked also extinguishes Burn. Burn cannot stack or refresh."],
+  ["Confuse", "After Clash Interrupts, a confused Unit rolls a D6 for its attack or block. A 4–6 succeeds. A 1–3 uses up the attempt. Confuse expires at the end of the Unit controller’s next turn and cannot refresh."],
+  ["Petrify", "A Petrified Unit still occupies its slot. It cannot attack, block or be sacrificed. Prevent all Lightning damage and reduce each other hit by 1 before Ward. Petrify does not expire. Applying Soaked cures it, and Shatter can Delete it."],
+  ["Sleep", "A Sleeping Unit cannot attack or block and can be sacrificed. At the end of its controller’s turns, the D6 results needed to wake are 6, 5–6, 4–6 and 3–6. It wakes automatically on the fifth turn. Reapplying Sleep restarts recovery. Lightning damage is prevented and wakes the Unit. Soaked also wakes it."],
+  ["Soaked", "Each application adds one counter. At turn end, remove one if the Unit attacked or blocked. Soaked cannot affect Frozen Units. Soaked prevents Burn, Sleep and Petrify. On a Burning or Petrified Unit it removes that status without adding a counter."],
+  ["Stunned", "The next attack or block attempt fails and clears Stunned. If unused, Stunned expires at the end of the Unit controller’s next turn. Reapplying it refreshes the duration. A Stunned Unit can be sacrificed."],
   ["Subtype", "A descriptor such as Slime on a Unit, Potion on an Item, or Evocation on a Tactic. It appears beside the card type."],
   ["Supertype", "An additional classification shown before the card type, such as Token, Interrupt, or Unique."],
   ["Tactic", "A one-time effect card that goes to discard after resolving. Deploy it during either Deployment phase. If it has Interrupt, you can also queue it in an Interrupt window."],
