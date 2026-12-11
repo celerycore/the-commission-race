@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=earth-spellblade";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=guild-confuse";
 import {
   fireballDamage, isFrozen, actor, attune, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=earth-spellblade";
-import { rivalStep } from "./rival.mjs?v=earth-spellblade";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=earth-spellblade";
-import { mechanics } from "./glossary.mjs?v=earth-spellblade";
+} from "./game.mjs?v=guild-confuse";
+import { rivalStep } from "./rival.mjs?v=guild-confuse";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=guild-confuse";
+import { mechanics } from "./glossary.mjs?v=guild-confuse";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=interrupt-clarity";
 
@@ -636,7 +636,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     const statuses = [
       attacking && !lane ? "Attacking" : "",
       unit.unblockable ? "Unblockable" : "",
-      unit.thawLocked ? "Frozen · Thaw locked" : isFrozen(unit) ? "Frozen" : unit.stunned ? "Stunned" : unit.cannotBlock ? "Can’t block" : unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
+      unit.thawLocked ? "Frozen · Thaw locked" : isFrozen(unit) ? "Frozen" : unit.stunned ? "Stunned" : unit.confusedUntil != null ? "Confused" : unit.cannotBlock ? "Can’t block" : unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
       unit.ward ? `Ward ${unit.ward}` : "",
       definition.allAffinitySlimeAttack ? `${player.affinities.length}/${ELEMENTS.length} affinities` : "",
     ].filter(Boolean);
