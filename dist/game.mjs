@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=earth-spellblade";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=guild-confuse";
 
 export const BASE_MANA_CAP = 8;
 export const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -233,7 +233,8 @@ export function resolveThaw(game, target) {
   if (game.phase !== "thaw" || !thawTargets(game).includes(target)) return false;
   const { side, id } = game.thaws.shift();
   const unit = findUnit(game, Number(target.slice(1))).unit;
-  unit.frozenBy = side;
+  delete unit.confusedUntil;
+        unit.frozenBy = side;
   battleEffect(game, unit, card(id), "Frozen");
   log(game, `${card(id).name} freezes ${card(unit.id).name} and draws a card.`, "impact");
   draw(game, side, 1);
@@ -758,8 +759,15 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       grantWard(game, recipient, amount, source);
       break;
     }
+    case "confuse":
+      if (unit && !unit.stunned && !isFrozen(unit) && unit.confusedUntil == null && !unit.petrified && !unit.sleeping) {
+        unit.confusedUntil = game.turn + (found.side === game.active ? 2 : 1);
+        battleEffect(game, unit, source, "Confused");
+      }
+      break;
     case "freeze":
       if (unit) {
+        delete unit.confusedUntil;
         unit.frozenBy = side;
         battleEffect(game, unit, source, "Frozen");
       }
@@ -768,6 +776,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       game.absoluteZeroSources.add(side);
       for (const { board } of game.players) {
         for (const target of board) {
+          delete target.confusedUntil;
           target.thawLocked = true;
           battleEffect(game, target, source, "Frozen · Thaw locked");
         }
@@ -782,6 +791,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       break;
     case "stun":
       if (unit) {
+        delete unit.confusedUntil;
         unit.stunned = true;
         battleEffect(game, unit, source, "Stunned");
       }
@@ -807,6 +817,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       for (const defender of enemy.board) {
         hitWithCard(game, defender, amount, source);
         if (freeze && defender.hp > 0) {
+          delete defender.confusedUntil;
           defender.frozenBy = side;
           battleEffect(game, defender, source, "Frozen");
         }
@@ -1055,6 +1066,7 @@ function endTurn(game) {
       }
       unit.ward = 0;
       unit.boost = 0;
+      if (unit.confusedUntil != null && game.turn >= unit.confusedUntil) delete unit.confusedUntil;
       unit.stunned = false;
       unit.cannotBlock = false;
       unit.unblockable = false;
@@ -1137,6 +1149,15 @@ function combat(game) {
   const side = game.active;
   const enemy = game.players[other(side)];
   const hits = [];
+  // Roll once per actual combat attempt, after the clash Interrupt window.
+  const passesConfuse = (unit) => {
+    if (!unit || unit.confusedUntil == null || !canFight(unit)) return true;
+    const roll = Math.floor(game.random() * 6) + 1;
+    log(game, `${card(unit.id).name} rolls ${roll} for Confuse: ${roll >= 4 ? "success" : "action fails"}.`);
+    return roll >= 4;
+  };
+  game.attacks = game.attacks.filter((id) => passesConfuse(findUnit(game, id)?.unit));
+  game.blocks = game.blocks.filter(({ attack, block }) => game.attacks.includes(attack) && passesConfuse(findUnit(game, block)?.unit));
   game.lastClash = combatPreview(game);
   for (const { number, attacker, blocker } of game.lastClash) {
     if (!blocker && game.blocks.some(({ attack }) => attack === attacker.uid)) {
