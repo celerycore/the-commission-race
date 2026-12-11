@@ -1,14 +1,14 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=conductor-hp";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=earth-spellblade";
 import {
   fireballDamage, isFrozen, actor, attune, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
   lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
   recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
   workshopKey,
-} from "./game.mjs?v=conductor-hp";
-import { rivalStep } from "./rival.mjs?v=conductor-hp";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=conductor-hp";
-import { mechanics } from "./glossary.mjs?v=conductor-hp";
+} from "./game.mjs?v=earth-spellblade";
+import { rivalStep } from "./rival.mjs?v=earth-spellblade";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=earth-spellblade";
+import { mechanics } from "./glossary.mjs?v=earth-spellblade";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
 import { playBattleEffects } from "./battle-effects.mjs?v=interrupt-clarity";
 
@@ -85,8 +85,9 @@ const phaseTitle = {
   "sound-depths": "Sound the Depths", thaw: "On Thaw", over: "Duel result",
 };
 
-function button(action, label, { value, disabled = false, primary = false, pressed, key, accessible } = {}) {
+function button(action, label, { value, disabled = false, primary = false, pressed, key, accessible, specialArt } = {}) {
   return `<button type="button" data-action="${action}" ${value === undefined ? "" : `data-value="${escape(value)}"`}
+    ${specialArt ? "data-special-art" : ""}
     ${key ? `data-key="${escape(key)}"` : ""} ${primary ? 'class="primary"' : ""} ${disabled ? "disabled" : ""}
     ${accessible ? `aria-label="${escape(accessible)}"` : ""}
     ${pressed === undefined ? "" : `aria-pressed="${pressed}"`}>${label}</button>`;
@@ -108,8 +109,9 @@ function mark(element, { iconOnly = false } = {}) {
     : `<span class="mark ${elementClass(element)}"><span class="element-icon" aria-hidden="true"></span><span>${name}</span></span>`;
 }
 
-function detailsButton(definition) {
+function detailsButton(definition, specialArt) {
   return `<button type="button" class="card-info-button" data-action="card-details"
+    ${specialArt ? "data-special-art" : ""}
     data-value="${escape(definition.id)}" aria-label="Details for ${escape(definition.name)}"><span class="info-icon" aria-hidden="true">ⓘ</span> <span class="info-label">Details</span></button>`;
 }
 
@@ -119,6 +121,7 @@ function fieldAbilityList(definition) {
     definition.restless && ["hit", "Restless", "∞"],
     definition.enter && ["deploy", "On Deploy", "↓"],
     definition.regenerate && ["deploy", "Regenerate", "✚"],
+    definition.blockWard && ["deploy", "Ward when blocking", "◇"],
     definition.onHit && ["hit", "On Hit", "◎"],
     definition.onThaw && ["deploy", "On Thaw", "❄"],
     definition.onLeave && ["hit", "On Leave", "↑"],
@@ -134,10 +137,15 @@ function fieldAbilityIcons(definition, showLabels = false) {
   }).join("");
 }
 
-function cardArt(definition) {
-  if (definition.art) {
+function artPath(definition, specialArt) {
+  return specialArt && definition.specialArt ? definition.specialArt.path : definition.art;
+}
+
+function cardArt(definition, specialArt) {
+  const path = artPath(definition, specialArt);
+  if (path) {
     return `<span class="card-art" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
-      <img src="${escape(definition.art)}" alt="" draggable="false"></span>`;
+      <img src="${escape(path)}" alt="" draggable="false"></span>`;
   }
   const index = ELEMENTS.indexOf(definition.element);
   const column = (index % 4) * (100 / 3);
@@ -194,6 +202,18 @@ function cardExplanation(definition) {
   }
   if (definition.interrupt) {
     notes.push("You may also use this card in an Interrupt window by paying its mana cost and choosing a legal target.");
+  }
+  if (definition.effect?.token === "earthen-rampart") {
+    notes.push("Cast Earth Wall during the Deployment Interrupt to have the Rampart ready for the coming attack. Block assignments are already locked during the Clash Interrupt.");
+  }
+  if (definition.blockWard) {
+    notes.push("The Ward is granted as soon as you lock this Unit in as a blocker, before the Clash Interrupt.");
+  }
+  if (definition.hpBonus && !definition.healOnAttach) {
+    notes.push(`The bearer’s current and maximum HP both increase by ${definition.hpBonus}. It keeps any damage it has already taken.`);
+  }
+  if (definition.specialArt) {
+    notes.push(`Each time this card enters your hand from the deck, it has a ${definition.specialArt.chance * 100}% chance to show its special artwork. Both versions have the same abilities.`);
   }
   if (definition.requiresAttunement) {
     notes.push(`You must attune ${cardElements(definition).join(" and ")} before you can deploy this card.`);
@@ -281,7 +301,7 @@ function relatedMechanics(definition) {
     .map(([term]) => mechanics.find(([name]) => name === term)).filter(Boolean);
 }
 
-function showCardDetails(id) {
+function showCardDetails(id, specialArt) {
   const definition = card(id);
   if (!definition) return;
   cardDetailsTitle.innerHTML = cardName(definition);
@@ -289,8 +309,8 @@ function showCardDetails(id) {
   const entry = catalogEntry(id);
   cardDetailsContent.innerHTML = `<div class="details-layout">
     <div class="details-portrait ${elementClass(definition.element)}">
-      ${cardArt(definition)}
-      ${button("full-card-art", "View full card art", { value: id })}
+      ${cardArt(definition, specialArt)}
+      ${button("full-card-art", "View full card art", { value: id, specialArt })}
     </div>
     <div class="details-body">
       <div class="details-meta">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
@@ -311,13 +331,14 @@ function showCardDetails(id) {
   cardDetails.showModal();
 }
 
-function showFullCardArt(id) {
+function showFullCardArt(id, specialArt) {
   const definition = card(id);
   if (!definition || !cardDetails.open || fullCardArt.open) return;
   fullArtTitle.textContent = definition.name;
-  const label = `Artwork for ${definition.name}`;
-  fullArtContent.innerHTML = definition.art
-    ? `<img src="${escape(definition.art)}" alt="${escape(label)}">`
+  const label = `${specialArt ? "Special artwork" : "Artwork"} for ${definition.name}`;
+  const path = artPath(definition, specialArt);
+  fullArtContent.innerHTML = path
+    ? `<img src="${escape(path)}" alt="${escape(label)}">`
     : `<div role="img" aria-label="${escape(label)}" class="${elementClass(definition.element)}">${cardArt(definition)}</div>`;
   fullCardArt.showModal();
 }
@@ -621,10 +642,11 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     ].filter(Boolean);
     const attachments = unit.items.map(({ id }) => {
       const attached = card(id);
-      const bonus = attached.preventsCombat ? "Can’t attack or block" : attached.hpBonus ? `+${attached.hpBonus} HP · On Leave` : `+${attached.effect.amount} ATK`;
+      const bonus = attached.preventsCombat ? "Can’t attack or block" : attached.hpBonus ? `+${attached.hpBonus} HP` : `+${attached.effect.amount} ATK`;
+      const onLeave = attached.onBearerLeaveDamage ? " · On Leave" : "";
       const auto = bearerAutoEffect(attached, unit);
       const ward = auto?.kind === "selfWard" ? ` · Auto Ward ${auto.amount}` : "";
-      return `<small>${escape(attached.name)} · ${bonus}${ward}</small>`;
+      return `<small>${escape(attached.name)} · ${bonus}${onLeave}${ward}</small>`;
     }).join(" ");
     const attack = power(unit, game);
     const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${statuses.length ? ", " + statuses.join(", ") : ""}, ${player.name}, slot ${index + 1}`;
@@ -633,7 +655,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     return `<div class="field-entry${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
       <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls}>
         <span class="field-artwork">
-          ${cardArt(definition)}
+          ${cardArt(definition, unit.specialArt)}
           <span class="field-badges">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${fieldAbilityIcons(definition)}</span>
         </span>
         <span class="field-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</span>
@@ -647,7 +669,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
           <span><b>${unit.hp}</b> <span>HP</span></span>
         </span>
       </button>
-      ${detailsButton(definition)}
+      ${detailsButton(definition, unit.specialArt)}
     </div>`;
   }).join("");
   const emptySlots = '<div class="empty-slot" role="listitem" aria-label="Empty slot"></div>'.repeat(FIELD_LIMIT - player.board.length);
@@ -682,11 +704,11 @@ function hand(side, choices) {
         <button type="button" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
           data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
           aria-label="${escape(accessibleCardName(definition))}, ${price} mana${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement ? `, ${type}` : ""}" aria-pressed="${picked}">
-          ${cardArt(definition)}
+          ${cardArt(definition, entry.specialArt)}
           <span class="portrait-cost"><b>${price}</b>${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}</span>
           <strong class="card-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</strong>
           ${definition.type === "Unit" ? cardStats(definition.attack, definition.hp) : `<span class="portrait-type">${escape(type)}</span>`}
-        </button>${detailsButton(definition)}</div>`;
+        </button>${detailsButton(definition, entry.specialArt)}</div>`;
     }).join("") : '<p class="empty-hand">Your hand is empty.</p>'}</div>
     <div class="hand-paging">
       ${button("scroll-hand", "‹", { value: -1, accessible: "Scroll hand left" })}
@@ -718,7 +740,7 @@ function inspector(side, chosen, choices) {
   return `<aside class="card-inspector ${elementClass(definition.element)}" aria-label="Card preview">
     <div class="inspector-card">
       <div class="inspector-art">
-        ${cardArt(definition)}
+        ${cardArt(definition, entry.specialArt)}
         <span class="portrait-cost">${definition.token ? "" : `<b aria-label="${price} mana">${price}</b>`}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}</span>
       </div>
       ${recycleAction}
@@ -727,7 +749,7 @@ function inspector(side, chosen, choices) {
         <p class="inspector-type">${escape(typeLine(definition))}</p>
         ${definition.type === "Unit" ? cardStats(unit ? power(unit, game) : definition.attack, unit?.hp ?? definition.hp) : ""}
         ${definition.rule ? `<p class="card-rule" tabindex="0">${formatCardRule(definition.rule)}</p>` : ""}
-        ${detailsButton(definition)}
+        ${detailsButton(definition, entry.specialArt)}
       </div>
     </div>
   </aside>`;
@@ -1136,7 +1158,7 @@ async function moveRecycleCard(entry, origin, destination, pile, stage) {
     flight.className = "recycle-flight";
     flight.dataset.stage = stage;
     flight.setAttribute("aria-hidden", "true");
-    flight.innerHTML = `${cardArt(definition)}<strong>${escape(definition.name)}</strong>`;
+    flight.innerHTML = `${cardArt(definition, entry.specialArt)}<strong>${escape(definition.name)}</strong>`;
     document.body.append(flight);
     const pose = (bounds, size, tilt) =>
       `translate(${bounds.x + bounds.width / 2}px, ${bounds.y + bounds.height / 2}px) translate(-50%, -50%) scale(${size}) rotate(${tilt}deg)`;
@@ -1275,7 +1297,7 @@ function advance(change, recycleUid) {
       if (!showBefore) updateBoard();
       const title = move ? card(move.entry.id).name : "Battlefield";
       const action = move ? `${stage} · ${nameOf(move.side)}` : "Action resolving";
-      strip.innerHTML = `<div class="action-replay" data-stage="${stage}">${move ? cardArt(card(move.entry.id)) : ""}
+      strip.innerHTML = `<div class="action-replay" data-stage="${stage}">${move ? cardArt(card(move.entry.id), move.entry.specialArt) : ""}
         <div><small>${escape(action)}</small><strong>${escape(title)}</strong></div></div>`;
       const message = move ? [stage, pendingMessage(move)].join(" · ") : "";
       summary = await playBattleEffects(arena, step.effects, effectAnnouncement, message);
@@ -1428,8 +1450,8 @@ document.addEventListener("click", (event) => {
   const { action, value } = target.dataset;
   const uid = Number(value);
   switch (action) {
-    case "card-details": showCardDetails(value); return;
-    case "full-card-art": showFullCardArt(value); return;
+    case "card-details": showCardDetails(value, target.hasAttribute("data-special-art")); return;
+    case "full-card-art": showFullCardArt(value, target.hasAttribute("data-special-art")); return;
     case "rules": rules.showModal(); return;
     case "glossary": renderGlossary(); glossary.showModal(); return;
     case "sound":

@@ -75,7 +75,7 @@ export const cards = [
     ...fireTactic("immolation-circle", "Immolation Circle", 3,
       "Attach to any Unit. Heal all damage on it, then give it +2 HP.\nOn Leave, deal 2 damage to each Unit and the Workshop of the enchanted Unit’s owner.",
       "attach", 0, "anyUnit", "Evocation Enchant"),
-    hpBonus: 2, onBearerLeaveDamage: 2,
+    hpBonus: 2, healOnAttach: true, onBearerLeaveDamage: 2,
   },
   fireTactic("fireball", "Fireball", 3, "Deal 1 damage plus your remaining mana to any Unit or Workshop. Set your mana to 0 as this resolves.", "fireball", 1, "any"),
 
@@ -107,6 +107,10 @@ export const cards = [
 
   unit("sentry", "Pictomancy Sentry", "Earth", 1, 0, 3, "Construct", ""),
   unit("clayguard", "Falkirk Clayguard", "Earth", 2, 2, 2, "Construct", ""),
+  unit("spellblade-barrier-elf", "Spellblade Barrier Elf", "Earth", 3, 2, 3, "Mage Warrior",
+    "When this Unit blocks, it gains Ward 1 this turn.",
+    { blockWard: 1, art: "./art/spellblade-barrier-elf-regular.webp",
+      specialArt: { chance: 0.01, path: "./art/spellblade-barrier-elf-special.webp" } }),
   unit("terra-slime", "Terra Slime", "Earth", 4, 1, 4, "Slime",
     "Regenerate. Heal all damage at the end of each turn if this Unit is still on the field.",
     { art: "./art/terra-slime.webp", regenerate: true }),
@@ -127,6 +131,20 @@ export const cards = [
   item("counterweight", "Falkirk Counterweight", "Earth", 1, 1),
   tactic("blueprint", "Workshop Blueprint", "Earth", 3, "Deploy two 1/1 Clay Constructs, as space allows.", "tokens", 2),
   interruptTactic("brace", "Stone Brace", "Earth", 1, "Give an allied Unit Ward 2 this turn.", "ward", 2, "allyUnit"),
+  {
+    ...tactic("stone-bullet", "Stone Bullet", "Earth", 1, "Deal 2 damage to a rival Unit.", "damage", 2, "enemyUnit"),
+    subtype: "Evocation",
+  },
+  {
+    id: "earth-wall", name: "Earth Wall", element: "Earth", type: "Tactic", subtype: "Evocation", cost: 2, interrupt: true,
+    rule: "Deploy a 0/4 Earthen Rampart token if there is space. It can block but can’t attack.",
+    effect: { kind: "tokens", amount: 1, token: "earthen-rampart" },
+  },
+  {
+    ...tactic("stone-skin", "Stone Skin", "Earth", 2,
+      "Attach to an allied Unit. It has +3 HP while Stone Skin is attached.", "attach", 0, "allyUnit"),
+    subtype: "Evocation Enchant", hpBonus: 3,
+  },
 
   unit("windrunner", "Capital Windrunner", "Wind", 1, 2, 1, "Scout", ""),
   unit("glider", "Falkirk Glider", "Wind", 2, 1, 2, "Scout", "On Deploy, draw a card.", { enter: { kind: "draw", amount: 1 } }),
@@ -291,6 +309,8 @@ const tokens = [
     "When defeated, deal 1 damage to a random rival Unit or Workshop.",
     { token: true, fallen: { kind: "randomEnemyDamage", amount: 1 } }),
   unit("clay", "Clay Construct", "Earth", 0, 1, 1, "Construct", "", { token: true }),
+  unit("earthen-rampart", "Earthen Rampart", "Earth", 0, 0, 4, "Construct",
+    "This Unit can’t attack.", { token: true, cannotAttack: true }),
   unit("theocracy-initiate", "Theocracy Initiate", "Light", 0, 1, 2, "Cleric",
     "On Deploy, heal your Workshop by 1.",
     { token: true, enter: { kind: "healWorkshop", amount: 1 } }),

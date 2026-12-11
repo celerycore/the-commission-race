@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { card, FIELD_LIMIT, presets } from "../dist/cards.mjs";
+import { card, DECK_SIZE, FIELD_LIMIT, presets } from "../dist/cards.mjs";
+import { catalogEntry } from "../dist/card-catalog.mjs";
 import {
-  actor, chooseDepthCard, depthChoices, lockAttacks, lockBlocks, lockDeployment, newGame,
-  passEmptyInterrupts, play, power, randomDuelDeck, recycle, validDeck,
+  actor, chooseDepthCard, combatPreview, depthChoices, eligibleAttackers, eligibleBlockers, hasCollectibleCards,
+  lockAttacks, lockBlocks, lockDeployment, manaCost, maxHp, newGame, passEmptyInterrupts, passInterrupt,
+  play, playable, power, randomDuelDeck, recycle, validDeck,
 } from "../dist/game.mjs";
 import { rivalStep } from "../dist/rival.mjs";
 
@@ -19,6 +21,175 @@ function duel() {
   game.players[1].hand = [];
   return game;
 }
+
+test("the four Earth cards have permanent deckable slots and use the single-affinity tax", () => {
+  const ids = ["stone-bullet", "earth-wall", "stone-skin", "spellblade-barrier-elf"];
+  assert.ok(hasCollectibleCards(ids));
+  for (const [i, id] of ids.entries()) {
+    const definition = card(id);
+    assert.equal(definition.element, "Earth");
+    assert.equal(catalogEntry(id).number, 90 + i);
+    assert.equal(manaCost({ affinities: ["Earth"] }, definition), definition.cost);
+    assert.equal(manaCost({ affinities: ["Water"] }, definition), definition.cost + 1);
+  }
+  assert.equal(card(ids[3]).named, undefined);
+  assert.equal(hasCollectibleCards(["earthen-rampart"]), false);
+});
+
+test("Stone Bullet is a deployment spell that only hits a rival Unit and respects Ward", () => {
+  const game = duel();
+  const [mine, rival] = game.players;
+  mine.hand = [entry("stone-bullet", 100), entry("stone-bullet", 101)];
+  mine.board = [unit("sentry", 102, 3)];
+  rival.board = [unit("clayguard", 103, 2)];
+  rival.board[0].ward = 1;
+  assert.deepEqual(playable(game)[0].targets, ["u103"]);
+  assert.equal(play(game, 100, "p1"), false);
+  assert.ok(play(game, 100, "u103"));
+  passEmptyInterrupts(game);
+  assert.equal(rival.board[0].hp, 1);
+  assert.equal(rival.board[0].ward, 0);
+  assert.ok(lockDeployment(game));
+  assert.ok(passInterrupt(game));
+  assert.equal(playable(game).some(({ entry }) => entry.id === "stone-bullet"), false);
+});
+
+test("Earth Wall can provide a blocker before combat, even though its token can never attack", () => {
+  const game = duel();
+  const [mine, rival] = game.players;
+  mine.board = [unit("duelist", 100, 1)];
+  rival.hand = [entry("earth-wall", 101)];
+  rival.mana = 2;
+  rival.affinities = ["Earth"];
+  assert.ok(lockDeployment(game));
+  assert.ok(play(game, 101));
+  passEmptyInterrupts(game);
+  const [rampart] = rival.board;
+  assert.equal(rampart.id, "earthen-rampart");
+  assert.ok(lockAttacks(game, [100]));
+  assert.deepEqual(eligibleBlockers(game), [rampart]);
+  assert.ok(lockBlocks(game, [{ attack: 100, block: rampart.uid }]));
+  passEmptyInterrupts(game);
+  assert.equal(rampart.hp, 2);
+  assert.equal(rival.hp, 20);
+  game.active = 1;
+  game.phase = "attack";
+  rampart.fresh = false;
+  rampart.items.push(entry("counterweight", 102));
+  assert.equal(power(rampart, game), 1);
+  assert.equal(eligibleAttackers(game).includes(rampart), false);
+  assert.equal(lockAttacks(game, [rampart.uid]), false);
+});
+
+test("Earth Wall respects six slots and cannot change an already open combat lane", () => {
+  for (const full of [false, true]) {
+    const game = duel();
+    const [mine, rival] = game.players;
+    mine.board = [unit("duelist", 100, 1)];
+    rival.board = Array.from({ length: full ? FIELD_LIMIT : 0 }, (_, i) => unit("sentry", 110 + i, 3));
+    rival.hand = [entry("earth-wall", 101)];
+    rival.mana = 3;
+    game.phase = "attack";
+    assert.ok(lockAttacks(game, [100]));
+    assert.ok(lockBlocks(game, []));
+    assert.ok(passInterrupt(game));
+    assert.ok(play(game, 101));
+    passEmptyInterrupts(game);
+    assert.equal(rival.hp, 18);
+    assert.equal(rival.board.filter(({ id }) => id === "earthen-rampart").length, full ? 0 : 1);
+  }
+});
+
+test("Stone Skin adds current and maximum HP, while Immolation Circle still heals first", () => {
+  const game = duel();
+  const [mine, rival] = game.players;
+  mine.affinities.push("Earth");
+  mine.mana = 9;
+  mine.hand = [entry("stone-skin", 100), entry("immolation-circle", 101), entry("stone-skin", 103)];
+  const bearer = unit("adept", 102, 2);
+  mine.board = [bearer];
+  assert.ok(play(game, 100, "u102"));
+  passEmptyInterrupts(game);
+  assert.deepEqual([bearer.hp, maxHp(bearer)], [5, 7]);
+  assert.ok(play(game, 101, "u102"));
+  passEmptyInterrupts(game);
+  assert.deepEqual([bearer.hp, maxHp(bearer)], [9, 9]);
+  rival.hand = [entry("backwash", 110)];
+  rival.mana = 3;
+  assert.ok(play(game, 103, "u102"));
+  assert.ok(play(game, 110, "u102"));
+  passEmptyInterrupts(game);
+  assert.equal(mine.board.length, 0);
+  assert.ok(mine.hand.some(({ uid }) => uid === 102));
+  assert.deepEqual(mine.discard.map(({ uid }) => uid).sort(), [100, 101, 103]);
+});
+
+test("the Elf gains Ward once when blocks lock, including in the damage preview", () => {
+  const game = duel();
+  const [mine, rival] = game.players;
+  mine.board = [unit("conductor", 100, 3)];
+  const elf = unit("spellblade-barrier-elf", 101, 3);
+  elf.ward = 1;
+  rival.board = [elf];
+  game.phase = "attack";
+  assert.ok(lockAttacks(game, [100]));
+  const blocks = [{ attack: 100, block: 101 }];
+  assert.equal(combatPreview(game, blocks)[0].damageToDefender, 2);
+  assert.equal(elf.ward, 1);
+  assert.ok(lockBlocks(game, blocks));
+  assert.equal(elf.ward, 2);
+  assert.equal(combatPreview(game)[0].damageToDefender, 2);
+  passEmptyInterrupts(game);
+  assert.equal(elf.hp, 1);
+  assert.equal(elf.ward, 0);
+  assert.equal(mine.board[0].hp, 1);
+});
+
+test("Elf artwork rolls independently on deck-to-hand draws and survives a return to hand", () => {
+  const elf = "spellblade-barrier-elf";
+  const deck = [elf, elf, ...presets[0].cards.slice(2)];
+  const shuffles = Array(2 * (DECK_SIZE - 1)).fill(0.999);
+  const rolls = [...shuffles, 0.00999, 0.01];
+  const game = newGame([deck, presets[1].cards], { random: () => rolls.shift() ?? 0.999 });
+  const [mine, rival] = game.players;
+  const [first, second] = mine.hand;
+  assert.equal(rolls.length, 0);
+  assert.equal(first.id, second.id);
+  assert.equal(first.specialArt, true);
+  assert.equal(second.specialArt, false);
+  game.phase = "deploy";
+  mine.mana = 12;
+  mine.affinities = ["Earth", "Wind"];
+  rival.hand = [];
+  mine.hand.push(entry("mega-tornado", 110));
+  assert.ok(play(game, first.uid));
+  assert.equal(mine.board[0].specialArt, true);
+  assert.ok(play(game, 110));
+  passEmptyInterrupts(game);
+  const returned = mine.hand.find(({ uid }) => uid === first.uid);
+  assert.equal(returned.specialArt, true);
+  assert.equal(card(returned.id).id, elf);
+});
+
+test("a deck-to-hand selection and a Recycle draw each roll Elf art only for the card taken", () => {
+  const game = duel();
+  const [mine] = game.players;
+  const first = entry("spellblade-barrier-elf", 110);
+  const second = entry("spellblade-barrier-elf", 111);
+  mine.deck = [first, second];
+  mine.hand = [entry("sound-the-depths", 100), entry("wind-walk", 101)];
+  const rolls = [0, 0.99];
+  game.random = () => rolls.shift();
+  assert.ok(play(game, 100));
+  passEmptyInterrupts(game);
+  assert.deepEqual(rolls, [0, 0.99]);
+  assert.ok(chooseDepthCard(game, first.uid));
+  assert.equal(first.specialArt, true);
+  assert.equal(second.specialArt, undefined);
+  assert.ok(recycle(game, 101));
+  assert.equal(second.specialArt, false);
+  assert.deepEqual(rolls, []);
+});
 
 test("all presets and generated decks meet the two-copy limit at 21 cards", () => {
   for (const { cards } of presets) assert.ok(validDeck(cards));

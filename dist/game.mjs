@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=conductor-hp";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=earth-spellblade";
 
 export const BASE_MANA_CAP = 8;
 export const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -58,7 +58,7 @@ export const validDeck = (ids) => hasCollectibleCards(ids) && ids.length === DEC
   [...deckCounts(ids)].every(([id, count]) => count <= copyLimit(id));
 
 const other = (side) => 1 - side;
-const bare = ({ id, uid }) => ({ id, uid });
+const bare = ({ id, uid, specialArt }) => specialArt ? { id, uid, specialArt } : { id, uid };
 const log = (game, text, sound) => game.log.unshift({ turn: game.turn, text, sound });
 const name = (game, side) => game.players[side].name;
 
@@ -109,7 +109,7 @@ export function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0
     deck: shuffled(ids.map((id) => ({ id, uid: ++game.seq })), random),
     hand: [], discard: [], board: [],
   }));
-  game.players.forEach((player) => { player.hand = player.deck.splice(0, 5); });
+  game.players.forEach((_, side) => draw(game, side, 5));
   log(game, `${name(game, first)} has the first turn.`);
   return game;
 }
@@ -180,10 +180,16 @@ function hitWithCard(game, target, amount, source, strike) {
   return damage;
 }
 
+function putDeckCardInHand(game, player, entry) {
+  const variant = card(entry.id).specialArt;
+  if (variant) entry.specialArt = game.random() < variant.chance;
+  player.hand.push(entry);
+}
+
 function draw(game, side, count) {
   const player = game.players[side];
   for (let i = 0; i < count; i++) {
-    if (player.deck.length) player.hand.push(player.deck.shift());
+    if (player.deck.length) putDeckCardInHand(game, player, player.deck.shift());
     else {
       player.fatigue++;
       hurt(player, player.fatigue);
@@ -251,7 +257,7 @@ export function chooseDepthCard(game, uid) {
   const player = game.players[side];
   const toHand = selected ?? uid;
   const revealed = player.deck.splice(0, count);
-  player.hand.push(revealed.find((entry) => entry.uid === toHand));
+  putDeckCardInHand(game, player, revealed.find((entry) => entry.uid === toHand));
   const remaining = revealed.filter((entry) => entry.uid !== toHand);
   if (selected !== undefined) {
     player.deck.push(remaining.find((entry) => entry.uid === uid), remaining.find((entry) => entry.uid !== uid));
@@ -356,8 +362,9 @@ export function attune(game, choice) {
 
 export const manaCost = (player, definition) => definition.cost +
   (definition.requiresAttunement ? 0 : cardElements(definition).filter((element) => !player.affinities.includes(element)).length);
+export const wardWhenBlocking = (unit) => unit.ward + (card(unit.id).blockWard ?? 0);
 export const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
-  !unit.exhausted && canFight(unit) && (!unit.fresh || card(unit.id).rush));
+  !unit.exhausted && canFight(unit) && !card(unit.id).cannotAttack && (!unit.fresh || card(unit.id).rush));
 export const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && canFight(unit) && !unit.cannotBlock);
 export const blockableAttackers = (game) => game.players[game.active].board
   .filter((unit) => game.attacks.includes(unit.uid) && !unit.unblockable);
@@ -902,7 +909,7 @@ function resolveCard(game, side, entry, definition, target, returns = []) {
   if (instruction.kind === "attach") {
     const bearer = findUnit(game, Number(target.slice(1))).unit;
     bearer.items.push({ ...entry, owner: side });
-    if (definition.hpBonus) bearer.hp = maxHp(bearer);
+    if (definition.hpBonus) bearer.hp = definition.healOnAttach ? maxHp(bearer) : bearer.hp + definition.hpBonus;
     battleEffect(game, bearer, definition, definition.type === "Tactic" ? "Enchant attached" : "Item attached");
   } else {
     game.players[side].discard.push(entry);
@@ -1092,6 +1099,11 @@ export function lockBlocks(game, blocks) {
   game.blocks = blocks.map((pair) => ({ ...pair }));
   log(game, `${name(game, other(game.active))} assigns ${blocks.length} blocker${blocks.length === 1 ? "" : "s"}.`,
     blocks.length ? "block" : undefined);
+  for (const { block } of game.blocks) {
+    const blocker = eligible.find(({ uid }) => uid === block);
+    const definition = card(blocker.id);
+    if (definition.blockWard) grantWard(game, blocker, definition.blockWard, definition);
+  }
   openWindow(game, "clash");
   return true;
 }
@@ -1112,8 +1124,9 @@ export function combatPreview(game, blocks = game.blocks) {
   return combatLanes(game, blocks).map((lane) => {
     const { attacker, blocker } = lane;
     const strike = power(attacker, game);
+    const ward = blocker && game.phase === "block" ? wardWhenBlocking(blocker) : blocker?.ward ?? workshopWard;
     const damageToDefender = !blocker && defender.protectedThroughTurn != null
-      ? 0 : damageAfterWard(strike, blocker?.ward ?? workshopWard);
+      ? 0 : damageAfterWard(strike, ward);
     const damageToAttacker = blocker ? damageAfterWard(power(blocker, game), attacker.ward) : 0;
     if (!blocker) workshopWard -= strike - damageToDefender;
     return { ...lane, damageToDefender, damageToAttacker };

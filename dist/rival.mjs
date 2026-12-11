@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=conductor-hp";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=earth-spellblade";
 import {
   actor, attune, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, effectForTarget, executeOutcome, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
-  manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, workshopKey,
-} from "./game.mjs?v=conductor-hp";
+  manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey,
+} from "./game.mjs?v=earth-spellblade";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -125,6 +125,7 @@ function rateEffect(game, side, option, key, returns = []) {
         const autoWard = auto?.kind === "selfWard" ? auto.amount : 0;
         return 1.4 + amount * 0.75 + involved + autoWard;
       }
+      if (!onBearerLeaveDamage) return 1 + hpBonus * 0.5 + power(target, game) * 0.5;
       if (!mine.board.includes(target)) {
         const canDefeat = eligibleAttackers(game).some((unit) => power(unit, game) >= maxHp(target) + hpBonus + target.ward);
         if (!canDefeat) return 0;
@@ -257,7 +258,7 @@ function buildBlocks(game) {
   for (const attacker of enemies) {
     if (power(attacker, game) === 0 || !available.length) continue;
     const worth = (unit) => Number(power(unit, game) >= attacker.hp + attacker.ward) * 5 +
-      Number(power(attacker, game) < unit.hp + unit.ward) * 3 - card(unit.id).cost / 4;
+      Number(power(attacker, game) < unit.hp + wardWhenBlocking(unit)) * 3 - card(unit.id).cost / 4;
     available.sort((a, b) => worth(b) - worth(a));
     chosen.push({ attack: attacker.uid, block: available.shift().uid });
   }
@@ -324,7 +325,7 @@ export function rivalStep(game) {
       const blocks = eligibleBlockers(game);
       const urgent = rival.hp <= ready.reduce((sum, unit) => sum + power(unit, game), 0) || ready.length > blocks.length;
       const army = urgent ? ready : ready.filter((unit) => unit.unblockable ||
-        blocks.every((blocker) => power(unit, game) >= blocker.hp + blocker.ward || unit.hp + unit.ward > power(blocker, game)));
+        blocks.every((blocker) => power(unit, game) >= blocker.hp + wardWhenBlocking(blocker) || unit.hp + unit.ward > power(blocker, game)));
       return lockAttacks(game, army.map((unit) => unit.uid));
     }
     case "block": return lockBlocks(game, buildBlocks(game));
