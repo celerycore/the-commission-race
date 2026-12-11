@@ -81,13 +81,25 @@ function rateEffect(game, side, option, key, returns = []) {
       const affinity = key ? 1 + affinityValue(mine, key.slice(1), mine.mana - option.cost) / 4 : 0;
       return wardValue + (fullProtection && (incoming || mine.hp <= 8) ? 5 : 0) + affinity;
     }
+    case "galeVolley": return enemy.board.reduce((sum, unit) => {
+      const damage = damageBeforeWard(unit, amount, option.definition);
+      return sum + (damage <= unit.ward ? 0 : damage >= unit.hp + unit.ward ? 3 + power(unit, game) / 2 : 0.5);
+    }, 0);
+    case "windWall": {
+      const lead = game.window?.queue[0];
+      const threat = lead && effectForTarget(game, lead.side, cardEffect(card(lead.entry.id), lead.mode), lead.target);
+      if (lead && lead.side !== side && ["galeVolley", "icicleDisaster", "fireWall"].includes(threat?.kind)) {
+        return mine.board.reduce((sum, unit) => sum + (damageBeforeWard(unit, threat.amount, card(lead.entry.id)) > unit.ward ? 2 : 0), 0);
+      }
+      return mine.board.reduce((sum, unit) => sum + (answerThreat(game, unit) ? 2 : lead?.side !== side && lead?.target === unitKey(unit.uid) ? 2 : 0), 0);
+    }
     case "ward": {
       const lead = game.window?.lane === "tactic-response" ? game.window.queue[0] : null;
       const threat = lead && effectForTarget(game, lead.side, cardEffect(card(lead.entry.id), lead.mode), lead.target);
       const directDamage = ["damage", "fireball"].includes(threat?.kind) ||
         (threat?.kind === "shatter" && target && !isShatterable(target));
       const direct = directDamage && lead.target === key;
-      const sweep = target && (["icicleDisaster", "fireWall"].includes(threat?.kind) ||
+      const sweep = target && (["icicleDisaster", "fireWall", "galeVolley"].includes(threat?.kind) ||
         (threat?.kind === "shatterstorm" && !isShatterable(target) && !lead.returns?.includes(key)));
       if (direct || sweep) {
         if (isFrozen(target) && card(lead.entry.id).element === "Fire") return 0;
