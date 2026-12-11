@@ -185,6 +185,22 @@ export const cards = [
       "windBlade", 1, "unitOrEnemyWorkshop"),
     subtype: "Conjuration Enchant",
   },
+  {
+    ...interruptTactic("wind-arrow", "Wind Arrow", "Wind", 1,
+      "You must be Wind attuned to deploy this card. Deal 1 damage to a target rival Unit or Workshop.",
+      "damage", 1, "enemy"),
+    subtype: "Evocation", requiresAttunement: true,
+  },
+  {
+    ...interruptTactic("wind-wall", "Wind Wall", "Wind", 2,
+      "Give all allied Units Ward 1 this turn.", "windWall", 1),
+    subtype: "Evocation",
+  },
+  {
+    ...tactic("gale-volley", "Gale Volley", "Wind", 2,
+      "Deal 1 damage to all rival Units.", "galeVolley", 1),
+    subtype: "Evocation",
+  },
   tactic("tailwind", "Tailwind", "Wind", 2, "Draw two cards.", "draw", 2),
   interruptTactic("slipstream", "Slipstream", "Wind", 1, "Give an allied Unit +2 ATK this turn.", "boost", 2, "allyUnit"),
   withRecycle({
