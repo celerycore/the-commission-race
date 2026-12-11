@@ -154,17 +154,18 @@ export const cards = [
   interruptTactic("brace", "Stone Brace", "Earth", 1, "Give an allied Unit Ward 2 this turn.", "ward", 2, "allyUnit"),
   {
     ...tactic("stone-bullet", "Stone Bullet", "Earth", 1, "Deal 2 damage to a rival Unit.", "damage", 2, "enemyUnit"),
-    subtype: "Evocation",
+    subtype: "Evocation", art: "./art/stone-bullet.webp",
   },
   {
     id: "earth-wall", name: "Earth Wall", element: "Earth", type: "Tactic", subtype: "Evocation", cost: 2, interrupt: true,
     rule: "Deploy a 0/4 Earthen Rampart token if there is space. It can block but can’t attack.",
     effect: { kind: "tokens", amount: 1, token: "earthen-rampart" },
+    art: "./art/earth-wall.webp",
   },
   {
     ...tactic("stone-skin", "Stone Skin", "Earth", 2,
       "Attach to an allied Unit. It has +3 HP while Stone Skin is attached.", "attach", 0, "allyUnit"),
-    subtype: "Evocation Enchant", hpBonus: 3,
+    subtype: "Evocation Enchant", hpBonus: 3, art: "./art/stone-skin.webp",
   },
 
   unit("windrunner", "Capital Windrunner", "Wind", 1, 2, 1, "Scout", ""),

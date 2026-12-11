@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=status-effects";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=earth-tactic-art";
 import {
   actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey,
-} from "./game.mjs?v=status-effects";
+} from "./game.mjs?v=earth-tactic-art";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;

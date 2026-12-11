@@ -581,3 +581,4 @@ dialog::backdrop { background: #030b0bba; }
 .gallery-empty { margin-top: .55rem; }
 
 .card-art img[src$="/shiori-calligraphy-brush.webp"] { object-position: center; }
+.card-art img[src$="/stone-skin.webp"] { object-position: center 31%; }

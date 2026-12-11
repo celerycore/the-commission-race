@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=status-effects";
+import { card } from "./cards.mjs?v=earth-tactic-art";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.
