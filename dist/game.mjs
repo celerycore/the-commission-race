@@ -863,6 +863,12 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       battleEffect(game, player, source, `+${amount} Ward`);
       break;
     }
+    case "windWall":
+      for (const ally of player.board) grantWard(game, ally, amount, source);
+      break;
+    case "galeVolley":
+      for (const defender of enemy.board) hitWithCard(game, defender, amount, source);
+      break;
     case "ward":
     case "selfWard": {
       const recipient = kind === "ward" ? subject : unit;
