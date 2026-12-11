@@ -1,8 +1,8 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=earth-spellblade";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=guild-confuse";
 import {
   actor, attune, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, effectForTarget, executeOutcome, isBound, isFrozen, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
   manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey,
-} from "./game.mjs?v=earth-spellblade";
+} from "./game.mjs?v=guild-confuse";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -138,6 +138,8 @@ function rateEffect(game, side, option, key, returns = []) {
       return mine.hp + mine.ward <= onBearerLeaveDamage ? 0
         : 1 + (maxHp(target) - target.hp) * 1.5 + power(target, game) / 2 - collateral;
     }
+    case "confuse":
+      return target && enemy.board.includes(target) && !target.stunned && !isFrozen(target) && target.confusedUntil == null ? 1.5 + power(target, game) * 0.5 : 0;
     case "stun":
       return game.window?.lane === "post-deployment" || target.stunned || isFrozen(target) || isBound(target) ||
         (game.window?.lane === "deployment" && target.exhausted) ? 0
