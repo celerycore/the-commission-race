@@ -26,7 +26,7 @@ const withRecycle = (definition, recycleCost, extraRule = "") => ({
   rule: `${definition.rule}\nRecycle ${recycleCost}: Discard this card from your hand and draw a card.${extraRule ? ` ${extraRule}` : ""}`,
 });
 const rushRule = "Rush. Can attack this turn if deployed before combat.";
-const restlessRule = "Restless. This Unit can’t become Exhausted.";
+const restlessRule = "Restless. This Unit can’t become Exhausted or be affected by Sleep.";
 
 const guildItem = (id, name, element, cost, kind, status, interrupt = false) => ({
   id, name, element, type: "Item", cost, interrupt,
@@ -42,6 +42,18 @@ const cards = [
   guildItem("flash-bomb", "Flash Bomb", "Light", 1, "blind", "Blind", true),
   { ...tactic("petrification", "Petrification", "Earth", 4, "Petrify any Unit.", "petrify", 0, "anyUnit"), art: "./art/petrification-regular.webp", specialArt: { chance: 0.01, path: "./art/petrification-special.webp" }, flavor: "Please remain where you are until the cleanup personnel arrive." },
   tactic("sleep-evocation", "Sleep Evocation", "Dark", 3, "Put any Unit to Sleep.", "sleep", 0, "anyUnit"),
+  {
+    id: "mandatory-break", name: "Mandatory Break", element: "Dark", type: "Tactic", cost: 4, interrupt: true,
+    rule: "Exhaust target Unit. If that Unit is already Exhausted, apply Sleep to it instead. You may draw a card.",
+    modes: [
+      { id: "draw", label: "Draw a card", effect: { kind: "mandatoryBreak", target: "anyUnit", amount: 0, draw: true } },
+      { id: "no-draw", label: "Do not draw", effect: { kind: "mandatoryBreak", target: "anyUnit", amount: 0, draw: false } },
+    ],
+    flavor: "Even the most dedicated Artificer requires scheduled maintenance. — Velmira Vaelthorne",
+    art: "./art/mandatory-break-regular.webp",
+    alternateArt: { chance: 0.01, path: "./art/mandatory-break-alternate.webp" },
+    specialArt: { chance: 0.01, path: "./art/mandatory-break-special.webp" },
+  },
   unit("luna-slime", "Luna Slime", ELEMENTLESS, 0, 0, 1, "Slime", "",
     { art: "./art/luna-slime.webp" }),
   unit("runner", "Cinder Runner", "Fire", 1, 1, 1, "Scout", rushRule, { rush: true }),

@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.1.4";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.1.5";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -220,7 +220,7 @@ function statusCanAffect(kind, unit) {
     case "petrify": return !unit.petrified && !unit.soaked;
     case "soak": return !frozen;
     case "burn": return !frozen && !unit.petrified && !unit.soaked && unit.burnTurns == null;
-    case "sleep": return !unit.petrified && !unit.soaked && unit.burnTurns == null;
+    case "sleep": return !card(unit.id)?.restless && !unit.petrified && !unit.soaked && unit.burnTurns == null;
     case "confuse": return !frozen && !unit.petrified && unit.sleepTurns == null &&
       unit.stunnedUntil == null && unit.confusedUntil == null;
     case "stun": return !frozen && !unit.petrified;
@@ -971,6 +971,20 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       if (blocker?.side === side) grantWard(game, blocker.unit, amount, source);
       break;
     }
+    case "mandatoryBreak": {
+      if (!unit) break;
+      if (unit.exhausted) {
+        applyStatus(game, "sleep", unit, found.side, source);
+      } else if (!card(unit.id).restless) {
+        unit.exhausted = true;
+        log(game, `${card(unit.id).name} is Exhausted.`);
+        battleEffect(game, unit, source, "Exhausted");
+      } else {
+        log(game, `${card(unit.id).name} resists Exhaustion through Restless.`);
+      }
+      if (instruction.draw) draw(game, side, 1);
+      break;
+    }
     case "blindAll":
       for (const target of enemy.board) {
         if (statusCanAffect("blind", target)) applyStatus(game, "blind", target, other(side), source);
@@ -1374,7 +1388,7 @@ function combatLanes(game, blocks = game.blocks) {
     if (!attacker || !canFight(attacker)) return [];
     const pair = attacker.unblockable ? null : blocks.find(({ attack }) => attack === id);
     const blocker = pair ? findUnit(game, pair.block)?.unit : null;
-    return [{ number: index + 1, attacker, blocker: blocker && canFight(blocker) && !blocker.cannotBlock ? blocker : null }];
+    return [{ number: index + 1, attacker, blocker: blocker && !blocker.exhausted && canFight(blocker) && !blocker.cannotBlock ? blocker : null }];
   });
 }
 
@@ -1402,7 +1416,7 @@ function combat(game) {
   const hits = [];
   // Resolve status checks once per attack or block, after the clash Interrupt window.
   const attemptsCombat = (unit, action) => {
-    if (!unit || !canFight(unit) || (action === "block" && unit.cannotBlock)) return false;
+    if (!unit || !canFight(unit) || (action === "block" && (unit.cannotBlock || unit.exhausted))) return false;
     if (unit.stunnedUntil != null) {
       delete unit.stunnedUntil;
       log(game, `${card(unit.id).name} loses its ${action} to Stunned.`);

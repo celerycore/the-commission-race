@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.1.3";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.1.5";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -50,7 +50,7 @@ const mechanics = [
   ["Remove", "Move a Unit from the field to its owner’s discard. Its attached Items also go to discard. A removed token leaves play."],
   ["Resolve", "Carry out the effect of a committed card. Units enter the field, attachments stay on their bearers, and one-time Tactics and Potions apply their effects and go to discard. Any Tactic deployed during either Deployment phase waits for the opponent to respond or pass. A queued response resolves before the card it answers."],
   ["Regenerate", "At the end of each turn, heal all damage on this Unit if it is still on the field. A Unit that leaves the field before then cannot regenerate."],
-  ["Restless", "A Unit with Restless can’t become Exhausted. It stays ready when it attacks and can block on your rival’s turn if eligible."],
+  ["Restless", "Restless is an Effect, not an elemental Status. A Unit with Restless can’t become Exhausted or be affected by Sleep. It stays ready when it attacks and can block on your rival’s turn if eligible."],
   ["Return to Hand", "Move a Unit off the field and into its owner’s hand. Redeploying it restores its printed HP. A returned Token leaves play."],
   ["Rush", "A ready Unit with Rush can attack on the turn it deploys if it enters before attackers are declared."],
   ["Sacrifice", "Defeat one of your own Units to carry out an effect. Its When Defeated effects still trigger."],
@@ -59,7 +59,7 @@ const mechanics = [
   ["Burn", "The Unit takes 1 non-combat Fire damage at the end of its controller’s turn, then rolls to recover if it survives. The recovery odds are the same as for Sleep. Non-combat Water damage is prevented and extinguishes Burn. Applying Soaked also extinguishes Burn. Burn cannot stack or refresh."],
   ["Confuse", "After Clash Interrupts, a confused Unit rolls a D6 for its attack or block. A 4–6 succeeds. A 1–3 uses up the attempt. Confuse expires at the end of the Unit controller’s next turn and cannot refresh."],
   ["Petrify", "A Petrified Unit still occupies its slot. It cannot attack, block or be sacrificed. Prevent all Lightning damage and reduce each other hit by 1 before Ward. Petrify does not expire. Applying Soaked cures it, and Shatter can Delete it."],
-  ["Sleep", "A Sleeping Unit cannot attack or block and can be sacrificed. At the end of its controller’s turns, the D6 results needed to wake are 6, 5–6, 4–6 and 3–6. It wakes automatically on the fifth turn. Reapplying Sleep restarts recovery. Lightning damage is prevented and wakes the Unit. Soaked also wakes it."],
+  ["Sleep", "Restless Units are immune to Sleep. A Sleeping Unit cannot attack or block and can be sacrificed. At the end of its controller’s turns, the D6 results needed to wake are 6, 5–6, 4–6 and 3–6. It wakes automatically on the fifth turn. Reapplying Sleep restarts recovery. Lightning damage is prevented and wakes the Unit. Soaked also wakes it."],
   ["Soaked", "Each application adds one counter. At turn end, remove one if the Unit attacked or blocked. Soaked cannot affect Frozen Units. Soaked prevents Burn, Sleep and Petrify. On a Burning or Petrified Unit it removes that status without adding a counter."],
   ["Stunned", "The next attack or block attempt fails and clears Stunned. If unused, Stunned expires at the end of the Unit controller’s next turn. Reapplying it refreshes the duration. A Stunned Unit can be sacrificed."],
   ["Subtype", "A descriptor such as Slime on a Unit, Potion on an Item, or Evocation on a Tactic. It appears beside the card type."],

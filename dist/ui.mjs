@@ -1,10 +1,10 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.1.4";
-import { FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.1.4";
-import { rivalStep } from "./rival.mjs?v=1.1.4";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.1.4";
-import { mechanics } from "./glossary.mjs?v=1.1.4";
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.1.4";
-import { announceTurn, arrivals, playBattleEffects } from "./battle-effects.mjs?v=1.1.4";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.1.5";
+import { FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.1.5";
+import { rivalStep } from "./rival.mjs?v=1.1.5";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.1.5";
+import { mechanics } from "./glossary.mjs?v=1.1.5";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.1.5";
+import { announceTurn, arrivals, playBattleEffects } from "./battle-effects.mjs?v=1.1.5";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -149,7 +149,7 @@ function artPath(definition, specialArt, soaked) {
 function cardArt(definition, specialArt, soaked) {
   const path = artPath(definition, specialArt, soaked);
   if (path) {
-    const fallback = definition.soakedArt || ["velmira-vaelthorne", "petrification"].includes(definition.id) ? `<span class="card-art ${definition.type === "Unit" ? "unit" : "tactic"}-art" style="--art-x: ${(ELEMENTS.indexOf(definition.element) % 4) * (100 / 3)}%; --art-y: ${ELEMENTS.indexOf(definition.element) < 4 ? 0 : 100}%"></span>` : "";
+    const fallback = definition.soakedArt || ["velmira-vaelthorne", "petrification", "mandatory-break"].includes(definition.id) ? `<span class="card-art ${definition.type === "Unit" ? "unit" : "tactic"}-art" style="--art-x: ${(ELEMENTS.indexOf(definition.element) % 4) * (100 / 3)}%; --art-y: ${ELEMENTS.indexOf(definition.element) < 4 ? 0 : 100}%"></span>` : "";
     return `<span class="card-art" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
       ${fallback}<img src="${escape(path)}" alt="" draggable="false" onerror="this.remove()"></span>`;
   }
@@ -275,6 +275,8 @@ function cardExplanation(definition) {
     notes.push("On an allied Unit, Wind Blade stays attached until that Unit leaves the field, then goes to your discard. On a rival Unit or the rival Workshop, it applies its damage and goes to your discard when it resolves.");
   } else if (definition.effect?.kind === "unblockable") {
     notes.push("Choose a Wind Unit on either field. During Clash Interrupt, Wind Walk cancels any block assigned to that Unit, so its attack hits the Workshop if it can still attack. The effect expires at the end of the current turn.");
+  } else if (definition.id === "mandatory-break") {
+    notes.push("Choose whether to draw a card and select any Unit. Its Exhausted condition is checked when this Interrupt resolves. Restless prevents both Exhaustion and Sleep; the chosen draw still resolves when the target is legal.");
   } else if (definition.modes) {
     notes.push("Choose a mode before choosing a target. Damage can hit either Workshop or any Unit. Apply Soaked can only target a Unit.");
   } else if (definition.effect?.target === "any") {

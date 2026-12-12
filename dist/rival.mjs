@@ -1,5 +1,5 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.1.4";
-import { facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.1.4";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.1.5";
+import { facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.1.5";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -160,6 +160,14 @@ function rateEffect(game, side, option, key, returns = []) {
       const pair = game.blocks.find(({ attack }) => attack === target.uid);
       const wardValue = pair && mine.board.some(unit => unit.uid === pair.block) ? 1 : 0;
       return (statusCanAffect("blind", target) ? power(target, game) + involved : 0) + wardValue;
+    }
+    case "mandatoryBreak": {
+      const drawValue = instruction.draw ? (mine.deck.length ? (mine.hand.length < 4 ? 3 : 1.8) : -mine.fatigue - 2) : 0;
+      if (!target || card(target.id).restless) return drawValue;
+      const effective = target.exhausted ? statusCanAffect("sleep", target) : true;
+      if (!effective || target.sleepTurns != null || isShatterable(target) || isBound(target)) return drawValue;
+      const control = 1.5 + power(target, game) * 0.65 + involved + (target.exhausted ? 0.5 : 0);
+      return drawValue + (enemy.board.includes(target) ? control : -control);
     }
     case "burn":
     case "blind":
