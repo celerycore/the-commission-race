@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'dist/**'
+      - 'tests/mandatory-break.test.mjs'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 

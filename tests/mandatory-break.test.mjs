@@ -35,7 +35,7 @@ test("Mandatory Break exhausts ready Units and applies Sleep only when already E
   cast(g,"mandatory-break",u,"draw"); assert.equal(u.sleepTurns,0); assert.equal(g.players[0].deck.length,n-1);
 });
 test("Restless prevents both effects but does not prevent the optional draw", () => {
-  const g = duel(), u = put(g,1,"bellgrave-revenant");
+  const g = duel(), u = put(g,1,"revenant");
   assert.equal(statusCanAffect("sleep",u),false);
   cast(g,"sleep-evocation",u); assert.equal(u.sleepTurns,undefined);
   const n=g.players[0].deck.length;
