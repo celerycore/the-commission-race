@@ -11,7 +11,7 @@ function addResult(frame, effect) {
   if (previous) {
     if (effect.kind === "leave" && previous.leaves) return;
     previous.labels.push(effect.label);
-    previous.leaves ||= effect.kind === "leave";
+    previous.leaves = previous.leaves || effect.kind === "leave";
   } else {
     frame.targets.set(effect.target, {
       name: effect.name, labels: [effect.label], leaves: effect.kind === "leave",
@@ -32,7 +32,7 @@ function effectFrames(effects) {
   for (const effect of effects) {
     if (effect.kind === "targeted" && resolved.get(effect.cardId)?.has(effect.target)) continue;
     if (effect.kind === "leave" && !effect.source) {
-      const cause = frames.findLast((frame) => frame.style !== "targeted" && frame.targets.has(effect.target));
+      const cause = frames.slice().reverse().find((frame) => frame.style !== "targeted" && frame.targets.has(effect.target));
       if (cause) {
         addResult(cause, effect);
         continue;
@@ -41,7 +41,7 @@ function effectFrames(effects) {
     const style = effectStyle(effect);
     const source = style === "clash" ? "Clash" : effect.source ?? "Battlefield";
     const lane = effect.strike?.lane;
-    let frame = frames.at(-1);
+    let frame = frames[frames.length - 1];
     const statusWithHit = effect.kind === "status" && frame?.style === "hit" && frame.targets.has(effect.target);
     if (!frame || frame.source !== source || frame.lane !== lane || (frame.style !== style && !statusWithHit)) {
       frame = { style, source, lane, targets: new Map() };
@@ -118,11 +118,11 @@ function showStrike(arena, from, to, strike, duration) {
   return path;
 }
 
-export async function playBattleEffects(arena, effects, announcement, action = "") {
+async function playBattleEffects(arena, effects, announcement, action = "") {
   const frames = effectFrames(effects);
   const budget = Math.max(340, Math.floor(2600 / frames.length));
   const banner = arena.querySelector(".arena-message");
-  const summary = frames.length ? summarize(frames.at(-1)) : action;
+  const summary = frames.length ? summarize(frames[frames.length - 1]) : action;
   const readable = frames.flatMap((frame) => [...frame.targets.values()].map((result) => result.strike
     ? `Lane ${frame.lane}: ${result.source} ${result.strike.counter ? "strikes back at" : "attacks"} ${result.name}. ${result.strike.blocked ? "Blocked. " : ""}${result.labels.join(", ")}.`
     : `${frame.source} on ${result.name}: ${result.labels.join(", ")}.`));
@@ -148,6 +148,7 @@ export async function playBattleEffects(arena, effects, announcement, action = "
         const origin = arena.querySelector(`[data-battle-target="${result.strike.origin}"]`);
         if (origin) markers.push(showStrike(arena, origin, host, result.strike, duration));
       }
+      if (result.strike || frame.style === "targeted") seal(arena,host);
       markers.push(showMarker(host, frame, result, duration));
     }
     await new Promise((resolve) => setTimeout(resolve, duration));
@@ -155,3 +156,55 @@ export async function playBattleEffects(arena, effects, announcement, action = "
   }
   return summary;
 }
+
+
+const reduceMotion = () => typeof Element.prototype.animate !== "function" ||
+  (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+function transient(parent, className, frames, duration) {
+  const node = document.createElement("div");
+  node.className = className;
+  node.setAttribute("aria-hidden","true");
+  parent.append(node);
+  const motion = node.animate(frames,{duration,easing:"ease-out"});
+  motion.onfinish = motion.oncancel = () => node.remove();
+  return node;
+}
+
+function seal(arena, target) {
+  if (reduceMotion()) return;
+  const box = target.getBoundingClientRect(), rect = arena.getBoundingClientRect();
+  const halo = transient(arena,"impact-seal",[
+    {scale:.15,opacity:0,rotate:"-50deg"},
+    {scale:.66,opacity:1,offset:.32},
+    {scale:1.16,opacity:0,rotate:"25deg"}
+  ],490);
+  halo.style.left = box.left + box.width/2 - rect.left - arena.clientLeft + "px";
+  halo.style.top = box.top + box.height/2 - rect.top - arena.clientTop + "px";
+}
+
+function announceTurn(arena, turn, name, local) {
+  if (reduceMotion()) return;
+  const cue = transient(arena,"duel-cue",[{opacity:0},{opacity:1,offset:.18},{opacity:1,offset:.7},{opacity:0}],900);
+  const title = document.createElement("strong"), owner = document.createElement("small");
+  title.textContent = "TURN " + String(turn).padStart(2,"0");
+  owner.textContent = name;
+  cue.style.setProperty("--accent",local ? "#76ede1" : "#ff9c86");
+  title.append(owner);
+  cue.append(title);
+  title.animate([{translate:local?"-12%":"12%",opacity:0},{translate:"0%",opacity:1}],{duration:260,easing:"ease-out"});
+}
+
+function arrivals(arena, previous) {
+  if (reduceMotion()) return;
+  for (const entry of arena.querySelectorAll(".field-entry")) {
+    if (previous.has(entry.dataset.battleTarget)) continue;
+    entry.animate([
+      {translate:entry.closest(".viewer-side")?"-25% 15%":"25% 15%",scale:.64,opacity:0},
+      {scale:1.07,opacity:1,filter:"brightness(1.65)",offset:.62},
+      {translate:"0% 0%",scale:1,filter:"brightness(1)"}
+    ],{duration:420,easing:"ease-out"});
+    seal(arena,entry);
+  }
+}
+
+export { playBattleEffects, announceTurn, arrivals };

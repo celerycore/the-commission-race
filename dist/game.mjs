@@ -1,15 +1,15 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=earth-tactic-art";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.1.3";
 
-export const BASE_MANA_CAP = 8;
-export const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
-export const unitKey = (id) => `u${id}`;
-export const workshopKey = (side) => `p${side}`;
-export const RANDOM_ENEMY_UNIT = "random-enemy-unit";
-export const maxHp = (unit) => card(unit.id).hp +
+const BASE_MANA_CAP = 8;
+const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
+const unitKey = (id) => `u${id}`;
+const workshopKey = (side) => `p${side}`;
+const RANDOM_ENEMY_UNIT = "random-enemy-unit";
+const maxHp = (unit) => card(unit.id).hp +
   unit.items.reduce((total, item) => total + (card(item.id).hpBonus ?? 0), 0);
-export const fireballDamage = (mana) => 1 + mana;
-export const missingAffinities = (player) => ELEMENTS.filter((element) => !player.affinities.includes(element));
-export function power(unit, game) {
+const fireballDamage = (mana) => 1 + mana;
+const missingAffinities = (player) => ELEMENTS.filter((element) => !player.affinities.includes(element));
+function power(unit, game) {
   if (unit.blinded) return 0;
   const definition = card(unit.id);
   const equippedAttack = unit.items.reduce((total, item) => total + card(item.id).effect.amount, 0);
@@ -19,44 +19,44 @@ export function power(unit, game) {
     : 0;
   return Math.max(0, definition.attack + unit.boost + equippedAttack + affinityAttack);
 }
-export function bearerAutoEffect(attachment, unit) {
+function bearerAutoEffect(attachment, unit) {
   if (!attachment.bearerAuto || !unit) return undefined;
   const { named, name } = card(unit.id);
   if (named && name.split(/[\s,]/, 1)[0] === attachment.bearerAuto.bearerName) return attachment.bearerAuto;
 }
-export const isBound = (unit) => unit.items.some(({ id }) => card(id).preventsCombat);
-export function executeOutcome(game, side, target) {
+const isBound = (unit) => unit.items.some(({ id }) => card(id).preventsCombat);
+function executeOutcome(game, side, target) {
   const hasLightStar = game.players[side].board.some(({ id, hp }) =>
     hp > 0 && card(id).element === "Light" && card(id).named);
   if (!hasLightStar) return "Defeated";
   return card(target.id).element === "Dark" ? "Deleted" : "Removed";
 }
 const canFight = (unit) => !isFrozen(unit) && !unit.petrified && unit.sleepTurns == null && !isBound(unit);
-export const isFrozen = (unit) => unit?.frozenUntil != null || Boolean(unit?.thawLocked);
-export const isShatterable = (unit) => isFrozen(unit) || Boolean(unit?.petrified);
-export const controlsEdelweiss = (game, side) => game.players[side].board.some((unit) =>
+const isFrozen = (unit) => unit?.frozenUntil != null || Boolean(unit?.thawLocked);
+const isShatterable = (unit) => isFrozen(unit) || Boolean(unit?.petrified);
+const controlsEdelweiss = (game, side) => game.players[side].board.some((unit) =>
   unit.hp > 0 && card(unit.id).name.split(",")[0] === "Edelweiss");
 const controlsShiori = (game, side) => game.players[side].board.some((unit) =>
   unit.hp > 0 && card(unit.id).name.split(",")[0] === "Shiori");
 const controlsRiki = (game, side) => game.players[side].board.some((unit) =>
   unit.hp > 0 && card(unit.id).name.split(",")[0] === "Riki");
-export const isDeploymentPhase = (phase) => phase === "deploy" || phase === "post-deploy";
-export const INTERRUPT_TITLES = {
+const isDeploymentPhase = (phase) => phase === "deploy" || phase === "post-deploy";
+const INTERRUPT_TITLES = {
   deployment: "Deployment Interrupt",
   clash: "Clash Interrupt",
   "post-deployment": "Post-Attack Interrupt",
   "tactic-response": "Tactic Response",
 };
-export const hasCollectibleCards = (ids) => Array.isArray(ids) &&
+const hasCollectibleCards = (ids) => Array.isArray(ids) &&
   ids.every((id) => card(id) && !card(id).token);
 
-export function deckCounts(ids) {
+function deckCounts(ids) {
   const counts = new Map();
   for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
   return counts;
 }
 
-export const validDeck = (ids) => hasCollectibleCards(ids) && ids.length === DECK_SIZE &&
+const validDeck = (ids) => hasCollectibleCards(ids) && ids.length === DECK_SIZE &&
   [...deckCounts(ids)].every(([id, count]) => count <= copyLimit(id));
 
 const other = (side) => 1 - side;
@@ -87,7 +87,7 @@ function shuffled(entries, random) {
   return result;
 }
 
-export function randomDuelDeck(random = Math.random) {
+function randomDuelDeck(random = Math.random) {
   const pool = shuffled(cards.flatMap(({ id, type, cost }) =>
     Array.from({ length: copyLimit(id) }, () => ({ id, type, cost }))), random);
   const units = pool.filter(({ type }) => type === "Unit");
@@ -97,7 +97,49 @@ export function randomDuelDeck(random = Math.random) {
   return [...earlyUnits, ...otherUnits, ...otherCards].map(({ id }) => id);
 }
 
-export function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0, random = Math.random } = {}) {
+
+const FACILITIES = {
+  barrier: {name:"Emergency Barrier", cp:2, text:"Automatically prevents up to 2 HP damage from the first hit that would damage your Workshop after Ward."},
+  medical: {name:"Medical Station", cp:2, text:"Restore 2 HP to one allied Unit."},
+  repair: {name:"Repair Station", cp:2, text:"Restore 2 Workshop HP."},
+  research: {name:"Research Laboratory", cp:4, text:"Draw 1 additional card."},
+  mana: {name:"Mana Capacitor", cp:4, text:"Gain 1 temporary mana, up to 12; expires at the end of your turn if unused."},
+  observe: {name:"Elemental Observatory", cp:2, text:"Inspect your top 2 cards and keep or reverse their order."},
+  deploy: {name:"Deployment Facility", cp:4, text:"Reduce the cost of your next mana-paid Unit deployment by 1."}
+};
+function configCost(c) {return c.reinforce+c.modules.reduce((n,id)=>n+FACILITIES[id].cp,0);}
+function normalizeConfig(c) {
+  const base={reinforce:0,modules:[]};
+  if(!c||!Number.isInteger(c.reinforce)||c.reinforce<0||c.reinforce>4||!Array.isArray(c.modules)||c.modules.length>2||new Set(c.modules).size!==c.modules.length||!c.modules.every(id=>Object.hasOwn(FACILITIES,id)))return base;
+  return configCost(c)<=4?{reinforce:c.reinforce,modules:[...c.modules]}:base;
+}
+function facilityReady(p,id){return p.config?.modules.includes(id)&&!p.facilitiesUsed.includes(id);}
+function facilityOptions(game,side) {
+  const p=game.players[side];
+  if(game.active!==side||actor(game)!==side||!isDeploymentPhase(game.phase))return [];
+  return p.config.modules.filter(id=>id!=="barrier"&&facilityReady(p,id)).flatMap(id=>{
+    if(id==="medical")return p.board.filter(u=>u.hp>0&&u.hp<maxHp(u)).map(u=>({id,target:String(u.uid)}));
+    if(id==="repair"&&p.hp>=p.maxHP||id==="research"&&!p.deck.length||id==="mana"&&p.mana>=MAX_MANA||id==="observe"&&p.deck.length<2)return [];
+    return id==="observe"?[{id,target:"keep"},{id,target:"swap"}]:[{id,target:""}];
+  });
+}
+function useFacility(game,id,target="") {
+  const side=actor(game);
+  if(side===null||!facilityOptions(game,side).some(o=>o.id===id&&o.target===target))return false;
+  const p=game.players[side];p.facilitiesUsed.push(id);
+  switch(id){
+    case "medical": {const u=p.board.find(u=>String(u.uid)===target);u.hp=Math.min(maxHp(u),u.hp+2);break;}
+    case "repair":p.hp=Math.min(p.maxHP,p.hp+2);break;
+    case "research":draw(game,side,1);break;
+    case "mana":p.mana++;p.temporaryMana=1;break;
+    case "observe":if(target==="swap")[p.deck[0],p.deck[1]]=[p.deck[1],p.deck[0]];break;
+    case "deploy":p.deploymentDiscount=true;break;
+  }
+  log(game,p.name+" activates "+FACILITIES[id].name+".");
+  return true;
+}
+function spendMana(p,n){p.mana-=n;p.temporaryMana=Math.max(0,(p.temporaryMana||0)-n);}
+function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0, random = Math.random, configurations = [] } = {}) {
   if (decks.length !== 2 || !decks.every(validDeck)) {
     throw new Error(`Each deck needs exactly ${DECK_SIZE} valid cards and up to ${MAX_COPIES} copies of each card, or one for Unique cards.`);
   }
@@ -107,7 +149,7 @@ export function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0
     absoluteZeroSources: new Set(),
   };
   game.players = decks.map((ids, side) => ({
-    name: names[side], hp: START_HP, ward: 0, baseCapacity: 0, capacity: 0, mana: 0, manaBoosts: 0, fatigue: 0, affinities: [],
+    name: names[side], config: normalizeConfig(configurations[side]), facilitiesUsed: [], temporaryMana:0, deploymentDiscount:false, maxHP:START_HP+normalizeConfig(configurations[side]).reinforce, hp: START_HP+normalizeConfig(configurations[side]).reinforce, ward: 0, baseCapacity: 0, capacity: 0, mana: 0, manaBoosts: 0, fatigue: 0, affinities: [],
     deck: shuffled(ids.map((id) => ({ id, uid: ++game.seq })), random),
     hand: [], discard: [], board: [],
   }));
@@ -116,7 +158,7 @@ export function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0
   return game;
 }
 
-export function actor(game) {
+function actor(game) {
   switch (game.phase) {
     case "over": return null;
     case "mulligan": return game.choosing;
@@ -140,10 +182,11 @@ function checkWin(game) {
 
 const damageAfterWard = (amount, ward) => Math.max(0, amount - ward);
 
-function hurt(target, amount) {
+function hurt(target, amount, barrierAllowed=false) {
   if (target.protectedThroughTurn != null) return 0;
-  const damage = damageAfterWard(amount, target.ward);
+  let damage = damageAfterWard(amount, target.ward);
   target.ward -= amount - damage;
+  if(barrierAllowed&&damage>0&&facilityReady(target,"barrier")){target.facilitiesUsed.push("barrier");damage=Math.max(0,damage-2);}
   target.hp -= damage;
   return damage;
 }
@@ -169,7 +212,7 @@ function applyFreeze(game, side, unit, source) {
   battleEffect(game, unit, source, "Frozen");
 }
 
-export function statusCanAffect(kind, unit) {
+function statusCanAffect(kind, unit) {
   if (!unit) return false;
   const frozen = isFrozen(unit);
   switch (kind) {
@@ -256,7 +299,7 @@ function damageReaction(target, amount, source, strike) {
   if (!strike && source?.element === "Water" && target.burnTurns != null) return "Burn extinguished";
 }
 
-export function damageBeforeWard(target, amount, source, strike) {
+function damageBeforeWard(target, amount, source, strike) {
   if (damageReaction(target, amount, source, strike)) return 0;
   return target.petrified ? Math.max(0, amount - 1) : amount;
 }
@@ -275,7 +318,9 @@ function hitWithCard(game, target, amount, source, strike) {
     return 0;
   }
   const wardBefore = target.ward;
-  const damage = hurt(target, damageBeforeWard(target, amount, source, strike));
+  const barrierReady=facilityReady(target,"barrier");
+  const damage = hurt(target, damageBeforeWard(target, amount, source, strike), true);
+  if(barrierReady&&!facilityReady(target,"barrier"))log(game,target.name+" triggers Emergency Barrier.");
   const absorbed = wardBefore - target.ward;
   if (amount > 0 || (strike && !strike.counter)) {
     const wardLabel = absorbed > 0 ? `Ward absorbed ${absorbed}` : "";
@@ -287,9 +332,16 @@ function hitWithCard(game, target, amount, source, strike) {
   return damage;
 }
 
+function rollArtwork(definition, random) {
+  if (!definition.specialArt && !definition.alternateArt) return false;
+  const roll = random(), special = definition.specialArt?.chance ?? 0;
+  if (roll < special) return true;
+  if (roll < special + (definition.alternateArt?.chance ?? 0)) return "alternate";
+  return false;
+}
 function putDeckCardInHand(game, player, entry) {
-  const variant = card(entry.id).specialArt;
-  if (variant) entry.specialArt = game.random() < variant.chance;
+  const definition = card(entry.id);
+  if (definition.specialArt || definition.alternateArt) entry.specialArt = rollArtwork(definition, game.random);
   player.hand.push(entry);
 }
 
@@ -313,7 +365,7 @@ function triggerOnThaw(game, side, unit) {
   }
 }
 
-export function thawTargets(game) {
+function thawTargets(game) {
   const pending = game.thaws[0];
   if (!pending) return [];
   return game.players[other(pending.side)].board.map((unit) => unitKey(unit.uid));
@@ -336,7 +388,7 @@ function resumeAfterThaw(game, next) {
   else game.phase = next;
 }
 
-export function resolveThaw(game, target) {
+function resolveThaw(game, target) {
   if (game.phase !== "thaw" || !thawTargets(game).includes(target)) return false;
   const { side, id } = game.thaws.shift();
   const unit = findUnit(game, Number(target.slice(1))).unit;
@@ -347,15 +399,17 @@ export function resolveThaw(game, target) {
   return true;
 }
 
-export function depthChoices(game) {
+function depthChoices(game) {
   if (game.phase !== "sound-depths") return [];
-  const { side, count, selected } = game.depths;
+  const { side, count, selected, searchUnit } = game.depths;
+  if(searchUnit)return game.players[side].deck.filter(entry=>card(entry.id).type==="Unit");
   return game.players[side].deck.slice(0, count).filter(({ uid }) => uid !== selected);
 }
 
-export function chooseDepthCard(game, uid) {
+function chooseDepthCard(game, uid) {
   if (!depthChoices(game).some((entry) => entry.uid === uid)) return false;
-  const { side, count, selected, resume } = game.depths;
+  const { side, count, selected, resume, searchUnit } = game.depths;
+  if(searchUnit){const player=game.players[side];const entry=player.deck.splice(player.deck.findIndex(e=>e.uid===uid),1)[0];putDeckCardInHand(game,player,entry);log(game,player.name+" reveals and adds "+card(entry.id).name+" to hand with Elu.");player.deck=shuffled(player.deck,game.random);delete game.depths;resumeAfterThaw(game,resume);return true;}
   if (selected === undefined && count === 3) {
     game.depths.selected = uid;
     return true;
@@ -407,7 +461,7 @@ function startTurn(game, side) {
   resumeAfterThaw(game, next);
 }
 
-export function mulligan(game, ids) {
+function mulligan(game, ids) {
   if (game.phase !== "mulligan") return false;
   const player = game.players[game.choosing];
   const selected = new Set(ids);
@@ -422,7 +476,7 @@ export function mulligan(game, ids) {
   return true;
 }
 
-export function manaBoostAmount(player) {
+function manaBoostAmount(player) {
   if (player.manaBoosts >= MAX_MANA_BOOSTS) return 0;
   return Math.min(MANA_BOOST, MAX_MANA - player.capacity);
 }
@@ -448,7 +502,7 @@ function beginDeployment(game) {
   game.phase = "deploy";
 }
 
-export function attune(game, choice) {
+function attune(game, choice) {
   if (game.phase !== "attune") return false;
   const player = game.players[game.active];
   if (choice === "mana") {
@@ -465,13 +519,14 @@ export function attune(game, choice) {
   return true;
 }
 
-export const manaCost = (player, definition) => definition.cost +
-  (definition.requiresAttunement ? 0 : cardElements(definition).filter((element) => !player.affinities.includes(element)).length);
-export const wardWhenBlocking = (unit) => unit.ward + (card(unit.id).blockWard ?? 0);
-export const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
+const manaCost = (player, definition) => Math.max(0,definition.cost +
+  (definition.requiresAttunement ? 0 : cardElements(definition).filter((element) => !player.affinities.includes(element)).length) -
+  (player.deploymentDiscount&&definition.type==="Unit"?1:0));
+const wardWhenBlocking = (unit) => unit.ward + (card(unit.id).blockWard ?? 0);
+const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
   !unit.exhausted && canFight(unit) && !card(unit.id).cannotAttack && (!unit.fresh || card(unit.id).rush));
-export const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && canFight(unit) && !unit.cannotBlock);
-export const blockableAttackers = (game) => game.players[game.active].board
+const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && canFight(unit) && !unit.cannotBlock);
+const blockableAttackers = (game) => game.players[game.active].board
   .filter((unit) => game.attacks.includes(unit.uid) && !unit.unblockable);
 
 function findUnit(game, uid) {
@@ -485,7 +540,11 @@ function findUnit(game, uid) {
 const DRAW_CARD = "draw-card";
 const SKIP_RETURN = "skip-return";
 
-export function effectForTarget(game, side, instruction, key) {
+function effectForTarget(game, side, instruction, key) {
+  if (instruction?.kind === "damage" && instruction.blindBonus && key[0] === "u") {
+    const unit = findUnit(game, Number(key.slice(1)))?.unit;
+    if (unit?.blinded) return { ...instruction, amount: instruction.amount + instruction.blindBonus };
+  }
   if (instruction?.kind === "damage" && instruction.bonus && key[0] === "u") {
     const unit = findUnit(game, Number(key.slice(1)))?.unit;
     if (unit && card(unit.id).element === instruction.bonus.element) {
@@ -497,7 +556,7 @@ export function effectForTarget(game, side, instruction, key) {
   return { ...instruction, kind: allied ? "attach" : "damage" };
 }
 
-export function targetLabel(game, key, effect) {
+function targetLabel(game, key, effect) {
   if (key === RANDOM_ENEMY_UNIT) return "Remove a random rival Unit";
   if (key === DRAW_CARD) return "Draw a card";
   if (key === SKIP_RETURN) return "Skip return";
@@ -557,6 +616,8 @@ function targets(game, side, effect) {
     }
     case "exhaustedUnitOrDraw": return [DRAW_CARD, ...game.players.flatMap((player) =>
       player.board.filter((unit) => unit.exhausted).map((unit) => unitKey(unit.uid)))];
+    case "radiantAttacker": return game.phase === "interrupt" && game.window?.lane === "clash" && game.active !== side
+      ? combatLanes(game).map(({ attacker }) => unitKey(attacker.uid)) : [];
     case "enemyCombatUnit": return combatLanes(game).flatMap(({ attacker, blocker }) => {
       const target = game.active === side ? blocker : attacker;
       return target ? [unitKey(target.uid)] : [];
@@ -572,7 +633,7 @@ function targets(game, side, effect) {
   }
 }
 
-export const cardEffect = (definition, mode) => definition.modes
+const cardEffect = (definition, mode) => definition.modes
   ? (mode == null ? definition.modes[0] : definition.modes.find(({ id }) => id === mode))?.effect
   : definition.effect ?? definition.enter;
 
@@ -592,7 +653,7 @@ function deployDeleteChoices(player, cardIds) {
   return groups.every(({ choices }) => choices.length) ? groups : undefined;
 }
 
-export function playable(game, side = actor(game)) {
+function playable(game, side = actor(game)) {
   if (side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
   const player = game.players[side];
   if (game.window?.used[side]) return [];
@@ -623,7 +684,7 @@ export function playable(game, side = actor(game)) {
   });
 }
 
-export function recyclable(game, side = game.active) {
+function recyclable(game, side = game.active) {
   if (!isDeploymentPhase(game.phase) || side !== game.active) return [];
   const { hand, mana } = game.players[side];
   return hand.filter(({ id }) => {
@@ -632,13 +693,13 @@ export function recyclable(game, side = game.active) {
   });
 }
 
-export function recycle(game, uid) {
+function recycle(game, uid) {
   const side = game.active;
   const entry = recyclable(game, side).find((item) => item.uid === uid);
   if (!entry) return false;
   const player = game.players[side];
   const definition = card(entry.id);
-  player.mana -= definition.recycleCost;
+  spendMana(player,definition.recycleCost);
   player.hand = player.hand.filter((item) => item.uid !== uid);
   player.discard.push(entry);
   log(game, `${player.name} recycles ${definition.name}.`);
@@ -814,7 +875,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
     }
     case "fireball":
       hitWithCard(game, subject, fireballDamage(player.mana), source);
-      player.mana = 0;
+      player.mana = 0; player.temporaryMana=0;
       break;
     case "randomOtherDamage":
       randomDamage(game, game.players, amount, source, unit);
@@ -829,8 +890,13 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       const previous = recipient.hp;
       const { criticalWard } = instruction;
       if (criticalWard && previous <= criticalWard.maxHp) grantWard(game, recipient, criticalWard.amount, source);
-      recipient.hp = Math.min(kind === "heal" && unit ? maxHp(unit) : START_HP, recipient.hp + amount);
+      recipient.hp = Math.min(kind === "heal" && unit ? maxHp(unit) : (recipient.maxHP??START_HP), recipient.hp + amount);
       battleEffect(game, recipient, source, recipient.hp > previous ? `+${recipient.hp - previous} HP` : "Already at full HP");
+      break;
+    }
+    case "searchUnit": {
+      if(player.deck.some(entry=>card(entry.id).type==="Unit")){game.depths={side,searchUnit:true,resume:game.phase};game.phase="sound-depths";}
+      else{player.deck=shuffled(player.deck,game.random);log(game,player.name+" finds no Unit with Elu and shuffles the deck.");}
       break;
     }
     case "soundDepths": {
@@ -876,6 +942,19 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       grantWard(game, recipient, amount, source);
       break;
     }
+    case "radiantBarrier": {
+      if (!unit) break;
+      applyStatus(game, "blind", unit, found.side, source);
+      const pair = game.blocks.find(({ attack }) => attack === unit.uid);
+      const blocker = pair && findUnit(game, pair.block);
+      if (blocker?.side === side) grantWard(game, blocker.unit, amount, source);
+      break;
+    }
+    case "blindAll":
+      for (const target of enemy.board) {
+        if (statusCanAffect("blind", target)) applyStatus(game, "blind", target, other(side), source);
+      }
+      break;
     case "confuse":
     case "stun":
     case "petrify":
@@ -952,7 +1031,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
     case "recover": recover(player, id); break;
     case "recoverLatest": {
       const { cardType, element, interruptOnly } = instruction;
-      const prior = player.discard.findLast(({ id }) => {
+      const prior = player.discard.slice().reverse().find(({ id }) => {
         const definition = card(id);
         return definition.type === cardType
           && (!element || definition.element === element)
@@ -1066,7 +1145,7 @@ function closeWindow(game) {
   resumeAfterThaw(game, next);
 }
 
-export function play(game, uid, target = "", sacrifices = [], returns = [], deletions = [], mode) {
+function play(game, uid, target = "", sacrifices = [], returns = [], deletions = [], mode) {
   const side = actor(game);
   const option = playable(game, side).find(({ entry }) => entry.uid === uid);
   if (!option) return false;
@@ -1102,7 +1181,11 @@ export function play(game, uid, target = "", sacrifices = [], returns = [], dele
   if (paysWithCards) {
     player.discard = player.discard.filter((item) => !deletions.includes(item.uid));
     log(game, `${player.name} Deletes ${option.deleteCosts.map(({ id }) => card(id).name).join(" and ")} to deploy ${definition.name} without paying its original cost.`);
-  } else player.mana -= cost;
+  } else {
+    const undiscounted=definition.cost+(definition.requiresAttunement?0:cardElements(definition).filter(e=>!player.affinities.includes(e)).length);
+    spendMana(player,cost);
+    if(player.deploymentDiscount&&definition.type==="Unit"&&undiscounted>0)player.deploymentDiscount=false;
+  }
   player.hand = player.hand.filter((item) => item.uid !== uid && !deletions.includes(item.uid));
   if (game.phase === "interrupt") {
     game.window.used[side] = true;
@@ -1138,13 +1221,13 @@ export function play(game, uid, target = "", sacrifices = [], returns = [], dele
   return true;
 }
 
-export function lockDeployment(game) {
+function lockDeployment(game) {
   if (!isDeploymentPhase(game.phase)) return false;
   openWindow(game, game.phase === "deploy" ? "deployment" : "post-deployment");
   return true;
 }
 
-export function passInterrupt(game, reason = "") {
+function passInterrupt(game, reason = "") {
   if (game.phase !== "interrupt") return false;
   const window = game.window;
   log(game, `${name(game, window.actor)} passes the Interrupt${reason ? ` · ${reason}` : ""}.`);
@@ -1159,7 +1242,7 @@ export function passInterrupt(game, reason = "") {
   return true;
 }
 
-export function passEmptyInterrupts(game) {
+function passEmptyInterrupts(game) {
   while (game.phase === "interrupt" && playable(game).length === 0) {
     passInterrupt(game, "No legal Interrupt");
   }
@@ -1178,6 +1261,7 @@ function recoverStatus(game, unit, field, label) {
 
 function endTurn(game) {
   log(game, "End Step");
+  const activePlayer=game.players[game.active];activePlayer.mana=Math.max(0,activePlayer.mana-(activePlayer.temporaryMana||0));activePlayer.temporaryMana=0;
   for (const unit of game.players[game.active].board) {
     if (unit.burnTurns != null) {
       const damage = hitWithCard(game, unit, 1, burnDamage);
@@ -1221,7 +1305,7 @@ function beginPostAttackDeployment(game) {
   log(game, "Post-Attack Deployment begins.");
 }
 
-export function lockAttacks(game, ids) {
+function lockAttacks(game, ids) {
   if (game.phase !== "attack") return false;
   const legal = eligibleAttackers(game);
   if (new Set(ids).size !== ids.length || ids.some((id) => !legal.some((unit) => unit.uid === id))) return false;
@@ -1239,7 +1323,7 @@ export function lockAttacks(game, ids) {
   return true;
 }
 
-export function lockBlocks(game, blocks) {
+function lockBlocks(game, blocks) {
   if (game.phase !== "block") return false;
   const eligible = eligibleBlockers(game);
   const attackers = blockableAttackers(game);
@@ -1250,16 +1334,20 @@ export function lockBlocks(game, blocks) {
   game.blocks = blocks.map((pair) => ({ ...pair }));
   log(game, `${name(game, other(game.active))} assigns ${blocks.length} blocker${blocks.length === 1 ? "" : "s"}.`,
     blocks.length ? "block" : undefined);
-  for (const { block } of game.blocks) {
+  for (const { block, attack } of game.blocks) {
     const blocker = eligible.find(({ uid }) => uid === block);
     const definition = card(blocker.id);
     if (definition.blockWard) grantWard(game, blocker, definition.blockWard, definition);
+    if (definition.blockBlind) {
+      const target = findUnit(game, attack);
+      if (target) applyStatus(game, "blind", target.unit, target.side, definition);
+    }
   }
   openWindow(game, "clash");
   return true;
 }
 
-export function combatLanes(game, blocks = game.blocks) {
+function combatLanes(game, blocks = game.blocks) {
   return game.attacks.flatMap((id, index) => {
     const attacker = findUnit(game, id)?.unit;
     if (!attacker || !canFight(attacker)) return [];
@@ -1269,18 +1357,20 @@ export function combatLanes(game, blocks = game.blocks) {
   });
 }
 
-export function combatPreview(game, blocks = game.blocks) {
+function combatPreview(game, blocks = game.blocks) {
   const defender = game.players[other(game.active)];
   let workshopWard = defender.ward;
+  let emergency=facilityReady(defender,"barrier");
   return combatLanes(game, blocks).map((lane) => {
     const { attacker, blocker } = lane;
-    const strike = power(attacker, game);
+    const strike = game.phase === "block" && blocker && card(blocker.id).blockBlind && statusCanAffect("blind", attacker)
+      ? 0 : power(attacker, game);
     const ward = blocker && game.phase === "block" ? wardWhenBlocking(blocker) : blocker?.ward ?? workshopWard;
-    const damageToDefender = !blocker && defender.protectedThroughTurn != null
+    let damageToDefender = !blocker && defender.protectedThroughTurn != null
       ? 0 : damageAfterWard(damageBeforeWard(blocker ?? defender, strike, card(attacker.id), true), ward);
     const damageToAttacker = blocker
       ? damageAfterWard(damageBeforeWard(attacker, power(blocker, game), card(blocker.id), true), attacker.ward) : 0;
-    if (!blocker) workshopWard -= strike - damageToDefender;
+    if(!blocker&&defender.protectedThroughTurn==null){workshopWard=Math.max(0,workshopWard-(strike-damageToDefender));if(emergency&&damageToDefender>0){emergency=false;damageToDefender=Math.max(0,damageToDefender-2);}}
     return { ...lane, damageToDefender, damageToAttacker };
   });
 }
@@ -1344,3 +1434,6 @@ function combat(game) {
   beginPostAttackDeployment(game);
   if (game.thaws.length) resumeAfterThaw(game, game.phase);
 }
+
+
+export { rollArtwork, FACILITIES, configCost, normalizeConfig, facilityReady, facilityOptions, useFacility, BASE_MANA_CAP, cardElements, unitKey, workshopKey, RANDOM_ENEMY_UNIT, maxHp, fireballDamage, missingAffinities, power, bearerAutoEffect, isBound, executeOutcome, isFrozen, isShatterable, controlsEdelweiss, isDeploymentPhase, INTERRUPT_TITLES, hasCollectibleCards, deckCounts, validDeck, randomDuelDeck, newGame, actor, statusCanAffect, damageBeforeWard, thawTargets, resolveThaw, depthChoices, chooseDepthCard, mulligan, manaBoostAmount, attune, manaCost, wardWhenBlocking, eligibleAttackers, eligibleBlockers, blockableAttackers, effectForTarget, targetLabel, cardEffect, playable, recyclable, recycle, play, lockDeployment, passInterrupt, passEmptyInterrupts, lockAttacks, lockBlocks, combatLanes, combatPreview };

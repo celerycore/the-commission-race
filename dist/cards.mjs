@@ -1,13 +1,13 @@
-export const ELEMENTS = ["Fire", "Water", "Earth", "Wind", "Ice", "Lightning", "Light", "Dark"];
-export const ELEMENTLESS = "Elementless";
-export const CARD_TYPES = ["Unit", "Tactic", "Item"];
-export const DECK_SIZE = 21;
-export const MAX_COPIES = 2;
-export const START_HP = 20;
-export const MAX_MANA = 12;
-export const MANA_BOOST = 1;
-export const MAX_MANA_BOOSTS = 4;
-export const FIELD_LIMIT = 6;
+const ELEMENTS = ["Fire", "Water", "Earth", "Wind", "Ice", "Lightning", "Light", "Dark"];
+const ELEMENTLESS = "Elementless";
+const CARD_TYPES = ["Unit", "Tactic", "Item"];
+const DECK_SIZE = 21;
+const MAX_COPIES = 2;
+const START_HP = 20;
+const MAX_MANA = 12;
+const MANA_BOOST = 1;
+const MAX_MANA_BOOSTS = 4;
+const FIELD_LIMIT = 6;
 
 const unit = (id, name, element, cost, attack, hp, subtype, rule, traits = {}) =>
   ({ id, name, element, cost, attack, hp, subtype, rule, type: "Unit", ...traits });
@@ -35,7 +35,7 @@ const guildItem = (id, name, element, cost, kind, status, interrupt = false) => 
   effect: { kind, amount: 0, target: "anyUnit" },
 });
 
-export const cards = [
+const cards = [
   guildItem("disorientation-powder", "Disorientation Powder", "Wind", 2, "confuse", "Confuse", true),
   guildItem("incendiary-flask", "Incendiary Flask", "Fire", 2, "burn", "Burn"),
   guildItem("shock-capsule", "Shock Capsule", "Lightning", 2, "stun", "Stunned", true),
@@ -121,6 +121,9 @@ export const cards = [
   tactic("mend", "Tidal Mend", "Water", 2, "Heal an allied Unit or your Workshop by 3.", "heal", 3, "ally"),
   interruptTactic("backwash", "Backwash", "Water", 2, "Return a rival Unit to its owner's hand.", "bounce", 0, "enemyUnit"),
 
+  unit("elu-guild-assistant", "Elu, Guild Assistant", ELEMENTLESS, 3, 0, 2, "Assistant", "On Deploy, search your deck for a Unit card, reveal it, and add it to your hand. Then shuffle your deck.", { named: true, unique: true, enter: { kind: "searchUnit" }, art: "./art/elu-guild-assistant-regular.webp", alternateArt: { chance: 0.50, path: "./art/elu-guild-assistant-alternate.webp" }, specialArt: { chance: 0.01, path: "./art/elu-guild-assistant-special.webp" } }),
+  unit("gloamroot-wardkeeper", "Gloamroot Wardkeeper", "Earth", 1, 0, 2, "Guardian", "When this Unit blocks, it gains Ward 1 this turn.", { blockWard: 1 }),
+  unit("gloamroot-wind-scout", "Gloamroot Wind Scout", "Wind", 2, 1, 2, "Scout", "On Deploy, grant Ward 1 to target allied Unit or your Workshop.", { enter: { kind: "ward", amount: 1, target: "ally" } }),
   unit("sentry", "Pictomancy Sentry", "Earth", 1, 0, 3, "Construct", ""),
   unit("clayguard", "Falkirk Clayguard", "Earth", 2, 2, 2, "Construct", ""),
   unit("spellblade-barrier-elf", "Spellblade Barrier Elf", "Earth", 3, 2, 3, "Mage Warrior",
@@ -287,6 +290,17 @@ export const cards = [
   },
   interruptTactic("static", "Static Cut", "Lightning", 2, "Deal 2 to a rival Unit.", "damage", 2, "enemyUnit"),
 
+  unit("radiant-barrier-elf", "Radiant Barrier Elf", "Light", 3, 1, 3, "Mage",
+    "When this Unit blocks, apply Blind to the attacking Unit.",
+    { blockBlind: true, art: "./art/radiant-barrier-elf.webp" }),
+  { ...interruptTactic("flash", "Flash", "Light", 1, "Apply Blind to target rival Unit.", "blind", 0, "enemyUnit"), subtype: "Evocation" },
+  { ...interruptTactic("radiant-barrier", "Radiant Barrier", "Light", 2,
+    "During the clash Interrupt window, apply Blind to target attacking rival Unit. Its assigned allied blocker gains Ward 1 this turn, if still present.", "radiantBarrier", 1, "radiantAttacker"), subtype: "Evocation" },
+  { ...interruptTactic("blinding-radiance", "Blinding Radiance", "Light", 4,
+    "Apply Blind to all eligible rival Units.", "blindAll", 0), subtype: "Evocation" },
+  { ...tactic("photonic-lance", "Photonic Lance", "Light", 2,
+    "Deal 1 damage to target rival Unit. If that Unit is Blinded, deal 3 damage instead.", "damage", 1, "enemyUnit"),
+    subtype: "Evocation", effect: { kind: "damage", amount: 1, target: "enemyUnit", blindBonus: 2 } },
   unit("acolyte", "Lantern Acolyte", "Light", 1, 1, 2, "Cleric", "On Deploy, heal your Workshop by 1.", { enter: { kind: "healWorkshop", amount: 1 } }),
   unit("white-slime", "White Alchemy Slime", "Light", 2, 1, 2, "Slime", "On Deploy, heal your Workshop by 2.",
     { art: "./art/white-alchemy-slime.webp", enter: { kind: "healWorkshop", amount: 2 } }),
@@ -356,11 +370,12 @@ const tokens = [
     { art: "./art/shade.webp", restless: true, token: true }),
 ];
 const registry = new Map([...cards, ...tokens].map((card) => [card.id, card]));
-export const card = (id) => registry.get(id);
-export const copyLimit = (id) => card(id)?.unique ? 1 : MAX_COPIES;
+const card = (id) => registry.get(id);
+const copyLimit = (id) => card(id)?.unique ? 1 : MAX_COPIES;
 const expand = (counts) => counts.flatMap(([id, count]) => Array(count).fill(id));
 
-export const presets = [
+const presets = [
+  {id:"barrier-elves",name:"Barrier Elf Delegation",role:"Earth / Wind / Light control",plan:"Open with Gloamroot Wardkeeper or Wind Scout; recruit a key Unit with Elu. Attune Earth, Wind and Light. Spellblade holds the line, Archer disrupts rival Units and Workshop, and Radiant Blinds attackers. Follow Blind with Photonic Lance; use Wind Walk to open a finishing lane.",cards:expand([["spellblade-barrier-elf",2],["archer-barrier-elf",2],["radiant-barrier-elf",2],["elu-guild-assistant",1],["gloamroot-wardkeeper",1],["gloamroot-wind-scout",2],["stone-bullet",1],["earth-wall",1],["stone-skin",1],["wind-arrow",1],["wind-wall",1],["gale-volley",1],["wind-walk",1],["flash",1],["radiant-barrier",1],["blinding-radiance",1],["photonic-lance",1]])},
   {
     id: "all-element", name: "All Element", role: "Eight-affinity Slimes",
     plan: "Hold the field with cheap Slimes and Number Five. Deploy Shiori and Codex Slime to speed up attunement, then attack with boosted Slimes once all eight affinities are attuned.",
@@ -419,3 +434,6 @@ export const presets = [
     ]),
   },
 ];
+
+
+export { ELEMENTS, ELEMENTLESS, CARD_TYPES, DECK_SIZE, MAX_COPIES, START_HP, MAX_MANA, MANA_BOOST, MAX_MANA_BOOSTS, FIELD_LIMIT, cards, card, copyLimit, presets };

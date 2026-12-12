@@ -52,18 +52,18 @@ let noise;
 
 try { enabled = localStorage.getItem(preferenceKey) !== "off"; } catch {}
 
-export function soundEnabled() {
+function soundEnabled() {
   return enabled;
 }
 
-export function setSoundEnabled(value) {
+function setSoundEnabled(value) {
   enabled = value;
   try { localStorage.setItem(preferenceKey, enabled ? "on" : "off"); } catch {}
   if (output) output.gain.value = enabled ? volume : 0;
   if (enabled) unlockSound();
 }
 
-export function unlockSound() {
+function unlockSound() {
   if (!enabled) return;
   const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!Audio) return;
@@ -121,7 +121,7 @@ function playVoice(voice, now) {
   source.stop(end + 0.01);
 }
 
-export function playSound(name) {
+function playSound(name) {
   const cue = cues[name];
   if (!enabled || !context || !cue || globalThis.document?.hidden) return;
   const play = () => {
@@ -132,3 +132,6 @@ export function playSound(name) {
   if (context.state === "running") play();
   else context.resume().then(play).catch(() => {});
 }
+
+
+export { soundEnabled, setSoundEnabled, unlockSound, playSound };

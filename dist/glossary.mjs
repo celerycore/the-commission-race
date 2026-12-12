@@ -1,8 +1,8 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=earth-tactic-art";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.1.3";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
-export const mechanics = [
+const mechanics = [
   ["Elementless", "An Elementless card costs its printed mana without any attunement. Elementless is not an affinity."],
   ["Affinity", `A card’s element. The affinities are ${affinities}, and a deck can mix them.`],
   ["ATK", "Attack power. This is how much damage a Unit deals when it attacks or blocks."],
@@ -76,5 +76,8 @@ export const mechanics = [
   ["On Thaw", "An effect that triggers when this Unit stops being Frozen. Choose any required target when prompted."],
   ["On Leave", "Triggers when the Unit leaves the field for any reason, including defeat, sacrifice, Remove, Delete, or returning to hand."],
   ["When Defeated", "An effect that triggers when a Unit is defeated by damage or an effect such as sacrifice."],
-  ["Workshop", `Your side of the duel starts with ${START_HP} HP. Reduce the rival Workshop to zero to win. Simultaneous Workshop defeats are a draw.`],
+  ["Workshop", `Your side starts with 20–24 HP according to its Workshop configuration. Reduce the rival Workshop to zero to win. Simultaneous Workshop defeats are a draw.`],
 ];
+
+
+export { mechanics };

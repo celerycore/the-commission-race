@@ -1,8 +1,5 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=earth-tactic-art";
-import {
-  actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment,
-  manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey,
-} from "./game.mjs?v=earth-tactic-art";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.1.3";
+import { facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.1.3";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -156,6 +153,14 @@ function rateEffect(game, side, option, key, returns = []) {
       if (!statusCanAffect(kind, target) || !mine.board.includes(target)) return 0;
       return target.petrified || target.sleepTurns != null ? 3 + power(target, game) * 0.5
         : target.burnTurns != null ? 2.5 : 0;
+    case "blindAll": return enemy.board.reduce((sum, unit) => sum +
+      (statusCanAffect("blind", unit) && answerThreat(game, unit) ? power(unit, game) + 1 : 0), 0);
+    case "radiantBarrier": {
+      if (!target || !enemy.board.includes(target)) return 0;
+      const pair = game.blocks.find(({ attack }) => attack === target.uid);
+      const wardValue = pair && mine.board.some(unit => unit.uid === pair.block) ? 1 : 0;
+      return (statusCanAffect("blind", target) ? power(target, game) + involved : 0) + wardValue;
+    }
     case "burn":
     case "blind":
     case "sleep":
@@ -290,7 +295,7 @@ function buildBlocks(game) {
     if (power(attacker, game) === 0 || !available.length) continue;
     const worth = (unit) => unit.stunnedUntil != null ? -100
       : Number(power(unit, game) >= attacker.hp + attacker.ward) * 5 +
-        Number(power(attacker, game) < unit.hp + wardWhenBlocking(unit)) * 3 -
+        Number((card(unit.id).blockBlind && statusCanAffect("blind", attacker) ? 0 : power(attacker, game)) < unit.hp + wardWhenBlocking(unit)) * 3 -
         Number(unit.confusedUntil != null) * 2 - card(unit.id).cost / 4;
     available.sort((a, b) => worth(b) - worth(a));
     chosen.push({ attack: attacker.uid, block: available.shift().uid });
@@ -298,7 +303,7 @@ function buildBlocks(game) {
   return chosen;
 }
 
-export function rivalStep(game) {
+function rivalStep(game) {
   const side = actor(game);
   if (side === null) return false;
   const player = game.players[side];
@@ -324,6 +329,11 @@ export function rivalStep(game) {
     case "deploy":
     case "post-deploy":
     case "interrupt": {
+      if(isDeploymentPhase(game.phase)){
+        const available=facilityOptions(game,side);
+        const f=available.find(o=>o.id==="repair"||o.id==="medical"||o.id==="research"||o.id==="observe"&&o.target==="keep"||o.id==="deploy"&&player.hand.some(e=>card(e.id).type==="Unit"&&manaCost(player,card(e.id))>0&&manaCost(player,card(e.id))<=player.mana+1)||o.id==="mana"&&player.hand.some(e=>manaCost(player,card(e.id))===player.mana+1));
+        if(f)return useFacility(game,f.id,f.target);
+      }
       const best = bestPlay(game, side);
       if (best) return play(game, best.uid, best.target, best.sacrifices, best.returns, best.deletions, best.mode);
       if (game.phase === "post-deploy" && player.deck.length) {
@@ -365,3 +375,6 @@ export function rivalStep(game) {
     default: return false;
   }
 }
+
+
+export { rivalStep };

@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=earth-tactic-art";
+import { card } from "./cards.mjs?v=1.1.3";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.
@@ -108,11 +108,22 @@ const slots = [
   [102, "wind-arrow", "2026-12-11"],
   [103, "wind-wall", "2026-12-11"],
   [104, "gale-volley", "2026-12-11"],
+  [105, "radiant-barrier-elf", "2026-12-12"],
+  [106, "flash", "2026-12-12"],
+  [107, "radiant-barrier", "2026-12-12"],
+  [108, "blinding-radiance", "2026-12-12"],
+  [109, "photonic-lance", "2026-12-12"],
+  [110, "elu-guild-assistant", "2026-12-12"],
+  [111, "gloamroot-wardkeeper", "2026-12-12"],
+  [112, "gloamroot-wind-scout", "2026-12-12"],
 ];
 
-export const catalogNumber = (number) => String(number).padStart(3, "0");
-export const cardCatalog = slots.flatMap(([number, id, date]) => {
+const catalogNumber = (number) => String(number).padStart(3, "0");
+const cardCatalog = slots.flatMap(([number, id, date]) => {
   const definition = card(id);
   return definition ? [{ number, date, definition }] : [];
 });
-export const catalogEntry = (id) => cardCatalog.find(({ definition }) => definition.id === id);
+const catalogEntry = (id) => cardCatalog.find(({ definition }) => definition.id === id);
+
+
+export { catalogNumber, cardCatalog, catalogEntry };

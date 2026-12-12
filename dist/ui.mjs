@@ -1,16 +1,10 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=earth-tactic-art";
-import {
-  fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES,
-  lockAttacks, lockBlocks, lockDeployment,
-  manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck,
-  recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck,
-  workshopKey,
-} from "./game.mjs?v=earth-tactic-art";
-import { rivalStep } from "./rival.mjs?v=earth-tactic-art";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=earth-tactic-art";
-import { mechanics } from "./glossary.mjs?v=earth-tactic-art";
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs";
-import { playBattleEffects } from "./battle-effects.mjs?v=interrupt-clarity";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.1.3";
+import { FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.1.3";
+import { rivalStep } from "./rival.mjs?v=1.1.3";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.1.3";
+import { mechanics } from "./glossary.mjs?v=1.1.3";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.1.3";
+import { announceTurn, arrivals, playBattleEffects } from "./battle-effects.mjs?v=1.1.3";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -36,7 +30,11 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const elementClass = (element) => element.toLowerCase();
 const other = (side) => 1 - side;
-const options = { yours: "rush", rival: "control", mode: "solo", first: "0", seconds: "0" };
+const options = { yours: "rush", rival: "control", mode: "solo", first: "0", seconds: "0", format:"casual" };
+let configs=[normalizeConfig(),normalizeConfig()];
+try{const raw=JSON.parse(localStorage.getItem("cr-workshop-config-v1")||"null");if(Array.isArray(raw)&&raw.length===2)configs=raw.map(normalizeConfig);}catch{}
+function saveConfigs(){try{localStorage.setItem("cr-workshop-config-v1",JSON.stringify(configs));}catch{}}
+function configValid(){return options.format!=="competitive"||configs.every(c=>configCost(c)===4);}
 const emptyInput = () => ({
   card: null, cardMode: null, preview: null, target: null, sacrifices: [], returns: [], deletions: [], mulligan: [],
   attackers: [], blocks: [], lane: null, blocksConfirmed: false,
@@ -87,7 +85,7 @@ const phaseTitle = {
 
 function button(action, label, { value, disabled = false, primary = false, pressed, key, accessible, specialArt, soaked } = {}) {
   return `<button type="button" data-action="${action}" ${value === undefined ? "" : `data-value="${escape(value)}"`}
-    ${specialArt ? "data-special-art" : ""}
+    ${specialArt === "alternate" ? 'data-special-art="alternate"' : specialArt ? "data-special-art" : ""}
     ${soaked ? "data-soaked" : ""}
     ${key ? `data-key="${escape(key)}"` : ""} ${primary ? 'class="primary"' : ""} ${disabled ? "disabled" : ""}
     ${accessible ? `aria-label="${escape(accessible)}"` : ""}
@@ -112,7 +110,7 @@ function mark(element, { iconOnly = false } = {}) {
 
 function detailsButton(definition, specialArt, soaked) {
   return `<button type="button" class="card-info-button" data-action="card-details"
-    ${specialArt ? "data-special-art" : ""}
+    ${specialArt === "alternate" ? 'data-special-art="alternate"' : specialArt ? "data-special-art" : ""}
     ${soaked ? "data-soaked" : ""}
     data-value="${escape(definition.id)}" aria-label="Details for ${escape(definition.name)}"><span class="info-icon" aria-hidden="true">ⓘ</span> <span class="info-label">Details</span></button>`;
 }
@@ -140,6 +138,7 @@ function fieldAbilityIcons(definition, showLabels = false) {
 }
 
 function artPath(definition, specialArt, soaked) {
+  if (specialArt === "alternate" && definition.alternateArt) return definition.alternateArt.path;
   if (soaked) {
     if (specialArt && definition.specialArt?.soakedPath) return definition.specialArt.soakedPath;
     if (!specialArt && definition.soakedArt) return definition.soakedArt;
@@ -341,7 +340,7 @@ function showFullCardArt(id, specialArt, soaked) {
   const definition = card(id);
   if (!definition || !cardDetails.open || fullCardArt.open) return;
   fullArtTitle.textContent = definition.name;
-  const label = `${soaked ? "Soaked " : ""}${specialArt ? "Special artwork" : "Artwork"} for ${definition.name}`;
+  const label = `${soaked ? "Soaked " : ""}${specialArt === "alternate" ? "Alternate artwork" : specialArt ? "Special artwork" : "Artwork"} for ${definition.name}`;
   const path = artPath(definition, specialArt, soaked);
   fullArtContent.innerHTML = path
     ? `<img src="${escape(path)}" alt="${escape(label)}">`
@@ -432,6 +431,19 @@ function deckInfo(deck) {
     ${deck.plan ? `<p class="muted">${escape(deck.plan)}</p>` : ""}</div>`;
 }
 
+function configurationPanel(side){
+  const c=configs[side],used=configCost(c);
+  return '<section class="config-card"><h3>'+ (side===0?(options.mode==="local"?"Workshop A":"Your Workshop"):(options.mode==="local"?"Workshop B":"Rival Workshop"))+'</h3><p><strong>'+ (20+c.reinforce)+' HP</strong> · '+used+'/4 CP used · '+c.modules.length+'/2 facilities</p><div class="config-controls">'+button("config-hp","− HP",{value:side+":-1",disabled:c.reinforce===0})+button("config-hp","+ HP",{value:side+":1",disabled:used===4})+button("config-reset","Reset",{value:side})+'</div><div class="config-modules">'+Object.entries(FACILITIES).map(([id,f])=>'<div class="config-module">'+button("config-toggle",(c.modules.includes(id)?"✓ ":"+ ")+f.name+" · "+f.cp+" CP",{value:side+":"+id,pressed:c.modules.includes(id),disabled:!c.modules.includes(id)&&(used+f.cp>4||c.modules.length===2)})+'<small>'+f.text+'</small></div>').join("")+'</div></section>';
+}
+function renderFacilityMenu(){
+  const el=document.querySelector("#facility-menu");
+  if(!game){el.innerHTML="";return;}
+  const side=viewer(),p=game.players[side],allowed=isHuman()&&cover===null?facilityOptions(game,side):[];
+  el.innerHTML='<h3>Workshop facilities</h3><p>Both configurations · '+game.players.map(x=>escape(x.name)+": "+x.maxHP+" HP · "+(x.config.modules.map(id=>FACILITIES[id].name).join(", ")||"No facilities")).join(" / ")+'</p>'+p.config.modules.map(id=>{
+    const f=FACILITIES[id],choices=allowed.filter(o=>o.id===id);
+    return '<div class="config-module"><strong>'+f.name+(facilityReady(p,id)?" · Ready":" · Used")+'</strong><small>'+f.text+'</small>'+ (id==="observe"&&choices.length?'<p>Top: '+escape(card(p.deck[0].id).name)+' → '+escape(card(p.deck[1].id).name)+'</p>':"")+choices.map(o=>button("facility-use",id==="medical"?"Heal "+escape(card(p.board.find(u=>String(u.uid)===o.target).id).name):id==="observe"?(o.target==="swap"?"Reverse order":"Keep order"):"Activate",{value:id+":"+o.target})).join("")+'</div>';
+  }).join("")+'<small>Active facilities can be used once per match during your own Deployment or Post-Attack Deployment. Emergency Barrier activates automatically.</small>';
+}
 function setup() {
   const lists = decks().filter((deck) => validDeck(deck.cards));
   const needsEdits = custom.some((deck) => !validDeck(deck.cards));
@@ -445,14 +457,15 @@ function setup() {
         <select id="rival" data-setting="rival">${deckOptions(options.rival, lists)}</select>${deckInfo(getDeck(options.rival))}</section>
     </div>
     ${needsEdits ? '<p class="deck-warning">Some saved decks need edits before a duel. Open Deck Lab to repair them.</p>' : ""}
+    <details class="workshop-config" open><summary><strong>Workshop Configuration</strong> · separate from your 21 cards</summary><label>Ruleset<select data-setting="format">${option("casual","Casual · any configuration",options.format)}${option("competitive","Competitive · spend all 4 CP",options.format)}</select></label><div class="config-grid">${configurationPanel(0)}${configurationPanel(1)}</div>${configValid()?"":'<p class="deck-warning">Both Workshops must allocate all 4 CP for competitive play.</p>'}</details>
     <div class="setup-options">
       <label>Mode<select data-setting="mode">${option("solo", "Solo vs rival", options.mode)}${option("local", "Pass and play", options.mode)}</select></label>
       <label>First turn<select data-setting="first">${option("0", options.mode === "solo" ? "You" : "Workshop A", options.first)}${option("1", options.mode === "solo" ? "Rival" : "Workshop B", options.first)}${option("random", "Random", options.first)}</select></label>
       <label>Decision clock<select data-setting="seconds">${option("0", "Untimed", options.seconds)}${option("20", "20 seconds", options.seconds)}${option("40", "40 seconds", options.seconds)}</select></label>
     </div>
     <div class="action-row">
-      ${button("start-randomizer", "Randomizer Duel")}
-      ${button("start", "Start duel", { primary: true })}
+      ${button("start-randomizer", "Randomizer Duel",{disabled:!configValid()})}
+      ${button("start", "Start duel", { primary: true,disabled:!configValid() })}
     </div>
   </section>`;
 }
@@ -465,7 +478,7 @@ function collection() {
     (!draft.type || definition.type === draft.type) &&
     (!draft.interruptOnly || definition.interrupt) &&
     (!query || `${definition.name} ${typeLabel(definition)} ${definition.subtype ?? ""} ${definition.rule}`
-      .replaceAll("\n", " ").toLowerCase().includes(query)));
+      .replace(/\n/g, " ").toLowerCase().includes(query)));
   if (!filtered.length) return '<p class="muted">No cards match these filters.</p>';
   return filtered.map((definition) => {
     const count = counts.get(definition.id) ?? 0;
@@ -571,6 +584,7 @@ function heading() {
   if (game.phase === "interrupt") {
     return game.window.lane === "tactic-response" && card(game.window.queue[0]?.entry.id)?.type === "Item" ? "Item Response" : INTERRUPT_TITLES[game.window.lane];
   }
+  if(game.phase==="sound-depths"&&game.depths?.searchUnit)return "Elu · Guild Registry";
   return phaseTitle[game.phase];
 }
 
@@ -584,7 +598,7 @@ function workshop(side, boardTargets, pendingTarget) {
   const canTarget = boardTargets.has(key);
   return `<header class="workshop ${pendingTarget === key ? "interrupt-target" : ""} ${side === game.active && game.turn ? "turn-player" : ""}${canTarget ? " can-target" : ""}" data-battle-target="${key}">
     <div class="workshop-title"><h3>${escape(player.name)}</h3>
-      <span class="workshop-hp" aria-label="${Math.max(0, player.hp)} HP">♥ ${Math.max(0, player.hp)}</span></div>
+      <span class="workshop-hp" title="Maximum HP ${player.maxHP}; ${escape(player.config.modules.map(id=>FACILITIES[id].name+(facilityReady(player,id)?" (ready)":" (used)")).join(", ")||"No facilities")}" aria-label="${Math.max(0, player.hp)} of ${player.maxHP} HP">♥ ${Math.max(0, player.hp)}/${player.maxHP}</span></div>
     <div class="workshop-counts">
       <span title="Cards in hand" aria-label="${player.hand.length} cards in hand">▤ ${player.hand.length}</span>
       <span data-pile="deck" title="Cards in deck" aria-label="${player.deck.length} cards in deck">▰ ${player.deck.length}</span>
@@ -621,7 +635,7 @@ function laneIndicator(lane, blocking, liveCombat) {
   </span>`;
 }
 
-function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, pendingTarget = game.window?.queue.at(-1)?.target }) {
+function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, pendingTarget = game.window?.queue.slice(-1)[0]?.target }) {
   const player = game.players[side];
   const actorSide = actor(game);
   const attackable = game.phase === "attack" && isHuman() && side === actorSide ? eligibleAttackers(game) : [];
@@ -950,7 +964,7 @@ function decisionClock() {
 
 function interruptNotice() {
   const { actor: side, queue, lane, initialPass } = game.window;
-  const latest = queue.at(-1);
+  const latest = queue[queue.length - 1];
   const canCounter = latest && (lane !== "tactic-response" || queue.length > 1);
   const priority = mode === "solo" && side === 0 ? "Your priority" : `${nameOf(side)} has priority`;
   const timing = lane === "clash" ? "Before combat damage"
@@ -1034,7 +1048,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         break;
       }
       case "sound-depths":
-        prompt = game.depths.selected === undefined ? "Choose a card to put into your hand."
+        prompt = game.depths.searchUnit ? "Search your deck: choose a Unit to reveal and add to your hand." : game.depths.selected === undefined ? "Choose a card to put into your hand."
           : "Choose which card goes above the other on the bottom of your deck.";
         controls = depthChoices(game).map(({ id, uid }) =>
           button("choose-depth-card", accessibleCardName(card(id)), { value: uid, key: `depth-card-${uid}` }) +
@@ -1075,7 +1089,7 @@ function matchView() {
   const assigning = game.phase === "block";
   const liveCombat = assigning || game.window?.lane === "clash" || game.thawResume === "combat";
   const lanes = liveCombat ? combatPreview(game, assigning ? input.blocks : game.blocks) : game.lastClash;
-  const pending = game.window?.queue.at(-1);
+  const pending = game.window?.queue.slice(-1)[0];
   const message = pending ? pendingMessage(pending) : effectSummary || game.log[0]?.text || "";
   const canEndTurn = isHuman() && game.phase === "post-deploy";
   return `<div class="duel-layout battlefield-screen">
@@ -1132,7 +1146,10 @@ function selectHandCard(uid) {
   }
 }
 
+let lastTurn = 0;
+const fieldKeys = arena => new Set([...arena.querySelectorAll(".field-entry")].map(node => node.dataset.battleTarget));
 function render({ focus = false, resetHand = false } = {}) {
+  const oldUnits = fieldKeys(app);
   const key = document.activeElement?.dataset.key;
   const priorScroll = resetHand ? 0 : (app.querySelector(".hand-scroll")?.scrollLeft ?? 0);
   for (const tab of document.querySelectorAll('nav [data-action="view"]')) tab.setAttribute("aria-pressed", String(tab.dataset.value === view));
@@ -1140,6 +1157,13 @@ function render({ focus = false, resetHand = false } = {}) {
   if (view === "gallery") renderGalleryResults();
   const rail = app.querySelector(".hand-scroll");
   if (rail) rail.scrollLeft = priorScroll;
+  const board = app.querySelector(".arena");
+  if (!game || !game.turn) lastTurn = 0;
+  if (board) {
+    arrivals(board,oldUnits);
+    if (game.turn > lastTurn) announceTurn(board,game.turn,nameOf(game.active),game.active === viewer());
+    lastTurn = game.turn;
+  }
   if (battleLog.open) updateBattleLog();
   renderActionPopup();
   if (focus && !document.querySelector("dialog[open]")) {
@@ -1171,7 +1195,7 @@ async function moveRecycleCard(entry, origin, destination, pile, stage) {
   pile?.classList.add("recycle-pile-active");
   let flight;
   try {
-    if (!origin || !destination || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!origin || !destination || !Element.prototype.animate || typeof matchMedia !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       await new Promise((resolve) => setTimeout(resolve, 150));
       return;
     }
@@ -1312,7 +1336,10 @@ function advance(change, recycleUid) {
     for (const step of steps) {
       const { stage, move } = step;
       const updateBoard = () => {
+        const prior = fieldKeys(arena);
+        // Compare stable unit IDs so movement between slots does not replay deployment.
         arena.querySelectorAll(".battle-side").forEach((field, i) => { field.outerHTML = step.sides[i]; });
+        arrivals(arena, prior);
       };
       // Keep departing Units and strike origins in their slots until their animation finishes.
       const showBefore = step.effects.some(({ kind }) => kind === "leave" || kind === "clash");
@@ -1334,7 +1361,7 @@ function start(randomized = false) {
   const duelDecks = randomized
     ? [randomDuelDeck(), randomDuelDeck()]
     : [getDeck(options.yours)?.cards, getDeck(options.rival)?.cards];
-  if (!duelDecks.every(validDeck)) return;
+  if (!duelDecks.every(validDeck)||!configValid()) return;
   unlockSound();
   mode = options.mode;
   seconds = Number(options.seconds);
@@ -1344,7 +1371,7 @@ function start(randomized = false) {
   effectAnnouncement.textContent = "";
   const first = options.first === "random" ? Number(Math.random() >= 0.5) : Number(options.first);
   game = newGame(duelDecks, {
-    first, names: mode === "solo" ? ["Your Workshop", "Rival Workshop"] : ["Workshop A", "Workshop B"],
+    first, configurations:configs.map(normalizeConfig), names: mode === "solo" ? ["Your Workshop", "Rival Workshop"] : ["Workshop A", "Workshop B"],
   });
   lastViewer = actor(game);
   if (mode === "local") cover = lastViewer;
@@ -1473,8 +1500,8 @@ document.addEventListener("click", (event) => {
   const { action, value } = target.dataset;
   const uid = Number(value);
   switch (action) {
-    case "card-details": showCardDetails(value, target.hasAttribute("data-special-art"), target.hasAttribute("data-soaked")); return;
-    case "full-card-art": showFullCardArt(value, target.hasAttribute("data-special-art"), target.hasAttribute("data-soaked")); return;
+    case "card-details": showCardDetails(value, (target.dataset.specialArt === "alternate" ? "alternate" : target.hasAttribute("data-special-art")), target.hasAttribute("data-soaked")); return;
+    case "full-card-art": showFullCardArt(value, (target.dataset.specialArt === "alternate" ? "alternate" : target.hasAttribute("data-special-art")), target.hasAttribute("data-soaked")); return;
     case "rules": rules.showModal(); return;
     case "glossary": renderGlossary(); glossary.showModal(); return;
     case "sound":
@@ -1509,7 +1536,22 @@ document.addEventListener("click", (event) => {
     case "restart": if (duelMenu.open) duelMenu.close(); restartSetup(); return;
     case "ready": cover = null; armClock(); render({ focus: true }); return;
     case "battle-log": updateBattleLog(); battleLog.showModal(); return;
-    case "duel-menu": duelMenu.showModal(); return;
+    case "duel-menu": renderFacilityMenu();duelMenu.showModal(); return;
+    case "config-hp": case "config-reset": case "config-toggle": {
+      if(game)return;
+      const [raw,arg]=value.split(":"),side=Number(raw),c=configs[side];
+      if(!c)return;
+      if(action==="config-reset")configs[side]=normalizeConfig();
+      else if(action==="config-hp"){const next=c.reinforce+Number(arg);if(next>=0&&configCost(c)+Number(arg)<=4)c.reinforce=next;}
+      else if(c.modules.includes(arg))c.modules=c.modules.filter(id=>id!==arg);
+      else if(Object.hasOwn(FACILITIES,arg)&&c.modules.length<2&&configCost(c)+FACILITIES[arg].cp<=4)c.modules.push(arg);
+      saveConfigs();render();return;
+    }
+    case "facility-use": {
+      if(!game||!isHuman()||cover!==null||deadline!==null&&Date.now()>=deadline)return;
+      const [id,target]=value.split(":");
+      duelMenu.close();advance(()=>useFacility(game,id,target));return;
+    }
     case "scroll-hand": {
       const rail = app.querySelector(".hand-scroll");
       rail?.scrollBy({ left: uid * rail.clientWidth, behavior: "auto" });
@@ -1665,3 +1707,4 @@ app.addEventListener("change", (event) => {
 
 render();
 setInterval(paintClock, 160);
+
