@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.1.3";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.1.4";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -538,6 +538,7 @@ function findUnit(game, uid) {
 }
 
 const DRAW_CARD = "draw-card";
+const HEAL_WORKSHOP = "heal-workshop";
 const SKIP_RETURN = "skip-return";
 
 function effectForTarget(game, side, instruction, key) {
@@ -559,6 +560,7 @@ function effectForTarget(game, side, instruction, key) {
 function targetLabel(game, key, effect) {
   if (key === RANDOM_ENEMY_UNIT) return "Remove a random rival Unit";
   if (key === DRAW_CARD) return "Draw a card";
+  if (key === HEAL_WORKSHOP) return "Heal your Workshop by 1 HP";
   if (key === SKIP_RETURN) return "Skip return";
   const uid = Number(key.slice(1));
   switch (key[0]) {
@@ -577,7 +579,7 @@ function targetLabel(game, key, effect) {
     case "a": return `Attune ${key.slice(1)}`;
     case "d": {
       const entry = game.players.flatMap((player) => player.discard).find((item) => item.uid === uid);
-      return entry ? card(entry.id).name : "Missing discard";
+      return entry ? (effect?.kind === "velmiraSupport" ? "Return " : "") + card(entry.id).name : "Missing discard";
     }
     case "i": {
       const pending = game.window?.queue.find((item) => item.entry.uid === uid);
@@ -622,6 +624,7 @@ function targets(game, side, effect) {
       const target = game.active === side ? blocker : attacker;
       return target ? [unitKey(target.uid)] : [];
     });
+    case "velmiraSupport": return [...game.players[side].discard.filter((entry) => card(entry.id).type === "Unit").map((entry) => `d${entry.uid}`), DRAW_CARD, HEAL_WORKSHOP];
     case "discardUnit": return game.players[side].discard
       .filter((entry) => card(entry.id).type === "Unit").map((entry) => `d${entry.uid}`);
     case "cancelOrRemove": {
@@ -770,6 +773,12 @@ function triggerUnitLeave(game, side, unit) {
   const player = game.players[side];
   const unitDefinition = card(unit.id);
   let triggered = false;
+  if (unitDefinition.onLeave?.kind === "returnSelfToDeck") {
+    // Elu’s explicit On Leave overrides her usual destination, including Delete under the current global On Leave rule.
+    for (const zone of ["hand", "discard", "deck"]) player[zone] = player[zone].filter((entry) => entry.uid !== unit.uid);
+    player.deck = shuffled([...player.deck, bare(unit)], game.random);
+    log(game, `${unitDefinition.name} returns to ${player.name}’s deck; the deck is shuffled.`);
+  }
   if (unitDefinition.onLeave?.kind === "randomEnemyDamage") {
     randomDamage(game, [game.players[other(side)]], unitDefinition.onLeave.amount, unitDefinition);
     triggered = true;
@@ -892,6 +901,18 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       if (criticalWard && previous <= criticalWard.maxHp) grantWard(game, recipient, criticalWard.amount, source);
       recipient.hp = Math.min(kind === "heal" && unit ? maxHp(unit) : (recipient.maxHP??START_HP), recipient.hp + amount);
       battleEffect(game, recipient, source, recipient.hp > previous ? `+${recipient.hp - previous} HP` : "Already at full HP");
+      break;
+    }
+    case "velmiraSupport": {
+      if (key === DRAW_CARD) { draw(game, side, 1); }
+      else if (key === HEAL_WORKSHOP) {
+        const previous = player.hp;
+        player.hp = Math.min(player.maxHP ?? START_HP, player.hp + 1);
+        battleEffect(game, player, source, player.hp > previous ? "+1 HP" : "Already at full HP");
+      } else if (key[0] === "d") {
+        const entry = player.discard.find((candidate) => candidate.uid === id && card(candidate.id).type === "Unit");
+        if (entry) { recover(player, id); log(game, `${player.name} returns ${card(entry.id).name} from discard to hand.`); }
+      }
       break;
     }
     case "searchUnit": {

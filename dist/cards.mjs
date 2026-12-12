@@ -40,7 +40,7 @@ const cards = [
   guildItem("incendiary-flask", "Incendiary Flask", "Fire", 2, "burn", "Burn"),
   guildItem("shock-capsule", "Shock Capsule", "Lightning", 2, "stun", "Stunned", true),
   guildItem("flash-bomb", "Flash Bomb", "Light", 1, "blind", "Blind", true),
-  tactic("petrification", "Petrification", "Earth", 4, "Petrify any Unit.", "petrify", 0, "anyUnit"),
+  { ...tactic("petrification", "Petrification", "Earth", 4, "Petrify any Unit.", "petrify", 0, "anyUnit"), art: "./art/petrification-regular.webp", specialArt: { chance: 0.01, path: "./art/petrification-special.webp" }, flavor: "Please remain where you are until the cleanup personnel arrive." },
   tactic("sleep-evocation", "Sleep Evocation", "Dark", 3, "Put any Unit to Sleep.", "sleep", 0, "anyUnit"),
   unit("luna-slime", "Luna Slime", ELEMENTLESS, 0, 0, 1, "Slime", "",
     { art: "./art/luna-slime.webp" }),
@@ -121,7 +121,8 @@ const cards = [
   tactic("mend", "Tidal Mend", "Water", 2, "Heal an allied Unit or your Workshop by 3.", "heal", 3, "ally"),
   interruptTactic("backwash", "Backwash", "Water", 2, "Return a rival Unit to its owner's hand.", "bounce", 0, "enemyUnit"),
 
-  unit("elu-guild-assistant", "Elu, Guild Assistant", ELEMENTLESS, 3, 0, 2, "Assistant", "On Deploy, search your deck for a Unit card, reveal it, and add it to your hand. Then shuffle your deck.", { named: true, unique: true, enter: { kind: "searchUnit" }, art: "./art/elu-guild-assistant-regular.webp", alternateArt: { chance: 0.50, path: "./art/elu-guild-assistant-alternate.webp" }, specialArt: { chance: 0.01, path: "./art/elu-guild-assistant-special.webp" } }),
+  unit("elu-guild-assistant", "Elu, Guild Assistant", ELEMENTLESS, 3, 1, 1, "Assistant", "On Deploy, search your deck for a Unit card, reveal it, and add it to your hand. Then shuffle your deck.\nOn Leave, put this card back into your deck, then shuffle your deck.", { named: true, unique: true, enter: { kind: "searchUnit" }, onLeave: { kind: "returnSelfToDeck" }, flavor: "Your paperwork is complete, Kōbōchō. At least try not to lose it this time.", art: "./art/elu-guild-assistant-regular.webp", alternateArt: { chance: 0.50, path: "./art/elu-guild-assistant-alternate.webp" }, specialArt: { chance: 0.01, path: "./art/elu-guild-assistant-special.webp" } }),
+  unit("velmira-vaelthorne", "Velmira Vaelthorne", "Earth", 3, 1, 4, "Artificer", "On Deploy, you may return a Unit card from your discard to your hand. If you do not, choose one: draw a card or heal your Workshop by 1.", { named: true, unique: true, enter: { kind: "velmiraSupport", target: "velmiraSupport" }, art: "./art/velmira-vaelthorne-regular.webp", specialArt: { chance: 0.01, path: "./art/velmira-vaelthorne-special.webp" }, flavor: "A damaged prosthesis is repairable. Neglecting its maintenance is inexcusable." }),
   unit("gloamroot-wardkeeper", "Gloamroot Wardkeeper", "Earth", 1, 0, 2, "Guardian", "When this Unit blocks, it gains Ward 1 this turn.", { blockWard: 1 }),
   unit("gloamroot-wind-scout", "Gloamroot Wind Scout", "Wind", 2, 1, 2, "Scout", "On Deploy, grant Ward 1 to target allied Unit or your Workshop.", { enter: { kind: "ward", amount: 1, target: "ally" } }),
   unit("sentry", "Pictomancy Sentry", "Earth", 1, 0, 3, "Construct", ""),

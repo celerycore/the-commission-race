@@ -1,10 +1,10 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.1.3";
-import { FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.1.3";
-import { rivalStep } from "./rival.mjs?v=1.1.3";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.1.3";
-import { mechanics } from "./glossary.mjs?v=1.1.3";
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.1.3";
-import { announceTurn, arrivals, playBattleEffects } from "./battle-effects.mjs?v=1.1.3";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.1.4";
+import { FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.1.4";
+import { rivalStep } from "./rival.mjs?v=1.1.4";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.1.4";
+import { mechanics } from "./glossary.mjs?v=1.1.4";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.1.4";
+import { announceTurn, arrivals, playBattleEffects } from "./battle-effects.mjs?v=1.1.4";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -149,7 +149,7 @@ function artPath(definition, specialArt, soaked) {
 function cardArt(definition, specialArt, soaked) {
   const path = artPath(definition, specialArt, soaked);
   if (path) {
-    const fallback = definition.soakedArt ? `<span class="card-art unit-art" style="--art-x: ${(ELEMENTS.indexOf(definition.element) % 4) * (100 / 3)}%; --art-y: ${ELEMENTS.indexOf(definition.element) < 4 ? 0 : 100}%"></span>` : "";
+    const fallback = definition.soakedArt || ["velmira-vaelthorne", "petrification"].includes(definition.id) ? `<span class="card-art ${definition.type === "Unit" ? "unit" : "tactic"}-art" style="--art-x: ${(ELEMENTS.indexOf(definition.element) % 4) * (100 / 3)}%; --art-y: ${ELEMENTS.indexOf(definition.element) < 4 ? 0 : 100}%"></span>` : "";
     return `<span class="card-art" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
       ${fallback}<img src="${escape(path)}" alt="" draggable="false" onerror="this.remove()"></span>`;
   }
@@ -279,6 +279,10 @@ function cardExplanation(definition) {
     notes.push("Choose a mode before choosing a target. Damage can hit either Workshop or any Unit. Apply Soaked can only target a Unit.");
   } else if (definition.effect?.target === "any") {
     notes.push("Choose any Unit or either Workshop, including your own.");
+  } else if (definition.enter?.kind === "velmiraSupport") {
+    notes.push("Choose exactly one outcome on deployment: return one Unit from your discard, draw a card, or heal your Workshop by 1. Recovery is optional even if an eligible Unit exists.");
+  } else if (definition.onLeave?.kind === "returnSelfToDeck") {
+    notes.push("Search your deck for any Unit on deployment. When Elu leaves the field, her own On Leave overrides the usual destination and shuffles her back into your deck.");
   } else if (definition.effect?.kind === "recover") {
     notes.push("Choose a Unit in your discard pile and put it back into your hand.");
   } else if (definition.onHit?.against === "Workshop") {
@@ -343,7 +347,7 @@ function showFullCardArt(id, specialArt, soaked) {
   const label = `${soaked ? "Soaked " : ""}${specialArt === "alternate" ? "Alternate artwork" : specialArt ? "Special artwork" : "Artwork"} for ${definition.name}`;
   const path = artPath(definition, specialArt, soaked);
   fullArtContent.innerHTML = path
-    ? `<img src="${escape(path)}" alt="${escape(label)}">`
+    ? `<img src="${escape(path)}" alt="${escape(label)}" onerror="this.replaceWith(document.createTextNode('Artwork unavailable.'))">`
     : `<div role="img" aria-label="${escape(label)}" class="${elementClass(definition.element)}">${cardArt(definition)}</div>`;
   fullCardArt.showModal();
 }

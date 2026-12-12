@@ -1,5 +1,5 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.1.3";
-import { facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.1.3";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.1.4";
+import { facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.1.4";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -216,6 +216,12 @@ function rateEffect(game, side, option, key, returns = []) {
       const value = 2.5 + (token.hp - 1) * 0.5 + (token.regenerate ? 1 : 0) + (token.enter || token.onLeave ? 0.6 : 0);
       return Math.min(FIELD_LIMIT - mine.board.length, amount) * value;
     }
+    case "velmiraSupport": {
+      if (key === "heal-workshop") return mine.hp < (mine.maxHP ?? 20) ? (mine.hp <= 5 ? 4.5 : 0.9) : 0;
+      if (key === "draw-card") return mine.deck.length ? (mine.hand.length < 4 ? 2.4 : 1.3) : -mine.fatigue - 1;
+      const entry = mine.discard.find(({uid}) => key === `d${uid}`);
+      return entry ? 2.5 + Math.min(1.5, card(entry.id).cost * 0.2) : 0;
+    }
     case "recover": return mine.hand.length < 4 ? 3.4 : 1.7;
     case "cancelOrRemove":
       if (key !== RANDOM_ENEMY_UNIT) return 5;
@@ -247,7 +253,7 @@ function bestPlay(game, side) {
       ? 3 + definition.attack * 0.75 + definition.hp * 0.3 + Number(Boolean(definition.rush)) / 2
       : rateEffect(game, side, option, target, returns);
     const enterKind = definition.enter?.kind;
-    const enterScore = ["damage", "attune", "bounce"].includes(enterKind) ? rateEffect(game, side, option, target) : 0;
+    const enterScore = ["damage", "attune", "bounce", "velmiraSupport"].includes(enterKind) ? rateEffect(game, side, option, target) : 0;
     let wardScore = 0;
     if (enterKind === "ward") {
       const friendlyTarget = target === workshopKey(side) || mine.board.includes(targetUnit(game, target));
