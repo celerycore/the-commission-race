@@ -33,3 +33,28 @@ Append the date, issue ID, owner, base and candidate commits, scope, decisions a
 - **REL-01** — Deployment separated validation from publishing. A push or PR only validates. After integration, a fresh manual dispatch by celerycore on main with its full commit SHA and passing checks is required to publish. Main still uses the original workflow until integration.
 
 Local checks passed for all eight game modules, 49 Node tests, 1,000 generated decks, 72 seeded duels and both Playwright scripts. With Playwright and Chromium installed, run `python tests/clock.py` and `python tests/mobile.py` from the candidate. [GitHub validation](https://github.com/celerycore/the-commission-race/actions/runs/49058575229) passed. The deployment job was skipped.
+
+## 13 December 2026 · LOR-01
+
+Celery confirmed that ★ marks the identity of a Named character. Variants may share an identity across card types. [Candidate e16463f](https://github.com/celerycore/the-commission-race/commit/e16463f) builds on 6850593. No new characters or playable variants were added. Existing card IDs, copy limits and Unit requirements remain in effect.
+
+The [card definitions](https://github.com/celerycore/the-commission-race/blob/e16463f/dist/cards.mjs) assign explicit character IDs. The star hint uses short labels based on existing names. Sister Celestine and Number Five retain their complete identifying phrases. References in another card’s title or art do not confer a star.
+
+| Character | Current card ID | Character ID |
+|---|---|---|
+| Aelune | `aelune` | `aelune` |
+| Sasha | `sasha-navarro` | `sasha` |
+| Elu | `elu-guild-assistant` | `elu` |
+| Velmira | `velmira-vaelthorne` | `velmira` |
+| Shiori | `shiori-pictomancer` | `shiori` |
+| Riki | `riki` | `riki` |
+| Edelweiss | `edelweiss` | `edelweiss` |
+| Number Five | `number-five` | `number-five` |
+| Riona | `riona` | `riona` |
+| Sister Celestine | `celestine` | `celestine` |
+| Gart | `gart` | `gart` |
+| Evelyne | `evelyne` | `evelyne` |
+
+Local verification passed for 51 Node tests, three Playwright scripts, 72 seeded duels and 1,000 generated decks. The star test checks Gart in Gallery and a modal, including touch, keyboard dismissal and hover. Physical devices remain unverified. No production approval or deployment.
+
+[GitHub validation](https://github.com/celerycore/the-commission-race/actions/runs/49058951487) passed.
