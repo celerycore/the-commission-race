@@ -1,4 +1,4 @@
-import { playSound } from "./sound.mjs?v=1.2.1";
+import { playSound } from "./sound.mjs?v=1.2.3";
 
 function effectStyle(effect) {
   if (effect.kind === "targeted" || effect.kind === "deploy") return effect.kind;

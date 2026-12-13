@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.1";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.3";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -141,7 +141,80 @@ function useFacility(game,id,target="") {
   log(game,p.name+" activates "+FACILITIES[id].name+".");
   return true;
 }
-function spendMana(p,n){p.mana-=n;p.temporaryMana=Math.max(0,(p.temporaryMana||0)-n);}
+// mana is the spendable total. Spend the shortest-lived source first, then
+// the Workshop facility's turn-long mana, then ordinary mana.
+function spendMana(player, cost) {
+  const usable = Math.min(cost, player.usableMana ?? 0);
+  player.usableMana = (player.usableMana ?? 0) - usable;
+  player.temporaryMana = Math.max(0, (player.temporaryMana ?? 0) - (cost - usable));
+  player.mana -= cost;
+}
+
+function clearUsableMana(player) {
+  player.mana -= player.usableMana ?? 0;
+  player.usableMana = 0;
+}
+
+function gainUsableMana(game, side, amount, source) {
+  const player = game.players[side];
+  player.usableMana = (player.usableMana ?? 0) + amount;
+  player.mana += amount;
+  const duration = game.phase === "interrupt" && !game.window.resolvingLead ? "Interrupt window" : "Deployment";
+  log(game, `${source.name} gives ${player.name} ${amount} Usable Mana for this ${duration}.`, "tactic");
+  battleEffect(game, player, source, `+${amount} Usable Mana`);
+}
+
+export function manaActions(game, side = actor(game)) {
+  if (side === null || side !== actor(game) || game.window?.used[side] ||
+      !(isDeploymentPhase(game.phase) || game.phase === "interrupt")) return [];
+  const { board, hand } = game.players[side];
+  const actions = [];
+  for (const unit of board) {
+    const amount = card(unit.id).exhaustMana;
+    if (amount && !unit.fresh && !unit.exhausted) actions.push({ kind: "exhaust", uid: unit.uid, amount });
+  }
+  for (const entry of hand) {
+    const definition = card(entry.id);
+    if (definition.deleteFromHand) actions.push({ kind: "delete", uid: entry.uid, amount: definition.onDeleteHand.amount });
+  }
+  return actions;
+}
+
+function deleteFromHand(game, side, uid) {
+  const player = game.players[side];
+  const index = player.hand.findIndex(entry => entry.uid === uid);
+  if (index < 0) return;
+  const [entry] = player.hand.splice(index, 1);
+  const source = card(entry.id);
+  if (source.onDeleteHand) {
+    log(game, `${player.name} Deletes ${source.name} from hand.`);
+    effect(game, side, source.onDeleteHand, "", source);
+  }
+}
+
+export function useManaAction(game, uid) {
+  const side = actor(game);
+  const action = manaActions(game, side).find(option => option.uid === uid);
+  if (!action) return false;
+  if (action.kind === "delete") deleteFromHand(game, side, uid);
+  else {
+    const unit = game.players[side].board.find(entry => entry.uid === uid);
+    unit.exhausted = true;
+    log(game, `${name(game, side)} exhausts ${card(unit.id).name}.`);
+    gainUsableMana(game, side, action.amount, card(unit.id));
+  }
+  return true;
+}
+
+// Fireball resolves in the original Deployment, after the response step ends.
+export function resolutionMana(game, side) {
+  const player = game.players[side];
+  if (game.window?.resumePhase && game.active === side && !game.window.resolvingLead) {
+    return player.mana - (player.usableMana ?? 0) + (game.window.deploymentMana ?? 0);
+  }
+  return player.mana;
+}
+
 function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0, random = Math.random, configurations = [], commission = false } = {}) {
   if (decks.length !== 2 || !decks.every(commission ? validCommissionDeck : validDeck)) {
     if (commission) throw new Error(`Commission decks need ${DECK_SIZE}–${COMMISSION_MAX} legal cards within copy limits.`);
@@ -153,7 +226,7 @@ function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0, rando
     absoluteZeroSources: new Set(),
   };
   game.players = decks.map((ids, side) => ({
-    name: names[side], config: normalizeConfig(configurations[side]), facilitiesUsed: [], temporaryMana:0, deploymentDiscount:false, maxHP:START_HP+normalizeConfig(configurations[side]).reinforce, hp: START_HP+normalizeConfig(configurations[side]).reinforce, ward: 0, baseCapacity: 0, capacity: 0, mana: 0, manaBoosts: 0, fatigue: 0, affinities: [],
+    name: names[side], config: normalizeConfig(configurations[side]), facilitiesUsed: [], temporaryMana:0, usableMana:0, deploymentDiscount:false, maxHP:START_HP+normalizeConfig(configurations[side]).reinforce, hp: START_HP+normalizeConfig(configurations[side]).reinforce, ward: 0, baseCapacity: 0, capacity: 0, mana: 0, manaBoosts: 0, fatigue: 0, affinities: [],
     deck: shuffled(ids.map((id) => ({ id, uid: ++game.seq })), random),
     hand: [], discard: [], board: [],
   }));
@@ -178,6 +251,7 @@ function checkWin(game) {
   const [a, b] = game.players.map((player) => player.hp <= 0);
   if (!a && !b) return false;
   game.winner = a && b ? null : a ? 1 : 0;
+  game.players.forEach(clearUsableMana);
   game.phase = "over";
   game.window = null;
   log(game, game.winner === null ? "Both Workshops fell. Draw." : `${name(game, game.winner)} wins the duel.`, "result");
@@ -498,6 +572,8 @@ function gainAffinity(game, side, element) {
 function beginDeployment(game) {
   const side = game.active;
   for (const unit of game.players[side].board) {
+    const definition = card(unit.id);
+    if (definition.auto) effect(game, side, definition.auto, unitKey(unit.uid), definition);
     for (const { id } of unit.items) {
       const attachment = card(id);
       const instruction = bearerAutoEffect(attachment, unit);
@@ -574,7 +650,7 @@ export function incomingDamage(game, side, move = game.window?.queue.at(-1)) {
   if (!target || (source.type !== "Tactic" && !source.interrupt)) return null;
   const effect = effectForTarget(game, move.side, cardEffect(source, move.mode), move.target);
   let amount;
-  if (effect?.kind === "fireball") amount = fireballDamage(game.players[move.side].mana);
+  if (effect?.kind === "fireball") amount = fireballDamage(resolutionMana(game, move.side));
   else if (effect?.kind === "damage") amount = effect.amount;
   else if (effect?.kind === "shatter" && !isShatterable(target)) amount = effect.amount;
   else return null;
@@ -855,6 +931,9 @@ function effect(game, side, instruction, key = "", source, returns = []) {
   const subject = key[0] === "p" ? game.players[id] : unit;
   const { kind, amount } = instruction;
   switch (kind) {
+    case "usableMana":
+      gainUsableMana(game, side, amount, source);
+      break;
     case "damage":
       if (subject) hitWithCard(game, subject, amount, source);
       if (instruction.draw) draw(game, side, instruction.draw);
@@ -917,7 +996,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
     }
     case "fireball":
       hitWithCard(game, subject, fireballDamage(player.mana), source);
-      player.mana = 0; player.temporaryMana=0;
+      spendMana(player, player.mana);
       break;
     case "randomOtherDamage":
       randomDamage(game, game.players, amount, source, unit);
@@ -1153,7 +1232,11 @@ function effect(game, side, instruction, key = "", source, returns = []) {
 }
 
 function openWindow(game, lane, lead = null) {
+  // A Tactic or Item pauses Deployment. Locking it ends that mana pool.
+  const deploymentMana = lead ? game.players[lead.side].usableMana ?? 0 : 0;
+  game.players.forEach(clearUsableMana);
   game.window = {
+    deploymentMana,
     lane,
     actor: lead ? other(lead.side) : lane === "clash" ? game.active : other(game.active),
     used: [false, false],
@@ -1185,6 +1268,13 @@ function resolveCard(game, side, entry, definition, target, returns = [], mode) 
 function closeWindow(game) {
   const window = game.window;
   for (const move of [...window.queue].reverse()) {
+    if (window.resumePhase && move === window.queue[0]) {
+      game.players.forEach(clearUsableMana);
+      window.resolvingLead = true;
+      const player = game.players[move.side];
+      player.usableMana = window.deploymentMana ?? 0;
+      player.mana += player.usableMana;
+    }
     const definition = card(move.entry.id);
     // The Brush's affinity choice is conditional. Losing Shiori leaves its Ward intact.
     if (!move.canceled && (definition.effect?.kind === "protectWorkshop" ||
@@ -1201,6 +1291,7 @@ function closeWindow(game) {
       }
     }
   }
+  if (!window.resumePhase) game.players.forEach(clearUsableMana);
   game.window = null;
   if (checkWin(game)) return;
   const next = window.resumePhase ??
@@ -1248,14 +1339,18 @@ function play(game, uid, target = "", sacrifices = [], returns = [], deletions =
   }
   if (paysWithCards) {
     player.discard = player.discard.filter((item) => !deletions.includes(item.uid));
+    for (const id of deletions) deleteFromHand(game, side, id);
     log(game, `${player.name} Deletes ${option.deleteCosts.map(({ id }) => card(id).name).join(" and ")} to deploy ${definition.name} without paying its original cost.`);
   } else {
     const undiscounted=definition.cost+(definition.requiresAttunement?0:cardElements(definition).filter(e=>!player.affinities.includes(e)).length);
     spendMana(player,cost);
     if(player.deploymentDiscount&&definition.type==="Unit"&&undiscounted>0)player.deploymentDiscount=false;
   }
-  player.hand = player.hand.filter((item) => item.uid !== uid && !deletions.includes(item.uid));
-  if (game.phase === "interrupt") {
+  player.hand = player.hand.filter((item) => item.uid !== uid);
+  if (game.phase === "interrupt" && targetEffect?.kind === "usableMana") {
+    resolveCard(game, side, entry, definition, target);
+    game.onBattleStep?.("Resolved", move);
+  } else if (game.phase === "interrupt") {
     game.window.used[side] = true;
     game.window.queue.push(move);
     game.onBattleStep?.("Interrupt queued", move);
@@ -1311,7 +1406,7 @@ function passInterrupt(game, reason = "") {
 }
 
 function passEmptyInterrupts(game) {
-  while (game.phase === "interrupt" && playable(game).length === 0) {
+  while (game.phase === "interrupt" && !playable(game).length && !manaActions(game).length) {
     passInterrupt(game, "No legal Interrupt");
   }
 }

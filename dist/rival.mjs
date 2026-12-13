@@ -1,5 +1,5 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.2.1";
-import { canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.2.1";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.2.3";
+import { manaActions, useManaAction, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.2.3";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -101,7 +101,7 @@ function rateEffect(game, side, option, key, returns = []) {
       if (direct || sweep) {
         if (isFrozen(target) && card(lead.entry.id).element === "Fire") return 0;
         const ward = (target ?? mine).ward;
-        const damage = threat.kind === "fireball" ? fireballDamage(game.players[lead.side].mana) : threat.amount;
+        const damage = threat.kind === "fireball" ? fireballDamage(resolutionMana(game, lead.side)) : threat.amount;
         const prevented = Math.min(amount, Math.max(0, damage - ward));
         return prevented ? 2 + prevented : 0;
       }
@@ -300,6 +300,33 @@ function bestPlay(game, side) {
   return best;
 }
 
+// Only pay a mana cost if the new total unlocks a better play. Evaluate
+// without touching the real hand, current window or random generator.
+function manaSetup(game, side, best) {
+  const mine = game.players[side];
+  const options = manaActions(game, side);
+  if (mine.hand.some(entry => card(entry.id).effect?.kind === "usableMana")) {
+    for (const { entry, definition, cost } of playable(game, side)) {
+      if (definition.effect?.kind !== "usableMana") continue;
+      options.push({ kind: "ritual", uid: entry.uid, amount: definition.effect.amount - cost });
+    }
+  }
+  let choice;
+  let score = best?.score ?? 0;
+  for (const option of options) {
+    const players = [...game.players];
+    players[side] = { ...mine, mana: mine.mana + option.amount, hand: mine.hand.filter(entry => entry.uid !== option.uid) };
+    const follow = bestPlay({ ...game, players }, side);
+    if (!follow) continue;
+    const value = follow.score - (option.kind === "delete" ? 1.8 : option.kind === "ritual" ? .6 : .3);
+    if (value > score) {
+      score = value;
+      choice = option;
+    }
+  }
+  return choice;
+}
+
 function buildBlocks(game) {
   const available = [...eligibleBlockers(game)];
   const enemies = blockableAttackers(game)
@@ -352,6 +379,8 @@ function rivalStep(game) {
         if(f)return useFacility(game,f.id,f.target);
       }
       const best = bestPlay(game, side);
+      const setup = manaSetup(game, side, best);
+      if (setup) return setup.kind === "ritual" ? play(game, setup.uid) : useManaAction(game, setup.uid);
       if (best) return play(game, best.uid, best.target, best.sacrifices, best.returns, best.deletions, best.mode);
       if (game.phase === "post-deploy" && player.deck.length) {
         const [entry] = recyclable(game, side);

@@ -1,13 +1,13 @@
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.2";
-import { commissionScreens } from "./commission-ui.mjs?v=1.2.2";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.2.1";
-import { incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.1";
-import { rivalStep } from "./rival.mjs?v=1.2.1";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.2.1";
-import { mechanics } from "./glossary.mjs?v=1.2.1";
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.2.1";
-import { announceTurn, arrivals, playBattleEffects } from "./battle-effects.mjs?v=1.2.1";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.3";
+import { commissionScreens } from "./commission-ui.mjs?v=1.2.3";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.2.3";
+import { manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.3";
+import { rivalStep } from "./rival.mjs?v=1.2.3";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.2.3";
+import { mechanics } from "./glossary.mjs?v=1.2.3";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.2.3";
+import { announceTurn, arrivals, playBattleEffects } from "./battle-effects.mjs?v=1.2.3";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -323,6 +323,8 @@ const ruleKeywordClass = {
   regenerate: "keyword-deploy",
   recycle: "keyword-deploy",
   auto: "keyword-deploy",
+  "usable mana": "keyword-deploy",
+  "on delete from hand": "keyword-hit",
   "+edelweiss": "keyword-hit",
   "+riki": "keyword-hit",
   "+shiori": "keyword-hit",
@@ -332,7 +334,7 @@ const ruleKeywordClass = {
   "on hit workshop": "keyword-hit",
 };
 const formatCardRule = (rule) => rule.split("\n").map((effect) => {
-  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Anti-Air|Aerial|Rush|Restless|Regenerate|Recycle|Auto|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
+  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Anti-Air|Aerial|Rush|Restless|Regenerate|Recycle|Auto|Usable Mana|On Delete from hand|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -340,6 +342,11 @@ const formatCardRule = (rule) => rule.split("\n").map((effect) => {
 function cardExplanation(definition) {
   const notes = [];
   if (definition.commissionOnly) notes.push("Available only in The Grand Commission. Defeat a deck that carries this card to recruit it.");
+  if (definition.exhaustMana || definition.deleteFromHand || definition.effect?.kind === "usableMana") {
+    notes.push("Spend Usable Mana first. It expires at the end of this Deployment or Interrupt window. It never raises your Workshop capacity or uses your regular Interrupt.");
+  }
+  if (definition.exhaustMana) notes.push("Use Exhaust Elf in the mana panel while Rosewood Elf is ready and no longer New.");
+  if (definition.auto) notes.push("Auto Ward protects this Unit at the start of your first Deployment each turn.");
   if (definition.token) {
     notes.push("This Unit is created by an effect and disappears when it leaves the field.");
   } else if (definition.type === "Unit") {
@@ -763,7 +770,7 @@ function workshop(side, boardTargets, pendingTarget) {
       <span title="Cards in hand" aria-label="${player.hand.length} cards in hand">▤ ${player.hand.length}</span>
       <span data-pile="deck" title="Cards in deck" aria-label="${player.deck.length} cards in deck">▰ ${player.deck.length}</span>
       <span data-pile="discard" title="Cards in discard" aria-label="${player.discard.length} cards in discard">▿ ${player.discard.length}</span>
-      <span title="Mana remaining / capacity" aria-label="${player.mana} mana, ${player.capacity} capacity">◆ ${player.mana}/${player.capacity}</span>
+      <span title="Mana remaining / capacity${player.usableMana ? ` · Includes ${player.usableMana} Usable Mana` : ""}" aria-label="${player.mana} mana, ${player.capacity} capacity">◆ ${player.mana}/${player.capacity}</span>
     </div>
     ${player.affinities.length ? `<div class="workshop-affinities" aria-label="Attuned elements">
       ${player.affinities.map((element) => mark(element, { iconOnly: true })).join("")}
@@ -947,8 +954,13 @@ function inspector(side, chosen, choices) {
 
 function resources(side) {
   const player = game.players[side];
+  const elf = isHuman() && cover === null && manaActions(game, side).find(a => a.kind === "exhaust");
+  const usable = player.usableMana ?? 0;
+  const manaControl = elf ? button("mana-action", "Exhaust Elf +1 ◆", {
+    value: elf.uid, key: "elf-mana", accessible: "Exhaust Rosewood Elf for 1 Usable Mana"
+  }) : `<h3 title="${player.baseCapacity}/${BASE_MANA_CAP} base + ${player.manaBoosts}/${MAX_MANA_BOOSTS} bonus">${usable ? "Mana · " + usable + " temporary" : "Mana capacity"}</h3>`;
   const pips = Array.from({ length: player.capacity }, (_, i) =>
-    `<span class="mana-pip${i < player.mana ? " filled" : ""}"></span>`).join("");
+    `<span class="mana-pip${i < player.mana - usable ? " filled" : ""}"></span>`).join("");
   return `<section class="duel-resources" aria-label="${escape(player.name)} resources">
     <div class="resource-panel"><h3>Element attunement</h3>
       <div class="affinity-rail">${ELEMENTS.map((element) => {
@@ -957,7 +969,7 @@ function resources(side) {
           ${mark(element, { iconOnly: true })}<span class="affinity-check" aria-label="${attuned ? "Attuned" : "Unattuned"}">${attuned ? "✓" : ""}</span></span>`;
       }).join("")}</div>
     </div>
-    <div class="resource-panel mana-panel"><h3 title="${player.baseCapacity}/${BASE_MANA_CAP} base + ${player.manaBoosts}/${MAX_MANA_BOOSTS} bonus">Mana capacity</h3><strong>${player.mana}<small>/${player.capacity}</small></strong>
+    <div class="resource-panel mana-panel">${manaControl}<strong title="${player.mana} available, including ${usable} Usable Mana">${usable && elf ? `<small>+${usable} temp · </small>` : ""}${player.mana}<small>/${player.capacity}</small></strong>
       <div class="mana-pips" aria-hidden="true">${pips}</div>
     </div>
   </section>`;
@@ -965,6 +977,16 @@ function resources(side) {
 
 function handActions(side = actor(game)) {
   const choices = playable(game, side);
+  for (const action of manaActions(game, side)) {
+    if (action.kind !== "delete") continue;
+    const play = choices.find(option => option.entry.uid === action.uid);
+    if (play) play.canDelete = true;
+    else {
+      const entry = game.players[side].hand.find(entry => entry.uid === action.uid);
+      const definition = card(entry.id);
+      choices.push({ entry, definition, cost: manaCost(game.players[side], definition), targets: [], canDelete: true });
+    }
+  }
   for (const entry of recyclable(game, side)) {
     const play = choices.find((option) => option.entry.uid === entry.uid);
     if (play) play.canRecycle = true;
@@ -1007,7 +1029,8 @@ function playPopup(chosen) {
   const fireball = effect?.kind === "fireball";
   const caption = input.sacrifices.length || chosen.canDeployNormally === false ? "Sacrifice & Deploy"
     : deleteCosts ? `Pay ${cost} Mana & Deploy`
-    : game.phase === "interrupt" ? "Queue Interrupt" : "Confirm Deploy";
+    : game.phase !== "interrupt" ? "Confirm Deploy"
+    : effect?.kind === "usableMana" ? `Gain ${effect.amount} Usable Mana` : "Queue Interrupt";
   const targetButtons = targets.filter(Boolean).map((key) => {
     let label = targetLabel(game, key, effect);
     if (effect?.kind === "windBlade" || effect?.bonus) {
@@ -1042,6 +1065,9 @@ function playPopup(chosen) {
           value: key, key: `target-${key}`, pressed: input.returns.includes(key),
         })).join("")}</div>` : ""}
     <div class="popup-commands">
+      ${chosen.canDelete ? button("mana-action", "Delete from hand · +1 mana", {
+        value: chosen.entry.uid, key: "delete-mana", accessible: "Delete Elysra from hand for 1 Usable Mana"
+      }) : ""}
       ${targets.length ? button("cast", caption, { primary: !deletesReady, disabled: !ready || !canPayMana, key: "confirm-cast" }) : ""}
       ${deleteCosts ? button("cast", "Delete Cards & Deploy (0 Mana)", {
         value: "delete", primary: Boolean(deletesReady), disabled: !ready || !deletesReady, key: "confirm-delete-cast",
@@ -1079,10 +1105,13 @@ function renderActionPopup() {
       })).join("")}</div>`;
   } else {
     const chosen = selectedPlay(choices);
-    battleActionTitle.textContent = game.phase === "interrupt" ? "Deploy Interrupt" : chosen?.canRecycle && chosen.targets.length === 0 ? "Recycle" : "Deploy";
+    battleActionTitle.textContent = chosen?.canDelete ? (chosen.targets.length ? "Deploy or Delete" : "Delete from hand")
+      : game.phase === "interrupt" ? (chosen?.definition.effect?.kind === "usableMana" ? "Mana action" : "Deploy Interrupt")
+      : chosen?.canRecycle && chosen.targets.length === 0 ? "Recycle" : "Deploy";
     battleActionContent.innerHTML = chosen ? playPopup(chosen) : `<p>Tap or drag a card to deploy.</p>
-      <div class="popup-choices">${choices.map(({ entry, definition, cost, deleteCosts, targets, canRecycle }) => {
+      <div class="popup-choices">${choices.map(({ entry, definition, cost, deleteCosts, targets, canRecycle, canDelete }) => {
         let label = deleteCosts ? (cost <= game.players[actor(game)].mana ? `${cost} mana or Delete cards` : "0 mana · Delete cards") : `${cost} mana`;
+        if (canDelete) label = targets.length ? `${label} or Delete for +1 mana` : "Delete for +1 mana";
         if (canRecycle) label = targets.length ? `${label} or Recycle` : `Recycle for ${definition.recycleCost} mana`;
         return button("choose-card", `${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")} ${escape(definition.name)} · ${label}`,
           { value: entry.uid, key: `popup-card-${entry.uid}` });
@@ -1198,7 +1227,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
       case "post-deploy":
         prompt = chosen?.returnTargets?.length ? `${input.returns.length} to return · Select Deploy to confirm.`
           : chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
-          : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Tap or drag a card to deploy." : "No cards can be deployed.";
+          : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Tap or drag a card to deploy." : manaActions(game).length ? "Exhaust Rosewood Elf to gain mana." : "No cards can be deployed.";
         controls = button("choose-playable", "Deploy", { disabled: !choices.length, primary: Boolean(chosen), key: "choose-playable" }) +
           button("deploy", phase === "post-deploy" ? "End Turn" : "Lock Deployment", { primary: !chosen });
         break;
@@ -1922,6 +1951,7 @@ document.addEventListener("click", (event) => {
     return;
   }
   switch (action) {
+    case "mana-action": advance(() => useManaAction(game, uid)); break;
     case "choose-card": selectHandCard(uid); break;
     case "choose-playable": {
       const chosen = selectedPlay();

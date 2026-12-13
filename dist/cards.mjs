@@ -2,7 +2,7 @@
 const characterNames = Object.freeze({
   aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",
   shiori: "Shiori", riki: "Riki", edelweiss: "Edelweiss", "number-five": "Number Five",
-  celestine: "Sister Celestine", riona: "Riona", gart: "Gart", evelyne: "Evelyne",
+  celestine: "Sister Celestine", riona: "Riona", gart: "Gart", evelyne: "Evelyne", elysra: "Elysra",
 });
 
 export function namedCharacter(characterId) {
@@ -24,6 +24,8 @@ const FIELD_LIMIT = 6;
 // Display metadata only. Never infer ancestry from a job, name or portrait.
 export const unitTypes = ["Human", "Elf", "Demon", "Slime", "Beastkin", "Undead", "Homunculus", "Construct"];
 const unitIdentities = new Map([
+  ["rosewood-elf", ["Elf"]],
+  ["elysra", ["Human"]],
   ["gart", ["Human", "Homunculus"]],
   ["elu-guild-assistant", ["Elf", "Construct"]],
   ["velmira-vaelthorne", ["Demon"]],
@@ -423,8 +425,18 @@ const commissionCards = [
     ...item("guild-pennant", "Guild Pennant", ELEMENTLESS, 2, 1), hpBonus: 1,
     rule: "Attach to an allied Unit. It has +1 ATK and +1 HP while this Item is attached.",
   }, 1),
+  unit("rosewood-elf", "Rosewood Elf", "Earth", 2, 1, 1, "Druid",
+    "During either Deployment or an Interrupt, you may Exhaust this Unit to gain 1 Usable Mana for that phase or step. You can’t use this ability while New.",
+    { unique: true, exhaustMana: 1 }),
+  unit("elysra", "Elysra, Dungeon Guide", "Wind", 3, 2, 2, "Scout",
+    "Anti-Air. Auto Ward 1. During either Deployment or an Interrupt, you may Delete this card from your hand. On Delete from hand, gain 1 Usable Mana for that phase or step.",
+    { ...namedCharacter("elysra"), unique: true, interrupt: true, antiAir: true,
+      auto: { kind: "selfWard", amount: 1 }, deleteFromHand: true, onDeleteHand: { kind: "usableMana", amount: 1 } }),
+  { ...interruptTactic("garts-dank-ritual", "Gart’s Dank Ritual", "Dark", 1,
+      "Gain 3 Usable Mana for this phase or step. During an Interrupt, resolve immediately and keep your regular Interrupt.",
+      "usableMana", 3), ...namedCharacter("gart"), unique: true },
 ].map(definition => ({
-  ...definition, commissionOnly: true, art: `./art/commission.svg#${definition.id}`,
+  ...definition, commissionOnly: true, art: `./art/commission.svg?v=1.2.3#${definition.id}`,
 }));
 
 const tokens = [

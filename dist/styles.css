@@ -2119,3 +2119,12 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   #battle-action.interrupt-picker:has(.danger) #battle-action-content { gap: .35rem; }
   .interrupt-picker:has(.danger) .popup-rule { font-size: .87rem; line-height: 1.25; }
 }
+
+.mana-panel [data-action="mana-action"] {
+  min-height: 1.65rem; padding: .1rem .35rem; font: 700 clamp(.65rem, 1.1vw, .85rem)/1.15 system-ui, sans-serif;
+  background: linear-gradient(#ebfff9, #76e6b5); border-color: #acf1c4; color: #133727;
+}
+.popup-commands [data-action="mana-action"] { background: #642b30; color: #fff1d5; border-color: #fcab87; }
+@media (max-height: 34rem) {
+  .mana-panel [data-action="mana-action"] { min-height: 1.2rem; padding-block: 0; }
+}

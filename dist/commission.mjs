@@ -1,5 +1,5 @@
-import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.2.1";
-import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.2.1";
+import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.2.3";
+import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.2.3";
 
 export const PICK_LIMIT = 5;
 export const FINAL = 5;
@@ -9,23 +9,23 @@ export const starter = id => presets.find(deck => deck.id === id);
 // Each opposing school brings two extra cards. Its first picks also tell the
 // Commissioner which cards complement one another if the player passes it up.
 export const schools = {
-  "barrier-elves": { art: "archer-barrier-elf", extras: ["brass-sentinel", "bottled-starlight"],
+  "barrier-elves": { art: "archer-barrier-elf", extras: ["brass-sentinel", "rosewood-elf"],
     picks: ["radiant-barrier-elf", "photonic-lance"], facility: "barrier" },
-  "all-element": { art: "shiori-pictomancer", extras: ["prism-slime", "open-contract"],
+  "all-element": { art: "shiori-pictomancer", extras: ["prism-slime", "rosewood-elf"],
     picks: ["shiori-pictomancer", "codex-slime"], facility: "research" },
-  "aelune-strategems": { art: "aelune", extras: ["open-contract", "clockwork-swift"],
+  "aelune-strategems": { art: "aelune", extras: ["open-contract", "elysra"],
     picks: ["aelune", "fire-wall"], facility: "mana" },
-  rush: { art: "duelist", extras: ["clockwork-swift", "guild-pennant"],
+  rush: { art: "duelist", extras: ["clockwork-swift", "elysra"],
     picks: ["flanking-courier", "slipstream"], facility: "deploy" },
-  riona: { art: "riona", extras: ["guild-pennant", "clockwork-swift"],
+  riona: { art: "riona", extras: ["guild-pennant", "elysra"],
     picks: ["riona", "lightning-punch"], facility: "mana" },
-  control: { art: "edelweiss", extras: ["brass-sentinel", "open-contract"],
+  control: { art: "edelweiss", extras: ["brass-sentinel", "garts-dank-ritual"],
     picks: ["edelweiss", "icicle"], facility: "repair" },
-  reclaim: { art: "evelyne", extras: ["prism-slime", "brass-sentinel"],
+  reclaim: { art: "evelyne", extras: ["prism-slime", "garts-dank-ritual"],
     picks: ["revenant", "evelyne"], facility: "medical" },
-  toolbox: { art: "astra-slime", extras: ["prism-slime", "bottled-starlight"],
+  toolbox: { art: "astra-slime", extras: ["bottled-starlight", "rosewood-elf"],
     picks: ["backwash", "arc"], facility: "observe" },
-  gart: { art: "gart", extras: ["bottled-starlight", "guild-pennant"],
+  gart: { art: "gart", extras: ["bottled-starlight", "garts-dank-ritual"],
     picks: ["gart", "defense-potion"], facility: "barrier" },
 };
 

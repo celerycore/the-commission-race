@@ -73,7 +73,7 @@ test("all forks have real reward lists and compatible Commissioner picks", () =>
     }
   }
   assert.deepEqual(all, new Set(commissionCards.map(c => c.id)));
-  for (const c of commissionCards) {
+  for (const c of commissionCards.filter(c => c.element === "Elementless")) {
     assert.ok(c.commissionOnly && catalogEntry(c.id));
     assert.deepEqual(cardElements(c), []);
     assert.equal(manaCost({ affinities: [] }, c), c.cost);
@@ -84,7 +84,7 @@ test("picks are bounded by the original stock, player copies, Unique, and five t
   const run = reward();
   assert.equal(editReward(run, "cut", "runner"), false);
   for (const id of ["gart", "shade", "missing"]) assert.equal(editReward(run, "take", id), false);
-  for (const id of ["absolute-zero", "brass-sentinel", "bottled-starlight"]) {
+  for (const id of ["absolute-zero", "brass-sentinel", "rosewood-elf"]) {
     assert.ok(editReward(run, "take", id));
     assert.equal(editReward(run, "take", id), false);
   }

@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.1";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.3";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -36,13 +36,15 @@ const mechanics = [
   ["Interrupt Window", "The defender leads at the end of either Deployment phase; the attacker leads Clash. If the first player passes, the other may lead. If both pass without playing, the window closes. If either leads with an Interrupt, the other may answer once, even after an initial pass."],
   ["Item", "An equipment or consumable card. Equipment attaches to an allied Unit and goes to discard if that Unit leaves the field. A Potion applies its effect once and then goes to discard."],
   ["Mana", `Your base capacity increases by 1 each turn up to 8. Add up to four permanent bonuses for a total of at most ${MAX_MANA}; your mana refills to that capacity. Unspent mana is available during your rival’s turn.`],
+  ["Usable Mana", "In The Grand Commission, spend this mana first. It never increases Workshop capacity. Unspent mana expires when its Deployment ends or its Interrupt window closes. A response window pauses Deployment mana until the original card resolves. Mana actions during an Interrupt let you keep priority for a regular Interrupt."],
+  ["On Delete from hand", "Triggers when this card is Deleted directly from your hand. Deploying it, discarding it, or Deleting it from the field does not trigger this effect."],
   ["Mana Boost", `An Attune option that permanently raises your capacity by ${MANA_BOOST} and adds that much spendable mana immediately. Each player can use this option ${MAX_MANA_BOOSTS} times per duel, up to the ${MAX_MANA} Mana cap.`],
   ["Mulligan", "Once before the duel, choose any of your five opening cards to replace. Draw the replacements, then put the selected cards on the bottom of your deck."],
   ["New Unit", "A newly deployed Unit can block while ready. It normally waits until your next turn to attack. A Unit with Rush can attack sooner if deployed before combat."],
   ["On Deploy", "An effect that happens as soon as the Unit enters the field."],
   ["On Hit", "An effect that triggers when this Unit deals at least 1 damage with an attack after Ward absorbs damage."],
   ["On Hit Workshop", "An On Hit effect that triggers only when the Unit deals damage to the opposing Workshop with an attack."],
-  ["Pass", "Decline to queue an Interrupt. In a standalone Interrupt window, the first pass transfers priority; a second pass with no pending card closes it. Passing with a pending Tactic, Item or Interrupt resolves the queue. The game automatically passes if you have no legal Interrupt."],
+  ["Pass", "Decline to queue an Interrupt. In a standalone Interrupt window, the first pass transfers priority; a second pass with no pending card closes it. Passing with a pending Tactic, Item or Interrupt resolves the queue. The game automatically passes if you have no legal Interrupt or mana action."],
   ["Post-Attack Deployment", "The second Deployment phase, after combat damage or a skipped attack. Use your remaining mana to deploy Units, Tactics, and Items."],
   ["Post-Attack Interrupt", "The final Interrupt window. Opens when you lock Post-Attack Deployment and resolves before the next turn."],
   ["Potion", "An Item that applies its listed effect and then goes to discard. A Potion with Interrupt can also be queued in an Interrupt window."],

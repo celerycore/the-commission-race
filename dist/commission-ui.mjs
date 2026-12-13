@@ -1,7 +1,7 @@
-import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.2.1";
-import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.2.1";
+import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.2.3";
+import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.2.3";
 import { rivalSingles, budget, deckLimit, editLimit, editedDeck, FINAL, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
-  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.2.2";
+  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.2.3";
 
 const workshops = config => [`${20 + config.reinforce} HP`, ...config.modules.map(id => FACILITIES[id].name)].join(" · ");
 const cardNames = ids => [...deckCounts(ids)].map(([id, n]) =>
@@ -99,7 +99,7 @@ export function commissionScreens({ button, mark, cardArt }) {
         const info = `<p>${workshops(opponentConfig(run, id))}</p>`;
         const extras = last
           ? `<p>Your rival started with ${starter(run.starter).name} and recruited from the four paths you passed up.</p>`
-          : `<p><b>Signature Elementless cards</b> ${cardNames(schools[id].extras)}</p>
+          : `<p><b>Signature cards</b> ${cardNames(schools[id].extras)}</p>
             <p class="gc-forecast"><b>If you fight here, the Commissioner gets</b>${cardNames(rivalPicks(run, passed))}</p>`;
         return portrait(id, info, action("inspect", `View ${opponentDeck(run, id).length} cards`, id) +
           action("fight", last ? "Start final" : "Start duel", id, { primary: true, accessible: "Fight " + opponentName(id) }), extras);

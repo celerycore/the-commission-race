@@ -175,5 +175,89 @@
       <use href="#spark" transform="translate(81 79) scale(.65)"/>
     </g>
   </g>
+  <defs>
+    <linearGradient id="leaf" x2=".25" y2="1">
+      <stop stop-color="#caff91"/><stop offset=".46" stop-color="#3ec297"/><stop offset="1" stop-color="#145442"/>
+    </linearGradient>
+    <linearGradient id="cloak" x2=".85" y2="1">
+      <stop stop-color="#7bf3fc"/><stop offset=".28" stop-color="#237ba8"/><stop offset=".65" stop-color="#263766"/><stop offset="1" stop-color="#121335"/>
+    </linearGradient>
+    <linearGradient id="skin" x2=".6" y2="1">
+      <stop stop-color="#db7864"/><stop offset=".52" stop-color="#ffe2ae"/><stop offset="1" stop-color="#e29069"/>
+    </linearGradient>
+    <linearGradient id="nightfire" x1="0" y1="1" x2=".5" y2="0">
+      <stop stop-color="#fffed0"/><stop offset=".18" stop-color="#ff8ab3"/><stop offset=".55" stop-color="#be3df5"/><stop offset="1" stop-color="#3b1875" stop-opacity=".1"/>
+    </linearGradient>
+    <g id="sprig" stroke="#eddd96" stroke-linejoin="round" stroke-width="1.7" fill="url(#leaf)">
+      <path d="M0 0Q-32-30-2-68Q25-37 0 0ZM0 0Q-39 3-48-34Q-11-29 0 0ZM0 0Q-2-26 43-39Q37-6 0 0Z"/>
+      <path class="edge" d="M-2-51 0 0M-33-23 0 0 30-26"/>
+    </g>
+    <g id="rose" stroke="#ffbc92" stroke-width="1.8">
+      <path fill="url(#silk)" d="M-27-2Q-36-27-14-26Q6-42 19-23Q43-15 29 5Q23 28 5 26Q-15 36-24 17Q-34 11-27-2Z"/>
+      <path fill="#bc284b" d="M-25-19Q0-25 13-7Q16 6 1 10Q-16 13-17-7Q1-27 23-8Q26 16 0 22Q-20 15-25-19Z"/>
+      <path fill="#fa8882" d="M-12-8Q6-16 7-1L-3 5Z"/>
+    </g>
+    <g id="face" stroke="#502637" stroke-linejoin="round">
+      <path fill="url(#skin)" stroke-width="3" d="M-53-24Q-56-85 0-83Q59-77 53-17L43 21Q34 40 0 55Q-36 38-44 18Z"/>
+      <path d="M-45-19Q-29-29-12-17M12-17Q29-29 45-19" fill="none" stroke-width="4"/>
+      <path d="M-39-8Q-24-13-12 0Q-30 10-39-8M39-8Q24-13 12 0Q30 10 39-8" fill="#fff2d4"/>
+      <g fill="#137276"><circle cx="-25" cy="-3" r="6.5"/><circle cx="25" cy="-3" r="6.5"/></g>
+      <path fill="#381c30" d="M-46-16Q-25-12-12 0Q-25-9-39-7ZM46-16Q25-12 12 0Q25-9 39-7Z"/>
+      <path stroke="#b96152" d="M0 3-4 15 2 17M-10 28Q0 32 12 25Q1 37-10 28" fill="#c25454"/>
+      <g fill="white" stroke="none"><circle cx="-27" cy="-5" r="2"/><circle cx="23" cy="-5" r="2"/></g>
+    </g>
+  </defs>
+  <g class="plate" id="rosewood-elf">
+    <path fill="#246349" d="M0 0H320V440H0Z"/><use href="#sky"/>
+    <path d="M60 342Q100 271 77 198Q58 118 143 97Q231 84 241 184Q231 287 271 329Z" fill="#51283d" stroke="#f6c178" stroke-width="3"/>
+    <path d="M139 223V260L70 291 123 368H210L249 291 182 260V222" fill="url(#skin)" stroke="#472235" stroke-width="3"/>
+    <path d="M115 186Q87 191 50 155Q64 217 118 213M205 186Q233 191 270 155Q256 217 202 213" stroke="#793947" stroke-width="3" fill="url(#skin)"/>
+    <use href="#face" x="160" y="194"/>
+    <path d="M107 114Q161 67 211 121L220 219Q211 176 151 147Q152 163 178 174Q118 162 121 144Q82 238 63 253Q96 171 88 163Z" fill="url(#silk)" stroke="#672243" stroke-width="3"/>
+    <g class="metal"><path d="M132 125Q65 71 95 45Q85 80 118 91L120 52 132 96 162 118ZM188 125Q255 71 225 45Q235 80 202 91L200 52 188 96 158 118Z"/></g>
+    <use href="#sprig" transform="translate(135 130) rotate(-56)"/><use href="#sprig" transform="translate(185 130) rotate(56)"/>
+    <use href="#rose" transform="translate(160 109) scale(.83)"/>
+    <path fill="url(#leaf)" stroke="#ffe297" stroke-width="3" d="M36 350Q40 259 114 251L160 297 208 250Q271 251 287 355L236 388H80Z"/>
+    <path class="metal" d="M77 267 160 299 246 267 175 324 160 369 146 324Z"/>
+    <use href="#sprig" transform="translate(95 356) rotate(-37) scale(1.25)"/><use href="#sprig" transform="translate(226 356) rotate(37) scale(1.25)"/>
+    <use href="#rose" x="160" y="312"/>
+    <use href="#spark" x="82" y="209"/><use href="#spark" x="238" y="209"/>
+  </g>
+  <g class="plate" id="elysra">
+    <path fill="#134876" d="M0 0H320V440H0Z"/><use href="#sky"/>
+    <path fill="url(#cloak)" stroke="#a9fcff" stroke-width="3" d="M37 350 65 250Q24 184 96 82L164 55Q260 72 246 220L279 346 185 401Z"/>
+    <path fill="#1a1c3a" stroke="#f5db94" stroke-width="4" d="M65 234Q69 136 133 103Q220 116 234 242L154 292Z"/>
+    <use href="#face" transform="translate(143 192) rotate(-9)"/>
+    <path class="metal" d="M69 213Q77 116 142 111Q219 119 218 242L227 271Q192 255 183 187L158 152Q143 182 106 193L132 152Q91 168 94 217L111 246Z"/>
+    <path fill="url(#cloak)" stroke="#8ae2f8" stroke-width="3" d="M57 187Q53 95 134 64Q207 87 238 164Q172 140 136 111Q87 133 57 187M55 216Q114 293 221 237L249 275 114 321Z"/>
+    <path d="M58 235Q141 303 227 253M98 299Q152 286 192 272" fill="none" stroke="#fcdd85" stroke-width="3"/>
+    <path class="metal" d="M128 94 141 70 154 94 141 117ZM73 308 217 377 200 393 65 327Z"/>
+    <g transform="translate(222 293) rotate(9)">
+      <circle r="101" fill="url(#light)"/>
+      <path class="metal" d="M-12-59V-86Q0-106 12-86V-59L30-36H-30Z"/>
+      <path fill="#ffda61" stroke="#ffeab7" stroke-width="3" d="M-28-34H28L23 29H-23Z"/>
+      <path class="metal" d="M-24 26H24L32 40 0 51-32 40Z"/>
+      <use href="#spark" transform="scale(1.7)"/>
+    </g>
+    <use href="#spark" x="71" y="125"/>
+  </g>
+  <g class="plate" id="garts-dank-ritual">
+    <path fill="#400a60" d="M0 0H320V440H0Z"/><use href="#sky"/>
+    <g stroke="#e690ff" stroke-width="2" fill="none">
+      <path d="M160 51 270 254H50ZM44 115H276L160 330Z"/>
+      <circle cx="160" cy="185" r="98" stroke-dasharray="4 6" stroke-width="7"/>
+    </g>
+    <path fill="url(#nightfire)" d="M93 272Q5 181 99 117Q61 173 133 200Q95 112 181 57Q142 117 191 144Q241 181 199 212Q261 184 254 138Q291 185 224 270Z"/>
+    <path class="metal" d="M86 299 69 369 100 351 122 324M234 299 251 369 220 351 198 324"/>
+    <path fill="url(#ink)" stroke="#f3b472" stroke-width="4" d="M80 239Q24 351 160 353Q296 351 240 239Z"/>
+    <path class="metal" d="M57 240Q160 216 263 240L252 267Q160 284 68 267Z"/>
+    <ellipse cx="160" cy="242" rx="99" ry="14" fill="#ff80ee" stroke="#fff2ac" stroke-width="3"/>
+    <path class="edge" d="M67 281Q160 310 253 281M81 318Q160 335 239 318"/>
+    <path class="metal" d="M133 299 160 268 187 299 160 343Z"/>
+    <path fill="#6b0f84" d="M145 299 160 280 175 299 160 329Z"/>
+    <g fill="#ffe9ac" stroke="#fb7fe9" stroke-width="3"><circle cx="160" cy="166" r="14"/><circle cx="108" cy="193" r="10"/><circle cx="212" cy="193" r="10"/></g>
+    <use href="#spark" x="160" y="166"/><use href="#spark" x="109" y="193"/><use href="#spark" x="212" y="193"/>
+    <use href="#spark" x="160" y="302"/>
+  </g>
   <use href="#border"/>
 </svg>
