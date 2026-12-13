@@ -58,3 +58,11 @@ The [card definitions](https://github.com/celerycore/the-commission-race/blob/e1
 Local verification passed for 51 Node tests, three Playwright scripts, 72 seeded duels and 1,000 generated decks. The star test checks Gart in Gallery and a modal, including touch, keyboard dismissal and hover. Physical devices remain unverified. No production approval or deployment.
 
 [GitHub validation](https://github.com/celerycore/the-commission-race/actions/runs/49058951487) passed.
+
+## 13 December 2026 · Unit icons
+
+[Candidate 0c0ae3d](https://github.com/celerycore/the-commission-race/commit/0c0ae3d) builds on e16463f. Celery specified Human then Homunculus for Gart, Elf then Construct for each Barrier Elf and Elu, Demon for Velmira, and Human for Edelweiss, Riona, Sister Celestine, Evelyne, Shiori, Riki and Sasha. Existing explicit subtypes identify another 18 entries. See the [full roster](UNIT-ROSTER.md).
+
+Eight scalable badges follow Celery’s reference. Icons are for display and search. Subtypes, effects, affinities and Named identities are unchanged. Local validation passed 52 Node tests, 72 seeded games, 1,000 random decks and the three browser scripts. Mobile Chromium verified Gart’s labeled icon pair. No production deployment.
+
+[GitHub validation](https://github.com/celerycore/the-commission-race/actions/runs/49061853422) passed. Deployment was skipped.

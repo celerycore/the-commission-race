@@ -2,7 +2,7 @@
 
 [Development plan](README.md) · [Implementation history](HISTORY.md)
 
-Baseline [2cb7064](https://github.com/celerycore/the-commission-race/tree/2cb7064d08c6e21136a4fe21298626df53b3b919) · 13 December 2026 · 12 items, including three ruled on by Celery. This file is the shared tracker. IDs stay stable as status changes. P1 concerns player data, mobile access or release readiness. P2 covers targeted correctness and testing. P3 covers research and documentation. Priorities are recommendations for Celery.
+Baseline [2cb7064](https://github.com/celerycore/the-commission-race/tree/2cb7064d08c6e21136a4fe21298626df53b3b919) · 13 December 2026 · 12 initial items, plus LOR-02 below. This file is the shared tracker. IDs stay stable as status changes. P1 concerns player data, mobile access or release readiness. P2 covers targeted correctness and testing. P3 covers research and documentation. Priorities are recommendations for Celery.
 
 ## Celery’s decisions · 13 December 2026
 
@@ -29,3 +29,7 @@ Baseline [2cb7064](https://github.com/celerycore/the-commission-race/tree/2cb706
 ## Maintenance
 
 The owner supplies reproduction steps, dependency changes, test results and the candidate revision. The orchestrator updates status and links the history entry. Move an item to **Verified** only after QA checks its acceptance criteria. Track integration and deployment separately. A decision clears only the question it addresses.
+
+## Unit identity follow-up
+
+**LOR-02 · Lore · Awaiting further canon** — [31 of 55 Units](UNIT-ROSTER.md) have confirmed icons in candidate 0c0ae3d. Leave the other 24 blank per Celery. Only add assignments supported by canon. Check badge order in the Gallery and details view.
