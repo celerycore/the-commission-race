@@ -298,7 +298,20 @@ const cards = [
   },
 
   unit("familiar", "Frostline Familiar", "Ice", 1, 1, 2, "Elemental", ""),
-  unit("adept", "Glacial Blade Adept", "Ice", 3, 2, 4, "Swordswoman", ""),
+  unit("adept", "Glacial Blade Adept", "Ice", 3, 2, 4, "Swordswoman", "", {
+    art: "./art/glacial-blade-adept-regular.webp",
+    alternateArt: { chance: 0.48, path: "./art/glacial-blade-adept-alternate.webp" },
+    specialArt: {
+      chance: 0.01,
+      path: "./art/glacial-blade-adept-special.webp",
+      soakedPath: "./art/glacial-blade-adept-special-soaked.webp",
+    },
+    alternateSpecialArt: {
+      chance: 0.01,
+      path: "./art/glacial-blade-adept-alternate-special.webp",
+      soakedPath: "./art/glacial-blade-adept-alternate-special-soaked.webp",
+    },
+  }),
   unit("edelweiss", "Edelweiss, Glacial Blade", "Ice", 5, 4, 4, "Assassin",
     "On Deploy, you may Remove one Exhausted Unit. If you don’t, draw a card.",
     { ...namedCharacter("edelweiss"), art: "./art/edelweiss-glacial-blade.webp", artScale: 1.72, enter: { kind: "removeExhaustedOrDraw", target: "exhaustedUnitOrDraw" } }),
