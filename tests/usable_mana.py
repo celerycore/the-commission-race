@@ -50,7 +50,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     assert "Lethal" in page.inner_text(".incoming-hit .arena-message")
     page.tap('.mana-panel [data-action="mana-action"]')
     assert state()["players"][0]["usableMana"] == 1
-    page.tap('.hand-card:has(img[src*="#elysra"])')
+    page.tap('.hand-card[aria-label^="Elysra, Dungeon Guide"]')
     assert page.locator('#battle-action [data-action=cast]').count() == 0
     page.tap('#battle-action [data-action="mana-action"]')
     assert state()["players"][0]["usableMana"] == 2
