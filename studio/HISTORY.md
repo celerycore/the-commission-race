@@ -72,3 +72,7 @@ Eight scalable badges follow Celery’s reference. Icons are for display and sea
 Celery specified the following for Gallery #089, implemented in [candidate c3e5ce3](https://github.com/celerycore/the-commission-race/commit/c3e5ce3). Sister Celestine’s Recycle token is a Human Light Token Unit – Cleric with 2 ATK and 1 HP. On Deploy restores 1 HP to its controller’s Workshop. The existing catalog ID is unchanged. Searching for Sister Celestine includes the token and her details link to it directly. Local tests passed for both deployment phases, a full board and mobile Gallery navigation. No deployment.
 
 [GitHub validation](https://github.com/celerycore/the-commission-race/actions/runs/49063030015) passed.
+
+## 13 December 2026 · Production release
+
+Celery approved publishing all completed changes. Main advanced from rollback reference 2cb7064 to c3e5ce3. [Validation](https://github.com/celerycore/the-commission-race/actions/runs/49063268399) and [Pages release](https://github.com/celerycore/the-commission-race/actions/runs/49063267368) succeeded. The live card, rules, glossary, UI and stylesheet responses matched the release byte for byte over verified HTTPS. Mobile Chromium confirmed the Gallery, icons, star and Celestine’s 2/1 Initiate link with certificate checking disabled for the isolated browser after a local trust error. This supersedes earlier candidate statuses. Unassigned Unit identities remain blank.
