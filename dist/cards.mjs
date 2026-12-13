@@ -68,6 +68,11 @@ const guildItem = (id, name, element, cost, kind, status, interrupt = false) => 
 });
 
 const cards = [
+  unit("draw-bow", "Draw Bow", ELEMENTLESS, 3, 1, 2, "Archer",
+    "Anti-Air.\nOn Deploy, deal 1 damage to target Unit or Workshop, then draw a card.",
+    { antiAir: true, enter: { kind: "damage", amount: 1, target: "any", draw: 1 },
+      art: "./art/draw_bow_art_01.webp", alternateArt: { chance: 0.44, path: "./art/draw_bow_art_02.webp" },
+      specialArt: { chance: 0.12, path: "./art/draw_bow_art_03.webp" } }),
   guildItem("disorientation-powder", "Disorientation Powder", "Wind", 2, "confuse", "Confuse", true),
   guildItem("incendiary-flask", "Incendiary Flask", "Fire", 2, "burn", "Burn"),
   guildItem("shock-capsule", "Shock Capsule", "Lightning", 2, "stun", "Stunned", true),

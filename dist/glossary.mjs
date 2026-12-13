@@ -1,9 +1,11 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.1.5";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.1.6";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
 const mechanics = [
   ["Elementless", "An Elementless card costs its printed mana without any attunement. Elementless is not an affinity."],
+  ["Anti-Air", "This Unit can block Aerial Units, provided it is otherwise eligible to block."],
+  ["Aerial", "An attacking Aerial Unit can be blocked only by an eligible Unit with Anti-Air."],
   ["Affinity", `A card’s element. The affinities are ${affinities}, and a deck can mix them.`],
   ["ATK", "Attack power. This is how much damage a Unit deals when it attacks or blocks."],
   ["Attack", "Commit ready Units to combat on your turn. The Units you declare become Exhausted unless they have Restless."],

@@ -1,10 +1,10 @@
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.1.5";
-import { FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.1.5";
-import { rivalStep } from "./rival.mjs?v=1.1.5";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.1.5";
-import { mechanics } from "./glossary.mjs?v=1.1.5";
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.1.5";
-import { announceTurn, arrivals, playBattleEffects } from "./battle-effects.mjs?v=1.1.5";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.1.6";
+import { canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.1.6";
+import { rivalStep } from "./rival.mjs?v=1.1.6";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.1.6";
+import { mechanics } from "./glossary.mjs?v=1.1.6";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.1.6";
+import { announceTurn, arrivals, playBattleEffects } from "./battle-effects.mjs?v=1.1.6";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -117,6 +117,8 @@ function detailsButton(definition, specialArt, soaked) {
 function fieldAbilityList(definition) {
   return [
     definition.rush && ["rush", "Rush", "➟"],
+    definition.antiAir && ["hit", "Anti-Air", "↑"],
+    definition.aerial && ["hit", "Aerial", "◇"],
     definition.restless && ["hit", "Restless", "∞"],
     definition.enter && ["deploy", "On Deploy", "↓"],
     definition.regenerate && ["deploy", "Regenerate", "✚"],
@@ -149,7 +151,7 @@ function artPath(definition, specialArt, soaked) {
 function cardArt(definition, specialArt, soaked) {
   const path = artPath(definition, specialArt, soaked);
   if (path) {
-    const fallback = definition.soakedArt || ["velmira-vaelthorne", "petrification", "mandatory-break"].includes(definition.id) ? `<span class="card-art ${definition.type === "Unit" ? "unit" : "tactic"}-art" style="--art-x: ${(ELEMENTS.indexOf(definition.element) % 4) * (100 / 3)}%; --art-y: ${ELEMENTS.indexOf(definition.element) < 4 ? 0 : 100}%"></span>` : "";
+    const fallback = definition.soakedArt || ["velmira-vaelthorne", "petrification", "mandatory-break", "draw-bow"].includes(definition.id) ? `<span class="card-art ${definition.type === "Unit" ? "unit" : "tactic"}-art" style="--art-x: ${(ELEMENTS.indexOf(definition.element) % 4) * (100 / 3)}%; --art-y: ${ELEMENTS.indexOf(definition.element) < 4 ? 0 : 100}%"></span>` : "";
     return `<span class="card-art" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
       ${fallback}<img src="${escape(path)}" alt="" draggable="false" onerror="this.remove()"></span>`;
   }
@@ -227,6 +229,8 @@ document.addEventListener("click", event => {
 
 const ruleKeywordClass = {
   rush: "keyword-rush",
+  "anti-air": "keyword-hit",
+  aerial: "keyword-hit",
   restless: "keyword-hit",
   "on deploy": "keyword-deploy",
   regenerate: "keyword-deploy",
@@ -241,7 +245,7 @@ const ruleKeywordClass = {
   "on hit workshop": "keyword-hit",
 };
 const formatCardRule = (rule) => rule.split("\n").map((effect) => {
-  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Rush|Restless|Regenerate|Recycle|Auto|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
+  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Anti-Air|Aerial|Rush|Restless|Regenerate|Recycle|Auto|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -333,7 +337,7 @@ function cardExplanation(definition) {
     notes.push("Choose whether to draw a card and select any Unit. Its Exhausted condition is checked when this Interrupt resolves. Restless prevents both Exhaustion and Sleep; the chosen draw still resolves when the target is legal.");
   } else if (definition.modes) {
     notes.push("Choose a mode before choosing a target. Damage can hit either Workshop or any Unit. Apply Soaked can only target a Unit.");
-  } else if (definition.effect?.target === "any") {
+  } else if ((definition.effect ?? definition.enter)?.target === "any") {
     notes.push("Choose any Unit or either Workshop, including your own.");
   } else if (definition.enter?.kind === "velmiraSupport") {
     notes.push("Choose exactly one outcome on deployment: return one Unit from your discard, draw a card, or heal your Workshop by 1. Recovery is optional even if an eligible Unit exists.");
@@ -350,7 +354,7 @@ function cardExplanation(definition) {
 function relatedMechanics(definition) {
   const text = `${definition.rule} ${typeLabel(definition)} ${definition.subtype ?? ""}`;
   const terms = [
-    ["Rush", /\brush\b/i], ["Restless", /\brestless\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
+    ["Anti-Air", /\banti-air\b/i], ["Aerial", /\baerial\b/i], ["Rush", /\brush\b/i], ["Restless", /\brestless\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
     ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["On Thaw", /\bon thaw\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
     ["Auto", /\bauto\b/i], ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i], ["Unblockable", /\bcan[’']t be blocked\b/i],
     ["Star Unit", /\bstar unit\b/i],
@@ -707,7 +711,8 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
   const actorSide = actor(game);
   const attackable = game.phase === "attack" && isHuman() && side === actorSide ? eligibleAttackers(game) : [];
   const blockers = game.phase === "block" && isHuman() && !input.blocksConfirmed ? eligibleBlockers(game) : [];
-  const blockable = input.lane !== null && side === actorSide ? blockers : [];
+  const selectedAttacker = blockableAttackers(game).find((unit) => unit.uid === input.lane);
+  const blockable = selectedAttacker && side === actorSide ? blockers.filter((unit) => canBlockAttacker(unit, selectedAttacker)) : [];
   const body = player.board.map((unit, index) => {
     const definition = card(unit.id);
     const key = unitKey(unit.uid);
@@ -1492,7 +1497,7 @@ function toggle(list, uid) {
 function setBlock(uid) {
   const attack = input.lane;
   if (game.phase !== "block" || input.blocksConfirmed || !blockableAttackers(game).some((unit) => unit.uid === attack) ||
-      !eligibleBlockers(game).some((unit) => unit.uid === uid)) return;
+      !eligibleBlockers(game).some((unit) => unit.uid === uid && canBlockAttacker(unit, blockableAttackers(game).find((a) => a.uid === attack)))) return;
   const current = input.blocks.find((pair) => pair.attack === attack);
   input.blocks = input.blocks.filter((pair) => pair.attack !== attack && pair.block !== uid);
   if (current?.block !== uid) {

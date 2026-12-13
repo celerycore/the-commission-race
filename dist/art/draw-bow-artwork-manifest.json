@@ -1,0 +1,20 @@
+{
+  "card": "draw-bow",
+  "status": "Binary assets pending upload",
+  "assets": [
+    {
+      "path": "draw_bow_art_01.webp",
+      "appearance": 0.44
+    },
+    {
+      "path": "draw_bow_art_02.webp",
+      "appearance": 0.44
+    },
+    {
+      "path": "draw_bow_art_03.webp",
+      "appearance": 0.12
+    }
+  ],
+  "width": 768,
+  "height": 1152
+}

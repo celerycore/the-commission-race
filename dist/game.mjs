@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.1.5";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.1.6";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -528,6 +528,7 @@ const wardWhenBlocking = (unit) => unit.ward + (card(unit.id).blockWard ?? 0);
 const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
   !unit.exhausted && canFight(unit) && !card(unit.id).cannotAttack && (!unit.fresh || card(unit.id).rush));
 const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && canFight(unit) && !unit.cannotBlock);
+const canBlockAttacker = (blocker, attacker) => !card(attacker.id).aerial || !!card(blocker.id).antiAir;
 const blockableAttackers = (game) => game.players[game.active].board
   .filter((unit) => game.attacks.includes(unit.uid) && !unit.unblockable);
 
@@ -830,7 +831,10 @@ function effect(game, side, instruction, key = "", source, returns = []) {
   const subject = key[0] === "p" ? game.players[id] : unit;
   const { kind, amount } = instruction;
   switch (kind) {
-    case "damage": if (subject) hitWithCard(game, subject, amount, source); break;
+    case "damage":
+      if (subject) hitWithCard(game, subject, amount, source);
+      if (instruction.draw) draw(game, side, instruction.draw);
+      break;
     case "execute": {
       if (!unit) break;
       const label = executeOutcome(game, side, unit);
@@ -1370,7 +1374,7 @@ function lockBlocks(game, blocks) {
   if (new Set(blocks.map(({ attack }) => attack)).size !== blocks.length ||
       new Set(blocks.map(({ block }) => block)).size !== blocks.length ||
       blocks.some((pair) => !attackers.some((unit) => unit.uid === pair.attack) ||
-        !eligible.some((unit) => unit.uid === pair.block))) return false;
+        !eligible.some((unit) => unit.uid === pair.block && canBlockAttacker(unit, attackers.find((a) => a.uid === pair.attack))))) return false;
   game.blocks = blocks.map((pair) => ({ ...pair }));
   log(game, `${name(game, other(game.active))} assigns ${blocks.length} blocker${blocks.length === 1 ? "" : "s"}.`,
     blocks.length ? "block" : undefined);
@@ -1393,7 +1397,7 @@ function combatLanes(game, blocks = game.blocks) {
     if (!attacker || !canFight(attacker)) return [];
     const pair = attacker.unblockable ? null : blocks.find(({ attack }) => attack === id);
     const blocker = pair ? findUnit(game, pair.block)?.unit : null;
-    return [{ number: index + 1, attacker, blocker: blocker && !blocker.exhausted && canFight(blocker) && !blocker.cannotBlock ? blocker : null }];
+    return [{ number: index + 1, attacker, blocker: blocker && !blocker.exhausted && canFight(blocker) && !blocker.cannotBlock && canBlockAttacker(blocker, attacker) ? blocker : null }];
   });
 }
 
@@ -1476,4 +1480,4 @@ function combat(game) {
 }
 
 
-export { rollArtwork, FACILITIES, configCost, normalizeConfig, facilityReady, facilityOptions, useFacility, BASE_MANA_CAP, cardElements, unitKey, workshopKey, RANDOM_ENEMY_UNIT, maxHp, fireballDamage, missingAffinities, power, bearerAutoEffect, isBound, executeOutcome, isFrozen, isShatterable, controlsEdelweiss, isDeploymentPhase, INTERRUPT_TITLES, hasCollectibleCards, deckCounts, validDeck, randomDuelDeck, newGame, actor, statusCanAffect, damageBeforeWard, thawTargets, resolveThaw, depthChoices, chooseDepthCard, mulligan, manaBoostAmount, attune, manaCost, wardWhenBlocking, eligibleAttackers, eligibleBlockers, blockableAttackers, effectForTarget, targetLabel, cardEffect, playable, recyclable, recycle, play, lockDeployment, passInterrupt, passEmptyInterrupts, lockAttacks, lockBlocks, combatLanes, combatPreview };
+export { canBlockAttacker, rollArtwork, FACILITIES, configCost, normalizeConfig, facilityReady, facilityOptions, useFacility, BASE_MANA_CAP, cardElements, unitKey, workshopKey, RANDOM_ENEMY_UNIT, maxHp, fireballDamage, missingAffinities, power, bearerAutoEffect, isBound, executeOutcome, isFrozen, isShatterable, controlsEdelweiss, isDeploymentPhase, INTERRUPT_TITLES, hasCollectibleCards, deckCounts, validDeck, randomDuelDeck, newGame, actor, statusCanAffect, damageBeforeWard, thawTargets, resolveThaw, depthChoices, chooseDepthCard, mulligan, manaBoostAmount, attune, manaCost, wardWhenBlocking, eligibleAttackers, eligibleBlockers, blockableAttackers, effectForTarget, targetLabel, cardEffect, playable, recyclable, recycle, play, lockDeployment, passInterrupt, passEmptyInterrupts, lockAttacks, lockBlocks, combatLanes, combatPreview };

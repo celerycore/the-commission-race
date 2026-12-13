@@ -1,5 +1,5 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.1.5";
-import { facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.1.5";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.1.6";
+import { canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.1.6";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -311,8 +311,11 @@ function buildBlocks(game) {
       : Number(power(unit, game) >= attacker.hp + attacker.ward) * 5 +
         Number((card(unit.id).blockBlind && statusCanAffect("blind", attacker) ? 0 : power(attacker, game)) < unit.hp + wardWhenBlocking(unit)) * 3 -
         Number(unit.confusedUntil != null) * 2 - card(unit.id).cost / 4;
-    available.sort((a, b) => worth(b) - worth(a));
-    chosen.push({ attack: attacker.uid, block: available.shift().uid });
+    const choices = available.filter((unit) => canBlockAttacker(unit, attacker)).sort((a,b) => worth(b) - worth(a));
+    if (!choices.length) continue;
+    const blocker = choices[0];
+    available.splice(available.indexOf(blocker), 1);
+    chosen.push({ attack: attacker.uid, block: blocker.uid });
   }
   return chosen;
 }
@@ -382,7 +385,7 @@ function rivalStep(game) {
       const blocks = eligibleBlockers(game);
       const urgent = rival.hp <= ready.reduce((sum, unit) => sum + power(unit, game), 0) || ready.length > blocks.length;
       const army = urgent ? ready : ready.filter((unit) => unit.unblockable ||
-        blocks.every((blocker) => power(unit, game) >= blocker.hp + wardWhenBlocking(blocker) || unit.hp + unit.ward > power(blocker, game)));
+        blocks.filter((blocker) => canBlockAttacker(blocker, unit)).every((blocker) => power(unit, game) >= blocker.hp + wardWhenBlocking(blocker) || unit.hp + unit.ward > power(blocker, game)));
       return lockAttacks(game, army.map((unit) => unit.uid));
     }
     case "block": return lockBlocks(game, buildBlocks(game));
