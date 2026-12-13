@@ -32,4 +32,4 @@ The owner supplies reproduction steps, dependency changes, test results and the 
 
 ## Unit identity follow-up
 
-**LOR-02 · Lore · Awaiting further canon** — [31 of 55 Units](UNIT-ROSTER.md) have confirmed icons in candidate 0c0ae3d. Leave the other 24 blank per Celery. Only add assignments supported by canon. Check badge order in the Gallery and details view.
+**LOR-02 · Lore · Awaiting further canon** — [32 of 55 Units](UNIT-ROSTER.md) have confirmed icons in candidate c3e5ce3. Leave the other 23 blank per Celery. Only add assignments supported by canon. Check badge order in the Gallery and details view.

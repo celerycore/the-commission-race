@@ -1,8 +1,8 @@
 # Unit race and type roster
 
-13 December 2026 · 31 confirmed of 55 including tokens. Blank icon slots await Celery’s confirmation.
+13 December 2026 · 32 confirmed of 55 including tokens. Blank icon slots await Celery’s confirmation.
 
-Icons appear in the order shown. They do not change rules subtypes or Named character IDs. Sources are Celery’s directions for Gart, Barrier Elves, Elu, Velmira and seven Human characters, plus explicit Slime, Beastkin, Construct and Undead subtypes.
+Icons appear in the order shown. They do not change rules subtypes or Named character IDs. Sources are Celery’s directions for Gart, Theocracy Initiate, Barrier Elves, Elu, Velmira and seven Human characters, plus explicit Slime, Beastkin, Construct and Undead subtypes.
 
 | Unit | Existing subtype | Icons in order |
 |---|---|---|
@@ -52,7 +52,7 @@ Icons appear in the order shown. They do not change rules subtypes or Named char
 | Sasha Navarro | Outlander | Human |
 | Flanking Courier | Scout |  |
 | Last-Light Courier | Scout |  |
-| Theocracy Initiate (token) | Cleric |  |
+| Theocracy Initiate (token) | Cleric | Human |
 | Spellblade Barrier Elf | Mage Warrior | Elf → Construct |
 | Earthen Rampart (token) | Construct | Construct |
 | Archer Barrier Elf | Archer | Elf → Construct |

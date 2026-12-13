@@ -66,3 +66,9 @@ Local verification passed for 51 Node tests, three Playwright scripts, 72 seeded
 Eight scalable badges follow Celery’s reference. Icons are for display and search. Subtypes, effects, affinities and Named identities are unchanged. Local validation passed 52 Node tests, 72 seeded games, 1,000 random decks and the three browser scripts. Mobile Chromium verified Gart’s labeled icon pair. No production deployment.
 
 [GitHub validation](https://github.com/celerycore/the-commission-race/actions/runs/49061853422) passed. Deployment was skipped.
+
+## 13 December 2026 · Theocracy Initiate
+
+Celery specified the following for Gallery #089, implemented in [candidate c3e5ce3](https://github.com/celerycore/the-commission-race/commit/c3e5ce3). Sister Celestine’s Recycle token is a Human Light Token Unit – Cleric with 2 ATK and 1 HP. On Deploy restores 1 HP to its controller’s Workshop. The existing catalog ID is unchanged. Searching for Sister Celestine includes the token and her details link to it directly. Local tests passed for both deployment phases, a full board and mobile Gallery navigation. No deployment.
+
+[GitHub validation](https://github.com/celerycore/the-commission-race/actions/runs/49063030015) passed.
