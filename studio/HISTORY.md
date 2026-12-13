@@ -90,3 +90,11 @@ Celery requested portrait slots and stable panels. [Candidate 7434a08](https://g
 [72610aa](https://github.com/celerycore/the-commission-race/commit/72610aa) extends the portrait candidate. Celery requested the hand directly below the battlefield and the preview immediately below the hand. The action panel sits to the right of the preview. Shuffle was removed. Keep hand and Replace selected retain the opening mulligan. [Updated 360 × 679 capture](hand-preview.png). Local checks passed at seven viewport sizes with no measured overflow. No deployment.
 
 [GitHub validation](https://github.com/celerycore/the-commission-race/actions/runs/49086517779) passed.
+
+## Drag to deploy
+
+[Candidate b7880e5](https://github.com/celerycore/the-commission-race/commit/b7880e5) includes the fixed portrait layout and revised hand placement. Drag a playable Unit upward onto the highlighted friendly field or drop a targeted card directly on an eligible target. A play needing extra choices uses the existing selection dialog. Drops outside valid zones cancel. Tapping cards remains available. No game rules or costs changed.
+
+[Mobile drag preview](drag.png). Local checks passed for 57 Node tests and touch and mouse drags in Chromium. Cinder Runner deployed on the friendly side only, and Wind Arrow dealt one damage to the opposing Workshop. Physical-device testing is outstanding. No release authorized.
+
+[GitHub validation](https://github.com/celerycore/the-commission-race/actions/runs/49087344880) passed.

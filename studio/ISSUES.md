@@ -33,3 +33,5 @@ The owner supplies reproduction steps, dependency changes, test results and the 
 ## Unit identity follow-up
 
 **LOR-02 · Lore · Awaiting further canon** — [32 of 55 Units](UNIT-ROSTER.md) have confirmed icons in candidate c3e5ce3. Leave the other 23 blank per Celery. Only add assignments supported by canon. Check badge order in the Gallery and details view.
+
+**UI-01 · Drag to deploy · Candidate b7880e5** — Touch and mouse deployment and Workshop targeting passed in Chromium. Verify diagonal gestures and horizontal hand scrolling on a physical phone.
