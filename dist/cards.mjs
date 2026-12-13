@@ -431,12 +431,13 @@ const commissionCards = [
   unit("elysra", "Elysra, Dungeon Guide", "Wind", 3, 2, 2, "Scout",
     "Anti-Air. Auto Ward 1. During either Deployment or an Interrupt, you may Delete this card from your hand. On Delete from hand, gain 1 Usable Mana for that phase or step.",
     { ...namedCharacter("elysra"), unique: true, interrupt: true, antiAir: true,
-      auto: { kind: "selfWard", amount: 1 }, deleteFromHand: true, onDeleteHand: { kind: "usableMana", amount: 1 } }),
+      auto: { kind: "selfWard", amount: 1 }, deleteFromHand: true, onDeleteHand: { kind: "usableMana", amount: 1 },
+      art: "./art/elysra-dungeon-guide.webp" }),
   { ...interruptTactic("garts-dank-ritual", "Gart’s Dank Ritual", "Dark", 1,
       "Gain 3 Usable Mana for this phase or step. During an Interrupt, resolve immediately and keep your regular Interrupt.",
       "usableMana", 3), ...namedCharacter("gart"), unique: true },
 ].map(definition => ({
-  ...definition, commissionOnly: true, art: `./art/commission.svg?v=1.2.3#${definition.id}`,
+  ...definition, commissionOnly: true, art: definition.art ?? `./art/commission.svg?v=1.2.3#${definition.id}`,
 }));
 
 const tokens = [
