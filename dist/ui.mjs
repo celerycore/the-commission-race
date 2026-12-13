@@ -153,7 +153,7 @@ function cardArt(definition, specialArt, soaked) {
   if (path) {
     const fallback = definition.soakedArt || ["velmira-vaelthorne", "petrification", "mandatory-break", "draw-bow"].includes(definition.id) ? `<span class="card-art ${definition.type === "Unit" ? "unit" : "tactic"}-art" style="--art-x: ${(ELEMENTS.indexOf(definition.element) % 4) * (100 / 3)}%; --art-y: ${ELEMENTS.indexOf(definition.element) < 4 ? 0 : 100}%"></span>` : "";
     return `<span class="card-art" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
-      ${fallback}<img src="${escape(path)}" alt="" draggable="false" onerror="this.remove()"></span>`;
+      ${fallback}<img src="${escape(path)}${definition.id === "draw-bow" ? "?v=portrait2" : ""}" alt="" draggable="false" onerror="this.remove()"></span>`;
   }
   const index = ELEMENTS.indexOf(definition.element);
   const column = (index % 4) * (100 / 3);
@@ -409,7 +409,7 @@ function showFullCardArt(id, specialArt, soaked) {
   const label = `${soaked ? "Soaked " : ""}${specialArt === "alternate-special" ? "Alternate Special artwork" : specialArt === "alternate" ? "Alternate artwork" : specialArt ? "Special artwork" : "Artwork"} for ${definition.name}`;
   const path = artPath(definition, specialArt, soaked);
   fullArtContent.innerHTML = path
-    ? `<img src="${escape(path)}" alt="${escape(label)}" onerror="this.replaceWith(document.createTextNode('Artwork unavailable.'))">`
+    ? `<img src="${escape(path)}${definition.id === "draw-bow" ? "?v=portrait2" : ""}" alt="${escape(label)}" onerror="this.replaceWith(document.createTextNode('Artwork unavailable.'))">`
     : `<div role="img" aria-label="${escape(label)}" class="${elementClass(definition.element)}">${cardArt(definition)}</div>`;
   fullCardArt.showModal();
 }

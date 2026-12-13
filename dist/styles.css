@@ -1950,11 +1950,14 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   .hand-card > .unit-identities { flex-direction: row; top: 42%; }
 }
 
-/* Keep the entire square Draw Bow illustration in portrait frames. */
-.card-art img[src*="/draw_bow_art_"],
-.inspector-art img[src*="/draw_bow_art_"] {
-  object-fit: contain;
-  object-position: center;
-  background: linear-gradient(#79bafa, #eac5a6 65%, #543b47);
-  transform: none;
+/* Anchor each Draw Bow preview at the face, independent of frame shape.
+   The full-art dialog uses an untransformed image outside .card-art. */
+.card-art img[src*="draw_bow_art_01"] { --face-x: 45%; --face-y: 39%; }
+.card-art img[src*="draw_bow_art_02"] { --face-x: 55%; --face-y: 37%; }
+.card-art img[src*="draw_bow_art_03"] { --face-x: 50%; --face-y: 36%; }
+.card-art img[src*="/draw_bow_art_"] {
+  object-fit: cover;
+  object-position: var(--face-x) var(--face-y);
+  transform-origin: var(--face-x) var(--face-y);
+  transform: translate(calc(50% - var(--face-x)), calc(50% - var(--face-y))) scale(1.65);
 }
