@@ -1949,3 +1949,12 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
 @media (max-height: 40rem) {
   .hand-card > .unit-identities { flex-direction: row; top: 42%; }
 }
+
+/* Keep the entire square Draw Bow illustration in portrait frames. */
+.card-art img[src*="/draw_bow_art_"],
+.inspector-art img[src*="/draw_bow_art_"] {
+  object-fit: contain;
+  object-position: center;
+  background: linear-gradient(#79bafa, #eac5a6 65%, #543b47);
+  transform: none;
+}
