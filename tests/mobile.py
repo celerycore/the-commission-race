@@ -35,7 +35,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     page.close()
     print('Unknown IDs rejected, valid deck preserved')
 
-    for w, h in [(320, 568), (375, 667), (390, 844), (667, 375), (844, 390), (1280, 800)]:
+    for w, h in [(320, 568), (360, 679), (375, 667), (390, 844), (667, 375), (844, 390), (1280, 800)]:
         page = browser.new_page(viewport=dict(width=w, height=h), has_touch=True,
                                 is_mobile=w < 1000, reduced_motion='reduce')
         page.set_default_timeout(6000)
@@ -44,12 +44,31 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.select_option('#yours', 'rush')
         page.select_option('[data-setting=first]', '0')
         page.tap('[data-action=start]')
+        def layout():
+            return page.evaluate('''() => {
+              const selectors = ['.arena', '.battle-actions', '.player-hand', '.duel-resources',
+                                 '.duel-tools', '.slot-grid > :first-child'];
+              return selectors.map(selector => {
+                const {x,y,width,height} = document.querySelector(selector).getBoundingClientRect();
+                return [x,y,width,height];
+              });
+            }''')
+
+        initial = layout()
+        if w < h:
+            assert initial[0][2] < initial[0][3], initial
         page.tap('[data-action=mulligan]:enabled')
+        page.wait_for_selector('[data-action=attune]')
+        assert layout() == initial, (initial, layout())
         page.tap('[data-action=attune][data-value=mana]')
         page.tap('.hand-card[aria-label^="Cinder Runner"]')
         page.tap('[data-action=cast]')
         page.wait_for_selector('.viewer-side .field-card')
         page.wait_for_selector('#app[inert]', state='detached')
+        assert layout() == initial, (initial, layout())
+        for width, height in page.locator('.slot-grid > *, .field-card, .hand-card').evaluate_all(
+                "els => els.map(el => [el.offsetWidth, el.offsetHeight])"):
+            assert abs(width - height * 5 / 7) <= 2, (w, h, width, height)
         # Populate all slots with the same rendered card for a layout stress check.
         # The duel state is untouched, so restore the real slots before tapping.
         metrics = page.evaluate("""() => {
