@@ -4,7 +4,7 @@
 
 [Issue tracker](ISSUES.md) · [Implementation history](HISTORY.md) · [Studio instructions](../AGENTS.md) · [Reproducible audit](audit.mjs)
 
-**Recommendation** — Address saved-deck preservation and mobile controls first. In parallel, prepare full-suite validation independent of deployment. Hold the three disputed behaviors for Celery. No gameplay change or production release is part of this audit.
+**Recommendation** — Address saved-deck preservation and mobile controls first. In parallel, prepare full-suite validation independent of deployment. Celery resolved the three disputed behaviors after this audit. See the [decision log](HISTORY.md#decision-log). No gameplay change or production release is part of this audit.
 
 ## Department assignments
 
@@ -12,7 +12,7 @@ Each department audited the same revision in its own local Git worktree. The bra
 
 | Department and review branch | Responsibility | First deliverable and dependencies |
 |---|---|---|
-| Game Rules and Mechanics · `audit/rules` | Reconcile printed effects, glossary, phase timing and engine behavior | RUL-01/02 and CLK-01. Obtain Celery’s rulings, then supply examples to Programming, UI, AI and QA. |
+| Game Rules and Mechanics · `audit/rules` | Reconcile printed effects, glossary, phase timing and engine behavior | RUL-01/02 and CLK-01. Use Celery’s recorded rulings to supply examples to Programming, UI, AI and QA. |
 | Card Balance · `audit/balance` | Track legality, coverage, costs and matchup performance | BAL-01. Extend the AI and QA baseline to uncovered cards and controlled Workshop setups. No tuning proposed. |
 | Metarikor Lore · `audit/lore` | Track names, titles, art variants and flavor sources by stable ID | LOR-01. Cross-check character effects with Rules and Programming before copy edits. Refer undocumented canon to Celery. |
 | Game Programming · `audit/programming` | Maintain engine state, persistence and action scheduling | SAV-01 with QA. Preserve unreadable saves. Coordinate any clock work with Rules and UI. |
@@ -41,7 +41,7 @@ The game is a static ES-module application served from `dist/`. The UI coordinat
 
 ## Work sequence
 
-1. **Parallel now** — Programming and QA isolate the storage failure in disposable data. UI reproduces small-screen overflow and motion. Deployment drafts a validation-only check. Lore maps character dependencies. AI records the healing case. Balance defines additional fixtures. Rules collects Celery’s decisions.
+1. **Parallel now** — Programming and QA isolate the storage failure in disposable data. UI reproduces small-screen overflow and motion. Deployment drafts a validation-only check. Lore maps character dependencies. AI records the healing case. Balance defines additional fixtures. Rules verifies the approved examples.
 2. **After rulings** — Record each decision with its source and scope in the history. QA writes examples for both sides of each interaction. Programming owns shared engine edits, UI owns presentation, and AI consumes the same legal targets. Serialize changes touching the same file or canonical interaction.
 3. **Before integration** — Run the checks below on each issue branch and again on a combined candidate. Record failures and stop integration until resolved. Verify changed UI on narrow portrait and short landscape screens with both motion settings. Confirm orientation, Workshop positions, tap accuracy, pass-and-play privacy, and save/reload behavior.
 4. **Before production** — Review the candidate diff, test evidence, intended host and known-good rollback revision with Celery. Record explicit approval for the exact candidate before a release-triggering merge, push or manual dispatch. After any authorized release, record the run URL and smoke-test outcome. A rollback is also a production action.

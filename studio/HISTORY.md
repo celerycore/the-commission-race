@@ -12,7 +12,13 @@
 
 ## Decision log
 
-RUL-01, RUL-02 and CLK-01 are pending. No new mechanics, character canon, balance values or release have been approved in this intake. Preserve current behavior while questions are open.
+Celery approved the following on 13 December 2026. [Candidate edf6e46](https://github.com/celerycore/the-commission-race/commit/edf6e46) on `fix/celery-rulings` includes the clock and UI work from `747c9c3` and both engine rulings. Base `2cb7064`. No main merge or production authorization.
+
+- **RUL-01** — Void Screen can target pending rival Tactics or Interrupts. Regular Items cannot be targeted. Random Unit removal remains available independently.
+- **RUL-02** — On Hit Workshop requires damage. Flanking Courier draws only if another attack actually has a blocker after Clash Interrupt and status checks. Removal, Stunned and failed Confuse blocks do not count.
+- **CLK-01** — A running decision clock continues through view changes. Only a new decision starts a new countdown.
+
+Rules and Programming verified module syntax, 49/49 Node tests, 1,000 legal random decks and 72 completed seeded duels. `python tests/clock.py` passed repeated navigation and off-screen expiry in touch-emulated Chromium at 375 × 667 (20 seconds) and 844 × 390 (40 seconds). Physical device testing remains outstanding.
 
 ## Future entries
 

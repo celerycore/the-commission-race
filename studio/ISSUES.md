@@ -2,15 +2,15 @@
 
 [Development plan](README.md) · [Implementation history](HISTORY.md)
 
-Baseline [2cb7064](https://github.com/celerycore/the-commission-race/tree/2cb7064d08c6e21136a4fe21298626df53b3b919) · 13 December 2026 · 12 items, including three awaiting rulings. This file is the shared tracker. IDs stay stable as status changes. P1 concerns player data, mobile access or release readiness. P2 covers targeted correctness and testing. P3 covers research and documentation. Priorities are recommendations for Celery.
+Baseline [2cb7064](https://github.com/celerycore/the-commission-race/tree/2cb7064d08c6e21136a4fe21298626df53b3b919) · 13 December 2026 · 12 items, including three ruled on by Celery. This file is the shared tracker. IDs stay stable as status changes. P1 concerns player data, mobile access or release readiness. P2 covers targeted correctness and testing. P3 covers research and documentation. Priorities are recommendations for Celery.
 
-## Decisions reserved for Celery
+## Celery’s decisions · 13 December 2026
 
-| ID · priority · status | Owner | Reproduction and question | Required evidence to close |
+| ID · priority · status | Owner | Original observation and ruling | Required evidence to close |
 |---|---|---|---|
-| RUL-01 · P2 · Awaiting Celery | Rules | Deploy Sasha Navarro and attach Breakwater. Void Screen currently cancels this ordinary Item and Breakwater goes to discard. The card and glossary say pending Tactic or Interrupt. **Can Void Screen cancel a non-Interrupt Item?** See `dist/cards.mjs:115–118,362–363`, `dist/glossary.mjs:13`, `dist/game.mjs:630–633`. | Record the ruling. Verify ordinary Item, Interrupt Item and Tactic targets in engine, UI and rival selection. Reconcile wording only as approved. |
-| RUL-02 · P2 · Awaiting Celery | Rules | Flanking Courier hits the Workshop while Cinder Runner has an assigned Sentry blocker. It draws one with a successful block and zero if Sentry is Stunned. Failed attempts are removed before the trigger. **Does the original assignment count if that block fails?** See `dist/cards.mjs:62–64`, `dist/game.mjs:1430–1432,1461–1462`, `tests/prototypes.test.mjs:259–275`. | Log the ruling and cover normal, absent, Stunned and failed Confuse blocks plus Ward preventing damage. |
-| CLK-01 · P2 · Awaiting Celery | Programming + Rules | Choose a 20-second clock, then Duel menu → Card Gallery → Duel. At 375 × 667 the display went from 18s to 20s. **Should navigation pause the remaining time, let it run, or reset it?** See `dist/ui.mjs:1184–1186,1517–1519`. | Log the policy and verify Gallery, Deck Lab, repeated navigation and expiry for both timed options. |
+| RUL-01 · P2 · Tested on candidate | Rules | Deploy Sasha Navarro and attach Breakwater. The baseline allowed Void Screen to cancel this ordinary Item and Breakwater goes to discard. The card and glossary say pending Tactic or Interrupt. **Ordinary Items are ineligible for cancellation.** See `dist/cards.mjs:115–118,362–363`, `dist/glossary.mjs:13`, `dist/game.mjs:630–633`. | Record the ruling. Verify ordinary Item, Interrupt Item and Tactic targets in engine, UI and rival selection. Reconcile wording only as approved. |
+| RUL-02 · P2 · Tested on candidate | Rules | Flanking Courier hits the Workshop while Cinder Runner has an assigned Sentry blocker. It draws one with a successful block and zero if Sentry is Stunned. Failed attempts are removed before the trigger. **Only an actual block on another lane after Clash Interrupt counts. Removed or failed blocks do not count.** See `dist/cards.mjs:62–64`, `dist/game.mjs:1430–1432,1461–1462`, `tests/prototypes.test.mjs:259–275`. | Log the ruling and cover normal, absent, Stunned and failed Confuse blocks plus Ward preventing damage. |
+| CLK-01 · P2 · Tested on candidate | Programming + Rules | Choose a 20-second clock, then Duel menu → Card Gallery → Duel. At 375 × 667 the display went from 18s to 20s. **The decision clock continues across views without resetting.** See `dist/ui.mjs:1184–1186,1517–1519`. | Log the policy and verify Gallery, Deck Lab, repeated navigation and expiry for both timed options. |
 
 ## Ready for investigation or validation
 
