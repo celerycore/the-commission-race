@@ -1,5 +1,5 @@
-import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.2.9";
-import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.2.9";
+import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.2.10";
+import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.2.10";
 
 export const PICK_LIMIT = 5;
 export const FINAL = 5;
@@ -17,7 +17,7 @@ export const schools = {
     support: ["rally-horn"],
     picks: ["shiori-pictomancer", "codex-slime"], facility: "research" },
   "aelune-strategems": { art: "aelune", extras: ["open-contract", "elysra"],
-    support: ["magic-missile", "brass-charger"],
+    support: ["magic-missile", "brass-charger", "fortunes-gambit"],
     picks: ["aelune", "fire-wall"], facility: "mana" },
   rush: { art: "duelist", extras: ["clockwork-swift", "elysra"],
     support: ["rally-horn", "brass-charger"],
@@ -31,11 +31,11 @@ export const schools = {
   reclaim: { art: "evelyne", extras: ["prism-slime", "garts-dank-ritual"],
     support: ["brass-charger"],
     picks: ["revenant", "evelyne"], facility: "medical" },
-  toolbox: { art: "astra-slime", extras: ["magic-missile", "rosewood-elf"],
+  toolbox: { art: "astra-slime", extras: ["magic-missile", "fortunes-gambit", "rosewood-elf"],
     support: ["ribbon"],
     picks: ["backwash", "arc"], facility: "observe" },
   gart: { art: "gart", extras: ["bottled-starlight", "garts-dank-ritual"],
-    support: ["ribbon"],
+    support: ["ribbon", "fortunes-gambit"],
     picks: ["gart", "defense-potion"], facility: "barrier" },
   "riki-edelweiss": { art: ["riki", "edelweiss"], extras: [],
     support: ["wind-blade", "mega-tornado", "shatterstorm", "shatter"],
@@ -303,7 +303,7 @@ export function restoreRun(json) {
       const duel = run.duel;
       if (!Number.isInteger(duel.turn) || !Array.isArray(duel.players) || duel.players.length !== 2 ||
           !duel.players.every(p => Number.isInteger(p.hp) &&
-            [p.board, p.deck, p.hand, p.discard].every(zone => zone.every(entry => card(entry.id))))) return null;
+            [p.board, p.deck, p.hand, p.faceDown ?? [], p.discard].every(zone => zone.every(entry => card(entry.id))))) return null;
       duel.commission = true;
       duel.players[0].name = "Your Workshop";
       duel.players[1].name = opponentName(run.opponent);

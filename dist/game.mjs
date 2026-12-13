@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.9";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.10";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -789,15 +789,18 @@ function deployDeleteChoices(player, cardIds) {
   return groups.every(({ choices }) => choices.length) ? groups : undefined;
 }
 
+export const deployableCards = player => [...(player.faceDown ?? []), ...player.hand];
+
 function playable(game, side = actor(game)) {
   if (side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
   const player = game.players[side];
   if (game.window?.used[side]) return [];
-  return player.hand.flatMap((entry) => {
+  return deployableCards(player).flatMap((entry) => {
     const definition = card(entry.id);
     if (game.phase === "interrupt" && !definition.interrupt) return [];
-    const cost = manaCost(player, definition);
-    const deleteCosts = definition.deployDelete && isDeploymentPhase(game.phase)
+    const free = player.faceDown?.includes(entry);
+    const cost = free ? 0 : manaCost(player, definition);
+    const deleteCosts = !free && definition.deployDelete && isDeploymentPhase(game.phase)
       ? deployDeleteChoices(player, definition.deployDelete) : undefined;
     if (cost > player.mana && !deleteCosts) return [];
     const choices = cardTargets(game, side, definition);
@@ -1062,6 +1065,13 @@ function effect(game, side, instruction, key = "", source, returns = []) {
     case "soundDepths": {
       const count = Math.min(amount, player.deck.length);
       if (count) game.depths = { side, count };
+      break;
+    }
+    case "gambit": {
+      const placed = player.deck.splice(0, amount);
+      (player.faceDown ??= []).push(...placed);
+      log(game, game.players[side].name + " sets " + placed.length + " cards face down until turn end.");
+      draw(game, side, amount);
       break;
     }
     case "draw": draw(game, side, amount); break;
@@ -1384,6 +1394,9 @@ function play(game, uid, target = "", sacrifices = [], returns = [], deletions =
     player.discard = player.discard.filter((item) => !deletions.includes(item.uid));
     for (const id of deletions) deleteFromHand(game, side, id);
     log(game, `${player.name} Deletes ${option.deleteCosts.map(({ id }) => card(id).name).join(" and ")} to deploy ${definition.name} without paying its original cost.`);
+  } else if (player.faceDown?.includes(entry)) {
+    player.faceDown.splice(player.faceDown.indexOf(entry), 1);
+    log(game, player.name + " reveals " + definition.name + " from Fortune’s Gambit for 0 Mana.");
   } else {
     const undiscounted=definition.cost+(definition.requiresAttunement?0:cardElements(definition).filter(e=>!player.affinities.includes(e)).length);
     spendMana(player,cost);
@@ -1482,6 +1495,11 @@ function recoverStatus(game, unit, field, label) {
 
 function endTurn(game) {
   log(game, "End Step");
+  for (const owner of game.players) {
+    if (!owner.faceDown?.length) continue;
+    log(game, "Fortune’s Gambit removes " + owner.faceDown.length + (owner.faceDown.length === 1 ? " face-down card." : " face-down cards."));
+    owner.faceDown = [];
+  }
   const activePlayer=game.players[game.active];activePlayer.mana=Math.max(0,activePlayer.mana-(activePlayer.temporaryMana||0));activePlayer.temporaryMana=0;
   for (const unit of game.players[game.active].board) {
     if (unit.burnTurns != null) {

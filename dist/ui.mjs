@@ -1,11 +1,11 @@
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.9";
-import { commissionScreens } from "./commission-ui.mjs?v=1.2.9";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.2.9";
-import { manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.9";
-import { rivalStep } from "./rival.mjs?v=1.2.9";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.2.9";
-import { mechanics } from "./glossary.mjs?v=1.2.9";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.10";
+import { commissionScreens } from "./commission-ui.mjs?v=1.2.10";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.2.10";
+import { deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.10";
+import { rivalStep } from "./rival.mjs?v=1.2.10";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.2.10";
+import { mechanics } from "./glossary.mjs?v=1.2.10";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.2.7";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.2.7";
 
@@ -776,6 +776,7 @@ function workshop(side, boardTargets, pendingTarget) {
     <div class="workshop-title"><h3>${escape(player.name)}</h3>
       <span class="workshop-hp" title="Maximum HP ${player.maxHP}; ${escape(player.config.modules.map(id=>FACILITIES[id].name+(facilityReady(player,id)?" (ready)":" (used)")).join(", ")||"No facilities")}" aria-label="${Math.max(0, player.hp)} of ${player.maxHP} HP">♥ ${Math.max(0, player.hp)}/${player.maxHP}</span></div>
     <div class="workshop-counts">
+      ${player.faceDown?.length ? `<span title="Fortune’s Gambit · Face down until turn end" aria-label="${player.faceDown.length} face down">🂠 ${player.faceDown.length}</span>` : ""}
       <span title="Cards in hand" aria-label="${player.hand.length} cards in hand">▤ ${player.hand.length}</span>
       <span data-pile="deck" title="Cards in deck" aria-label="${player.deck.length} cards in deck">▰ ${player.deck.length}</span>
       <span data-pile="discard" title="Cards in discard" aria-label="${player.discard.length} cards in discard">▿ ${player.discard.length}</span>
@@ -906,20 +907,22 @@ function cardStats(attack, hp) {
 
 function hand(side, choices) {
   const player = game.players[side];
+  const entries = deployableCards(player);
   const opening = game.phase === "mulligan";
   return `<section class="player-hand" id="your-hand" aria-label="${escape(player.name)} hand">
     <header class="hand-label"><h3>Hand</h3><small>${player.hand.length}</small></header>
-    <div class="hand-scroll" id="hand-cards" tabindex="0" aria-label="Cards in hand">${player.hand.length ? player.hand.map((entry) => {
+    <div class="hand-scroll" id="hand-cards" tabindex="0" aria-label="Face-down cards and hand">${entries.length ? entries.map((entry) => {
+      const free = player.faceDown?.includes(entry);
       const definition = card(entry.id);
       const choice = choices.find((item) => item.entry.uid === entry.uid);
       const active = isHuman() && (opening || Boolean(choice));
       const picked = opening ? input.mulligan.includes(entry.uid) : input.card === entry.uid;
-      const price = opening ? definition.cost : manaCost(player, definition);
+      const price = free ? 0 : opening ? definition.cost : manaCost(player, definition);
       const needsAttunement = definition.requiresAttunement && cardElements(definition).some((element) => !player.affinities.includes(element));
       const recycleLabel = choice?.canRecycle ? `Recycle for ${definition.recycleCost} mana` : "";
       const type = recycleLabel && !choice.targets.length ? recycleLabel
         : needsAttunement ? `Attune ${cardElements(definition).filter((element) => !player.affinities.includes(element)).join(" / ")} first` : typeLabel(definition);
-      return `<div class="hand-entry${input.preview === entry.uid ? " is-inspected" : ""}">
+      return `<div class="hand-entry${free ? " gambit-card" : ""}${input.preview === entry.uid ? " is-inspected" : ""}">
         <button type="button" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
           data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
           aria-label="${escape(accessibleCardName(definition))}, ${price} mana${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement ? `, ${type}` : ""}" aria-pressed="${picked}">
@@ -927,6 +930,7 @@ function hand(side, choices) {
           ${identityBadges(definition)}<span class="portrait-cost"><b>${price}</b>${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}</span>
           <strong class="card-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</strong>
           ${definition.type === "Unit" ? cardStats(definition.attack, definition.hp) : `<span class="portrait-type">${escape(type)}</span>`}
+          ${free ? '<span class="gambit-tag">Free this turn</span>' : ""}
         </button>${detailsButton(definition, entry.specialArt)}</div>`;
     }).join("") : '<p class="empty-hand">Your hand is empty.</p>'}</div>
     <div class="hand-paging">
@@ -939,10 +943,10 @@ function hand(side, choices) {
 function inspector(side, chosen, choices) {
   const player = game.players[side];
   const unit = game.players.flatMap(({ board }) => board).find(({ uid }) => uid === input.preview);
-  const entry = chosen?.entry ?? unit ?? player.hand.find(({ uid }) => uid === input.preview) ?? player.hand[0];
+  const entry = chosen?.entry ?? unit ?? deployableCards(player).find(({ uid }) => uid === input.preview) ?? player.faceDown?.[0] ?? player.hand[0];
   if (!entry) return '<aside class="card-inspector empty-inspector"><p>Select a card or Unit to inspect it.</p></aside>';
   const definition = card(entry.id);
-  const price = chosen?.cost ?? (game.phase === "mulligan" || unit ? definition.cost : manaCost(player, definition));
+  const price = player.faceDown?.includes(entry) ? 0 : chosen?.cost ?? (game.phase === "mulligan" || unit ? definition.cost : manaCost(player, definition));
   const recycleCost = definition.recycleCost;
   const canRecycle = choices.some((choice) => choice.entry.uid === entry.uid && choice.canRecycle);
   const recycleHint = definition.onRecycle?.kind === "tokens"
@@ -1480,7 +1484,7 @@ document.addEventListener("keydown", event => {
 window.addEventListener("blur", clearDrag);
 
 function selectHandCard(uid) {
-  if (!game.players[viewer()].hand.some((entry) => entry.uid === uid)) return;
+  if (!deployableCards(game.players[viewer()]).some((entry) => entry.uid === uid)) return;
   const choice = isHuman() ? handActions().find(({ entry }) => entry.uid === uid) : null;
   input.preview = uid;
   input.card = null;

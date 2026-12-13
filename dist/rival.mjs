@@ -1,5 +1,5 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.2.9";
-import { manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.2.9";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.2.10";
+import { deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.2.10";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -232,6 +232,7 @@ function rateEffect(game, side, option, key, returns = []) {
       sum + (isFrozen(unit) ? -1 : unit.hp + unit.ward <= amount ? 3 + power(unit, game) / 2 : 0.5), 0) + (game.phase === "deploy" && eligibleAttackers(game).length
       ? Math.min(enemy.board.filter((unit) => !unit.exhausted && !isShatterable(unit) && unit.sleepTurns == null && !isBound(unit) && !unit.cannotBlock).length,
         eligibleAttackers(game).length) * 1.5 : 0);
+    case "gambit": return mine.deck.length >= 4 ? (mine.board.length < FIELD_LIMIT ? 8 : 5) : -10;
     case "soundDepths": return mine.deck.length ? (mine.hand.length < 4 ? 3.4 : 2.1) : 0;
     case "draw": return mine.deck.length < amount ? 0 : mine.hand.length < 4 ? 4.3 : 2.1;
     case "attune": {
@@ -323,6 +324,8 @@ function bestPlay(game, side, { funds, passing, reserve, forecast }, sources, ex
     const move = { uid: option.entry.uid, target, sacrifices, returns, deletions, mode: option.mode };
     let score = impact + enterScore + wardScore + (removedEnemy ? 2 : 0) - paymentPenalty
       + (sacrifices.length ? sacrificeScore : 0);
+    // Prefer useful expiring plays, without rewarding harmful targets.
+    if (mine.faceDown?.includes(option.entry) && score > 0) score += 1.8;
     const cost = deletions.length ? 0 : option.cost;
     const effect = cardEffect(definition, option.mode);
     const directWin = target === workshopKey(1 - side) && impact >= 30;
@@ -343,7 +346,7 @@ function bestPlay(game, side, { funds, passing, reserve, forecast }, sources, ex
     if (reserve && !directWin) {
       // A Deployment discount can only be used once. Mana paid now consumes
       // the current window's Usable Mana before touching the amount held back.
-      const discount = reserve.discount && definition.type === "Unit" && !deletions.length ? 1 : 0;
+      const discount = reserve.discount && !mine.faceDown?.includes(option.entry) && definition.type === "Unit" && !deletions.length ? 1 : 0;
       const breaksPlan = reserve.ids.has(move.uid) || mine.mana - cost < reserve.mana + discount ||
         sources.some(action => reserve.ids.has(action.uid)) || deletions.some(uid => reserve.ids.has(uid)) ||
         sacrifices.some(key => reserve.ids.has(Number(key.slice(1))));
@@ -363,7 +366,7 @@ function executePlay(game, move) {
 // future rolls. Only the size of a draw pile matters for fatigue in this window.
 function planningCopy(game, side) {
   const players = game.players.map((p, owner) => ({
-    ...p, hand: owner === side ? p.hand : [],
+    ...p, faceDown: owner === side ? p.faceDown : [], hand: owner === side ? p.hand : [],
     deck: p.deck.map(({ uid }) => ({ uid, id: "luna-slime" })),
   }));
   const copy = structuredClone({ ...game, players, log: [], lastClash: [],
@@ -404,7 +407,7 @@ function windowOutcome(game, side, move) {
 
 function manaOptions(game, side) {
   const actions = manaActions(game, side);
-  if (game.players[side].hand.some(entry => card(entry.id).effect?.kind === "usableMana")) {
+  if (deployableCards(game.players[side]).some(entry => card(entry.id).effect?.kind === "usableMana")) {
     for (const { entry, definition } of playable(game, side)) {
       if (definition.effect?.kind === "usableMana") actions.unshift({ kind: "ritual", uid: entry.uid });
     }
@@ -428,7 +431,7 @@ function findPlay(game, side, reserve = null, forecast = false) {
       // Reserve the cost to start a Ritual, never its leftover Usable Mana.
       const mana = funds - p.mana + Math.max(move.cost, p.usableMana ?? 0);
       const steps = [...sources, move];
-      chosen = { steps, score: move.score - expense, mana, discount: p.deploymentDiscount && move.unit,
+      chosen = { steps, score: move.score - expense, mana, discount: p.deploymentDiscount && move.unit && !p.faceDown?.some(entry => entry.uid === move.uid),
         ids: new Set(steps.map(step => step.uid)) };
     }
     if (!game.commission) return;
@@ -453,7 +456,7 @@ function passWindow(trial) {
 }
 
 function hasInterrupt(player, held) {
-  return player.hand.some(({id, uid}) =>
+  return deployableCards(player).some(({id, uid}) =>
     !held?.has(uid) && card(id).interrupt && card(id).effect?.kind !== "usableMana");
 }
 

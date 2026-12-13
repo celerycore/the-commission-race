@@ -161,3 +161,13 @@
 .gallery-card:has(img[src*="commission.svg"]) > .card-art img { object-position: center 33%; }
 .gallery-card:has(img[src*="commission.svg"]) .gallery-card-header { padding-inline: .26rem; }
 .gallery-card:has(img[src*="commission.svg"]) .catalog-number { font-size: .66rem; }
+
+/* Private face-down area at the leading edge of the player's card rail. */
+.gambit-card .hand-card { outline: 2px solid #ffcd60; outline-offset: -2px; }
+.gambit-card:has(+ .hand-entry:not(.gambit-card)) { margin-right: .55rem; }
+.gambit-tag {
+  position: absolute; z-index: 3; top: 32%; left: 0; right: 0;
+  padding: .2em 0; color: #302008; background: linear-gradient(100deg,#f1bc52,#fff0ae,#f1bc52);
+  text-align: center; font: 800 clamp(.54rem,.75vw,.69rem)/1.1 system-ui;
+  pointer-events: none;
+}
