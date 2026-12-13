@@ -1,0 +1,90 @@
+"""Drag deployment and targeting with real Chromium touch and mouse events."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from shutil import which
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1] / "dist"
+handler = partial(SimpleHTTPRequestHandler, directory=str(root))
+with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
+    Thread(target=server.serve_forever, daemon=True).start()
+    browser = pw.chromium.launch(executable_path=which("chromium"))
+    url = f"http://127.0.0.1:{server.server_port}/"
+
+    for touch in (True, False):
+        page = browser.new_page(viewport=dict(width=360, height=679), has_touch=touch, is_mobile=touch)
+        page.set_default_timeout(5000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script("Math.random = () => .999999")
+        page.goto(url)
+        page.select_option('#yours', 'rush')
+        page.select_option('[data-setting=first]', '0')
+        page.click('[data-action=start]')
+        page.click('[data-action=mulligan]:enabled')
+        page.click('[data-action=attune][data-value=mana]')
+        page.wait_for_selector('[data-action=deploy]')
+        session = page.context.new_cdp_session(page)
+
+        def center(selector):
+            box = page.locator(selector).first.bounding_box()
+            return box['x'] + box['width']/2, box['y'] + box['height']/2
+
+        def drag(destination, name="Cinder Runner"):
+            x, y = center(f'.hand-card[aria-label^="{name}"]')
+            end_x, end_y = center(destination)
+            if touch:
+                def send(kind, points):
+                    session.send('Input.dispatchTouchEvent', dict(type=kind, touchPoints=points))
+                send('touchStart', [dict(x=x, y=y)])
+                send('touchMove', [dict(x=x, y=y-22)])
+                send('touchMove', [dict(x=end_x, y=end_y)])
+            else:
+                page.mouse.move(x, y)
+                page.mouse.down()
+                page.mouse.move(end_x, end_y, steps=6)
+            page.wait_for_selector('.drag-ghost')
+            if touch:
+                send('touchEnd', [])
+            else:
+                page.mouse.up()
+            assert not page.locator('.drag-ghost, .drop-zone').count()
+            assert not errors, errors
+
+        mana = page.inner_text('.mana-panel strong')
+        drag('.rival-side .battlefield')
+        assert page.inner_text('.mana-panel strong') == mana
+        assert not page.is_visible('#battle-action')
+        assert page.locator('.hand-card').count() == 5
+        drag('.viewer-side .battlefield')
+        page.wait_for_selector('.viewer-side .field-card')
+        page.wait_for_selector('#app[inert]', state='detached')
+        assert page.locator('.hand-card').count() == 4
+        assert page.locator('.viewer-side .field-card').count() == 1
+        assert not errors, errors
+        page.evaluate('''async () => {
+            const { presets } = await import('./cards.mjs');
+            const cards = [...presets.find(d => d.id === 'barrier-elves').cards];
+            const index = cards.indexOf('wind-arrow');
+            [cards[0], cards[index]] = [cards[index], cards[0]];
+            localStorage.setItem('metarikor-decks-v2', JSON.stringify([{id:'arrow', name:'Arrow', cards}]));
+        }''')
+        page.reload()
+        page.select_option('#yours', 'arrow')
+        page.select_option('[data-setting=first]', '0')
+        page.click('[data-action=start]')
+        page.click('[data-action=mulligan]:enabled')
+        page.click('[data-action=show-attunement]')
+        page.click('[data-action=attune][data-value=Wind]')
+        page.wait_for_selector('[data-action=deploy]')
+        drag('.viewer-side .workshop', 'Wind Arrow')
+        assert page.locator('.hand-card').count() == 5
+        drag('.rival-side .workshop', 'Wind Arrow')
+        page.wait_for_selector('.rival-side .workshop-hp[aria-label="19 of 20 HP"]')
+        assert not errors, errors
+        print('Touch' if touch else 'Mouse', 'drag passed')
+        page.close()
+    browser.close()
+    server.shutdown()

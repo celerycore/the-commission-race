@@ -991,7 +991,7 @@ function renderActionPopup() {
   } else {
     const chosen = selectedPlay(choices);
     battleActionTitle.textContent = game.phase === "interrupt" ? "Deploy Interrupt" : chosen?.canRecycle && chosen.targets.length === 0 ? "Recycle" : "Deploy";
-    battleActionContent.innerHTML = chosen ? playPopup(chosen) : `<p>Choose a card from your hand.</p>
+    battleActionContent.innerHTML = chosen ? playPopup(chosen) : `<p>Tap or drag a card to deploy.</p>
       <div class="popup-choices">${choices.map(({ entry, definition, cost, deleteCosts, targets, canRecycle }) => {
         let label = deleteCosts ? (cost <= game.players[actor(game)].mana ? `${cost} mana or Delete cards` : "0 mana · Delete cards") : `${cost} mana`;
         if (canRecycle) label = targets.length ? `${label} or Recycle` : `Recycle for ${definition.recycleCost} mana`;
@@ -1092,7 +1092,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
       case "post-deploy":
         prompt = chosen?.returnTargets?.length ? `${input.returns.length} to return · Select Deploy to confirm.`
           : chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
-          : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Choose a card from your hand." : "No cards can be deployed.";
+          : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Tap or drag a card to deploy." : "No cards can be deployed.";
         controls = button("choose-playable", "Deploy", { disabled: !choices.length, primary: Boolean(chosen), key: "choose-playable" }) +
           button("deploy", phase === "post-deploy" ? "End Turn" : "Lock Deployment", { primary: !chosen });
         break;
@@ -1190,6 +1190,124 @@ function updateBattleLog() {
     `<li><span>${turn || "–"}</span> ${escape(text)}</li>`).join("");
 }
 
+// Keep horizontal swipes native. Capture only after the pointer moves toward the board.
+let handDrag;
+let suppressDragClick = false;
+function dragChoice(uid) {
+  if (!game || view !== "duel" || !isHuman() || cover !== null || showingEffects ||
+      (deadline !== null && Date.now() >= deadline) || document.querySelector("dialog[open]")) return;
+  return playable(game).find(option => option.entry.uid === uid);
+}
+
+function dropZones(choice) {
+  const zones = new Map();
+  const keys = choice.modes ? choice.modes.flatMap(mode => mode.targets) : choice.targets;
+  for (const zone of app.querySelectorAll(".arena [data-battle-target]")) {
+    if (keys.includes(zone.dataset.battleTarget)) zones.set(zone, zone.dataset.battleTarget);
+  }
+  // A drop on our field starts the normal chooser for modes, costs and non-board targets.
+  if (choice.definition.type === "Unit" || keys.some(key => !isBoardTarget(key)) ||
+      choice.modes || choice.deleteCosts || choice.returnTargets) {
+    zones.set(app.querySelector(".viewer-side .battlefield"), "");
+  }
+  return zones;
+}
+
+function zoneAt(event, zones) {
+  const hit = document.elementFromPoint(event.clientX, event.clientY);
+  if (!hit || hit.closest(".card-info-button")) return;
+  for (const zone of zones.keys()) if (zone.contains(hit)) return zone;
+}
+
+function clearDrag() {
+  if (!handDrag) return;
+  const { source, ghost, zones, pointer } = handDrag;
+  handDrag = null;
+  ghost?.remove();
+  source.classList.remove("drag-source");
+  for (const zone of zones.keys()) zone.classList.remove("drop-zone", "drop-ready");
+  if (source.hasPointerCapture(pointer)) source.releasePointerCapture(pointer);
+}
+
+document.addEventListener("pointerdown", event => {
+  suppressDragClick = false;
+  clearDrag();
+  const source = event.target.closest(".hand-card");
+  if (!source || event.target.closest(".named-unit-star") || !event.isPrimary || event.button !== 0) return;
+  const uid = Number(source.dataset.value);
+  const choice = dragChoice(uid);
+  if (!choice) return;
+  handDrag = { source, uid, pointer: event.pointerId, x: event.clientX, y: event.clientY,
+    zones: dropZones(choice) };
+});
+
+document.addEventListener("pointermove", event => {
+  const drag = handDrag;
+  if (!drag || drag.pointer !== event.pointerId) return;
+  if (!drag.source.isConnected || !event.buttons) return clearDrag();
+  if (!drag.ghost) {
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (Math.hypot(dx, dy) < 9) return;
+    if (event.pointerType === "touch" && Math.abs(dx) > Math.abs(dy)) return clearDrag();
+    drag.source.setPointerCapture(event.pointerId);
+    suppressDragClick = true;
+    const ghost = drag.source.cloneNode(true);
+    ghost.inert = true;
+    ghost.classList.add("drag-ghost");
+    ghost.removeAttribute("data-action");
+    ghost.style.width = Math.max(52, drag.source.offsetWidth) + "px";
+    drag.ghost = ghost;
+    document.body.append(ghost);
+    drag.source.classList.add("drag-source");
+    for (const zone of drag.zones.keys()) zone.classList.add("drop-zone");
+  }
+  const hit = zoneAt(event, drag.zones);
+  for (const zone of drag.zones.keys()) zone.classList.toggle("drop-ready", zone === hit);
+  drag.ghost.style.left = event.clientX + "px";
+  drag.ghost.style.top = event.clientY + "px";
+});
+
+document.addEventListener("pointerup", event => {
+  const drag = handDrag;
+  if (!drag || drag.pointer !== event.pointerId) return;
+  clearDrag();
+  if (!drag.ghost || !drag.source.isConnected) return;
+  const choice = dragChoice(drag.uid);
+  if (!choice) return;
+  const zones = dropZones(choice);
+  const zone = zoneAt(event, zones);
+  if (!zone) return;
+  const target = zones.get(zone);
+  if (choice.modes || choice.sacrifices?.length || choice.returnTargets || choice.deleteCosts ||
+      !choice.targets.includes(target) || (!target && choice.targets.length !== 1)) {
+    selectHandCard(drag.uid);
+    if (!battleAction.open) openActionPopup("play", "choose-playable");
+    return;
+  }
+  advance(() => play(game, drag.uid, target));
+});
+
+document.addEventListener("click", event => {
+  if (!suppressDragClick || !event.detail) return;
+  suppressDragClick = false;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
+document.addEventListener("dragstart", event => {
+  if (event.target.closest(".hand-card")) event.preventDefault();
+});
+document.addEventListener("pointercancel", clearDrag);
+document.addEventListener("lostpointercapture", event => {
+  if (handDrag?.source === event.target) clearDrag();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && handDrag) {
+    clearDrag();
+    event.stopImmediatePropagation();
+  }
+});
+window.addEventListener("blur", clearDrag);
+
 function selectHandCard(uid) {
   if (!game.players[viewer()].hand.some((entry) => entry.uid === uid)) return;
   const choice = isHuman() ? handActions().find(({ entry }) => entry.uid === uid) : null;
@@ -1219,6 +1337,7 @@ function selectHandCard(uid) {
 let lastTurn = 0;
 const fieldKeys = arena => new Set([...arena.querySelectorAll(".field-entry")].map(node => node.dataset.battleTarget));
 function render({ focus = false, resetHand = false } = {}) {
+  clearDrag();
   const oldUnits = fieldKeys(app);
   const key = document.activeElement?.dataset.key;
   const priorScroll = resetHand ? 0 : (app.querySelector(".hand-scroll")?.scrollLeft ?? 0);
