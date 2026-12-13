@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.1.6";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.0";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -19,7 +19,7 @@ const mechanics = [
   ["Combat Damage", "A blocked attacker and its blocker deal their ATK to each other simultaneously. An unblocked attacker hits the defending Workshop."],
   ["Combat Lane", "A numbered pairing between an attacker and its blocker. Matching lane labels show which Units will fight each other."],
   ["Copy Limit", `You can include up to ${MAX_COPIES} copies of the same card in a deck. Unique cards are limited to one copy.`],
-  ["Deck", `The cards you bring to the duel become your draw pile. A deck contains exactly ${DECK_SIZE} cards.`],
+  ["Deck", `The cards you bring to the duel become your draw pile. A standard deck contains exactly ${DECK_SIZE} cards. Grand Commission decks hold 21–33.`],
   ["Delete", "Take a card out of the current duel. It stays out of play for the rest of that duel."],
   ["Deploy", "Commit a card from your hand by paying its cost and choosing any required targets. During an Interrupt window, queue the Interrupt. Some effects can also deploy Units or tokens directly onto the field."],
   ["Deployment", "The pre-combat phase when you deploy Units, Tactics, and Items. Lock Deployment to open the Deployment Interrupt window."],

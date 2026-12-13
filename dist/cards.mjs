@@ -404,6 +404,29 @@ const cards = [
     "Choose one. Cancel a pending rival Tactic or Interrupt, or Remove a random rival Unit.", "cancelOrRemove", 0, "cancelOrRemove"),
 ];
 
+// Registered for combat, inspection and the Gallery, outside the Duel / Deck Lab pool.
+const commissionCards = [
+  unit("clockwork-swift", "Clockwork Swift", ELEMENTLESS, 3, 2, 1, "Construct",
+    "Aerial. " + rushRule, { aerial: true, rush: true }),
+  unit("prism-slime", "Prism Slime", ELEMENTLESS, 3, 1, 2, "Slime",
+    "On Deploy, attune a missing affinity of your choice.",
+    { enter: { kind: "attune", target: "missingAffinity" } }),
+  unit("brass-sentinel", "Brass Sentinel", ELEMENTLESS, 3, 1, 4, "Construct",
+    "Anti-Air. When this Unit blocks, it gains Ward 1 this turn.",
+    { antiAir: true, blockWard: 1 }),
+  { id: "bottled-starlight", name: "Bottled Starlight", element: ELEMENTLESS,
+    type: "Item", subtype: "Potion", cost: 2, interrupt: true,
+    rule: "Give an allied Unit or your Workshop Ward 2 this turn, then discard this Item.",
+    effect: { kind: "ward", amount: 2, target: "ally" } },
+  tactic("open-contract", "Open Contract", ELEMENTLESS, 3, "Draw two cards.", "draw", 2),
+  withRecycle({
+    ...item("guild-pennant", "Guild Pennant", ELEMENTLESS, 2, 1), hpBonus: 1,
+    rule: "Attach to an allied Unit. It has +1 ATK and +1 HP while this Item is attached.",
+  }, 1),
+].map(definition => ({
+  ...definition, commissionOnly: true, art: `./art/commission.svg#${definition.id}`,
+}));
+
 const tokens = [
   unit("foxfire-token", "Foxfire", "Fire", 0, 1, 3, "Elemental",
     "On Deploy, deal 1 damage to a random rival Unit or the rival Workshop.\nRegenerate. Heal all damage at the end of each turn if this Unit is still on the field.",
@@ -423,7 +446,7 @@ const tokens = [
   unit("shade", "Shade", "Dark", 0, 1, 1, "Undead", restlessRule,
     { art: "./art/shade.webp", restless: true, token: true }),
 ];
-const registry = new Map([...cards, ...tokens].map((card) => [card.id, card]));
+const registry = new Map([...cards, ...commissionCards, ...tokens].map((card) => [card.id, card]));
 const card = (id) => registry.get(id);
 const copyLimit = (id) => card(id)?.unique ? 1 : MAX_COPIES;
 const expand = (counts) => counts.flatMap(([id, count]) => Array(count).fill(id));
@@ -490,4 +513,4 @@ const presets = [
 ];
 
 
-export { ELEMENTS, ELEMENTLESS, CARD_TYPES, DECK_SIZE, MAX_COPIES, START_HP, MAX_MANA, MANA_BOOST, MAX_MANA_BOOSTS, FIELD_LIMIT, cards, card, copyLimit, presets };
+export { ELEMENTS, ELEMENTLESS, CARD_TYPES, DECK_SIZE, MAX_COPIES, START_HP, MAX_MANA, MANA_BOOST, MAX_MANA_BOOSTS, FIELD_LIMIT, cards, commissionCards, card, copyLimit, presets };

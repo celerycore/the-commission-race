@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=1.1.6";
+import { card } from "./cards.mjs?v=1.2.0";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.
@@ -119,6 +119,12 @@ const slots = [
   [113, "velmira-vaelthorne", "2026-12-13"],
   [114, "mandatory-break", "2026-12-13"],
   [115, "draw-bow", "2026-12-13"],
+  [116, "clockwork-swift", "2026-12-13"],
+  [117, "prism-slime", "2026-12-13"],
+  [118, "brass-sentinel", "2026-12-13"],
+  [119, "bottled-starlight", "2026-12-13"],
+  [120, "open-contract", "2026-12-13"],
+  [121, "guild-pennant", "2026-12-13"],
 ];
 
 const catalogNumber = (number) => String(number).padStart(3, "0");

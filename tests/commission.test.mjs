@@ -1,0 +1,264 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { card, cards, commissionCards, presets, copyLimit } from "../dist/cards.mjs";
+import { catalogEntry } from "../dist/card-catalog.mjs";
+import { canBlockAttacker, cardElements, deckCounts, eligibleAttackers, manaCost, maxHp, mulligan,
+  newGame, passEmptyInterrupts, passInterrupt, play, power, randomDuelDeck, validDeck,
+  validCommissionDeck, wardWhenBlocking } from "../dist/game.mjs";
+import { rivalStep } from "../dist/rival.mjs";
+import { beginRun, budget, commitReward, configure, editedDeck, editReward, faceOpponent,
+  finishDuel, opponentDeck, restoreRun, rivalPicks, routes, schools, serializeRun,
+  starter, starterOffers } from "../dist/commission.mjs";
+
+const random = () => 0.99999;
+const resume = run => restoreRun(serializeRun(run));
+function beat(run, winner = 0) {
+  run.duel.winner = winner;
+  run.duel.phase = "over";
+  assert.ok(finishDuel(run));
+}
+function reward() {
+  const run = beginRun("rush", random);
+  assert.ok(faceOpponent(run, "barrier-elves", random));
+  beat(run);
+  return run;
+}
+function fill(run, target) {
+  for (const id of opponentDeck(run, run.opponent)) {
+    if (editedDeck(run).length === target) break;
+    editReward(run, "take", id);
+  }
+  assert.equal(editedDeck(run).length, target);
+}
+
+test("only Commission duels accept 21–33 cards and exclusive recruits", () => {
+  const base = starter("rush").cards;
+  const extra = starter("reclaim").cards.slice(0, 12);
+  for (const size of [20, 21, 22, 32, 33, 34]) {
+    const ids = [...base, ...extra, "tidemote"].slice(0, size);
+    assert.equal(validDeck(ids), size === 21);
+    assert.equal(validCommissionDeck(ids), size >= 21 && size <= 33);
+  }
+  const full = [...base, ...extra];
+  const exclusive = [...base.slice(1), "prism-slime"];
+  assert.throws(() => newGame([base, full]));
+  assert.throws(() => newGame([exclusive, base]));
+  assert.throws(() => newGame([base, [...full, "tidemote"]], { commission: true }));
+  const duel = newGame([full, exclusive], { commission: true });
+  assert.deepEqual(duel.players.map(p => p.hand.length), [5, 5]);
+  assert.deepEqual(duel.players.map(p => p.deck.length), [28, 16]);
+  for (const extra of [["unknown"], ["shade"], ["runner"], ["elu-guild-assistant","elu-guild-assistant"]]) {
+    assert.equal(validCommissionDeck([...base, ...extra]), false);
+  }
+  assert.ok(validDeck(randomDuelDeck(random)));
+  assert.ok(cards.every(c => !c.commissionOnly));
+  assert.ok(presets.every(p => validDeck(p.cards)));
+});
+
+test("all forks have real reward lists and compatible Commissioner picks", () => {
+  assert.equal(new Set(starterOffers(random)).size, 3);
+  const all = new Set();
+  for (const {id} of presets) {
+    const run = beginRun(id, random);
+    assert.deepEqual(run.deck, run.rival);
+    assert.notEqual(run.deck, run.rival);
+    assert.equal(new Set([id, ...run.route]).size, 9);
+    for (const other of run.route) {
+      const deck = opponentDeck(run, other);
+      assert.ok(validCommissionDeck(deck));
+      const gains = rivalPicks(run, other);
+      assert.equal(gains.length, 3);
+      assert.ok(gains.every(p => deck.includes(p)));
+      for (const id of schools[other].extras) all.add(id);
+    }
+  }
+  assert.deepEqual(all, new Set(commissionCards.map(c => c.id)));
+  for (const c of commissionCards) {
+    assert.ok(c.commissionOnly && catalogEntry(c.id));
+    assert.deepEqual(cardElements(c), []);
+    assert.equal(manaCost({ affinities: [] }, c), c.cost);
+  }
+});
+
+test("picks are bounded by the original stock, player copies, Unique, and five total", () => {
+  const run = reward();
+  assert.equal(editReward(run, "cut", "runner"), false);
+  for (const id of ["gart", "shade", "missing"]) assert.equal(editReward(run, "take", id), false);
+  for (const id of ["elu-guild-assistant", "brass-sentinel", "gloamroot-wardkeeper"]) {
+    assert.ok(editReward(run, "take", id));
+    assert.equal(editReward(run, "take", id), false);
+  }
+  assert.ok(editReward(run, "take", "archer-barrier-elf"));
+  assert.ok(editReward(run, "take", "archer-barrier-elf"));
+  assert.equal(editReward(run, "take", "gale-volley"), false);
+  assert.ok(editReward(run, "return", "archer-barrier-elf"));
+  assert.ok(editReward(run, "take", "gale-volley"));
+  assert.deepEqual(resume(run).edits, run.edits);
+  assert.equal(editedDeck(run).length, 26);
+  assert.ok(editReward(run, "reset"));
+  assert.equal(editReward(run, "return", "gale-volley"), false);
+  assert.ok(commitReward(run));
+  assert.deepEqual(run.deck, starter("rush").cards);
+  assert.equal(commitReward(run), false);
+});
+
+test("the editor supports swaps at both limits, removing without recruiting and undo", () => {
+  const run = reward();
+  assert.ok(editReward(run, "take", "wind-wall"));
+  assert.ok(editReward(run, "cut", "duelist"));
+  assert.equal(editedDeck(run).length, 21);
+  assert.equal(editReward(run, "return", "wind-wall"), false);
+  assert.ok(editReward(run, "restore", "duelist"));
+  assert.ok(editReward(run, "return", "wind-wall"));
+  run.deck.push(...starter("reclaim").cards.slice(0, 12));
+  assert.equal(editReward(run, "take", "wind-wall"), false);
+  assert.ok(editReward(run, "cut", "runner"));
+  assert.ok(editReward(run, "take", "wind-wall"));
+  assert.equal(editReward(run, "restore", "runner"), false);
+  assert.equal(editedDeck(run).length, 33);
+  assert.ok(editReward(run, "reset"));
+  for (const id of run.deck.slice(0,12)) assert.ok(editReward(run, "cut", id));
+  assert.equal(editReward(run, "cut", run.deck[12]), false);
+  assert.ok(commitReward(run));
+  assert.equal(run.history[0].added.length, 0);
+  assert.equal(run.deck.length, 21);
+});
+
+test("five victories, including final picks, preserve decks but reset duel resources", () => {
+  let run = beginRun("rush", random);
+  for (const [i, size] of [26,31,33,33,33].entries()) {
+    const [id, passed] = routes(run);
+    const gains = passed ? rivalPicks(run, passed) : [];
+    assert.equal(budget(run), Math.min(4, i * 2));
+    if (i === 0) assert.equal(configure(run, {reinforce: 1, modules: []}), false);
+    if (i === 1) assert.equal(configure(run, {reinforce: 0, modules: ["mana"]}), false);
+    if (i > 0) assert.ok(configure(run, {reinforce: 0, modules: ["repair"]}));
+    assert.equal(faceOpponent(run, "rush"), false);
+    assert.ok(faceOpponent(run, id, random));
+    assert.equal(finishDuel(run), false);
+    assert.equal(faceOpponent(run, id), false);
+    assert.equal(configure(run, {reinforce: 0, modules: []}), false);
+    const [mine, enemy] = run.duel.players;
+    assert.deepEqual(mine.affinities, []);
+    assert.equal(mine.hp, 20);
+    assert.equal(mine.manaBoosts, 0);
+    assert.deepEqual(mine.facilitiesUsed, []);
+    assert.equal(enemy.deck.length+5, i === 4 ? 33 : 23);
+    assert.deepEqual(mine.hand.concat(mine.deck).map(c => c.id), run.deck);
+    mine.hp = 1;
+    mine.manaBoosts = 4;
+    mine.affinities.push("Fire");
+    mine.facilitiesUsed.push("repair");
+    enemy.deck = [];
+    enemy.hand = [];
+    beat(run);
+    assert.equal(run.phase, "reward");
+    assert.equal(finishDuel(run), false);
+    if (i === 4) {
+      assert.equal(id, "final");
+      assert.ok(editReward(run, "cut", run.deck[0]));
+    }
+    fill(run, size);
+    run = resume(run);
+    assert.ok(commitReward(run));
+    assert.deepEqual(run.history[i].gains, gains);
+    assert.equal(run.rival.length, 21 + 3*Math.min(i+1,4));
+    for (const [id, n] of deckCounts(run.rival)) assert.ok(n <= copyLimit(id));
+    assert.equal(run.deck.length, size);
+    run = resume(run);
+  }
+  assert.equal(run.phase, "won");
+  assert.equal(run.history.at(-1).added.length, 1);
+  assert.equal(faceOpponent(run, "final"), false);
+});
+
+test("a draw rematches the same opponent, a loss ends play and a saved duel resumes", () => {
+  const run = beginRun("rush", random);
+  faceOpponent(run, "barrier-elves", random);
+  mulligan(run.duel, []);
+  run.duel.absoluteZeroSources.add(1);
+  const saved = resume(run);
+  assert.equal(typeof saved.duel.random, "function");
+  assert.ok(saved.duel.absoluteZeroSources.has(1));
+  assert.ok(rivalStep(saved.duel));
+  beat(saved, null);
+  assert.equal(saved.opponent, "barrier-elves");
+  assert.equal(saved.duel.phase, "mulligan");
+  assert.equal(saved.history.length, 0);
+  beat(saved, 1);
+  assert.equal(resume(saved).phase, "lost");
+  assert.equal(faceOpponent(saved, "all-element"), false);
+  assert.equal(editReward(saved, "take", "prism-slime"), false);
+  assert.equal(restoreRun("corrupt"), null);
+  const invalid = reward();
+  invalid.edits.added = ["gart"];
+  assert.equal(restoreRun(serializeRun(invalid)), null);
+  assert.equal(commitReward(invalid), false);
+});
+
+test("each new Elementless card uses existing combat and response mechanics", () => {
+  const base = starter("rush").cards;
+  const g = newGame([[...commissionCards.map(c => c.id), ...base], base], { commission: true, random });
+  const [mine, other] = g.players;
+  g.phase = "deploy";
+  mine.hand.push(mine.deck.shift());
+  mine.mana = 12;
+  other.hand = [];
+  const deploy = (id, target) => {
+    const entry = mine.hand.find(c => c.id === id);
+    assert.ok(play(g, entry.uid, target));
+    while (g.phase === "interrupt") passInterrupt(g);
+  };
+  deploy("clockwork-swift");
+  const swift = mine.board[0];
+  assert.ok(eligibleAttackers(g).includes(swift));
+  assert.equal(canBlockAttacker({id: "runner"}, swift), false);
+  deploy("brass-sentinel");
+  assert.ok(canBlockAttacker(mine.board[1], swift));
+  assert.equal(wardWhenBlocking(mine.board[1]), 1);
+  deploy("prism-slime","aIce");
+  assert.deepEqual(mine.affinities, ["Ice"]);
+  deploy("guild-pennant", "u"+swift.uid);
+  assert.equal(maxHp(swift), card(swift.id).hp + 1);
+  assert.equal(power(swift,g), card(swift.id).attack + 1);
+  mine.mana = 5;
+  deploy("bottled-starlight", "p0");
+  assert.equal(mine.ward, 2);
+  deploy("open-contract");
+  assert.equal(mine.hand.length, 2);
+});
+
+test("the rival AI can complete real Commission duels with every school", () => {
+  let seed = 87;
+  const rng = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  for (const id of Object.keys(schools)) {
+    const run = beginRun(id, rng);
+    faceOpponent(run, routes(run)[0], rng);
+    for (let n = 0; run.duel.phase !== "over"; n++) {
+      assert.ok(n < 2000 && rivalStep(run.duel), id);
+      passEmptyInterrupts(run.duel);
+      if (n % 19 === 0) {
+        run.duel = resume(run).duel;
+        run.duel.random = rng;
+      }
+    }
+    assert.ok(finishDuel(run));
+  }
+});
+
+test("optional honors score at victory without changing the five-pick reward", () => {
+  const run = beginRun("rush", random);
+  assert.equal(new Set(run.goals).size, 5);
+  assert.ok(faceOpponent(run, routes(run)[0], random));
+  run.duel.turn = 11;
+  beat(run);
+  assert.ok(run.honor);
+  fill(run, 26);
+  assert.equal(editReward(run, "take", "gale-volley"), false);
+  assert.ok(commitReward(run));
+  assert.ok(resume(run).history[0].honor);
+  assert.ok(faceOpponent(run, routes(run)[0], random));
+  beat(run);
+  assert.equal(run.honor, false);
+  fill(run, 31);
+});

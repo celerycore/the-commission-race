@@ -1,8 +1,11 @@
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.1.6";
-import { canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.1.7";
-import { rivalStep } from "./rival.mjs?v=1.1.7";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.1.6";
-import { mechanics } from "./glossary.mjs?v=1.1.7";
+import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.0";
+import { commissionScreens } from "./commission-ui.mjs?v=1.2.0";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.2.0";
+import { canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.0";
+import { rivalStep } from "./rival.mjs?v=1.2.0";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.2.0";
+import { mechanics } from "./glossary.mjs?v=1.2.0";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.1.6";
 import { announceTurn, arrivals, playBattleEffects } from "./battle-effects.mjs?v=1.1.6";
 
@@ -70,6 +73,90 @@ let lastViewer = 0;
 let deadline = null;
 let aiTimer;
 let seconds = 0;
+
+const commission = commissionScreens({ button, mark, cardArt });
+let run = null;
+let offers;
+let unsaved = false;
+try {
+  run = restoreRun(localStorage.getItem(SAVE_KEY));
+} catch {
+  unsaved = true;
+}
+
+const inCommission = () => !!game && game === run?.duel;
+
+function saveRun() {
+  try {
+    if (run) localStorage.setItem(SAVE_KEY, serializeRun(run));
+    else localStorage.removeItem(SAVE_KEY);
+    unsaved = false;
+  } catch {
+    unsaved = true;
+  }
+}
+
+function commissionAction(action, value) {
+  const previous = run?.phase;
+  const workshopOpen = app.querySelector(".gc-workshop")?.open;
+  if (action === "result") {
+    if (!inCommission() || !finishDuel(run)) return;
+    saveRun();
+    if (run.phase === "duel") return activateDuel(run.duel, "solo", 0);
+    view = "commission";
+    restartSetup();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (view !== "commission") return;
+  switch (action) {
+    case "choose":
+      if (run || !offers.includes(value)) return;
+      run = beginRun(value);
+      break;
+    case "inspect":
+      if (value === "mine") return commission.inspect(run.deck, "Your deck");
+      if (value === "rival") return commission.inspect(run.rival, "Rival Commissioner");
+      if (!run) return commission.inspect(starter(value).cards, starter(value).name);
+      return commission.inspect(opponentDeck(run, value), opponentName(value));
+    case "fight":
+      if (!faceOpponent(run, value)) return;
+      saveRun();
+      return activateDuel(run.duel, "solo", 0);
+    case "resume":
+      if (run?.phase === "duel") activateDuel(run.duel, "solo", 0);
+      return;
+    case "abandon":
+      document.querySelector("#gc-abandon").showModal();
+      return;
+    case "forfeit":
+      document.querySelector("#gc-abandon").close();
+      break;
+    case "new":
+      if (!["won", "lost"].includes(run.phase)) return;
+      break;
+    case "hp": case "facility": case "clear": {
+      const config = action === "clear" ? normalizeConfig() : normalizeConfig(run.config);
+      if (action === "hp") config.reinforce += Number(value);
+      if (action === "facility") config.modules = toggle(config.modules, value);
+      if (!configure(run, config)) return;
+      break;
+    }
+    case "commit":
+      if (!commitReward(run)) return;
+      break;
+    default:
+      if (!editReward(run, action, value)) return;
+  }
+  if (action === "forfeit" || action === "new") {
+    run = null;
+    offers = starterOffers();
+  }
+  saveRun();
+  render();
+  if (run?.phase !== previous || action === "commit") window.scrollTo(0, 0);
+  else if (workshopOpen) app.querySelector(".gc-workshop").open = true;
+}
 
 const decks = () => [...presets, ...custom];
 const getDeck = (id) => decks().find((deck) => deck.id === id);
@@ -252,6 +339,7 @@ const formatCardRule = (rule) => rule.split("\n").map((effect) => {
 
 function cardExplanation(definition) {
   const notes = [];
+  if (definition.commissionOnly) notes.push("Available only in The Grand Commission. Defeat a deck that carries this card to recruit it.");
   if (definition.token) {
     notes.push("This Unit is created by an effect and disappears when it leaves the field.");
   } else if (definition.type === "Unit") {
@@ -385,6 +473,7 @@ function showCardDetails(id, specialArt, soaked) {
       <div class="details-meta">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
         ${entry ? `<span class="catalog-number">#${catalogNumber(entry.number)}</span>` : ""}
         <span>${escape(typeLine(definition))}</span>${identityBadges(definition, true)}
+        ${definition.commissionOnly ? "<span>Grand Commission only</span>" : ""}
         ${definition.type === "Unit" ? `<span>${definition.attack} ATK / ${definition.hp} HP</span>` : ""}</div>
       ${recycleSources.has(id) ? `<p>Generated by recycling ${escape(recycleSources.get(id))}.</p>` : ""}
       ${definition.onRecycle?.kind === "tokens" ? button("card-details", "View " + card(definition.onRecycle.token).name, { value: definition.onRecycle.token }) : ""}
@@ -437,14 +526,14 @@ function galleryEntries() {
     (!query || definition.name.toLowerCase().includes(query) ||
       recycleSources.get(definition.id)?.toLowerCase().includes(query) ||
       catalogNumber(number) === query || String(number) === query ||
-      `${typeLabel(definition)} ${definition.subtype ?? ""} ${definition.identities?.join(" ") ?? ""}`.toLowerCase().includes(query)));
+      `${definition.commissionOnly ? "Grand Commission " : ""}${typeLabel(definition)} ${definition.subtype ?? ""} ${definition.identities?.join(" ") ?? ""}`.toLowerCase().includes(query)));
 }
 
 function galleryCards(entries) {
   if (!entries.length) return '<p class="muted gallery-empty">No matching cards.</p>';
   const grid = gallery.layout === "grid";
   return `<ul class="card-gallery-results ${grid ? "catalog" : "card-gallery-list"}">${entries.map(({ definition, number, date }) => {
-    const numberTag = `<span class="catalog-number">#${catalogNumber(number)}</span>`;
+    const numberTag = `<span class="catalog-number">#${catalogNumber(number)}${definition.commissionOnly ? " · GC" : ""}</span>`;
     const created = `<time datetime="${date}">${catalogDate.format(new Date(date))}</time>`;
     return `<li><button type="button" class="${grid ? "catalog-card gallery-card" : "gallery-row"}" data-action="card-details"
       data-value="${escape(definition.id)}" aria-label="Details for ${escape(accessibleCardName(definition))}, card ${catalogNumber(number)}">
@@ -1065,7 +1154,10 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
   let prompt = "";
   let controls = "";
   if (phase === "over") {
-    controls = button("restart", "New duel", { primary: true });
+    if (inCommission()) {
+      prompt = `Grand Commission · Duel ${round(run)} of 5`;
+      controls = button("gc-result", game.winner === 0 ? "Claim cards" : game.winner === null ? "Rematch" : "Run summary", { primary: true });
+    } else controls = button("restart", "New duel", { primary: true });
   } else if (cover !== null) {
     prompt = `Pass to ${nameOf(cover)}.`;
     controls = button("ready", "Ready", { primary: true }) + button("duel-menu", "Menu", { key: "open-duel-menu" });
@@ -1342,7 +1434,14 @@ function render({ focus = false, resetHand = false } = {}) {
   const key = document.activeElement?.dataset.key;
   const priorScroll = resetHand ? 0 : (app.querySelector(".hand-scroll")?.scrollLeft ?? 0);
   for (const tab of document.querySelectorAll('nav [data-action="view"]')) tab.setAttribute("aria-pressed", String(tab.dataset.value === view));
-  app.innerHTML = view === "gallery" ? galleryView() : view === "builder" ? deckLab() : game ? matchView() : setup();
+  const commissionTab = document.querySelector('.masthead [data-value="commission"]');
+  commissionTab.disabled = !!game && !inCommission();
+  commissionTab.title = commissionTab.disabled ? "Finish your current duel first" : "Solo roguelike";
+  commissionTab.classList.toggle("has-run", !!run && !["lost","won"].includes(run.phase));
+  if (view === "commission") {
+    offers ??= starterOffers();
+    app.innerHTML = commission.view(run, offers, unsaved);
+  } else app.innerHTML = view === "gallery" ? galleryView() : view === "builder" ? deckLab() : game ? matchView() : setup();
   if (view === "gallery") renderGalleryResults();
   const rail = app.querySelector(".hand-scroll");
   if (rail) rail.scrollLeft = priorScroll;
@@ -1474,6 +1573,7 @@ function advance(change, recycleUid) {
     delete game.battleEffects;
     delete game.onBattleStep;
   }
+  if (inCommission()) saveRun();
   if (effects.length) captureStep("", null);
   popupTrigger = null;
   closeActionPopup();
@@ -1551,17 +1651,23 @@ function start(randomized = false) {
     ? [randomDuelDeck(), randomDuelDeck()]
     : [getDeck(options.yours)?.cards, getDeck(options.rival)?.cards];
   if (!duelDecks.every(validDeck)||!configValid()) return;
+  const first = options.first === "random" ? Number(Math.random() >= 0.5) : Number(options.first);
+  activateDuel(newGame(duelDecks, {
+    first, configurations:configs.map(normalizeConfig), names: options.mode === "solo" ? ["Your Workshop", "Rival Workshop"] : ["Workshop A", "Workshop B"],
+  }), options.mode, Number(options.seconds));
+}
+
+function activateDuel(next, playerMode, clock) {
   unlockSound();
-  mode = options.mode;
-  seconds = Number(options.seconds);
+  view = "duel";
+  game = next;
+  mode = playerMode;
+  seconds = clock;
   cover = null;
   input = emptyInput();
   effectSummary = "";
   effectAnnouncement.textContent = "";
-  const first = options.first === "random" ? Number(Math.random() >= 0.5) : Number(options.first);
-  game = newGame(duelDecks, {
-    first, configurations:configs.map(normalizeConfig), names: mode === "solo" ? ["Your Workshop", "Rival Workshop"] : ["Workshop A", "Workshop B"],
-  });
+  window.scrollTo(0, 0);
   lastViewer = actor(game);
   if (mode === "local") cover = lastViewer;
   armClock();
@@ -1688,6 +1794,7 @@ document.addEventListener("click", (event) => {
   if (!target || target.disabled) return;
   const { action, value } = target.dataset;
   const uid = Number(value);
+  if (action.startsWith("gc-")) return commissionAction(action.slice(3), value);
   switch (action) {
     case "card-details": showCardDetails(value, (target.dataset.specialArt || target.hasAttribute("data-special-art")), target.hasAttribute("data-soaked")); return;
     case "full-card-art": showFullCardArt(value, (target.dataset.specialArt || target.hasAttribute("data-special-art")), target.hasAttribute("data-soaked")); return;
@@ -1699,6 +1806,11 @@ document.addEventListener("click", (event) => {
       return;
     case "view":
       if (duelMenu.open) duelMenu.close();
+      if (inCommission() && value !== "duel") {
+        view = value;
+        restartSetup();
+        return;
+      }
       // Navigation keeps the current deadline, including while away from Duel.
       view = value; scheduleRival(); render(); return;
     case "gallery-layout": gallery.layout = value; render(); return;
@@ -1726,7 +1838,19 @@ document.addEventListener("click", (event) => {
     case "restart": if (duelMenu.open) duelMenu.close(); restartSetup(); return;
     case "ready": cover = null; armClock(); render({ focus: true }); return;
     case "battle-log": updateBattleLog(); battleLog.showModal(); return;
-    case "duel-menu": renderFacilityMenu();duelMenu.showModal(); return;
+    case "duel-menu":
+      duelMenu.querySelector('[data-action="restart"]').textContent = inCommission() ? "Pause run & exit" : "New duel";
+      document.querySelector("#duel-menu-title").textContent = inCommission() ? `Grand Commission · ${round(run)}/5` : "Duel menu";
+      renderFacilityMenu();
+      if (inCommission()) {
+        const goal = objective(run);
+        const hint = document.createElement("p");
+        hint.className = "gc-goal";
+        hint.textContent = `✧ Optional · ${goal.name} · ${goal.text}`;
+        document.querySelector("#facility-menu").prepend(hint);
+      }
+      duelMenu.showModal();
+      return;
     case "config-hp": case "config-reset": case "config-toggle": {
       if(game)return;
       const [raw,arg]=value.split(":"),side=Number(raw),c=configs[side];

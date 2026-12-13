@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.1.6";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.0";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -47,8 +47,9 @@ const INTERRUPT_TITLES = {
   "post-deployment": "Post-Attack Interrupt",
   "tactic-response": "Tactic Response",
 };
-const hasCollectibleCards = (ids) => Array.isArray(ids) &&
-  ids.every((id) => card(id) && !card(id).token);
+export const COMMISSION_MAX = 33;
+const deckCards = ids => Array.isArray(ids) && ids.every(id => card(id) && !card(id).token);
+const hasCollectibleCards = ids => deckCards(ids) && ids.every(id => !card(id).commissionOnly);
 
 function deckCounts(ids) {
   const counts = new Map();
@@ -56,8 +57,10 @@ function deckCounts(ids) {
   return counts;
 }
 
-const validDeck = (ids) => hasCollectibleCards(ids) && ids.length === DECK_SIZE &&
-  [...deckCounts(ids)].every(([id, count]) => count <= copyLimit(id));
+const withinCopyLimits = ids => [...deckCounts(ids)].every(([id, count]) => count <= copyLimit(id));
+const validDeck = ids => hasCollectibleCards(ids) && ids.length === DECK_SIZE && withinCopyLimits(ids);
+export const validCommissionDeck = ids => deckCards(ids) && ids.length >= DECK_SIZE &&
+  ids.length <= COMMISSION_MAX && withinCopyLimits(ids);
 
 const other = (side) => 1 - side;
 const bare = ({ id, uid, specialArt }) => specialArt ? { id, uid, specialArt } : { id, uid };
@@ -139,8 +142,9 @@ function useFacility(game,id,target="") {
   return true;
 }
 function spendMana(p,n){p.mana-=n;p.temporaryMana=Math.max(0,(p.temporaryMana||0)-n);}
-function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0, random = Math.random, configurations = [] } = {}) {
-  if (decks.length !== 2 || !decks.every(validDeck)) {
+function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0, random = Math.random, configurations = [], commission = false } = {}) {
+  if (decks.length !== 2 || !decks.every(commission ? validCommissionDeck : validDeck)) {
+    if (commission) throw new Error(`Commission decks need ${DECK_SIZE}–${COMMISSION_MAX} legal cards within copy limits.`);
     throw new Error(`Each deck needs exactly ${DECK_SIZE} valid cards and up to ${MAX_COPIES} copies of each card, or one for Unique cards.`);
   }
   const game = {

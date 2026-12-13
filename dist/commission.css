@@ -1,0 +1,154 @@
+/* Grand Commission uses the standard battlefield. These styles cover the route and deck editor. */
+.masthead button.has-run::before { content: "◆ "; color: #9ddbc3; }
+.masthead button.has-run[aria-pressed="true"]::before { color: #4c3723; }
+@media (max-width: 72rem) {
+  .masthead { flex-wrap: wrap; }
+}
+@media (max-width: 35rem) {
+  .masthead nav button[data-value="commission"] { grid-column: 1 / -1; grid-row: 2; }
+}
+.gc { max-width: 69rem; margin: .55rem auto 2rem; }
+.gc > * + * { margin-top: 1rem; }
+.gc .eyebrow { text-transform: uppercase; font-size: .73rem; letter-spacing: .15em; }
+.gc-banner { position: relative; isolation: isolate; overflow: hidden; padding: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: 1rem; border: 1px solid #98845e; background: #192d2d; box-shadow: 0 14px 35px #06151550; }
+.gc-banner::before { content: ""; position: absolute; inset: 0; z-index: -2;
+  background: linear-gradient(90deg, #132b2d 12%, #192f30 58%, #1a2b2d20 77%, #19272333),
+    url("./art/elu-guild-assistant-regular.webp") right 9% / 42% auto no-repeat,
+    radial-gradient(ellipse at left top, #163637, #263e39); }
+.gc-banner::after { content: ""; position: absolute; inset: .38rem; border: 1px solid #eccc8b42;
+  pointer-events: none; border-radius: .67rem; }
+.gc-banner h2 { margin: .45rem 0 .75rem; color: #fff0d6; font-size: clamp(2rem, 4.2vw, 3.65rem); }
+.gc-banner p:not(.eyebrow) { max-width: min(61%, 38rem); color: #e0e8de; text-wrap: pretty; }
+.gc-banner button { margin-top: 1rem; }
+.gc-heading, .gc-top, .gc-tally, .gc-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.gc-heading, .gc-top, .gc-tally { justify-content: space-between; }
+.gc-heading { margin: 1.5rem 0 .8rem; }
+.gc-heading h3, .gc-top strong { font: 500 1.5rem/1.25 var(--serif); }
+.gc-heading > span, .gc-hint, .gc-actions small, .gc-top > button { color: var(--muted); font-size: .87rem; }
+.gc-hint { padding: .9rem 0; border-top: 1px solid #c3dfcc30; }
+.gc-choices { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; }
+.gc-start { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.gc-portrait { display: flex; flex-direction: column; border: 1px solid #506a64; border-radius: .9rem;
+  overflow: hidden; background: linear-gradient(135deg, #243b39, #172829 80%); box-shadow: 0 10px 24px #07101240; }
+.gc-portrait:hover { border-color: #b69c6b; }
+.gc-art { position: relative; overflow: hidden; background: #122223; height: clamp(9rem, 15vw, 12rem); }
+.gc-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 16%; }
+.gc-art::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(0deg, #172829ef, #17282900 42%); }
+.gc-art span { position: absolute; z-index: 1; bottom: .5rem; left: 1.05rem; color: #fff1d2;
+  font-size: .77rem; font-weight: 720; letter-spacing: .07em; text-shadow: 0 1px 4px #001; }
+.gc-gart .gc-art img { object-position: 50% 36%; }
+.gc-all-element .gc-art img, .gc-toolbox .gc-art img { object-position: center; }
+.gc-riona .gc-art img { object-position: center 10%; }
+.gc-reclaim .gc-art img { object-position: center 19%; }
+.gc-copy { display: flex; flex-direction: column; gap: .6rem; padding: 1rem; flex: 1; }
+.gc-copy h3 { font: 500 clamp(1.35rem, 2vw, 1.7rem)/1.1 var(--serif); color: #ffebc8; }
+.gc-copy p, .gc-gains, .gc-history { color: #ccdad6; font-size: .91rem; }
+.gc-copy p b { color: var(--green); display: block; font-size: .82rem; margin-bottom: .08rem; }
+.gc-copy .gc-actions { margin-top: auto; padding-top: .5rem; }
+.gc-copy .gc-actions button { flex: 1; padding-inline: .2rem; }
+.gc-copy .gc-forecast { border-top: 1px solid #415551; padding-top: .6rem; }
+.gc-copy .gc-forecast b { color: var(--gold); }
+.gc-final { grid-template-columns: 1fr; }
+.gc-final .gc-portrait { display: grid; grid-template-columns: 40% auto; }
+.gc-final .gc-art { height: 100%; min-height: 16rem; }
+.gc-final img { position: absolute; }
+.gc-top { padding: .75rem 0 1rem; border-bottom: 1px solid var(--edge); }
+.gc-track { display: flex; gap: .3rem; flex: 1; min-width: min(15rem, 100%); max-width: 29rem;
+  padding: 0; margin: 0; list-style: none; }
+.gc-track li { position: relative; display: grid; flex: 1; gap: .2rem; justify-items: center; color: #a9bdb9; font-size: .78rem; }
+.gc-track li + li::before { content: ""; position: absolute; top: 1rem; right: calc(50% + 1rem);
+  width: calc(100% - 1.7rem); height: 1px; background: var(--edge); }
+.gc-track b { display: grid; place-items: center; height: 2rem; width: 2rem; border-radius: 50%;
+  border: 1px solid var(--edge); background: #192c2e; font-size: .94rem; }
+.gc-track li[aria-current] { color: var(--gold); }
+.gc-track li[aria-current] b { background: var(--gold); color: #3b2816; box-shadow: 0 0 16px #efbb7438; }
+.gc-track .done b { color: #c1f3dd; background: #215346; border-color: #65ab97; }
+.gc-workshop, .gc-lists > section, .gc-tally { padding: .85rem; border: 1px solid var(--edge);
+  border-radius: .75rem; background: var(--panel); }
+.gc-workshop summary { color: var(--gold); font-weight: 650; cursor: pointer; }
+.gc-workshop summary span { color: var(--green); font-size: .9rem; margin-left: .55rem; }
+.gc-facilities { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem,100%), 1fr)); gap: .5rem; }
+.gc-workshop .gc-actions, .gc-facilities { margin-top: .65rem; }
+.gc-facilities button { text-align: left; }
+.gc-facilities small { display: block; font-weight: 450; }
+.gc-tally { position: sticky; z-index: 4; top: .35rem; background: #193434; border-color: #78978b; box-shadow: 0 .45rem 1rem #07151688; }
+.gc-tally strong { color: var(--gold); font-variant-numeric: tabular-nums; }
+.gc-tally small { display: block; color: #d1e2db; }
+.gc-jumps { display: none; }
+.gc-lists > section { scroll-margin-top: 11rem; padding: .6rem; align-self: start; }
+.gc-lists h3 { display: flex; align-items: center; justify-content: space-between; padding: .5rem .35rem; }
+.gc-lists h3 small, .gc-edit small { color: var(--muted); font-size: .75rem; font-weight: 500; }
+.gc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .55rem;
+  align-items: center; padding: .32rem; border-top: 1px solid #39514e; }
+.gc-card { display: flex; min-width: 0; padding: 0; gap: .6rem; align-items: center; text-align: left;
+  font-size: .89rem; background: transparent; border-color: transparent; line-height: 1.3; }
+.gc-card .card-art { aspect-ratio: auto; flex: none; width: 2.6rem; height: 3.25rem; border-radius: .3rem; object-fit: cover; object-position: 50% 30%; }
+.gc-card small { display: block; margin-top: .2rem; color: var(--muted); font-weight: 450; font-size: .77rem; }
+.gc-card .mark { margin-left: auto; }
+.gc-card strong { overflow-wrap: anywhere; }
+.gc-row > b { color: var(--gold); font-size: .86rem; }
+.gc-edit { display: grid; gap: .2rem; width: 4.8rem; text-align: center; }
+.gc-edit button { padding-inline: .12rem; font-size: .8rem; }
+.gc-picked { background: #215045; }
+.gc-cut { background: #4b3829; }
+.gc-history { display: grid; border-bottom: 1px solid var(--edge); padding-bottom: .7rem; }
+.gc-history b { color: var(--gold); }
+#gc-deck { max-height: 85dvh; padding-top: 0; }
+#gc-deck header { position: sticky; top: 0; padding: .9rem 0; background: #203131; z-index: 1; }
+#gc-abandon p { margin: .7rem 0; }
+@media (max-width: 56rem) {
+  .gc-choices { gap: .65rem; }
+  .gc-start .gc-copy { padding: .8rem; }
+  .gc-start .gc-actions button { font-size: .83rem; }
+  .gc-lists { grid-template-columns: minmax(0, 1fr); }
+  .gc-jumps { display: flex; justify-content: space-evenly; gap: 1rem; width: 100%; }
+  .gc-jumps a { font-size: .84rem; font-weight: 640; color: var(--green); text-underline-offset: .18rem; }
+}
+@media (max-width: 44rem) {
+  .gc-banner::before { background: linear-gradient(90deg, #172d30 3%, #172d30d9 45%, transparent 85%),
+    linear-gradient(0deg, #172d30 12%, #172d3099 52%, transparent 80%),
+    url("./art/elu-guild-assistant-regular.webp") right 9% / 55% auto no-repeat; }
+  .gc-banner h2 { max-width: 73%; text-shadow: 0 2px 8px #0a1416; }
+  .gc-banner p:not(.eyebrow) { max-width: 100%; font-size: .92rem; }
+  .gc-choices, .gc-final .gc-portrait { grid-template-columns: minmax(0,1fr); }
+  .gc-final .gc-art, .gc-art { min-height: 0; height: clamp(8.5rem, 39vw, 12rem); }
+  .gc-heading { margin-top: 1rem; }
+  .gc-heading h3 { font-size: 1.35rem; }
+  .gc-track { order: 3; min-width: 100%; }
+  .gc-top strong { font-size: 1.1rem; }
+  .gc-top > button { padding-inline: .45rem; font-size: .8rem; }
+  .gc-tally { gap: .35rem; padding: .55rem; top: 0; }
+  .gc-tally .gc-actions { flex: 1; }
+  .gc-tally .gc-actions button { flex: 1; white-space: nowrap; }
+  .gc-tally small { min-height: 2.6em; }
+  .gc-lists > section { padding: .3rem; }
+  .gc-row, .gc-card { gap: .35rem; }
+  .gc-card .mark { display: none; }
+  .gc-card .card-art { width: 2rem; height: 2.8rem; }
+  .gc-edit { width: 4rem; }
+}
+@media (max-height: 28rem) {
+  .gc-tally { position: static; }
+  .gc-lists > section { scroll-margin-top: 0; }
+}
+.gc-card .card-art img { object-position: 50% 28%; }
+.gc-card .gc-element { display: none; }
+.card-art img[src*="commission.svg"] { object-position: center; }
+.gc-barrier-elves .gc-art img { object-position: 50% 12%; }
+.gc-portrait.gc-final .gc-art img { object-position: center 15%; }
+@media (max-width: 44rem) {
+  .gc-card .gc-element { display: inline; }
+  .gc-workshop summary span { display: block; margin: .3rem 0 0; }
+}
+
+.gc-goal { color: #f4d49f; font-size: .86rem; }
+#facility-menu .gc-goal { margin: .75rem 0; }
+.gc-goal + .gc-hint { margin-top: .4rem; padding: 0; border: 0; }
+.gallery-card:has(img[src*="commission.svg"]) { background: #1b2835; }
+.gallery-card:has(img[src*="commission.svg"]) .gallery-card-copy { background: #f6e9cc; }
+.gallery-card:has(img[src*="commission.svg"]) > .card-art { grid-row: 1 / 3; }
+.gallery-card:has(img[src*="commission.svg"]) > .card-art img { object-position: center 33%; }
+.gallery-card:has(img[src*="commission.svg"]) .gallery-card-header { padding-inline: .26rem; }
+.gallery-card:has(img[src*="commission.svg"]) .catalog-number { font-size: .66rem; }

@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 440" width="640" height="880">
+  <title>Guild commissions</title>
+  <style>
+    .plate { display: none }
+    .plate:target { display: inline }
+    .metal { fill: url(#gold); stroke: #482e27; stroke-width: 2.5; stroke-linejoin: round }
+    .edge { stroke: #ffe195; stroke-width: 2; fill: none }
+  </style>
+  <defs>
+    <linearGradient id="gold" x2=".3" y2="1">
+      <stop stop-color="#fff6bc"/><stop offset=".35" stop-color="#cc7a3d"/>
+      <stop offset=".5" stop-color="#ffe6a3"/><stop offset=".78" stop-color="#b95f2d"/>
+      <stop offset="1" stop-color="#f8c965"/>
+    </linearGradient>
+    <linearGradient id="rainbow" x2=".8" y2="1">
+      <stop stop-color="#ffbad4"/><stop offset=".34" stop-color="#b8faff"/>
+      <stop offset=".57" stop-color="#72b7ff"/><stop offset=".8" stop-color="#af84ff"/>
+      <stop offset="1" stop-color="#ff89be"/>
+    </linearGradient>
+    <linearGradient id="ink" x2=".8" y2=".6">
+      <stop stop-color="#345b78"/><stop offset=".48" stop-color="#18223e"/><stop offset="1" stop-color="#09112c"/>
+    </linearGradient>
+    <linearGradient id="silk" x2=".96" y2=".22">
+      <stop stop-color="#5b1035"/><stop offset=".28" stop-color="#f66258"/>
+      <stop offset=".55" stop-color="#aa173b"/><stop offset=".8" stop-color="#5e1634"/>
+      <stop offset="1" stop-color="#e94540"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fffbd2"/><stop offset=".2" stop-color="#ffea88" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#ffca67" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shade">
+      <stop stop-color="#ffffff" stop-opacity=".3"/><stop offset=".7" stop-color="#11122e" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#06081f" stop-opacity=".8"/>
+    </radialGradient>
+    <path id="spark" d="M0-16Q2-1 11 0Q2 1 0 16Q-2 1-11 0Q-2-1 0-16" fill="#ffffdc"/>
+    <g id="sky">
+      <path fill="url(#shade)" d="M0 0H320V440H0Z"/>
+      <g fill="none" stroke="#ffdf92">
+        <circle cx="160" cy="213" r="113" fill="#fac473" fill-opacity=".08"/>
+        <circle cx="160" cy="213" r="123" stroke-width="5" stroke-dasharray="1 6"/>
+        <circle cx="160" cy="213" r="131" stroke-opacity=".7"/>
+        <path opacity=".62" d="M160 28 298 213 160 412 22 213Z M20 40 300 388M300 40 20 388M160 0V440"/>
+        <path opacity=".42" d="M0 125Q160-80 320 125M0 300Q160 505 320 300M0 58Q160 209 320 58M0 380Q160 229 320 380"/>
+      </g>
+      <g fill="#ffe3a0">
+        <circle cx="60" cy="108" r="2"/><circle cx="129" cy="46" r="1.5"/>
+        <circle cx="274" cy="70" r="2"/><circle cx="235" cy="367" r="2"/>
+        <circle cx="27" cy="261" r="2"/><circle cx="112" cy="394" r="2"/>
+        <circle cx="216" cy="68" r="2"/><circle cx="87" cy="350" r="2"/>
+        <circle cx="282" cy="326" r="2"/><circle cx="290" cy="293" r="1.6"/>
+      </g>
+      <use href="#spark" x="255" y="102"/><use href="#spark" x="56" y="314"/>
+      <use href="#spark" transform="translate(95 66) scale(.55)"/>
+      <use href="#spark" transform="translate(238 340) scale(.7)"/>
+      <circle cx="160" cy="210" r="133" fill="url(#light)" opacity=".6"/>
+    </g>
+    <g id="border" class="edge">
+      <path d="M40 12H280Q280 39 308 39V401Q280 401 280 428H40Q40 401 12 401V39Q40 39 40 12Z"/>
+      <path stroke-width=".9" d="M23 5H297L315 23V417L297 435H23L5 417V23Z"/>
+      <path fill="url(#ink)" d="M132 16 160 5 188 16 160 37ZM132 424 160 403 188 424 160 435Z"/>
+      <use href="#spark" transform="translate(160 20) scale(.68)"/>
+      <use href="#spark" transform="translate(160 420) scale(.68)"/>
+    </g>
+    <g id="wing" class="metal">
+      <path d="M165 205Q100 137 35 88Q58 158 111 195L157 231Z"/>
+      <path d="M160 195 42 135Q79 212 153 214Z"/>
+      <path d="M172 210 48 176Q75 229 163 225Z"/>
+      <path d="M173 211 67 211Q103 250 153 231Z"/>
+      <path fill="url(#ink)" d="M159 187Q119 162 85 154L135 201 96 197 152 228Z"/>
+      <path class="edge" d="M157 196 108 168M155 213 128 208"/>
+    </g>
+    <g id="gear" class="metal">
+      <circle r="26" fill="url(#ink)" stroke="#efa85b" stroke-width="9" stroke-dasharray="8 5.6"/>
+      <circle r="21"/><circle r="14" fill="#183849"/><circle r="8" fill="#a3ffff"/>
+    </g>
+    <g id="seal">
+      <circle r="28" fill="url(#silk)" stroke="#73203c" stroke-width="4"/>
+      <circle r="20" class="edge"/>
+      <path fill="#ffe39a" d="M0-16 12 0 0 16-12 0ZM0-8-6 0 0 8 6 0" fill-rule="evenodd"/>
+    </g>
+  </defs>
+
+  <g class="plate" id="clockwork-swift">
+    <path fill="#20888f" d="M0 0H320V440H0Z"/><use href="#sky"/>
+    <g transform="rotate(13 160 210)">
+      <use href="#wing" transform="translate(320) scale(-1 1)"/>
+      <path class="metal" d="M140 243 111 356 161 314 194 342 175 239Z"/>
+      <path fill="url(#ink)" d="M158 262 130 330 161 307 182 322 169 264Z"/>
+      <use href="#wing"/>
+      <path class="metal" d="M135 229Q129 182 180 155Q193 124 223 129L265 116 226 153Q217 159 212 174Q189 258 144 275Z"/>
+      <path fill="url(#ink)" d="M154 268Q199 211 185 183L212 166Q199 237 154 268Z"/>
+      <path class="edge" d="M190 148 215 138 236 136M187 192 206 185M186 207 200 201"/>
+      <circle cx="210" cy="140" r="6" fill="#0d304d"/><circle cx="211" cy="139" r="3" fill="cyan"/>
+      <use href="#gear" x="150" y="215"/>
+      <use href="#spark" x="150" y="215"/>
+    </g>
+  </g>
+
+  <g class="plate" id="prism-slime">
+    <path fill="#624fb5" d="M0 0H320V440H0Z"/><use href="#sky"/>
+    <ellipse cx="159" cy="304" rx="101" ry="17" fill="#211956" opacity=".64"/>
+    <path d="M147 139Q163 120 169 105Q184 150 218 161C258 175 281 249 253 280C225 320 86 324 60 277Q34 246 78 186Q94 161 147 139Z"
+      fill="url(#rainbow)" stroke="#dffbff" stroke-width="4"/>
+    <path fill="#7969d9" opacity=".46" d="M58 244Q100 285 170 270Q265 259 251 201Q299 306 164 308Q59 306 58 244Z"/>
+    <path fill="#fff" opacity=".67" d="M77 210Q87 163 141 159Q115 171 106 192Q89 222 77 210Z"/>
+    <g fill="#241942"><ellipse cx="119" cy="228" rx="8" ry="14"/><ellipse cx="200" cy="228" rx="8" ry="14"/></g>
+    <g fill="#fff"><circle cx="117" cy="221" r="3"/><circle cx="198" cy="221" r="3"/></g>
+    <path d="M145 235Q152 246 159 236Q168 246 174 235" fill="none" stroke="#292249" stroke-width="3.5" stroke-linecap="round"/>
+    <g fill="#ff92cc"><ellipse cx="98" cy="246" rx="14" ry="6"/><ellipse cx="222" cy="246" rx="14" ry="6"/></g>
+    <path fill="#6a46be" stroke="#fff" stroke-width="2" d="M160 132 181 161 160 189 139 161Z"/>
+    <path fill="#adfaff" d="M160 138V160H143ZM160 184V161H178Z"/>
+    <use href="#spark" x="141" y="159"/><use href="#spark" x="254" y="231"/>
+    <circle class="edge" cx="78" cy="144" r="11"/><circle cx="236" cy="120" r="8" fill="url(#rainbow)"/>
+  </g>
+
+  <g class="plate" id="brass-sentinel">
+    <path fill="#994723" d="M0 0H320V440H0Z"/><use href="#sky"/>
+    <g class="metal">
+      <path d="M108 210 64 178 34 217 44 282 85 312 113 277ZM212 210 256 178 286 217 276 282 235 312 207 277Z"/>
+      <path fill="url(#ink)" d="M64 161 160 197 256 161 249 264 202 319 160 340 119 319 71 264Z"/>
+      <path d="M52 174 42 107 106 163 160 181 216 163 278 107 268 174 235 210 160 236 85 210Z"/>
+      <path d="M104 177V133L160 87 216 133V177L160 212Z"/>
+      <path fill="#16263f" d="M117 139 160 113 203 139 198 168 160 181 122 168Z"/>
+      <path fill="#79fff4" d="M125 145 160 153 195 145 188 157 160 165 132 157Z"/>
+      <path d="M78 218 160 243 242 218 229 270 160 327 91 270Z"/>
+      <path fill="url(#ink)" d="M91 235 160 253 229 235 220 265 160 314 101 265Z"/>
+      <path class="edge" d="M67 159 100 184M253 159 220 184M105 260 160 298 215 260"/>
+    </g>
+    <use href="#gear" x="160" y="256"/><use href="#spark" x="160" y="256"/>
+    <use href="#gear" transform="translate(64 240) scale(.64)"/>
+    <use href="#gear" transform="translate(256 240) scale(.64)"/>
+  </g>
+
+  <g class="plate" id="bottled-starlight">
+    <path fill="#293897" d="M0 0H320V440H0Z"/><use href="#sky"/>
+    <g transform="rotate(14 160 220)">
+      <path fill="url(#ink)" stroke="#b9faff" stroke-width="4" d="M136 115H184V164C299 210 271 326 161 326S21 211 136 164Z"/>
+      <path fill="url(#rainbow)" d="M73 239C106 183 172 271 246 223Q266 306 165 317Q73 315 73 239Z"/>
+      <path d="M79 240Q139 279 246 223" stroke="#fff7ac" stroke-width="3" fill="none"/>
+      <circle fill="url(#light)" cx="160" cy="230" r="93"/>
+      <path class="edge" d="M143 168Q66 211 83 259M222 279Q235 262 232 243"/>
+      <path class="metal" d="M133 125 127 77H193L187 125ZM122 107H198V131H122Z"/>
+      <path fill="url(#silk)" stroke="#eea857" stroke-width="2" d="M127 132H193V152H127ZM190 140Q245 106 266 119L242 137 258 162Q232 151 190 150Z"/>
+      <use href="#seal" transform="translate(157 142) scale(.66)"/>
+      <use href="#spark" transform="translate(155 231) scale(3.7)"/>
+      <use href="#spark" x="110" y="205"/><use href="#spark" x="203" y="266"/>
+      <use href="#spark" x="194" y="179"/>
+    </g>
+  </g>
+
+  <g class="plate" id="open-contract">
+    <path fill="#73552f" d="M0 0H320V440H0Z"/><use href="#sky"/>
+    <g transform="rotate(-11 160 220)">
+      <path fill="#fee3ad" stroke="#55293e" stroke-width="3" d="M66 104H236V301H66Z"/>
+      <path class="metal" d="M52 96Q33 117 54 129H226Q209 114 229 96ZM69 276Q88 293 69 313H242Q263 294 242 276Z"/>
+      <path stroke="#b88145" stroke-width="2" fill="none" d="M79 138H221V268H79ZM84 143H216V263H84Z"/>
+      <path fill="none" stroke="#89603c" stroke-width="4" d="M104 176H192M96 193H205M96 205H201M96 217H179"/>
+      <path fill="none" stroke="#334054" stroke-width="2" d="M102 244Q115 257 124 227Q126 259 142 235Q149 255 155 242L149 249 181 241"/>
+      <path fill="#af203a" d="M170 289 159 350 177 336 190 350 193 287 220 347 223 330 241 339 207 282Z"/>
+      <use href="#seal" x="191" y="285"/>
+      <path fill="url(#rainbow)" stroke="#543247" stroke-width="2" d="M169 239Q210 191 209 151L221 154 213 140Q221 113 277 80Q273 137 259 148L241 150 252 161Q218 204 169 239Z"/>
+      <path d="M157 255 262 102" fill="none" stroke="#333958" stroke-width="3"/>
+    </g>
+  </g>
+
+  <g class="plate" id="guild-pennant">
+    <path fill="#752b41" d="M0 0H320V440H0Z"/><use href="#sky"/>
+    <g transform="rotate(-8 160 220)">
+      <path fill="url(#silk)" stroke="#ffc47b" stroke-width="3" d="M89 117Q147 72 208 126Q241 147 275 135L245 208 267 274Q229 288 178 246Q146 225 89 265Z"/>
+      <path class="edge" d="M101 124Q143 88 203 135Q235 156 259 150M100 247Q138 213 187 239Q223 268 255 265"/>
+      <path class="metal" d="M74 94H88V361H74ZM81 51 100 86 81 107 62 86ZM66 106H96V121H66ZM66 255H96V270H66Z"/>
+      <path fill="#ffeaa6" d="M164 127 184 165 209 178 180 191 164 218 148 185 119 168 148 159ZM164 151 156 173 164 192 171 175Z" fill-rule="evenodd"/>
+      <path d="M120 189 130 208 148 213Q114 216 120 189M211 194 201 210 184 216Q217 217 211 194" fill="#ffeaa6"/>
+      <use href="#spark" transform="translate(81 79) scale(.65)"/>
+    </g>
+  </g>
+  <use href="#border"/>
+</svg>
