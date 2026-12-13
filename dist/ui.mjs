@@ -264,7 +264,7 @@ function cardExplanation(definition) {
   } else if (definition.enter?.kind === "randomEnemyDamage" || definition.onLeave?.kind === "randomEnemyDamage") {
     notes.push("Each rival Unit and the rival Workshop is a possible random target. If the rival field is empty, the Workshop is hit.");
   } else if (definition.effect?.kind === "cancelOrRemove") {
-    notes.push("Choose either to cancel a pending rival card or to Remove a random rival Unit. Random selection happens when this card resolves.");
+    notes.push("Choose either to cancel a pending rival Tactic or Interrupt or to Remove a random rival Unit. Random selection happens when this card resolves.");
   } else if (definition.effect?.target === "enemyCombatUnit") {
     notes.push("The rival target must currently be attacking or blocking. A defeated blocker leaves its lane open.");
   } else if (definition.preventsCombat) {
@@ -1182,7 +1182,7 @@ function render({ focus = false, resetHand = false } = {}) {
 }
 
 function armClock() {
-  deadline = view === "duel" && seconds > 0 && isHuman() && cover === null ? Date.now() + seconds * 1000 : null;
+  deadline = seconds > 0 && isHuman() && cover === null ? Date.now() + seconds * 1000 : null;
 }
 
 function scheduleRival(delay = 230) {
@@ -1516,7 +1516,8 @@ document.addEventListener("click", (event) => {
       return;
     case "view":
       if (duelMenu.open) duelMenu.close();
-      view = value; armClock(); scheduleRival(); render(); return;
+      // Navigation keeps the current deadline, including while away from Duel.
+      view = value; scheduleRival(); render(); return;
     case "gallery-layout": gallery.layout = value; render(); return;
     case "load": loadDraft(document.querySelector("#template").value); render(); return;
     case "add":
