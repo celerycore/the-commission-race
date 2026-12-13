@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { card, copyLimit, presets, ELEMENTS } from "../dist/cards.mjs";
+import { card, copyLimit, presets, ELEMENTS } from "../dist/cards.mjs?v=1.1.6";
 import { newGame, playable, play, rollArtwork, canBlockAttacker, lockBlocks, combatLanes, unitKey, workshopKey } from "../dist/game.mjs";
 import { catalogEntry } from "../dist/card-catalog.mjs";
 function duel() {
@@ -43,4 +43,29 @@ test("Anti-Air allows an otherwise legal block against an Aerial attacker",()=>{
     assert.equal(lockBlocks(g,[{attack:a.uid,block:anti.uid}]),true);
     assert.equal(combatLanes(g)[0].blocker.uid,anti.uid);
   } finally { if(original===undefined)delete def.aerial;else def.aerial=original; }
+});
+
+test("Aerial blocking matrix and combat restrictions",()=>{
+  const flying=card("glider"), original=flying.aerial;
+  flying.aerial=true;
+  try {
+    for(const attackId of ["clayguard","glider","draw-bow"]){
+      for(const blockId of ["clayguard","glider","draw-bow"]){
+        const g=duel(), a=unit(g,attackId), b=unit(g,blockId);
+        g.players[0].board=[a];g.players[1].board=[b];g.attacks=[a.uid];g.phase="block";
+        const expected=attackId!=="glider" || blockId!=="clayguard";
+        assert.equal(canBlockAttacker(b,a),expected);
+        assert.equal(lockBlocks(g,[{attack:a.uid,block:b.uid}]),expected);
+        assert.equal(combatLanes(g)[0].blocker?.uid,expected?b.uid:undefined);
+      }
+    }
+    for(const blockId of ["glider","draw-bow"]){
+      for(const restriction of ["exhausted","cannotBlock"]){
+        const g=duel(),a=unit(g,"glider"),b=unit(g,blockId);
+        b[restriction]=true;
+        g.players[0].board=[a];g.players[1].board=[b];g.attacks=[a.uid];g.phase="block";
+        assert.equal(lockBlocks(g,[{attack:a.uid,block:b.uid}]),false);
+      }
+    }
+  } finally { if(original===undefined)delete flying.aerial;else flying.aerial=original; }
 });

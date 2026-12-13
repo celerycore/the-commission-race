@@ -528,7 +528,7 @@ const wardWhenBlocking = (unit) => unit.ward + (card(unit.id).blockWard ?? 0);
 const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
   !unit.exhausted && canFight(unit) && !card(unit.id).cannotAttack && (!unit.fresh || card(unit.id).rush));
 const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.exhausted && canFight(unit) && !unit.cannotBlock);
-const canBlockAttacker = (blocker, attacker) => !card(attacker.id).aerial || !!card(blocker.id).antiAir;
+const canBlockAttacker = (blocker, attacker) => !card(attacker.id).aerial || !!(card(blocker.id).aerial || card(blocker.id).antiAir);
 const blockableAttackers = (game) => game.players[game.active].board
   .filter((unit) => game.attacks.includes(unit.uid) && !unit.unblockable);
 
