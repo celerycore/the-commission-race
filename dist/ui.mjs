@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.1.5";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.1.5";
 import { FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.1.5";
 import { rivalStep } from "./rival.mjs?v=1.1.5";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.1.5";
@@ -163,7 +163,13 @@ function cardArt(definition, specialArt, soaked) {
 const typeLabel = (definition) =>
   `${definition.token ? "Token " : ""}${definition.unique ? "Unique " : ""}${definition.interrupt ? "Interrupt " : ""}${definition.type}`;
 const typeLine = (definition) => `${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}`;
-const accessibleCardName = (definition) => `${definition.name}${definition.named ? `, named ${definition.type}, ${definition.characterName} card` : ""}`;
+function identityBadges(definition, labels = false) {
+  if (!definition.identities?.length) return "";
+  return `<span class="unit-identities">${definition.identities.map(name =>
+    `<span class="identity" title="${name}"><span class="identity-icon" style="background-position:${100 * unitTypes.indexOf(name) / (unitTypes.length - 1)}% 50%" role="img" aria-label="${name}"></span>${labels ? name : ""}</span>`
+  ).join("")}</span>`;
+}
+const accessibleCardName = (definition) => `${definition.name}${definition.named ? `, named ${definition.type}, ${definition.characterName} card` : ""}${definition.identities?.length ? ", " + definition.identities.join(", ") : ""}`;
 
 function cardName(definition) {
   if (!definition.named) return escape(definition.name);
@@ -373,7 +379,7 @@ function showCardDetails(id, specialArt, soaked) {
     <div class="details-body">
       <div class="details-meta">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
         ${entry ? `<span class="catalog-number">#${catalogNumber(entry.number)}</span>` : ""}
-        <span>${escape(typeLine(definition))}</span>
+        <span>${escape(typeLine(definition))}</span>${identityBadges(definition, true)}
         ${definition.type === "Unit" ? `<span>${definition.attack} ATK / ${definition.hp} HP</span>` : ""}</div>
       <h3>Card effect</h3>
       <p class="details-rule">${definition.rule ? formatCardRule(definition.rule) : "This Unit has no additional effect."}</p>
@@ -408,7 +414,7 @@ function cardTop(definition) {
 
 function cardText(definition) {
   return `<strong class="card-name">${cardName(definition)}</strong>
-    <span class="card-type">${escape(typeLine(definition))}</span>
+    <span class="card-type">${identityBadges(definition)}${escape(typeLine(definition))}</span>
     ${definition.rule ? `<span class="card-rule">${formatCardRule(definition.rule)}</span>` : ""}
     ${definition.type === "Unit" ? `<span class="base-stats"><b>${definition.attack}</b> ATK <b>${definition.hp}</b> HP</span>` : ""}`;
 }
@@ -419,7 +425,7 @@ function galleryEntries() {
     (!gallery.element || definition.element === gallery.element) &&
     (!query || definition.name.toLowerCase().includes(query) ||
       catalogNumber(number) === query || String(number) === query ||
-      `${typeLabel(definition)} ${definition.subtype ?? ""}`.toLowerCase().includes(query)));
+      `${typeLabel(definition)} ${definition.subtype ?? ""} ${definition.identities?.join(" ") ?? ""}`.toLowerCase().includes(query)));
 }
 
 function galleryCards(entries) {
@@ -434,7 +440,7 @@ function galleryCards(entries) {
         <span class="gallery-card-header">${numberTag}${cardTop(definition)}</span>
         <span class="gallery-card-copy">${cardText(definition)}${created}</span>`
         : `${numberTag}<span class="gallery-list-label"><strong>${cardName(definition)}</strong>
-        <small>${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")} ${escape(typeLine(definition))}${definition.token ? "" : ` · ${definition.cost} mana`}</small></span>${created}`}
+        <small>${identityBadges(definition)}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")} ${escape(typeLine(definition))}${definition.token ? "" : ` · ${definition.cost} mana`}</small></span>${created}`}
     </button></li>`;
   }).join("")}</ul>`;
 }
@@ -530,7 +536,7 @@ function collection() {
     (!draft.element || definition.element === draft.element) &&
     (!draft.type || definition.type === draft.type) &&
     (!draft.interruptOnly || definition.interrupt) &&
-    (!query || `${definition.name} ${typeLabel(definition)} ${definition.subtype ?? ""} ${definition.rule}`
+    (!query || `${definition.name} ${typeLabel(definition)} ${definition.subtype ?? ""} ${definition.identities?.join(" ") ?? ""} ${definition.rule}`
       .replace(/\n/g, " ").toLowerCase().includes(query)));
   if (!filtered.length) return '<p class="muted">No cards match these filters.</p>';
   return filtered.map((definition) => {
@@ -738,7 +744,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
       <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls}>
         <span class="field-artwork">
           ${cardArt(definition, unit.specialArt, unit.soaked)}
-          <span class="field-badges">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${fieldAbilityIcons(definition)}</span>
+          <span class="field-badges">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${identityBadges(definition)}${fieldAbilityIcons(definition)}</span>
         </span>
         <span class="field-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</span>
         ${attachments ? `<span class="field-items">${attachments}</span>` : ""}
@@ -787,7 +793,7 @@ function hand(side, choices) {
           data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
           aria-label="${escape(accessibleCardName(definition))}, ${price} mana${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement ? `, ${type}` : ""}" aria-pressed="${picked}">
           ${cardArt(definition, entry.specialArt)}
-          <span class="portrait-cost"><b>${price}</b>${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}</span>
+          ${identityBadges(definition)}<span class="portrait-cost"><b>${price}</b>${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}</span>
           <strong class="card-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</strong>
           ${definition.type === "Unit" ? cardStats(definition.attack, definition.hp) : `<span class="portrait-type">${escape(type)}</span>`}
         </button>${detailsButton(definition, entry.specialArt)}</div>`;
@@ -823,7 +829,7 @@ function inspector(side, chosen, choices) {
     <div class="inspector-card">
       <div class="inspector-art">
         ${cardArt(definition, entry.specialArt, entry.soaked)}
-        <span class="portrait-cost">${definition.token ? "" : `<b aria-label="${price} mana">${price}</b>`}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}</span>
+        ${identityBadges(definition)}<span class="portrait-cost">${definition.token ? "" : `<b aria-label="${price} mana">${price}</b>`}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}</span>
       </div>
       ${recycleAction}
       <h2>${cardName(definition)}</h2>

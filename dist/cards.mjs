@@ -21,8 +21,27 @@ const MANA_BOOST = 1;
 const MAX_MANA_BOOSTS = 4;
 const FIELD_LIMIT = 6;
 
+// Display metadata only. Never infer ancestry from a job, name or portrait.
+export const unitTypes = ["Human", "Elf", "Demon", "Slime", "Beastkin", "Undead", "Homunculus", "Construct"];
+const unitIdentities = new Map([
+  ["gart", ["Human", "Homunculus"]],
+  ["elu-guild-assistant", ["Elf", "Construct"]],
+  ["velmira-vaelthorne", ["Demon"]],
+  ["edelweiss", ["Human"]],
+  ["riona", ["Human"]],
+  ["celestine", ["Human"]],
+  ["evelyne", ["Human"]],
+  ["shiori-pictomancer", ["Human"]],
+  ["riki", ["Human"]],
+  ["sasha-navarro", ["Human"]],
+  ["spellblade-barrier-elf", ["Elf", "Construct"]],
+  ["archer-barrier-elf", ["Elf", "Construct"]],
+  ["radiant-barrier-elf", ["Elf", "Construct"]],
+]);
+
 const unit = (id, name, element, cost, attack, hp, subtype, rule, traits = {}) =>
-  ({ id, name, element, cost, attack, hp, subtype, rule, type: "Unit", ...traits });
+  ({ id, name, element, cost, attack, hp, subtype, rule, type: "Unit",
+    identities: unitIdentities.get(id) ?? (unitTypes.includes(subtype) ? [subtype] : []), ...traits });
 const tactic = (id, name, element, cost, rule, kind, amount, target = "none") =>
   ({ id, name, element, type: "Tactic", cost, rule, effect: { kind, amount, target } });
 const interruptTactic = (...args) => ({ ...tactic(...args), interrupt: true });

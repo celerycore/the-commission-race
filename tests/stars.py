@@ -15,6 +15,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     page.set_default_timeout(4000)
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.tap('nav [data-value=gallery]:visible')
+    for card_id, labels in [("gart", ["Human", "Homunculus"]), ("archer-barrier-elf", ["Elf", "Construct"])]:
+        icons = page.locator(f".gallery-card[data-value={card_id}] .identity-icon")
+        assert icons.evaluate_all("els => els.map(el => el.ariaLabel)") == labels
     star = page.locator('.gallery-card[data-value=gart] .named-unit-star')
     hint = page.locator('.character-hint')
     star.tap()
@@ -23,6 +26,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     page.tap('.gallery-card[data-value=gart] .card-art')
     title = page.locator('#card-details-title .named-unit-star')
     title.tap()
+    assert page.locator("#card-details .identity").all_text_contents() == ["Human", "Homunculus"]
     assert hint.inner_text() == 'This is a Gart card.'
     title.focus()
     page.keyboard.press('Escape')

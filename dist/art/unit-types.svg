@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 64" width="512" height="64">
+  <defs>
+    <radialGradient id="metal" cx=".38" cy=".24" r=".8">
+      <stop stop-color="white" stop-opacity=".56"/><stop offset=".55" stop-color="white" stop-opacity="0"/><stop offset="1" stop-opacity=".42"/>
+    </radialGradient>
+    <g id="rim">
+      <circle cx="32" cy="32" r="31" fill="#101219" stroke="#0a0b12"/>
+      <circle cx="32" cy="32" r="28" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="3"/>
+    </g>
+    <circle id="shine" cx="32" cy="32" r="29" fill="url(#metal)"/>
+  </defs>
+  <g fill="currentColor" stroke="#140f1d" stroke-width="1.6" stroke-linejoin="round">
+    <g color="#ffce69">
+      <use href="#rim"/>
+      <path d="M25 54v-6Q19 44 16 36L10 27Q11 21 17 26L22 31 18 16Q19 11 24 14L28 26 27 11Q30 6 33 11L34 25 37 13Q41 9 43 15L40 28 46 19Q51 18 51 23L45 41 41 48V54Q33 57 25 54"/>
+      <path d="M22 31Q34 32 36 42M29 29L40 32" fill="none" stroke="#9c561e"/><use href="#shine"/>
+    </g>
+    <g transform="translate(64)" color="#98ec61">
+      <use href="#rim"/>
+      <path d="M13 49Q19 39 18 33L7 20 18 24Q20 8 32 11Q45 8 46 24L57 20 46 33Q45 40 51 49L40 46 39 54 32 49 25 54 24 46Z"/>
+      <path d="M21 28Q27 25 32 18Q37 25 43 28L41 37Q32 50 23 37Z" fill="#acf479"/>
+      <path d="M23 29L30 32 26 33ZM41 29L34 32 38 33Z" fill="#164525" stroke="none"/><use href="#shine"/>
+    </g>
+    <g transform="translate(128)" color="#ff4848">
+      <use href="#rim"/>
+      <path id="horn" d="M20 10C23 21 4 28 13 42Q16 47 25 51Q31 46 28 38C13 33 32 23 20 10Z"/>
+      <use href="#horn" transform="translate(64) scale(-1 1)"/><use href="#shine"/>
+    </g>
+    <g transform="translate(192)" color="#40f6e1">
+      <use href="#rim"/>
+      <path d="M37 10C36 20 11 15 11 38C11 54 53 55 53 37C53 25 45 25 43 16Q41 10 37 10Z"/>
+      <ellipse cx="24" cy="26" rx="6" ry="3" transform="rotate(-38 24 26)" fill="white" stroke="none"/><path d="M37 44Q45 42 46 36" fill="none" stroke="white" stroke-width="3"/><use href="#shine"/>
+    </g>
+    <g transform="translate(256)" color="#ff9b3c">
+      <use href="#rim"/>
+      <path d="M12 10L25 16Q32 13 39 16L52 10 49 28 54 40 45 39 49 46 38 43Q37 47 45 51Q32 58 19 51Q27 47 26 43L15 46 19 39 10 40 15 28Z"/>
+      <path fill="#a64b21" d="M19 32L26 24 35 32 33 25 45 32Q43 42 32 45Q21 42 19 32M16 16L22 19 17 24ZM48 16L42 19 47 24Z"/><use href="#shine"/>
+    </g>
+    <g transform="translate(320)" color="#eee6ff">
+      <use href="#rim"/>
+      <path d="M14 30C10 4 54 4 50 30L48 40 42 43 41 51Q32 56 23 51L22 43 16 40Z"/>
+      <path fill="#24172d" d="M19 28Q24 26 29 31Q28 40 20 36ZM45 28Q40 26 35 31Q36 40 44 36ZM32 36L29 41H35Z"/>
+      <path d="M23 46H41M27 43V51M32 43V52M37 43V51"/><use href="#shine"/>
+    </g>
+    <g transform="translate(384)" color="#e493ff">
+      <use href="#rim"/>
+      <path d="M22 11H42V16H39V27L52 46Q54 52 47 52H17Q10 52 12 46L25 27V16H22Z" fill="#f7dfff"/>
+      <path d="M25 34Q31 37 39 34L48 48H16Z" fill="#d72af7" stroke="#8a2db7"/>
+      <circle cx="31" cy="28" r="3" stroke="none"/><circle cx="37" cy="41" r="3" fill="#fff" stroke="none"/><use href="#shine"/>
+    </g>
+    <g transform="translate(448)" color="#e0c5a0">
+      <use href="#rim"/>
+      <path fill="#c6d8e1" fill-rule="evenodd" d="M28 9H36L38 15 41 17 47 13 52 19 49 25 50 28 56 29V36L50 38 49 41 52 46 46 52 40 49 37 50 36 56H28L27 50 24 49 18 52 12 46 15 41 14 38 8 36V29L14 28 15 25 12 19 17 13 23 17 26 15ZM32 22A10 10 0 1 0 32 42A10 10 0 1 0 32 22"/>
+      <circle cx="32" cy="32" r="13" fill="none" stroke="#586476"/><use href="#shine"/>
+    </g>
+  </g>
+</svg>
