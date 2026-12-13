@@ -148,7 +148,6 @@
 .gc-goal + .gc-hint { margin-top: .4rem; padding: 0; border: 0; }
 .gallery-card:has(img[src*="commission.svg"]) { background: #1b2835; }
 .gallery-card:has(img[src*="commission.svg"]) .gallery-card-copy { background: #f6e9cc; }
-.gallery-card:has(img[src*="commission.svg"]) > .card-art { grid-row: 1 / 3; }
 .gallery-card:has(img[src*="commission.svg"]) > .card-art img { object-position: center 33%; }
 .gallery-card:has(img[src*="commission.svg"]) .gallery-card-header { padding-inline: .26rem; }
 .gallery-card:has(img[src*="commission.svg"]) .catalog-number { font-size: .66rem; }
