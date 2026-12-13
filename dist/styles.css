@@ -2017,8 +2017,7 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   .hand-card > .unit-identities { flex-direction: row; top: 42%; }
 }
 
-/* Anchor each Draw Bow preview at the face, independent of frame shape.
-   The full-art dialog uses an untransformed image outside .card-art. */
+/* Frame each Draw Bow face just above the middle of the preview. */
 .card-art img[src*="draw_bow_art_01"] { --face-x: 45%; --face-y: 39%; }
 .card-art img[src*="draw_bow_art_02"] { --face-x: 55%; --face-y: 37%; }
 .card-art img[src*="draw_bow_art_03"] { --face-x: 50%; --face-y: 36%; }
@@ -2026,7 +2025,7 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   object-fit: cover;
   object-position: var(--face-x) var(--face-y);
   transform-origin: var(--face-x) var(--face-y);
-  transform: translate(calc(50% - var(--face-x)), calc(50% - var(--face-y))) scale(1.65);
+  transform: translate(calc(50% - var(--face-x)), calc(42% - var(--face-y))) scale(1.65);
 }
 
 .hand-card { touch-action: pan-x pinch-zoom; user-select: none; -webkit-touch-callout: none; }
