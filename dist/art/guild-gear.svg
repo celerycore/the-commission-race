@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 440" width="640" height="880">
+  <title>Guild treasures and constructs</title>
+  <style>
+    .card {display:none}
+    .card:target {display:inline}
+    .brass,.steel,.silk {stroke:#241733;stroke-width:3;stroke-linejoin:round}
+    .brass {fill:url(#brass)}
+    .steel {fill:url(#steel)}
+    .silk {fill:url(#silk)}
+    .etch {fill:none;stroke:#ffedaa;stroke-width:2}
+    .arc {fill:none;stroke:#fff3ca;stroke-width:1.5;opacity:.6}
+  </style>
+  <defs>
+    <linearGradient id="brass" x2=".25" y2="1">
+      <stop stop-color="#fff3b9"/><stop offset=".28" stop-color="#ffcd67"/><stop offset=".46" stop-color="#b45b24"/>
+      <stop offset=".56" stop-color="#ffdf80"/><stop offset=".84" stop-color="#9b4019"/><stop offset="1" stop-color="#f7b245"/>
+    </linearGradient>
+    <linearGradient id="steel" x2=".85" y2="1">
+      <stop stop-color="#91e4ee"/><stop offset=".32" stop-color="#356c8c"/>
+      <stop offset=".48" stop-color="#203450"/><stop offset=".83" stop-color="#0c122b"/><stop offset="1" stop-color="#496781"/>
+    </linearGradient>
+    <linearGradient id="silk" x2=".9" y2=".28">
+      <stop stop-color="#730a41"/><stop offset=".32" stop-color="#e42263"/><stop offset=".46" stop-color="#ff887b"/>
+      <stop offset=".65" stop-color="#e92757"/><stop offset="1" stop-color="#5c103b"/>
+    </linearGradient>
+    <radialGradient id="vignette" cy=".43" r=".66">
+      <stop stop-color="#fff9d6" stop-opacity=".6"/><stop offset=".46" stop-color="#110d32" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#08091f" stop-opacity=".96"/>
+    </radialGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#fff"/><stop offset=".23" stop-color="#bdffff"/><stop offset=".51" stop-color="#18faff" stop-opacity=".66"/>
+      <stop offset="1" stop-color="#3275ff" stop-opacity="0"/>
+    </radialGradient>
+    <path id="star" d="M0-15 3-3 11 0 3 3 0 15-3 3-11 0-3-3Z" fill="#fff8bf"/>
+    <g id="sky">
+      <path fill="url(#vignette)" d="M0 0H320V440H0Z"/>
+      <g class="arc" transform="translate(160 206)">
+        <circle r="129"/><circle r="140" stroke-dasharray="2 9" stroke-width="6"/>
+        <path d="M0-143 23-116 0-90-23-116ZM0 143 23 116 0 90-23 116Z"/>
+        <circle r="105"/><circle r="157" opacity=".42"/>
+      </g>
+      <use href="#star" x="75" y="69"/><use href="#star" x="266" y="314"/>
+      <use href="#star" x="45" y="265"/><use href="#star" x="212" y="112"/>
+      <path fill="#fcf1ce" d="M61 93h4v4h-4zM221 78h4v4h-4zM257 100h4v4h-4zM48 295h4v4h-4zM115 328h4v4h-4zM211 310h4v4h-4z"/>
+    </g>
+    <g id="jewel">
+      <path class="brass" d="M0-34 29 0 0 34-29 0Z"/>
+      <path d="M0-23 18 0 0 23-18 0Z" fill="#16daca" stroke="#1e254a" stroke-width="3"/>
+      <path fill="#106087" d="M0-20 16 0 0 20Z"/><path fill="#abfff2" d="M-15 0 0-20 0-4Z"/>
+      <use href="#star" transform="translate(-6 -8) scale(.52)"/>
+    </g>
+    <g id="bow">
+      <path class="silk" d="M155 179Q124 248 48 294L98 284 110 345Q149 280 175 183Z"/>
+      <path class="etch" d="M162 205Q147 273 112 329L101 278 66 287"/>
+      <path class="silk" d="M161 166C75 57 41 89 43 168S99 231 161 188Z"/>
+      <path class="etch" d="M148 161C63 61 43 111 50 174"/>
+      <path d="M152 177C61 136 28 202 85 207Q122 204 152 177" fill="#5a1239"/>
+      <path d="M62 195Q84 166 152 178Q104 190 94 210Z" fill="url(#silk)"/>
+      <path class="etch" d="M58 191Q85 162 142 177"/>
+    </g>
+    <g id="wing">
+      <path class="steel" d="M158 193 94 115 14 49Q24 166 60 201L33 189Q43 235 137 264Z"/>
+      <path class="brass" d="M153 188 88 122 8 56Q27 124 99 167L16 122Q39 176 102 202L30 173Q52 219 123 232L57 221Q85 250 141 254Z"/>
+      <path class="etch" d="M22 77 119 163M32 137 104 179M44 189 117 217"/>
+      <path class="steel" d="M152 165 85 131 106 175 72 166 119 216 98 211 138 244 165 201Z"/>
+      <path d="M145 182 101 150 124 184 100 178 142 219Z" fill="#49e1f1"/>
+    </g>
+    <g id="joint">
+      <circle r="34" class="brass"/><circle r="25" class="steel"/><circle r="16" class="brass"/>
+      <circle r="8" fill="#6bfff9"/><circle r="41" fill="url(#glow)" opacity=".62"/>
+    </g>
+  </defs>
+
+  <g class="card" id="ribbon">
+    <path fill="#34569e" d="M0 0H320V440H0Z"/><use href="#sky"/>
+    <g transform="rotate(-10 160 197)">
+      <use href="#bow"/><use href="#bow" transform="translate(320 0) scale(-1 1)"/>
+      <path class="brass" d="M141 157Q160 145 179 157L191 182 175 206Q161 220 144 205L129 181Z"/>
+      <use href="#jewel" transform="translate(160 181) scale(.86)"/>
+      <path class="etch" d="M144 201Q130 242 160 263Q191 239 175 202"/>
+      <use href="#jewel" transform="translate(160 265) scale(.48)"/>
+    </g>
+    <use href="#star" x="70" y="174"/><use href="#star" x="240" y="90"/><use href="#star" x="204" y="310"/>
+  </g>
+
+  <g class="card" id="rally-horn">
+    <path fill="#962e40" d="M0 0H320V440H0Z"/><use href="#sky"/>
+    <g transform="rotate(-18 160 213)">
+      <path class="silk" d="M114 202 194 183 208 310 172 291 140 332Z"/>
+      <path class="etch" d="M129 223 144 319 170 283 200 299 188 199"/>
+      <use href="#jewel" transform="translate(167 249) scale(.63)"/>
+      <path class="brass" d="M43 183Q192 192 226 99L232 257Q182 210 43 204Z"/>
+      <path class="etch" d="M54 189Q180 199 219 130"/>
+      <path class="steel" d="M87 181 104 180 104 213 87 208ZM154 166 172 154 176 222 154 217Z"/>
+      <path class="brass" d="M20 176H42L50 185V202L39 211H20Z"/>
+      <ellipse class="brass" cx="232" cy="178" rx="38" ry="88"/>
+      <ellipse cx="235" cy="178" rx="28" ry="74" fill="#512031" stroke="#ffdf86" stroke-width="3"/>
+      <path fill="#a3412f" d="M238 110Q269 178 238 247Q243 176 211 178Z"/>
+      <use href="#jewel" transform="translate(132 194) scale(.62)"/>
+      <path class="etch" stroke-linecap="round" d="M273 139Q293 173 273 210M287 135Q307 173 288 214"/>
+    </g>
+    <use href="#star" x="190" y="100"/><use href="#star" x="106" y="223"/>
+  </g>
+
+  <g class="card" id="brass-charger">
+    <path fill="#ac5030" d="M0 0H320V440H0Z"/><use href="#sky"/>
+    <path fill="#ffc05a" opacity=".65" d="M0 130 224 175 0 157ZM0 197 152 227 0 214ZM0 277 211 295 0 291Z"/>
+    <g transform="rotate(9 159 199)">
+      <path class="steel" d="M38 154Q119 107 213 166L221 251 101 267 71 250 19 294 4 280 39 220Z"/>
+      <path class="brass" d="M39 146 124 113 195 148 141 196 50 205 18 180 77 167Z"/>
+      <path class="steel" d="M143 237 244 279 285 269 292 304 238 317 126 281ZM97 230 118 256 91 300 64 284Z"/>
+      <path class="brass" d="M199 252 238 257 250 311 200 302 173 266ZM43 206 82 209 67 253 15 234Z"/>
+      <path class="brass" d="M146 226 126 158 102 111 165 130 182 98 197 141 248 160 268 222 247 268 199 256Z"/>
+      <path class="steel" d="M173 165 194 121 222 159 228 199 187 203 204 226 163 211Z"/>
+      <path d="M180 172 216 190 189 192Z" fill="#7cffff" stroke="#06cfd9" stroke-width="3"/>
+      <path class="brass" d="M218 194Q257 151 260 72Q304 167 255 210ZM195 150 212 90 225 157Z"/>
+      <path class="etch" d="M235 186Q267 143 263 97M209 147 213 113"/>
+      <path class="steel" d="M212 223 265 207 275 237 250 260 204 252Z"/>
+      <path class="etch" d="M218 240 251 242 263 231M162 143 143 155 156 200"/>
+      <use href="#joint" transform="translate(116 212) scale(1.35)"/>
+      <use href="#joint" transform="translate(52 213) scale(.65)"/>
+      <path class="brass" d="M93 237 137 258 122 296 64 345 26 332 48 307 90 288 74 273Z"/>
+      <path class="etch" d="M43 329 110 293 124 264"/>
+    </g>
+    <use href="#star" x="254" y="101"/>
+  </g>
+
+  <g class="card" id="clockwork-kestrel">
+    <path fill="#156f87" d="M0 0H320V440H0Z"/><use href="#sky"/>
+    <path class="brass" d="M156 206 104 347 145 328 159 370 176 329 217 350 163 205Z"/>
+    <path class="steel" d="M161 215 126 326 152 307 160 349 173 308 196 328Z"/>
+    <use href="#wing"/><use href="#wing" transform="translate(320 0) scale(-1 1)"/>
+    <path class="brass" d="M104 193 160 163 215 193 193 265 161 302 124 264Z"/>
+    <path class="steel" d="M116 205 158 188 204 203 184 252 159 283 136 252Z"/>
+    <use href="#jewel" transform="translate(160 238) scale(.87)"/>
+    <path class="steel" d="M110 135 157 157 211 135 187 202 161 226 128 203Z"/>
+    <path class="brass" d="M99 119 142 142 160 127 181 142 218 120 197 166 160 197 123 165Z"/>
+    <path d="M124 166 154 181 147 193 131 186ZM196 166 166 181 173 193 189 186Z" fill="#8cffff" stroke="#193458" stroke-width="2"/>
+    <path class="brass" d="M148 189 160 178 172 189 160 214Z"/>
+    <use href="#star" x="160" y="150"/>
+  </g>
+
+  <g class="card" id="magic-missile">
+    <path fill="#43226e" d="M0 0H320V440H0Z"/><use href="#sky"/>
+    <g transform="rotate(-38 160 210)">
+      <path d="M-112 217Q59 139 217 175L168 218 209 253Q31 225-112 303L90 208Z" fill="#612be6"/>
+      <path d="M-59 208 53 175 23 194Q136 140 207 183L172 205 199 243 28 225 121 215Z" fill="#32ceff"/>
+      <path d="M-55 213Q68 155 223 203L210 223 65 207 131 195Z" fill="#d4fffc"/>
+      <circle cx="198" cy="209" r="134" fill="url(#glow)"/>
+      <path d="M143 209 174 170 259 209 174 247Z" fill="#12aeff" stroke="#bdfbff" stroke-width="5"/>
+      <path d="M139 209 192 194 256 209 192 224Z" fill="white"/>
+      <path class="etch" d="M18 236Q112 260 183 235M151 155Q199 124 241 153M242 264Q163 314 7 288"/>
+      <use href="#star" transform="translate(195 209) scale(3)"/><use href="#star" x="117" y="250"/>
+    </g>
+    <use href="#star" x="93" y="134"/><use href="#star" x="221" y="244"/>
+  </g>
+  <rect x="9" y="9" width="302" height="422" rx="13" fill="none" stroke="#f6be6a" stroke-width="2"/>
+  <path class="brass" d="M5 46V5H46L28 14 20 28ZM315 46V5H274L292 14 300 28ZM5 394V435H46L28 426 20 412ZM315 394V435H274L292 426 300 412Z"/>
+  <use href="#jewel" transform="translate(160 394) scale(.54)"/>
+</svg>

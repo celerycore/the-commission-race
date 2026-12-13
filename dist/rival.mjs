@@ -1,5 +1,5 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.2.4";
-import { manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.2.7";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.2.8";
+import { manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.2.8";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -26,6 +26,9 @@ function rateEffect(game, side, option, key, returns = []) {
   const { kind, amount } = instruction;
   const target = targetUnit(game, key);
   const involved = answerThreat(game, target);
+  const pending = game.window?.queue.at(-1);
+  if (pending && card(pending.entry.id).unpreventable &&
+      ["ward", "windWall", "protectWorkshop"].includes(kind)) return 0;
   const sweepValue = enemy.board.reduce((sum, unit) =>
     sum + (unit.hp + unit.ward <= amount ? 3 + power(unit, game) / 2 : 0.5), 0);
   switch (kind) {
@@ -39,6 +42,12 @@ function rateEffect(game, side, option, key, returns = []) {
     case "damage": {
       if (key === workshopKey(side) || mine.board.includes(target)) return 0;
       const damage = kind === "fireball" ? fireballDamage(mine.mana - option.cost) : amount;
+      if (option.definition.unpreventable) {
+        if (instruction.draw && !mine.deck.length) return 0;
+        const drawValue = instruction.draw ? 1.6 : 0;
+        if (!target) return (enemy.hp <= damage ? 30 : 1.8) + drawValue;
+        return (target.hp <= damage ? 4 + power(target, game) + involved : 1.5) + drawValue;
+      }
       if (isFrozen(target) && option.definition.element === "Fire") return 0;
       if (!target && option.definition.type === "Tactic") {
         const players = [...game.players];
@@ -119,6 +128,11 @@ function rateEffect(game, side, option, key, returns = []) {
     case "boost": {
       return involved ? 4 : 0;
     }
+    case "boostAll": {
+      if (game.phase !== "deploy") return 0;
+      const attackers = eligibleAttackers(game).filter(unit => !unit.blinded && unit.stunnedUntil == null);
+      return attackers.length * 1.8;
+    }
     case "unblockable": {
       if (!target || !mine.board.includes(target) || game.active !== side || target.unblockable ||
           target.stunnedUntil != null || isShatterable(target) || target.sleepTurns != null || isBound(target)) return 0;
@@ -132,6 +146,11 @@ function rateEffect(game, side, option, key, returns = []) {
     }
     case "attach": {
       const { hpBonus, onBearerLeaveDamage, preventsCombat } = option.definition;
+      if (option.definition.statusImmune) {
+        const impaired = isShatterable(target) || target.sleepTurns != null || target.burnTurns != null ||
+          target.confusedUntil != null || target.stunnedUntil != null || target.blinded;
+        return 2 + card(target.id).attack * 0.45 + target.hp * 0.2 + (impaired ? 4 : 0);
+      }
       if (preventsCombat) {
         if (mine.board.includes(target) || isBound(target)) return 0;
         return 1.2 + power(target, game) * 0.75 + Math.min(target.hp, 4) * 0.35;
@@ -196,11 +215,12 @@ function rateEffect(game, side, option, key, returns = []) {
       return 1.8 + card(target.id).cost * 0.6 + involved + drawValue;
     }
     case "icicleDisaster": return sweepValue + (controlsEdelweiss(game, side) ? enemy.board.reduce((sum, unit) =>
-      sum + (unit.hp + unit.ward > amount && !isFrozen(unit) ? 1.5 + power(unit, game) * 0.5 : 0), 0) : 0);
+      sum + (unit.hp + unit.ward > amount && !isFrozen(unit) && statusCanAffect("freeze", unit) ? 1.5 + power(unit, game) * 0.5 : 0), 0) : 0);
     case "absoluteZero": {
       if (game.absoluteZeroSources.has(side)) return 0;
-      const pressure = enemy.board.reduce((sum, unit) => sum + power(unit, game) * 0.8 + 0.65, 0);
-      const lostAttacks = game.phase === "deploy" ? eligibleAttackers(game).length * 1.7 : 0;
+      const susceptible = unit => statusCanAffect("freeze", unit);
+      const pressure = enemy.board.filter(susceptible).reduce((sum, unit) => sum + power(unit, game) * 0.8 + 0.65, 0);
+      const lostAttacks = game.phase === "deploy" ? eligibleAttackers(game).filter(susceptible).length * 1.7 : 0;
       return pressure - lostAttacks;
     }
     case "returnAllUnits": {

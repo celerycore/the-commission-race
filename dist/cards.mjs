@@ -70,6 +70,19 @@ const guildItem = (id, name, element, cost, kind, status, interrupt = false) => 
 });
 
 const cards = [
+  withRecycle({
+    ...item("ribbon", "Ribbon", ELEMENTLESS, 2, 0),
+    unique: true, statusImmune: true, bearerAuto: { kind: "selfWard", amount: 1 },
+    rule: "Attach to an allied Unit. It gains Auto Ward 1 and immunity to all statuses.",
+    art: "./art/guild-gear.svg#ribbon",
+  }, 2),
+  { id: "rally-horn", name: "Rally Horn", element: ELEMENTLESS, cost: 2, type: "Item",
+    rule: "All Units you control get +1 ATK until the end of the turn. Discard this Item.",
+    effect: { kind: "boostAll", amount: 1, target: "none" }, art: "./art/guild-gear.svg#rally-horn" },
+  unit("brass-charger", "Brass Charger", ELEMENTLESS, 6, 5, 4, "Construct", rushRule,
+    { rush: true, art: "./art/guild-gear.svg#brass-charger" }),
+  unit("clockwork-kestrel", "Clockwork Kestrel", ELEMENTLESS, 5, 4, 4, "Construct",
+    "Aerial. " + restlessRule, { aerial: true, restless: true, art: "./art/guild-gear.svg#clockwork-kestrel" }),
   unit("draw-bow", "Draw Bow", ELEMENTLESS, 3, 1, 2, "Archer",
     "Anti-Air.\nOn Deploy, deal 1 damage to target Unit or Workshop, then draw a card.",
     { antiAir: true, enter: { kind: "damage", amount: 1, target: "any", draw: 1 },
@@ -436,6 +449,13 @@ const commissionCards = [
   { ...interruptTactic("garts-dank-ritual", "Gart’s Dank Ritual", "Dark", 1,
       "Gain 3 Usable Mana for this phase or step. During an Interrupt, resolve immediately and keep your regular Interrupt.",
       "usableMana", 3), ...namedCharacter("gart"), unique: true },
+  { id: "magic-missile", name: "Magic Missile", element: ELEMENTLESS, cost: 1, type: "Tactic",
+    unique: true, unpreventable: true, art: "./art/guild-gear.svg#magic-missile",
+    rule: "Deal 1 unpreventable damage to any Unit or either Workshop. You may draw a card.",
+    modes: [
+      { id: "draw", label: "Draw a card", effect: { kind: "damage", amount: 1, target: "any", draw: 1 } },
+      { id: "no-draw", label: "Do not draw", effect: { kind: "damage", amount: 1, target: "any" } },
+    ] },
 ].map(definition => ({
   ...definition, commissionOnly: true, art: definition.art ?? `./art/commission.svg?v=1.2.3#${definition.id}`,
 }));

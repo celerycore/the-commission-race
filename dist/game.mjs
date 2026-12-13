@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.4";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.8";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -21,9 +21,10 @@ function power(unit, game) {
 }
 function bearerAutoEffect(attachment, unit) {
   if (!attachment.bearerAuto || !unit) return undefined;
-  const { characterId } = card(unit.id);
-  if (characterId && characterId === attachment.bearerAuto.bearerId) return attachment.bearerAuto;
+  const { bearerId } = attachment.bearerAuto;
+  if (!bearerId || card(unit.id).characterId === bearerId) return attachment.bearerAuto;
 }
+const statusImmune = unit => unit.items?.some(({ id }) => card(id).statusImmune);
 const isBound = (unit) => unit.items.some(({ id }) => card(id).preventsCombat);
 function executeOutcome(game, side, target) {
   const hasLightStar = game.players[side].board.some(({ id, hp }) =>
@@ -292,13 +293,18 @@ function clearOverriddenStatuses(unit) {
 }
 
 function applyFreeze(game, side, unit, source) {
+  if (!statusCanAffect("freeze", unit)) {
+    battleEffect(game, unit, source, "Status immune");
+    return false;
+  }
   clearOverriddenStatuses(unit);
   unit.frozenUntil = game.turn + (game.active === side ? 2 : 1);
   battleEffect(game, unit, source, "Frozen");
+  return true;
 }
 
 function statusCanAffect(kind, unit) {
-  if (!unit) return false;
+  if (!unit || statusImmune(unit)) return false;
   const frozen = isFrozen(unit);
   switch (kind) {
     case "freeze": return true;
@@ -318,6 +324,7 @@ function applyStatus(game, kind, unit, owner, source) {
   if (!unit) return;
   const unitName = card(unit.id).name;
   if (!statusCanAffect(kind, unit)) {
+    if (statusImmune(unit)) battleEffect(game, unit, source, "Status immune");
     log(game, `${source.name} has no status effect on ${unitName}.`);
     return;
   }
@@ -385,13 +392,24 @@ function damageReaction(target, amount, source, strike) {
 }
 
 function damageBeforeWard(target, amount, source, strike) {
+  if (source?.unpreventable) return amount;
   if (damageReaction(target, amount, source, strike)) return 0;
   return target.petrified ? Math.max(0, amount - 1) : amount;
 }
 
+// Share this path with the incoming-hit preview. An unpreventable hit
+// leaves Ward, temporary protection and the Emergency Barrier intact.
+function applyCardDamage(target, amount, source, strike) {
+  if (source.unpreventable) {
+    target.hp -= amount;
+    return amount;
+  }
+  return hurt(target, damageBeforeWard(target, amount, source, strike), true);
+}
+
 function hitWithCard(game, target, amount, source, strike) {
   const kind = strike ? "clash" : "hit";
-  const reaction = damageReaction(target, amount, source, strike);
+  const reaction = !source.unpreventable && damageReaction(target, amount, source, strike);
   if (reaction) {
     if (reaction === "Thawed") {
       delete target.frozenUntil;
@@ -404,7 +422,7 @@ function hitWithCard(game, target, amount, source, strike) {
   }
   const wardBefore = target.ward;
   const barrierReady=facilityReady(target,"barrier");
-  const damage = hurt(target, damageBeforeWard(target, amount, source, strike), true);
+  const damage = applyCardDamage(target, amount, source, strike);
   if(barrierReady&&!facilityReady(target,"barrier"))log(game,target.name+" triggers Emergency Barrier.");
   const absorbed = wardBefore - target.ward;
   if (amount > 0 || (strike && !strike.counter)) {
@@ -455,7 +473,8 @@ function triggerOnThaw(game, side, unit) {
 function thawTargets(game) {
   const pending = game.thaws[0];
   if (!pending) return [];
-  return game.players[other(pending.side)].board.map((unit) => unitKey(unit.uid));
+  return game.players[other(pending.side)].board.filter(unit => statusCanAffect("freeze", unit))
+    .map((unit) => unitKey(unit.uid));
 }
 
 function resumeAfterThaw(game, next) {
@@ -663,9 +682,9 @@ export function incomingDamage(game, side, move = game.window?.queue.at(-1)) {
   else if (effect?.kind === "shatter" && !isShatterable(target)) amount = effect.amount;
   else return null;
   const copy = { ...target, facilitiesUsed: [...(target.facilitiesUsed ?? [])] };
-  const damage = hurt(copy, damageBeforeWard(target, amount, source), true);
+  const damage = applyCardDamage(copy, amount, source);
   return { source: source.name, target: target.uid === undefined ? "Workshop" : card(target.id).name,
-    amount, damage, hp: target.hp, lethal: copy.hp <= 0, move };
+    amount, damage, unpreventable: !!source.unpreventable, hp: target.hp, lethal: copy.hp <= 0, move };
 }
 
 function targetLabel(game, key, effect) {
@@ -834,7 +853,7 @@ function summon(game, side, entry, target) {
   const unit = { ...entry, hp: definition.hp, items: [], boost: 0, ward: 0, fresh: true, exhausted: false };
   player.board.push(unit);
   battleEffect(game, unit, definition, "Deployed", "deploy");
-  if (game.absoluteZeroSources.size) {
+  if (game.absoluteZeroSources.size && statusCanAffect("freeze", unit)) {
     unit.thawLocked = true;
     log(game, `${definition.name} enters Frozen under Absolute Zero.`);
     battleEffect(game, unit, card("absolute-zero"), "Enters Frozen");
@@ -1126,12 +1145,22 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       game.absoluteZeroSources.add(side);
       for (const { board } of game.players) {
         for (const target of board) {
+          if (!statusCanAffect("freeze", target)) {
+            battleEffect(game, target, source, "Status immune");
+            continue;
+          }
           clearOverriddenStatuses(target);
           target.thawLocked = true;
           battleEffect(game, target, source, "Frozen · Thaw locked");
         }
       }
-      log(game, `${source.name} freezes both fields and locks thawing until ${player.name}’s next turn.`);
+      log(game, `${source.name} freezes all susceptible Units and locks thawing until ${player.name}’s next turn.`);
+      break;
+    case "boostAll":
+      for (const ally of player.board) {
+        ally.boost += amount;
+        battleEffect(game, ally, source, `+${amount} ATK`);
+      }
       break;
     case "boost":
       if (unit && (instruction.maxDeckSize === undefined || player.deck.length <= instruction.maxDeckSize)) {
@@ -1157,15 +1186,12 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       break;
     case "icicleDisaster": {
       const freeze = controlsEdelweiss(game, side);
+      let frozen = 0;
       for (const defender of enemy.board) {
         hitWithCard(game, defender, amount, source);
-        if (freeze && defender.hp > 0) {
-          applyFreeze(game, side, defender, source);
-        }
+        if (freeze && defender.hp > 0 && applyFreeze(game, side, defender, source)) frozen++;
       }
-      if (freeze && enemy.board.some((unit) => unit.hp > 0)) {
-        log(game, `${source.name} freezes the surviving Units of ${enemy.name}.`, "impact");
-      }
+      if (frozen) log(game, `${source.name} freezes ${frozen} surviving ${frozen === 1 ? "Unit" : "Units"}.`, "impact");
       break;
     }
     case "fireWall":
@@ -1265,6 +1291,16 @@ function resolveCard(game, side, entry, definition, target, returns = [], mode) 
   if (instruction.kind === "attach") {
     const bearer = findUnit(game, Number(target.slice(1))).unit;
     bearer.items.push({ ...entry, owner: side });
+    if (definition.statusImmune) {
+      const frozen = isFrozen(bearer);
+      clearOverriddenStatuses(bearer);
+      delete bearer.petrified;
+      delete bearer.sleepTurns;
+      delete bearer.frozenUntil;
+      delete bearer.thawLocked;
+      if (frozen) triggerOnThaw(game, side, bearer);
+      battleEffect(game, bearer, definition, "Status immune");
+    }
     if (definition.hpBonus) bearer.hp = definition.healOnAttach ? maxHp(bearer) : bearer.hp + definition.hpBonus;
     battleEffect(game, bearer, definition, definition.type === "Tactic" ? "Enchant attached" : "Item attached");
   } else {

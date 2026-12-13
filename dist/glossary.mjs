@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.4";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.8";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -68,6 +68,7 @@ const mechanics = [
   ["Sleep", "Restless Units are immune to Sleep. A Sleeping Unit cannot attack or block and can be sacrificed. At the end of its controller’s turns, the D6 results needed to wake are 6, 5–6, 4–6 and 3–6. It wakes automatically on the fifth turn. Reapplying Sleep restarts recovery. Lightning damage is prevented and wakes the Unit. Soaked also wakes it."],
   ["Soaked", "Each application adds one counter. At turn end, remove one if the Unit attacked or blocked. Soaked cannot affect Frozen Units. Soaked prevents Burn, Sleep and Petrify. On a Burning or Petrified Unit it removes that status without adding a counter."],
   ["Stunned", "The next attack or block attempt fails and clears Stunned. If unused, Stunned expires at the end of the Unit controller’s next turn. Reapplying it refreshes the duration. A Stunned Unit can be sacrificed."],
+  ["Status immunity", "Ribbon clears Blind, Burn, Confuse, Frozen, Petrify, Sleep, Soaked and Stunned when attached. Its bearer cannot gain those statuses while it is attached. Exhaustion, damage and other card effects still apply."],
   ["Subtype", "A descriptor such as Slime on a Unit, Potion on an Item, or Evocation on a Tactic. It appears beside the card type."],
   ["Supertype", "An additional classification shown before the card type, such as Token, Interrupt, or Unique."],
   ["Tactic", "A one-time effect card that goes to discard after resolving. Deploy it during either Deployment phase. If it has Interrupt, you can also queue it in an Interrupt window."],
@@ -78,7 +79,8 @@ const mechanics = [
   ["Unblocked", "An attacker with an open combat lane. Its combat damage goes directly to the defending Workshop."],
   ["Unique", "A supertype that limits this card to one copy per deck."],
   ["Unit", "A card that stays on the field after Deployment. Its ATK and HP govern how it fights and how much damage it can take."],
-  ["Ward", "A temporary shield for a Unit or Workshop. Ward 2 absorbs up to 2 incoming damage in total. Any leftover Ward expires at turn end."],
+  ["Unpreventable damage", "This damage bypasses Ward, Petrify, Emergency Barrier and Workshop protection without using them up. You can still cancel a pending Tactic before it resolves."],
+  ["Ward", "A temporary shield for a Unit or Workshop. Ward 2 absorbs up to 2 incoming damage in total. Any leftover Ward expires at turn end. Unpreventable damage bypasses Ward."],
   ["On Thaw", "An effect that triggers when this Unit stops being Frozen. Choose any required target when prompted."],
   ["On Leave", "Triggers when the Unit leaves the field for any reason, including defeat, sacrifice, Remove, Delete, or returning to hand."],
   ["When Defeated", "An effect that triggers when a Unit is defeated by damage or an effect such as sacrifice."],

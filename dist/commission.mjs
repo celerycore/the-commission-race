@@ -1,31 +1,40 @@
-import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.2.4";
-import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.2.7";
+import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.2.8";
+import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.2.8";
 
 export const PICK_LIMIT = 5;
 export const FINAL = 5;
 export const SAVE_KEY = "cr-grand-commission-v1";
 export const starter = id => presets.find(deck => deck.id === id);
 
-// Each opposing school brings two extra cards. Its first picks also tell the
-// Commissioner which cards complement one another if the player passes it up.
+// Each school brings two signature cards. Support cards join as the deck
+// limit grows, after reserving the school's first Unit.
 export const schools = {
   "barrier-elves": { art: "archer-barrier-elf", extras: ["brass-sentinel", "rosewood-elf"],
+    support: ["ribbon", "clockwork-kestrel"],
     picks: ["radiant-barrier-elf", "photonic-lance"], facility: "barrier" },
   "all-element": { art: "shiori-pictomancer", extras: ["prism-slime", "rosewood-elf"],
+    support: ["rally-horn"],
     picks: ["shiori-pictomancer", "codex-slime"], facility: "research" },
   "aelune-strategems": { art: "aelune", extras: ["open-contract", "elysra"],
+    support: ["magic-missile", "brass-charger"],
     picks: ["aelune", "fire-wall"], facility: "mana" },
   rush: { art: "duelist", extras: ["clockwork-swift", "elysra"],
+    support: ["rally-horn", "brass-charger"],
     picks: ["flanking-courier", "slipstream"], facility: "deploy" },
   riona: { art: "riona", extras: ["guild-pennant", "elysra"],
+    support: ["rally-horn", "clockwork-kestrel"],
     picks: ["riona", "lightning-punch"], facility: "mana" },
   control: { art: "edelweiss", extras: ["brass-sentinel", "garts-dank-ritual"],
+    support: ["magic-missile", "clockwork-kestrel"],
     picks: ["edelweiss", "icicle"], facility: "repair" },
   reclaim: { art: "evelyne", extras: ["prism-slime", "garts-dank-ritual"],
+    support: ["brass-charger"],
     picks: ["revenant", "evelyne"], facility: "medical" },
-  toolbox: { art: "astra-slime", extras: ["bottled-starlight", "rosewood-elf"],
+  toolbox: { art: "astra-slime", extras: ["magic-missile", "rosewood-elf"],
+    support: ["ribbon"],
     picks: ["backwash", "arc"], facility: "observe" },
   gart: { art: "gart", extras: ["bottled-starlight", "garts-dank-ritual"],
+    support: ["ribbon"],
     picks: ["gart", "defense-potion"], facility: "barrier" },
 };
 
@@ -104,7 +113,7 @@ export function opponentDeck(run, id) {
   recruits.forEach(add);
   // Even the smallest rival has room for both signature cards and a school Unit.
   const units = [...school.picks, ...cards].filter(key => card(key).type === "Unit" && !rivalSingles.includes(key));
-  const core = [...new Set([units[0], ...school.picks, ...units, ...cards])];
+  const core = [...new Set([units[0], ...school.picks, ...school.support, ...units, ...cards])];
   for (const key of core) if (!deck.includes(key)) add(key);
   for (const [key, n] of deckCounts(cards)) if (n === 2) add(key);
   return deck;

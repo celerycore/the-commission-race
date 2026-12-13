@@ -1,11 +1,11 @@
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.7";
-import { commissionScreens } from "./commission-ui.mjs?v=1.2.7";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.2.4";
-import { manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.7";
-import { rivalStep } from "./rival.mjs?v=1.2.7";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.2.4";
-import { mechanics } from "./glossary.mjs?v=1.2.5";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.8";
+import { commissionScreens } from "./commission-ui.mjs?v=1.2.8";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.2.8";
+import { manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.8";
+import { rivalStep } from "./rival.mjs?v=1.2.8";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.2.8";
+import { mechanics } from "./glossary.mjs?v=1.2.8";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.2.7";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.2.7";
 
@@ -347,6 +347,9 @@ function cardExplanation(definition) {
   }
   if (definition.exhaustMana) notes.push("Use Exhaust Elf in the mana panel while Rosewood Elf is ready and no longer New.");
   if (definition.auto) notes.push("Auto Ward protects this Unit at the start of your first Deployment each turn.");
+  if (definition.statusImmune) {
+    notes.push("Ribbon clears existing statuses and blocks all eight statuses while attached. It grants Ward 1 at the start of your first Deployment each turn. Exhaustion and attached effects still apply.");
+  }
   if (definition.token) {
     notes.push("This Unit is created by an effect and disappears when it leaves the field.");
   } else if (definition.type === "Unit") {
@@ -428,6 +431,11 @@ function cardExplanation(definition) {
     notes.push("On an allied Unit, Wind Blade stays attached until that Unit leaves the field, then goes to your discard. On a rival Unit or the rival Workshop, it applies its damage and goes to your discard when it resolves.");
   } else if (definition.effect?.kind === "unblockable") {
     notes.push("Choose a Wind Unit on either field. During Clash Interrupt, Wind Walk cancels any block assigned to that Unit, so its attack hits the Workshop if it can still attack. The effect expires at the end of the current turn.");
+  } else if (definition.unpreventable) {
+    notes.push("Choose whether to draw, then choose any Unit or either Workshop, including your own. You can cancel the Tactic before it resolves. If the target leaves play or the Tactic is canceled, you skip the draw.");
+    notes.push("The hit ignores Ward, Petrify, Emergency Barrier and Workshop protection. Those defenses stay available for later hits.");
+  } else if (definition.effect?.kind === "boostAll") {
+    notes.push("Only Units on your field when the Item resolves get the bonus. It stacks with other ATK bonuses.");
   } else if (definition.id === "mandatory-break") {
     notes.push("Choose whether to draw a card and select any Unit. Its Exhausted condition is checked when this Interrupt resolves. Restless prevents both Exhaustion and Sleep; the chosen draw still resolves when the target is legal.");
   } else if (definition.modes) {
@@ -452,6 +460,7 @@ function relatedMechanics(definition) {
     ["Anti-Air", /\banti-air\b/i], ["Aerial", /\baerial\b/i], ["Rush", /\brush\b/i], ["Restless", /\brestless\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
     ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["On Thaw", /\bon thaw\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
     ["Auto", /\bauto\b/i], ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i], ["Unblockable", /\bcan[’']t be blocked\b/i],
+    ["Status immunity", /immunity to all statuses/i], ["Unpreventable damage", /unpreventable damage/i],
     ["Star Unit", /\bstar unit\b/i],
     ["Attune", /\battune\b/i],
     ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i], ["Delete", /\bdelete\b/i],
@@ -850,11 +859,13 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     ].filter(Boolean);
     const attachments = unit.items.map(({ id }) => {
       const attached = card(id);
-      const bonus = attached.preventsCombat ? "Can’t attack or block" : attached.hpBonus ? `+${attached.hpBonus} HP` : `+${attached.effect.amount} ATK`;
+      const bonus = attached.statusImmune ? "Status immune" : attached.preventsCombat ? "Can’t attack or block"
+        : attached.hpBonus ? `+${attached.hpBonus} HP` : `+${attached.effect.amount} ATK`;
       const onLeave = attached.onBearerLeaveDamage ? " · On Leave" : "";
       const auto = bearerAutoEffect(attached, unit);
       const ward = auto?.kind === "selfWard" ? ` · Auto Ward ${auto.amount}` : "";
-      return `<small>${escape(attached.name)} · ${bonus}${onLeave}${ward}</small>`;
+      const label = escape(`${attached.name} · ${bonus}${onLeave}${ward}`);
+      return `<small title="${label}">${label}</small>`;
     }).join(" ");
     const attack = power(unit, game);
     const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${statuses.length ? ", " + statuses.join(", ") : ""}, ${player.name}, slot ${index + 1}`;
@@ -956,6 +967,7 @@ function inspector(side, chosen, choices) {
       <div class="inspector-copy">
         <p class="inspector-type">${escape(typeLine(definition))}</p>
         ${definition.type === "Unit" ? cardStats(unit ? power(unit, game) : definition.attack, unit?.hp ?? definition.hp) : ""}
+        ${unit?.items?.some(item => card(item.id).statusImmune) ? '<p class="card-rule">Ribbon · Status immune · Auto Ward 1</p>' : ""}
         ${definition.rule ? `<p class="card-rule" tabindex="0">${formatCardRule(definition.rule)}</p>` : ""}
         ${detailsButton(definition, entry.specialArt, entry.soaked)}
       </div>
@@ -1169,7 +1181,11 @@ function decisionClock() {
 const alertedMoves = new WeakSet();
 
 function warningText(hit) {
-  return `${hit.source} · ${hit.target} · ${hit.damage} damage${hit.lethal ? " · Lethal" : ""}`;
+  return `${hit.source} · ${hit.target} · ${damageText(hit)}`;
+}
+
+function damageText(hit) {
+  return `${hit.damage} ${hit.unpreventable ? "unpreventable " : ""}damage${hit.lethal ? " · Lethal" : ""}`;
 }
 
 function queueText(queue) {
@@ -1249,7 +1265,8 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         if (notice.hit) {
           const { damage, hp, amount, lethal } = notice.hit;
           title = `${lethal ? "Lethal hit" : "Incoming hit"} · ${hp} → ${Math.max(0, hp - damage)} HP`;
-          if (!chosen) prompt = `${amount > damage ? (amount - damage) + " prevented · " : ""}Interrupt now or pass`;
+          if (!chosen) prompt = notice.hit.unpreventable ? "Cancel to stop the hit" :
+            `${amount > damage ? (amount - damage) + " prevented · " : ""}Interrupt now or pass`;
         }
         controls = button("choose-playable", notice.action.startsWith("Counter") ? "Counter" : "Interrupt", {
           disabled: !choices.length, primary: true, accessible: notice.action, key: "choose-playable",
@@ -1634,8 +1651,11 @@ function cardReveal(arena, step, side) {
   }
   const kind = cardEffect(definition, move.mode)?.kind;
   let detail = definition.rule.split("\n")[0].replace(/^You must be Wind attuned to deploy this card\. /, "");
-  if (hitPreview) {
-    detail = `${hitPreview.damage} damage${hitPreview.lethal ? " · Lethal" : ""}`;
+  if (definition.unpreventable) {
+    detail = `${hitPreview ? damageText(hitPreview) : "1 unpreventable damage"} · ${move.modeLabel}`;
+    panel.classList.add("damage");
+  } else if (hitPreview) {
+    detail = damageText(hitPreview);
     panel.classList.add("damage");
   } else if (kind === "cancelOrRemove") detail = "";
   else if (kind === "mandatoryBreak") detail = `Exhaust or apply Sleep · ${move.modeLabel}`;

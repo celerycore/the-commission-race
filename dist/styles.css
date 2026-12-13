@@ -2258,3 +2258,6 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   }
   @keyframes roll-result { from { opacity: 0; translate: 0 .28em; } to { opacity: 1; translate: 0; } }
 }
+
+/* Keep the emblem visible in shallow card crops, including field replays. */
+.card-art img[src*="/guild-gear.svg"] { object-position: center 43%; }
