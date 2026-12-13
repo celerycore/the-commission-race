@@ -166,10 +166,15 @@ test("chooses repeatable mana before using a one-shot source", () => {
 
 test("casts Elysra as a real Anti-Air blocker rather than deleting her for a one-point hit", () => {
   const g = position([guide,"wind-arrow"], 3);
-  unit(g, 0, "clockwork-swift", {ward: 1});
+  const swift = unit(g, 0, "clockwork-swift", {ward: 1});
   lockDeployment(g);
   respond(g);
+  assert.deepEqual(g.players[1].hand.map(e => e.id), [guide,"wind-arrow"]);
+  assert.ok(lockAttacks(g, [swift.uid]));
+  respond(g);
   assert.equal(g.players[1].board[0]?.id, guide);
+  assert.ok(rivalStep(g));
+  assert.equal(g.blocks[0].attack, swift.uid);
 });
 
 test("combines mana to finish the enemy Workshop with an Interrupt before combat", () => {

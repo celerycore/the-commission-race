@@ -40,7 +40,7 @@ function rateEffect(game, side, option, key, returns = []) {
       if (key === workshopKey(side) || mine.board.includes(target)) return 0;
       const damage = kind === "fireball" ? fireballDamage(mine.mana - option.cost) : amount;
       if (isFrozen(target) && option.definition.element === "Fire") return 0;
-      if (!target && game.commission && option.definition.type === "Tactic") {
+      if (!target && option.definition.type === "Tactic") {
         const players = [...game.players];
         players[side] = { ...mine, mana: mine.mana - option.cost };
         const hit = incomingDamage({ ...game, players, window: null }, 1 - side,
@@ -98,8 +98,7 @@ function rateEffect(game, side, option, key, returns = []) {
       return mine.board.reduce((sum, unit) => sum + (answerThreat(game, unit) ? 2 : lead?.side !== side && lead?.target === unitKey(unit.uid) ? 2 : 0), 0);
     }
     case "ward": {
-      const lead = game.commission ? game.window?.queue.at(-1) :
-        game.window?.lane === "tactic-response" ? game.window.queue[0] : null;
+      const lead = game.window?.queue.at(-1);
       const threat = lead && effectForTarget(game, lead.side, cardEffect(card(lead.entry.id), lead.mode), lead.target);
       const directDamage = ["damage", "fireball"].includes(threat?.kind) ||
         (threat?.kind === "shatter" && target && !isShatterable(target));
@@ -107,7 +106,7 @@ function rateEffect(game, side, option, key, returns = []) {
       const sweep = target && (["icicleDisaster", "fireWall", "galeVolley"].includes(threat?.kind) ||
         (threat?.kind === "shatterstorm" && !isShatterable(target) && !lead.returns?.includes(key)));
       if (direct || sweep) {
-        if (game.commission && direct && !incomingDamage(game, side, lead)?.damage) return 0;
+        if (direct && !incomingDamage(game, side, lead)?.damage) return 0;
         if (isFrozen(target) && card(lead.entry.id).element === "Fire") return 0;
         const ward = (target ?? mine).ward;
         const damage = threat.kind === "fireball" ? fireballDamage(resolutionMana(game, lead.side)) : threat.amount;
@@ -115,13 +114,10 @@ function rateEffect(game, side, option, key, returns = []) {
         return prevented ? 2 + prevented : 0;
       }
       if (!target) return game.attacks.length && game.active !== side ? 2.4 : 0;
-      const preparing = game.window?.lane === "deployment" && (game.active === side
-        ? eligibleAttackers(game).includes(target) : !target.exhausted);
-      return involved ? 3 + power(target, game) / 2 : preparing ? 1.7 : 0;
+      return involved ? 3 + power(target, game) / 2 : 0;
     }
     case "boost": {
-      const canAttackLater = game.window?.lane === "deployment" && game.active === side && eligibleAttackers(game).includes(target);
-      return involved ? 4 : canAttackLater ? 2.4 : 0;
+      return involved ? 4 : 0;
     }
     case "unblockable": {
       if (!target || !mine.board.includes(target) || game.active !== side || target.unblockable ||
@@ -248,14 +244,11 @@ function rateEffect(game, side, option, key, returns = []) {
   }
 }
 
-function bestPlay(game, side, funds = game.players[side].mana, passing = null) {
+function bestPlay(game, side, { funds, passing, reserve, forecast }, sources, expense) {
   const mine = game.players[side];
   const rival = game.players[1 - side];
   const choices = playable(game, side);
-  const reserve = isDeploymentPhase(game.phase) && rival.board.length > 0 && mine.hand
-    .filter((entry) => card(entry.id).interrupt && card(entry.id).effect?.kind !== "usableMana")
-    .map((entry) => manaCost(mine, card(entry.id)))
-    .filter((cost) => cost <= mine.mana).sort((a, b) => a - b)[0];
+  const combat = game.window?.lane === "pre-block" || game.window?.lane === "clash";
   let best = null;
   const plays = choices.flatMap((option) => option.modes
     ? option.modes.map(({ id, targets }) => ({ ...option, mode: id, targets })) : [option]);
@@ -264,7 +257,7 @@ function bestPlay(game, side, funds = game.players[side].mana, passing = null) {
     if (definition.effect?.kind === "usableMana") continue;
     // Fireball converts remaining mana into damage. Funding a counter with
     // Interrupt mana can also preserve the damage of our pending Fireball.
-    if (mine.mana > funds && option.cost <= funds && definition.effect?.kind !== "fireball" &&
+    if (!reserve && mine.mana > funds && option.cost <= funds && definition.effect?.kind !== "fireball" &&
         !(game.window?.resumePhase && game.active === side && game.window.queue[0].entry.id === "fireball")) continue;
     const returns = option.returnTargets?.filter((key) => {
       const unit = targetUnit(game, key);
@@ -283,7 +276,7 @@ function bestPlay(game, side, funds = game.players[side].mana, passing = null) {
     }
     const removedEnemy = definition.enter?.kind === "removeExhaustedOrDraw"
       && rival.board.includes(targetUnit(game, target));
-    const manaPenalty = option.cost * 0.23 + (reserve && mine.mana - option.cost < reserve ? 1.6 : 0);
+    const manaPenalty = option.cost * 0.23;
     let paymentPenalty = manaPenalty;
     let deletions = [];
     if (option.deleteCosts) {
@@ -310,12 +303,33 @@ function bestPlay(game, side, funds = game.players[side].mana, passing = null) {
     const move = { uid: option.entry.uid, target, sacrifices, returns, deletions, mode: option.mode };
     let score = impact + enterScore + wardScore + (removedEnemy ? 2 : 0) - paymentPenalty
       + (sacrifices.length ? sacrificeScore : 0);
+    const cost = deletions.length ? 0 : option.cost;
+    const effect = cardEffect(definition, option.mode);
+    const directWin = target === workshopKey(1 - side) && impact >= 30;
+    if (forecast) {
+      const unit = targetUnit(game, target);
+      if (target === workshopKey(1 - side)) continue;
+      if (game.window.lane === "clash" && rival.board.includes(unit) && !answerThreat(game, unit)) continue;
+    }
     if (passing !== null) {
       const delta = windowOutcome(game, side, move) - passing;
       // A random removal with multiple targets cannot guarantee a rescue.
-      score += target === RANDOM_ENEMY_UNIT && rival.board.length > 1 ? Math.min(0, delta) : delta;
+      const gain = target === RANDOM_ENEMY_UNIT && rival.board.length > 1 ? Math.min(0, delta) : delta;
+      if (forecast && gain <= 0) continue;
+      if (combat && gain <= 0 && definition.type !== "Unit" &&
+          ["ward", "windWall", "boost", "blind", "blindAll", "radiantBarrier"].includes(effect?.kind)) continue;
+      score += gain;
     }
-    if (score > 0.9 && (!best || score > best.score)) best = { ...move, score };
+    if (reserve && !directWin) {
+      // A Deployment discount can only be used once. Mana paid now consumes
+      // the current window's Usable Mana before touching the amount held back.
+      const discount = reserve.discount && definition.type === "Unit" && !deletions.length ? 1 : 0;
+      const breaksPlan = reserve.ids.has(move.uid) || mine.mana - cost < reserve.mana + discount ||
+        sources.some(action => reserve.ids.has(action.uid)) || deletions.some(uid => reserve.ids.has(uid)) ||
+        sacrifices.some(key => reserve.ids.has(Number(key.slice(1))));
+      if (breaksPlan && score - expense <= reserve.score) continue;
+    }
+    if (score > 0.9 && (!best || score > best.score)) best = { ...move, cost, score, unit: definition.type === "Unit" };
   }
   return best;
 }
@@ -343,18 +357,29 @@ function planningCopy(game, side) {
 function windowOutcome(game, side, move) {
   const trial = planningCopy(game, side);
   if (move && !executePlay(trial, move)) return -Infinity;
-  while (trial.phase === "interrupt") passInterrupt(trial);
+  passWindow(trial);
   // Before blocks, account for new blockers and the cost of exhausting one
   // for mana. Project an uncontested Clash using the normal blocking choices.
   if (trial.phase === "block") {
     lockBlocks(trial, buildBlocks(trial));
-    while (trial.phase === "interrupt") passInterrupt(trial);
+    passWindow(trial);
   }
   if (trial.phase === "over") {
     if (trial.winner === null) return -50;
-    return trial.winner === side ? 150 : -150;
+    if (trial.winner === side) return 150;
+    // Keep partial defenses distinguishable if it takes both windows to survive.
+    return -150 + trial.players[side].hp;
   }
-  return trial.players[side].hp - trial.players[1 - side].hp;
+  const loss = owner => {
+    const after = trial.players[owner];
+    let value = game.players[owner].hp - after.hp;
+    if (game.attacks.length) for (const unit of game.players[owner].board) {
+      const survivor = after.board.find(u => u.uid === unit.uid);
+      value += survivor ? (unit.hp - survivor.hp) * 0.35 : 1 + card(unit.id).cost * 0.6;
+    }
+    return value;
+  };
+  return loss(1 - side) - loss(side);
 }
 
 function manaOptions(game, side) {
@@ -370,21 +395,23 @@ function manaOptions(game, side) {
 // Each source is Unique and consumed or exhausted by its action. Search through
 // affordable sequences, including ones where the Ritual isn't affordable yet.
 // Return only the first step so priority, counters and saved duels are respected.
-function planPlay(game, side) {
-  const beforeBlocks = game.window?.lane === "pre-block";
-  if (!game.commission && !beforeBlocks) return bestPlay(game, side);
+function findPlay(game, side, reserve = null, forecast = false) {
   const funds = game.players[side].mana;
-  const pending = game.window && (game.window.queue.length || game.window.lane === "clash" || beforeBlocks);
+  const pending = game.window && (game.window.queue.length || game.window.lane === "clash" || game.window.lane === "pre-block");
   const passing = pending ? windowOutcome(game, side) : null;
-  if (!game.commission) return bestPlay(game, side, funds, passing);
+  const context = { funds, passing, reserve, forecast };
   let chosen = null;
-  let score = 0.9;
-  function consider(state, first, expense) {
-    const move = bestPlay(state, side, funds, passing);
-    if (move && move.score - expense > score) {
-      score = move.score - expense;
-      chosen = first ?? move;
+  function consider(state, expense, sources) {
+    const move = bestPlay(state, side, context, sources, expense);
+    if (move && move.score - expense > (chosen?.score ?? 0.9)) {
+      const p = state.players[side];
+      // Reserve the cost to start a Ritual, never its leftover Usable Mana.
+      const mana = funds - p.mana + Math.max(move.cost, p.usableMana ?? 0);
+      const steps = [...sources, move];
+      chosen = { steps, score: move.score - expense, mana, discount: p.deploymentDiscount && move.unit,
+        ids: new Set(steps.map(step => step.uid)) };
     }
+    if (!game.commission) return;
     for (const action of manaOptions(state, side)) {
       const trial = planningCopy(state, side);
       if (!executePlay(trial, action)) continue;
@@ -394,11 +421,85 @@ function planPlay(game, side) {
       if (actor(trial) !== side || state.phase !== trial.phase) continue;
       const blocking = action.kind === "exhaust" && state.blocks.some(pair => pair.block === action.uid);
       const cost = action.kind === "delete" ? 1.8 : action.kind === "ritual" ? 0.8 : blocking ? 4 : 0.3;
-      consider(trial, first ?? action, expense + cost);
+      consider(trial, expense + cost, [...sources, action]);
     }
   }
-  consider(game, null, 0);
+  consider(game, 0, []);
   return chosen;
+}
+
+function passWindow(trial) {
+  while (trial.phase === "interrupt") passInterrupt(trial);
+}
+
+function hasInterrupt(player, held) {
+  return player.hand.some(({id, uid}) =>
+    !held?.has(uid) && card(id).interrupt && card(id).effect?.kind !== "usableMana");
+}
+
+// Forecast only our own legal decisions. Unknown opposing plays are passes.
+// If the same trick works in either window, wait to see the actual blockers.
+function forecastWindow(trial, side) {
+  if (actor(trial) !== side) passInterrupt(trial);
+  return findPlay(trial, side, null, true);
+}
+
+function forecastClash(trial, side) {
+  if (trial.phase !== "block") return null;
+  lockBlocks(trial, buildBlocks(trial));
+  const plan = forecastWindow(trial, side);
+  passWindow(trial);
+  return plan;
+}
+
+function forecastCombat(trial, side) {
+  if (trial.phase === "block") return forecastClash(trial, side);
+  if (trial.phase !== "attack") return null;
+  lockAttacks(trial, attackIds(trial));
+  if (trial.phase !== "interrupt") return null;
+  const early = forecastWindow(trial, side);
+  // Try both windows in sequence on a separate board. This spends each
+  // source once, expires Usable Mana and rechecks targets after blocks.
+  let both = null;
+  if (early && hasInterrupt(trial.players[side], early.ids)) {
+    const follow = planningCopy(trial, side);
+    for (const step of early.steps) executePlay(follow, step);
+    passWindow(follow);
+    const late = forecastClash(follow, side);
+    if (late) both = { ids: new Set([...early.ids, ...late.ids]), mana: early.mana + late.mana,
+      score: early.score + late.score, discount: early.discount || late.discount };
+  }
+  passWindow(trial);
+  const late = forecastClash(trial, side);
+  const first = both ?? early;
+  return !first || late && late.score >= first.score ? late : first;
+}
+
+function combatReserve(game, side) {
+  const lane = game.window?.lane;
+  if (lane === "clash" || !hasInterrupt(game.players[side])) return null;
+  // There is no reason to save mana through our own next refill.
+  if (game.active !== side && (lane === "post-deployment" || game.window?.resumePhase === "post-deploy")) return null;
+  const trial = planningCopy(game, side);
+  passWindow(trial);
+  if (trial.phase === "deploy") {
+    lockDeployment(trial);
+    passWindow(trial);
+  }
+  const current = forecastCombat(trial, side);
+  if (lane === "pre-block" || game.active !== side) return current;
+  // Ordinary mana carries through the opponent's turn. Let the engine clear
+  // temporary mana, ready exhausted enemies and expire end-of-turn effects.
+  if (trial.phase === "post-deploy") {
+    lockDeployment(trial);
+    passWindow(trial);
+  }
+  if (trial.active !== side && (trial.phase === "attune" || trial.phase === "deploy")) {
+    trial.phase = "attack";
+    const defense = forecastCombat(trial, side);
+    if (defense && (!current || defense.score > current.score)) return defense;
+  }
+  return current;
 }
 
 function buildBlocks(game) {
@@ -419,6 +520,25 @@ function buildBlocks(game) {
     chosen.push({ attack: attacker.uid, block: blocker.uid });
   }
   return chosen;
+}
+
+function attackIds(game) {
+  const side = game.active;
+  const player = game.players[side];
+  const ready = eligibleAttackers(game).filter((unit) => power(unit, game) > 0 && unit.stunnedUntil == null);
+  const rival = game.players[1 - side];
+  const blocks = eligibleBlockers(game);
+  const urgent = rival.hp <= ready.reduce((sum, unit) => sum + power(unit, game), 0) || ready.length > blocks.length;
+  const army = urgent ? ready : ready.filter((unit) => unit.unblockable ||
+    blocks.filter((blocker) => canBlockAttacker(blocker, unit)).every((blocker) => power(unit, game) >= blocker.hp + wardWhenBlocking(blocker) || unit.hp + unit.ward > power(blocker, game)));
+  // Keep a mana producer ready for a response if we are one mana short.
+  // Still attack with it when its damage could finish the Workshop.
+  const canFinish = army.reduce((sum, unit) => sum + power(unit, game), 0) >= rival.hp + rival.ward;
+  const keepReady = game.commission && !canFinish && player.hand.some(({ id }) => {
+    const c = card(id);
+    return c.interrupt && c.effect?.kind !== "usableMana" && manaCost(player, c) === player.mana + 1;
+  });
+  return army.filter(unit => !keepReady || !card(unit.id).exhaustMana).map(unit => unit.uid);
 }
 
 function rivalStep(game) {
@@ -452,10 +572,12 @@ function rivalStep(game) {
         const f=available.find(o=>o.id==="repair"||o.id==="medical"||o.id==="research"||o.id==="observe"&&o.target==="keep"||o.id==="deploy"&&player.hand.some(e=>card(e.id).type==="Unit"&&manaCost(player,card(e.id))>0&&manaCost(player,card(e.id))<=player.mana+1)||o.id==="mana"&&player.hand.some(e=>manaCost(player,card(e.id))===player.mana+1));
         if(f)return useFacility(game,f.id,f.target);
       }
-      const best = planPlay(game, side);
-      if (best) return executePlay(game, best);
+      const reserve = combatReserve(game, side);
+      const best = findPlay(game, side, reserve);
+      if (best) return executePlay(game, best.steps[0]);
       if (game.phase === "post-deploy" && player.deck.length) {
-        const [entry] = recyclable(game, side);
+        const entry = recyclable(game, side).find(e => !reserve ||
+          (!reserve.ids.has(e.uid) && player.mana - card(e.id).recycleCost >= reserve.mana));
         if (entry) return recycle(game, entry.uid);
       }
       return isDeploymentPhase(game.phase) ? lockDeployment(game) : passInterrupt(game);
@@ -480,22 +602,7 @@ function rivalStep(game) {
       const [target] = thawTargets(game).sort((a, b) => value(b) - value(a));
       return resolveThaw(game, target);
     }
-    case "attack": {
-      const ready = eligibleAttackers(game).filter((unit) => power(unit, game) > 0 && unit.stunnedUntil == null);
-      const rival = game.players[1 - side];
-      const blocks = eligibleBlockers(game);
-      const urgent = rival.hp <= ready.reduce((sum, unit) => sum + power(unit, game), 0) || ready.length > blocks.length;
-      const army = urgent ? ready : ready.filter((unit) => unit.unblockable ||
-        blocks.filter((blocker) => canBlockAttacker(blocker, unit)).every((blocker) => power(unit, game) >= blocker.hp + wardWhenBlocking(blocker) || unit.hp + unit.ward > power(blocker, game)));
-      // Keep a mana producer ready for a response if we are one mana short.
-      // Still attack with it when its damage could finish the Workshop.
-      const canFinish = army.reduce((sum, unit) => sum + power(unit, game), 0) >= rival.hp + rival.ward;
-      const keepReady = game.commission && !canFinish && player.hand.some(({ id }) => {
-        const c = card(id);
-        return c.interrupt && c.effect?.kind !== "usableMana" && manaCost(player, c) === player.mana + 1;
-      });
-      return lockAttacks(game, army.filter(unit => !keepReady || !card(unit.id).exhaustMana).map(unit => unit.uid));
-    }
+    case "attack": return lockAttacks(game, attackIds(game));
     case "block": return lockBlocks(game, buildBlocks(game));
     default: return false;
   }
