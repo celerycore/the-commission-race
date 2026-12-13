@@ -336,7 +336,9 @@ function rollArtwork(definition, random) {
   if (!definition.specialArt && !definition.alternateArt) return false;
   const roll = random(), special = definition.specialArt?.chance ?? 0;
   if (roll < special) return true;
-  if (roll < special + (definition.alternateArt?.chance ?? 0)) return "alternate";
+  const rare = special + (definition.alternateSpecialArt?.chance ?? 0);
+  if (roll < rare) return "alternate-special";
+  if (roll < rare + (definition.alternateArt?.chance ?? 0)) return "alternate";
   return false;
 }
 function putDeckCardInHand(game, player, entry) {

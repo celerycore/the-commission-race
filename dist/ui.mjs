@@ -84,7 +84,7 @@ const phaseTitle = {
 
 function button(action, label, { value, disabled = false, primary = false, pressed, key, accessible, specialArt, soaked } = {}) {
   return `<button type="button" data-action="${action}" ${value === undefined ? "" : `data-value="${escape(value)}"`}
-    ${specialArt === "alternate" ? 'data-special-art="alternate"' : specialArt ? "data-special-art" : ""}
+    ${specialArt === "alternate-special" ? 'data-special-art="alternate-special"' : specialArt === "alternate" ? 'data-special-art="alternate"' : specialArt ? "data-special-art" : ""}
     ${soaked ? "data-soaked" : ""}
     ${key ? `data-key="${escape(key)}"` : ""} ${primary ? 'class="primary"' : ""} ${disabled ? "disabled" : ""}
     ${accessible ? `aria-label="${escape(accessible)}"` : ""}
@@ -109,7 +109,7 @@ function mark(element, { iconOnly = false } = {}) {
 
 function detailsButton(definition, specialArt, soaked) {
   return `<button type="button" class="card-info-button" data-action="card-details"
-    ${specialArt === "alternate" ? 'data-special-art="alternate"' : specialArt ? "data-special-art" : ""}
+    ${specialArt === "alternate-special" ? 'data-special-art="alternate-special"' : specialArt === "alternate" ? 'data-special-art="alternate"' : specialArt ? "data-special-art" : ""}
     ${soaked ? "data-soaked" : ""}
     data-value="${escape(definition.id)}" aria-label="Details for ${escape(definition.name)}"><span class="info-icon" aria-hidden="true">ⓘ</span> <span class="info-label">Details</span></button>`;
 }
@@ -137,6 +137,7 @@ function fieldAbilityIcons(definition, showLabels = false) {
 }
 
 function artPath(definition, specialArt, soaked) {
+  if (specialArt === "alternate-special" && definition.alternateSpecialArt) return definition.alternateSpecialArt.path;
   if (specialArt === "alternate" && definition.alternateArt) return definition.alternateArt.path;
   if (soaked) {
     if (specialArt && definition.specialArt?.soakedPath) return definition.specialArt.soakedPath;
@@ -401,7 +402,7 @@ function showFullCardArt(id, specialArt, soaked) {
   const definition = card(id);
   if (!definition || !cardDetails.open || fullCardArt.open) return;
   fullArtTitle.textContent = definition.name;
-  const label = `${soaked ? "Soaked " : ""}${specialArt === "alternate" ? "Alternate artwork" : specialArt ? "Special artwork" : "Artwork"} for ${definition.name}`;
+  const label = `${soaked ? "Soaked " : ""}${specialArt === "alternate-special" ? "Alternate Special artwork" : specialArt === "alternate" ? "Alternate artwork" : specialArt ? "Special artwork" : "Artwork"} for ${definition.name}`;
   const path = artPath(definition, specialArt, soaked);
   fullArtContent.innerHTML = path
     ? `<img src="${escape(path)}" alt="${escape(label)}" onerror="this.replaceWith(document.createTextNode('Artwork unavailable.'))">`
@@ -1566,8 +1567,8 @@ document.addEventListener("click", (event) => {
   const { action, value } = target.dataset;
   const uid = Number(value);
   switch (action) {
-    case "card-details": showCardDetails(value, (target.dataset.specialArt === "alternate" ? "alternate" : target.hasAttribute("data-special-art")), target.hasAttribute("data-soaked")); return;
-    case "full-card-art": showFullCardArt(value, (target.dataset.specialArt === "alternate" ? "alternate" : target.hasAttribute("data-special-art")), target.hasAttribute("data-soaked")); return;
+    case "card-details": showCardDetails(value, (target.dataset.specialArt || target.hasAttribute("data-special-art")), target.hasAttribute("data-soaked")); return;
+    case "full-card-art": showFullCardArt(value, (target.dataset.specialArt || target.hasAttribute("data-special-art")), target.hasAttribute("data-soaked")); return;
     case "rules": rules.showModal(); return;
     case "glossary": renderGlossary(); glossary.showModal(); return;
     case "sound":

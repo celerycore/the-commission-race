@@ -361,7 +361,11 @@ const cards = [
     { interrupt: true, enter: { kind: "ward", amount: 2, target: "ally" } }),
   unit("gart", "Gart Bernstein, Master Alchemist", "Dark", 4, 2, 4, "Alchemist",
     "On Deploy, return your most recently discarded Item to your hand.",
-    { ...namedCharacter("gart"), art: "./art/gart-bernstein.webp", enter: { kind: "recoverLatest", cardType: "Item" } }),
+    { ...namedCharacter("gart"), art: "./art/gart-regular.webp",
+      specialArt: { chance: 0.01, path: "./art/gart-special.webp" },
+      alternateSpecialArt: { chance: 0.01, path: "./art/gart-alternate-special.webp" },
+      alternateArt: { chance: 0.23, path: "./art/gart-alternate.webp" },
+      enter: { kind: "recoverLatest", cardType: "Item" } }),
   {
     id: "defense-potion", name: "Gart’s Defense Potion", element: "Light", type: "Item", subtype: "Potion", cost: 1, interrupt: true,
     rule: "Give an allied Unit or your Workshop Ward 2 this turn, then discard this Item.",
