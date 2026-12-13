@@ -42,6 +42,15 @@
 .gc-all-element .gc-art img, .gc-toolbox .gc-art img { object-position: center; }
 .gc-riona .gc-art img { object-position: center 10%; }
 .gc-reclaim .gc-art img { object-position: center 19%; }
+.gc-riki-edelweiss .gc-art { background: #ebc783; }
+.gc-riki-edelweiss .gc-art img {
+  position: absolute; width: 100%; inset: 0 auto 0 -25%; object-position: center top;
+  clip-path: polygon(0 0, 80% 0, 70% 100%, 0 100%);
+}
+.gc-riki-edelweiss .gc-art img + img {
+  left: 35%; width: 125%;
+  clip-path: polygon(calc(16% + 2px) 0, 100% 0, 100% 100%, calc(8% + 2px) 100%);
+}
 .gc-copy { display: flex; flex-direction: column; gap: .6rem; padding: 1rem; flex: 1; }
 .gc-copy h3 { font: 500 clamp(1.35rem, 2vw, 1.7rem)/1.1 var(--serif); color: #ffebc8; }
 .gc-copy p, .gc-gains, .gc-history { color: #ccdad6; font-size: .91rem; }

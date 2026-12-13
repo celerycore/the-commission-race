@@ -1,7 +1,7 @@
-import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.2.8";
-import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.2.8";
+import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.2.9";
+import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.2.9";
 import { rivalSingles, budget, deckLimit, editLimit, editedDeck, FINAL, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
-  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.2.8";
+  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.2.9";
 
 const workshops = config => [`${20 + config.reinforce} HP`, ...config.modules.map(id => FACILITIES[id].name)].join(" · ");
 const cardNames = ids => [...deckCounts(ids)].map(([id, n]) =>
@@ -46,10 +46,11 @@ export function commissionScreens({ button, mark, cardArt }) {
 
   function portrait(id, info, controls, extra = "") {
     const school = schools[id];
-    const img = id === "final" ? "velmira-vaelthorne" : school.art;
+    const art = id === "final" ? "velmira-vaelthorne" : school.art;
+    const images = [art].flat().map(key => `<img src="${card(key).art}" alt="">`).join("");
     const role = id === "final" ? "Final duel" : starter(id).role;
     return `<article class="gc-portrait gc-${id}">
-      <div class="gc-art"><img src="${card(img).art}" alt=""><span>${role}</span></div>
+      <div class="gc-art">${images}<span>${role}</span></div>
       <div class="gc-copy"><h3>${opponentName(id)}</h3>${info}${extra}
       <div class="gc-actions">${controls}</div></div></article>`;
   }
@@ -99,7 +100,7 @@ export function commissionScreens({ button, mark, cardArt }) {
         const info = `<p>${workshops(opponentConfig(run, id))}</p>`;
         const extras = last
           ? `<p>Your rival started with ${starter(run.starter).name} and recruited from the four paths you passed up.</p>`
-          : `<p><b>Signature cards</b> ${cardNames(schools[id].extras)}</p>
+          : `<p><b>Signature cards</b> ${cardNames(schools[id].extras.length ? schools[id].extras : schools[id].picks)}</p>
             <p class="gc-forecast"><b>If you fight here, the Commissioner gets</b>${cardNames(rivalPicks(run, passed))}</p>`;
         return portrait(id, info, action("inspect", `View ${opponentDeck(run, id).length} cards`, id) +
           action("fight", last ? "Start final" : "Start duel", id, { primary: true, accessible: "Fight " + opponentName(id) }), extras);

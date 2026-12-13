@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { card, copyLimit, presets, ELEMENTS } from "../dist/cards.mjs?v=1.2.8";
+import { card, copyLimit, presets, ELEMENTS } from "../dist/cards.mjs?v=1.2.9";
 import { newGame, playable, play, rollArtwork, canBlockAttacker, lockBlocks, combatLanes, unitKey, workshopKey } from "../dist/game.mjs";
 import { catalogEntry } from "../dist/card-catalog.mjs";
 function duel() {

@@ -1,13 +1,14 @@
-import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.2.8";
-import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.2.8";
+import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.2.9";
+import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.2.9";
 
 export const PICK_LIMIT = 5;
 export const FINAL = 5;
+const ROUTE_SIZE = 2 * (FINAL - 1);
 export const SAVE_KEY = "cr-grand-commission-v1";
 export const starter = id => presets.find(deck => deck.id === id);
 
-// Each school brings two signature cards. Support cards join as the deck
-// limit grows, after reserving the school's first Unit.
+// Fill the three opening slots after the required singles with a school's
+// extras and first picks. Support cards join as the deck limit grows.
 export const schools = {
   "barrier-elves": { art: "archer-barrier-elf", extras: ["brass-sentinel", "rosewood-elf"],
     support: ["ribbon", "clockwork-kestrel"],
@@ -36,6 +37,9 @@ export const schools = {
   gart: { art: "gart", extras: ["bottled-starlight", "garts-dank-ritual"],
     support: ["ribbon"],
     picks: ["gart", "defense-potion"], facility: "barrier" },
+  "riki-edelweiss": { art: ["riki", "edelweiss"], extras: [],
+    support: ["wind-blade", "mega-tornado", "shatterstorm", "shatter"],
+    picks: ["riki", "edelweiss", "elu-guild-assistant"], facility: "deploy" },
 };
 
 // Optional objectives are scored only after a win and never change the duel.
@@ -69,7 +73,7 @@ export function starterOffers(random = Math.random) {
 export function beginRun(id, random = Math.random) {
   const deck = starter(id).cards;
   const run = {
-    starter: id, route: shuffle(Object.keys(schools).filter(key => key !== id), random),
+    starter: id, route: shuffle(Object.keys(schools).filter(key => key !== id), random).slice(0, ROUTE_SIZE),
     goals: shuffle(Object.keys(goals), random),
     deck: [...deck], history: [], config: normalizeConfig(), phase: "route",
   };
@@ -269,7 +273,7 @@ export function restoreRun(json) {
   try {
     const run = JSON.parse(json);
     if (!run || !starter(run.starter) || !Array.isArray(run.route) ||
-        run.route.length !== 8 || new Set([run.starter, ...run.route]).size !== 9 ||
+        run.route.length !== ROUTE_SIZE || new Set([run.starter, ...run.route]).size !== ROUTE_SIZE + 1 ||
         !run.route.every(id => Object.hasOwn(schools, id)) ||
         !validCommissionDeck(run.deck) || !validCommissionDeck(run.rival) ||
         !Array.isArray(run.history) || run.history.length > FINAL ||

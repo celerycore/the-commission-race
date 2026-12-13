@@ -543,6 +543,16 @@ const presets = [
       ["sentry", 2], ["clayguard", 2], ["automaton", 1], ["marble-golem", 1],
     ]),
   },
+  {
+    id: "riki-edelweiss", name: "Riki & Edelweiss", role: "Wind / Ice Assassins",
+    plan: "Attune Wind and Ice, then use Elu to find Riki or Edelweiss. With Edelweiss on the field, Icicle Disaster freezes survivors. Use Riki to return allies to safety before Shatterstorm deletes Frozen Units.",
+    cards: expand([
+      ["riki", 2], ["edelweiss", 2], ["elu-guild-assistant", 1],
+      ["windrunner", 2], ["familiar", 2], ["glider", 2], ["adept", 2],
+      ["wind-blade", 2], ["stasis", 2], ["icicle", 1], ["shatter", 1],
+      ["mega-tornado", 1], ["shatterstorm", 1],
+    ]),
+  },
 ];
 
 
