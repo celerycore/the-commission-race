@@ -36,6 +36,14 @@ test("the four Earth cards have permanent deckable slots and use the single-affi
   assert.equal(hasCollectibleCards(["earthen-rampart"]), false);
 });
 
+function declareAndPass(game, attackers) {
+  assert.ok(lockAttacks(game, attackers));
+  assert.equal(game.window.lane, "pre-block");
+  assert.ok(passInterrupt(game));
+  assert.ok(passInterrupt(game));
+  assert.equal(game.phase, "block");
+}
+
 test("Stone Bullet is a deployment spell that only hits a rival Unit and respects Ward", () => {
   const game = duel();
   const [mine, rival] = game.players;
@@ -66,7 +74,7 @@ test("Earth Wall can provide a blocker before combat, even though its token can 
   passEmptyInterrupts(game);
   const [rampart] = rival.board;
   assert.equal(rampart.id, "earthen-rampart");
-  assert.ok(lockAttacks(game, [100]));
+  declareAndPass(game, [100]);
   assert.deepEqual(eligibleBlockers(game), [rampart]);
   assert.ok(lockBlocks(game, [{ attack: 100, block: rampart.uid }]));
   passEmptyInterrupts(game);
@@ -90,7 +98,7 @@ test("Earth Wall respects six slots and cannot change an already open combat lan
     rival.hand = [entry("earth-wall", 101)];
     rival.mana = 3;
     game.phase = "attack";
-    assert.ok(lockAttacks(game, [100]));
+    declareAndPass(game, [100]);
     assert.ok(lockBlocks(game, []));
     assert.ok(passInterrupt(game));
     assert.ok(play(game, 101));
@@ -132,7 +140,7 @@ test("the Elf gains Ward once when blocks lock, including in the damage preview"
   elf.ward = 1;
   rival.board = [elf];
   game.phase = "attack";
-  assert.ok(lockAttacks(game, [100]));
+  declareAndPass(game, [100]);
   const blocks = [{ attack: 100, block: 101 }];
   assert.equal(combatPreview(game, blocks)[0].damageToDefender, 2);
   assert.equal(elf.ward, 1);
@@ -247,7 +255,7 @@ test("Last-Light Courier has Rush and gains temporary ATK at five cards or fewer
     assert.equal(power(player.board[0], game), count <= 5 ? 4 : 2);
     lockDeployment(game);
     passEmptyInterrupts(game);
-    assert.ok(lockAttacks(game, [100]));
+    declareAndPass(game, [100]);
     assert.ok(lockBlocks(game, []));
     passEmptyInterrupts(game);
     lockDeployment(game);
@@ -298,7 +306,7 @@ test("Flanking Courier draws only after damaging the Workshop while another atta
     assert.ok(play(game, 100));
     lockDeployment(game);
     passEmptyInterrupts(game);
-    assert.ok(lockAttacks(game, [100, 101]));
+    declareAndPass(game, [100, 101]);
     assert.ok(lockBlocks(game, block === null ? [] : [{ attack: block, block: 102 }]));
     passEmptyInterrupts(game);
     assert.equal(player.hand.length, drawn);
@@ -319,7 +327,7 @@ test("Flanking Courier checks which blockers actually fought after Clash Interru
     mine.board = [unit("flanking-courier", 100, 1), unit("runner", 101, 1)];
     mine.hand = [entry(id, 103)];
     rival.board = [unit("sentry", 102, 3)];
-    assert.ok(lockAttacks(game, [100, 101]));
+    declareAndPass(game, [100, 101]);
     assert.ok(lockBlocks(game, [{ attack: 101, block: 102 }]));
     assert.ok(play(game, 103, "u102"));
     passEmptyInterrupts(game);
@@ -389,7 +397,7 @@ test("Sister Celestine can save a Workshop during Clash Interrupt", () => {
   defender.mana = 7;
   defender.affinities = ["Light"];
   defender.hand = [entry("celestine", 100)];
-  assert.ok(lockAttacks(game, [101, 102, 103]));
+  declareAndPass(game, [101, 102, 103]);
   assert.ok(lockBlocks(game, []));
   passEmptyInterrupts(game);
   assert.equal(actor(game), 1);

@@ -1,5 +1,5 @@
 import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.2.4";
-import { manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.2.4";
+import { manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.2.5";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -344,6 +344,12 @@ function windowOutcome(game, side, move) {
   const trial = planningCopy(game, side);
   if (move && !executePlay(trial, move)) return -Infinity;
   while (trial.phase === "interrupt") passInterrupt(trial);
+  // Before blocks, account for new blockers and the cost of exhausting one
+  // for mana. Project an uncontested Clash using the normal blocking choices.
+  if (trial.phase === "block") {
+    lockBlocks(trial, buildBlocks(trial));
+    while (trial.phase === "interrupt") passInterrupt(trial);
+  }
   if (trial.phase === "over") {
     if (trial.winner === null) return -50;
     return trial.winner === side ? 150 : -150;
@@ -365,10 +371,12 @@ function manaOptions(game, side) {
 // affordable sequences, including ones where the Ritual isn't affordable yet.
 // Return only the first step so priority, counters and saved duels are respected.
 function planPlay(game, side) {
-  if (!game.commission) return bestPlay(game, side);
+  const beforeBlocks = game.window?.lane === "pre-block";
+  if (!game.commission && !beforeBlocks) return bestPlay(game, side);
   const funds = game.players[side].mana;
-  const pending = game.window && (game.window.queue.length || game.window.lane === "clash");
+  const pending = game.window && (game.window.queue.length || game.window.lane === "clash" || beforeBlocks);
   const passing = pending ? windowOutcome(game, side) : null;
+  if (!game.commission) return bestPlay(game, side, funds, passing);
   let chosen = null;
   let score = 0.9;
   function consider(state, first, expense) {

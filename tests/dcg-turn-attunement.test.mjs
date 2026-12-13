@@ -38,13 +38,20 @@ test("base caps at eight; only purchased bonuses raise capacity", () => {
   assert.equal(g.players[1].capacity, 8);
 });
 
-test("defender leads deployment windows, attacker leads clash", () => {
+test("defender leads Deployment and Pre-Block windows, attacker leads Clash", () => {
   const g=duel(); attune(g,"Fire");
   g.players[0].board.push({id:"runner",uid:900,hp:1,items:[],boost:0,ward:0,fresh:false,exhausted:false});
   lockDeployment(g); assert.equal(actor(g),1); passInterrupt(g);
   assert.equal(actor(g),0); passInterrupt(g);
   assert.equal(g.phase,"attack");
-  lockAttacks(g,[900]); lockBlocks(g,[]);
+  assert.ok(lockAttacks(g,[900]));
+  assert.equal(g.window.lane, "pre-block");
+  assert.equal(actor(g),1); passInterrupt(g);
+  assert.equal(actor(g),0); passInterrupt(g);
+  assert.equal(g.phase,"block");
+  assert.equal(actor(g),1);
+  assert.ok(lockBlocks(g,[]));
+  assert.equal(g.window.lane, "clash");
   assert.equal(actor(g),0); passInterrupt(g);
   assert.equal(actor(g),1); passInterrupt(g);
   assert.equal(g.phase,"post-deploy");
@@ -74,7 +81,8 @@ test("after attacker passes Clash, defender can lead and attacker can still coun
   g.players[1].hand=[{id:"luminous",uid:902}];
   g.players[0].board.push({id:"runner",uid:900,hp:1,items:[],boost:0,ward:0,fresh:false,exhausted:false});
   lockDeployment(g); passInterrupt(g); passInterrupt(g);
-  lockAttacks(g,[900]); lockBlocks(g,[]);
+  lockAttacks(g,[900]); passInterrupt(g); passInterrupt(g);
+  assert.ok(lockBlocks(g,[]));
   assert.equal(actor(g),0); assert.ok(passInterrupt(g));
   assert.equal(actor(g),1); assert.ok(play(g,902,"p1"));
   assert.equal(actor(g),0); assert.ok(play(g,901,"i902"));

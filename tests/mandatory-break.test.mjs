@@ -49,7 +49,10 @@ test("Existing Sleep immunity still applies and draw remains independent", () =>
 });
 test("Exhausting an assigned blocker during clash opens its lane", () => {
   const g=duel(),a=put(g,0,"automaton"),b=put(g,1,"automaton");
-  g.phase="attack"; assert.ok(lockAttacks(g,[a.uid])); assert.ok(lockBlocks(g,[{attack:a.uid,block:b.uid}]));
+  g.phase="attack";
+  assert.ok(lockAttacks(g,[a.uid]));
+  passInterrupt(g); passInterrupt(g);
+  assert.ok(lockBlocks(g,[{attack:a.uid,block:b.uid}]));
   assert.equal(combatPreview(g)[0].blocker.uid,b.uid);
   cast(g,"mandatory-break",b,"no-draw"); assert.equal(b.exhausted,true);
   assert.equal(g.players[1].hp,g.players[1].maxHP-card(a.id).attack);

@@ -2110,9 +2110,9 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
 }
 
 @media (orientation: landscape) and (min-width: 60rem) {
-  .incoming-hit .phase-label { display: flex; align-items: center; gap: .7rem; }
-  .incoming-hit .phase-label h2 { flex: none; }
-  .incoming-hit .phase-label p { margin: 0; }
+  .interrupt-notice .phase-label { display: flex; align-items: center; gap: .7rem; }
+  .interrupt-notice .phase-label h2 { flex: none; }
+  .interrupt-notice .phase-label p { margin: 0; }
 }
 @media (max-width: 45rem) {
   #battle-action.interrupt-picker:has(.danger) { padding: .45rem; }

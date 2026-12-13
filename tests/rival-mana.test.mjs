@@ -89,6 +89,8 @@ test("uses all three sources for a four-mana Blinding Radiance in a lethal Clash
   const rose = unit(g, 1, elf);
   const a = unit(g, 0, "duelist"), b = unit(g, 0, "duelist");
   assert.ok(lockAttacks(g, [a.uid,b.uid]));
+  assert.ok(passInterrupt(g));
+  assert.ok(passInterrupt(g));
   assert.ok(lockBlocks(g, []));
   passInterrupt(g);
   assert.equal(respond(g), 4);
@@ -104,6 +106,8 @@ test("does not tap the only blocker and expose the Workshop for an unrelated pla
   const rose = unit(g, 1, elf);
   g.players[1].hp = 1;
   assert.ok(lockAttacks(g, [a.uid]));
+  assert.ok(passInterrupt(g));
+  assert.ok(passInterrupt(g));
   assert.ok(lockBlocks(g, [{ attack: a.uid, block: rose.uid }]));
   passInterrupt(g);
   respond(g);

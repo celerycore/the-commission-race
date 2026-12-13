@@ -1,11 +1,11 @@
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.4";
-import { commissionScreens } from "./commission-ui.mjs?v=1.2.4";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.5";
+import { commissionScreens } from "./commission-ui.mjs?v=1.2.5";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.2.4";
-import { manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.4";
-import { rivalStep } from "./rival.mjs?v=1.2.4";
+import { manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.5";
+import { rivalStep } from "./rival.mjs?v=1.2.5";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.2.4";
-import { mechanics } from "./glossary.mjs?v=1.2.4";
+import { mechanics } from "./glossary.mjs?v=1.2.5";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.2.3";
 import { announceTurn, arrivals, playBattleEffects } from "./battle-effects.mjs?v=1.2.3";
 
@@ -363,7 +363,7 @@ function cardExplanation(definition) {
     notes.push("You may also use this card in an Interrupt window by paying its mana cost and choosing a legal target.");
   }
   if (definition.effect?.token === "earthen-rampart") {
-    notes.push("Cast Earth Wall during the Deployment Interrupt to have the Rampart ready for the coming attack. Block assignments are already locked during the Clash Interrupt.");
+    notes.push("Cast Earth Wall during the Deployment or Pre-Block Interrupt to block with the Rampart this turn. By the Clash Interrupt, blocks are already locked.");
   }
   if (definition.blockWard) {
     notes.push("The Ward is granted as soon as you lock this Unit in as a blocker, before the Clash Interrupt.");
@@ -784,7 +784,18 @@ function workshop(side, boardTargets, pendingTarget) {
   </header>`;
 }
 
+function beforeBlocks() {
+  return game.window?.lane === "pre-block" || game.thawResume === "block" || game.depths?.resume === "block";
+}
+
+function combatInProgress() {
+  return beforeBlocks() || game.phase === "block" || game.window?.lane === "clash" || game.thawResume === "combat";
+}
+
 function laneIndicator(lane, blocking, liveCombat) {
+  if (beforeBlocks()) {
+    return `<span class="combat-link" title="Lane ${lane.number} · Attacking · Blocks pending">L${lane.number} Attacking</span>`;
+  }
   const label = blocking ? `Blocking ${card(lane.attacker.id).name}` :
     lane.blocker ? `Blocked by ${card(lane.blocker.id).name}` : "Open";
   const compactLabel = blocking ? "Blocking" : lane.blocker ? "Blocked" : "Open";
@@ -1173,6 +1184,7 @@ function interruptNotice() {
   const priority = mode === "solo" && side === 0 ? "Your priority" : `${nameOf(side)} has priority`;
   const timing = lane === "clash" ? "Before combat damage"
     : lane === "deployment" ? "Before attackers are declared"
+    : lane === "pre-block" ? "Before blockers are declared"
     : lane === "post-deployment" ? "Before the turn ends"
     : `Before ${card(queue[0].entry.id).name} resolves`;
   const pass = latest ? "Pass & Resolve" : initialPass ? "Pass & Continue" : "Pass Priority";
@@ -1299,7 +1311,7 @@ function matchView() {
   const boardTargets = new Set(choosingThaw ? thawTargets(game)
     : [...(chosen?.sacrifices ?? []), ...(chosen?.returnTargets ?? []), ...(chosen?.targets.filter(isBoardTarget) ?? [])]);
   const assigning = game.phase === "block";
-  const liveCombat = assigning || game.window?.lane === "clash" || game.thawResume === "combat";
+  const liveCombat = combatInProgress();
   const lanes = liveCombat ? combatPreview(game, assigning ? input.blocks : game.blocks) : game.lastClash;
   const pending = game.window?.queue.slice(-1)[0];
   const hit = isHuman() && pending && incomingDamage(game, side);
@@ -1615,11 +1627,11 @@ function advance(change, recycleUid) {
   const arena = app.querySelector(".arena");
   const captureStep = (stage, move) => {
     if (!arena) return;
-    const clash = game.window?.lane === "clash" || game.phase === "block";
-    const lanes = clash ? combatPreview(game) : game.lastClash;
+    const liveCombat = combatInProgress();
+    const lanes = liveCombat ? combatPreview(game) : game.lastClash;
     const pendingTarget = stage === "Interrupt queued" || stage === "Tactic pending" || stage === "Item pending" ? move.target : "";
     const sides = [side, other(side)].map((owner) =>
-      battlefield(owner, lanes, new Set(), { liveCombat: clash, opposing: owner !== side, pendingTarget }));
+      battlefield(owner, lanes, new Set(), { liveCombat, opposing: owner !== side, pendingTarget }));
     const hit = pendingTarget && incomingDamage(game, side, move);
     const queue = game.window?.queue;
     const order = queue?.length > 1 && pendingTarget ? queueText(queue) : "";

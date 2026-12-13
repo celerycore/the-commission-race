@@ -43,9 +43,16 @@ const controlsRiki = (game, side) => game.players[side].board.some((unit) =>
 const isDeploymentPhase = (phase) => phase === "deploy" || phase === "post-deploy";
 const INTERRUPT_TITLES = {
   deployment: "Deployment Interrupt",
+  "pre-block": "Pre-Block Interrupt",
   clash: "Clash Interrupt",
   "post-deployment": "Post-Attack Interrupt",
   "tactic-response": "Tactic Response",
+};
+const AFTER_INTERRUPT = {
+  deployment: "attack",
+  "pre-block": "block",
+  clash: "combat",
+  "post-deployment": "end-turn",
 };
 export const COMMISSION_MAX = 33;
 const deckCards = ids => Array.isArray(ids) && ids.every(id => card(id) && !card(id).token);
@@ -462,7 +469,8 @@ function resumeAfterThaw(game, next) {
     if (checkWin(game)) return;
   }
   game.thawResume = null;
-  if (next === "combat") combat(game);
+  if (next === "block") beginBlocking(game);
+  else if (next === "combat") combat(game);
   else if (next === "end-turn") endTurn(game);
   else if (next === "start-deployment") beginDeployment(game);
   else game.phase = next;
@@ -1294,8 +1302,7 @@ function closeWindow(game) {
   if (!window.resumePhase) game.players.forEach(clearUsableMana);
   game.window = null;
   if (checkWin(game)) return;
-  const next = window.resumePhase ??
-    (window.lane === "deployment" ? "attack" : window.lane === "clash" ? "combat" : "end-turn");
+  const next = window.resumePhase ?? AFTER_INTERRUPT[window.lane];
   if (game.depths) {
     game.depths.resume = next;
     game.phase = "sound-depths";
@@ -1480,10 +1487,22 @@ function lockAttacks(game, ids) {
     for (const unit of legal) {
       if (ids.includes(unit.uid) && !card(unit.id).restless) unit.exhausted = true;
     }
-    game.phase = "block";
     log(game, `${name(game, game.active)} declares ${ids.length} attacker${ids.length === 1 ? "" : "s"}.`, "attack");
+    openWindow(game, "pre-block");
   }
   return true;
+}
+
+function beginBlocking(game) {
+  // Resolve the whole queue and any On Thaw choices before checking which
+  // declared attackers remain. Attacking already exhausted most of them.
+  game.attacks = combatLanes(game).map(({ attacker }) => attacker.uid);
+  if (!game.attacks.length) {
+    log(game, "No attackers remain to block.");
+    beginPostAttackDeployment(game);
+    return;
+  }
+  game.phase = "block";
 }
 
 function lockBlocks(game, blocks) {
