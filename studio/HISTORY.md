@@ -76,3 +76,11 @@ Celery specified the following for Gallery #089, implemented in [candidate c3e5c
 ## 13 December 2026 · Production release
 
 Celery approved publishing all completed changes. Main advanced from rollback reference 2cb7064 to c3e5ce3. [Validation](https://github.com/celerycore/the-commission-race/actions/runs/49063268399) and [Pages release](https://github.com/celerycore/the-commission-race/actions/runs/49063267368) succeeded. The live card, rules, glossary, UI and stylesheet responses matched the release byte for byte over verified HTTPS. Mobile Chromium confirmed the Gallery, icons, star and Celestine’s 2/1 Initiate link with certificate checking disabled for the isolated browser after a local trust error. This supersedes earlier candidate statuses. Unassigned Unit identities remain blank.
+
+## Mobile portrait layout · MOB-01
+
+Celery requested portrait slots and stable panels. [Candidate 7434a08](https://github.com/celerycore/the-commission-race/commit/7434a08) is based on 2b14458. Both sides retain two columns and three rows, with 5:7 frames. Phone portrait mode uses stable viewport heights and fixed panel tracks so prompts and card selection cannot move the board. [360 × 679 test capture](portrait-360.png).
+
+57 Node tests passed locally. Chromium checked opening, Attunement and Deployment panel geometry, card proportions, full-slot layout fixtures and details taps at 320 × 568, 360 × 679, 375 × 667, 390 × 844, 667 × 375, 844 × 390 and 1280 × 800. Physical devices remain untested. No deployment authorized for this revision.
+
+[GitHub validation](https://github.com/celerycore/the-commission-race/actions/runs/49085770305) passed.
