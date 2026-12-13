@@ -1,6 +1,33 @@
 const preferenceKey = "metarikor-sound";
 const volume = 0.32;
 const cues = {
+  danger: [
+    { shape: "triangle", from: 740, to: 510, duration: .21, level: .26 },
+    { shape: "triangle", from: 988, to: 730, duration: .29, level: .24, delay: .15 },
+  ],
+  queue: [
+    { shape: "sine", from: 622, to: 932, duration: .19, level: .24 },
+    { shape: "sine", from: 1244, duration: .21, level: .14, delay: .1 },
+  ],
+  dispel: [
+    { shape: "noise", from: 2500, to: 280, duration: .18, level: .2 },
+    { shape: "triangle", from: 920, to: 110, duration: .36, level: .22 },
+  ],
+  lightning: [
+    { shape: "noise", from: 5300, to: 640, duration: .16, level: .35 },
+    { shape: "noise", from: 3800, to: 220, duration: .14, level: .24, delay: .11 },
+    { shape: "triangle", from: 152, to: 42, duration: .36, level: .28, delay: .12 },
+  ],
+  fireball: [
+    { shape: "noise", from: 420, to: 2450, duration: .19, level: .29 },
+    { shape: "noise", from: 1900, to: 245, duration: .19, level: .36, delay: .18 },
+    { shape: "sine", from: 195, to: 48, duration: .39, level: .32, delay: .18 },
+  ],
+  ward: [
+    { shape: "sine", from: 659, duration: .37, level: .16 },
+    { shape: "sine", from: 988, duration: .42, level: .14, delay: .08 },
+    { shape: "sine", from: 1318, duration: .32, level: .1, delay: .14 },
+  ],
   unit: [
     { shape: "triangle", from: 205, to: 105, duration: 0.15, level: 0.24 },
     { shape: "sine", from: 520, to: 390, duration: 0.09, level: 0.1, delay: 0.025 },

@@ -1,7 +1,7 @@
-import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.2.0";
-import { COMMISSION_MAX, configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.2.0";
-import { budget, editedDeck, FINAL, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
-  rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.2.0";
+import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.2.1";
+import { COMMISSION_MAX, configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.2.1";
+import { rivalSingles, budget, editedDeck, FINAL, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
+  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.2.1";
 
 const workshops = config => [`${20 + config.reinforce} HP`, ...config.modules.map(id => FACILITIES[id].name)].join(" · ");
 const cardNames = ids => [...deckCounts(ids)].map(([id, n]) =>
@@ -20,7 +20,7 @@ export function commissionScreens({ button, mark, cardArt }) {
       aria-label="Details for ${c.name}" data-key="gc-${list}-${id}">
       ${cardArt(c)}
       <span><strong>${c.named ? "★ " : ""}${c.name}</strong>
-      <small>${c.cost} mana · <span class="gc-element">${c.element} · </span>${c.interrupt ? "Interrupt " : ""}${c.type}${stats}${c.unique ? " · Unique" : ""}</small></span>
+      <small>${c.cost} mana · <span class="gc-element">${c.element} · </span>${c.interrupt ? "Interrupt " : ""}${c.type}${stats}${c.unique ? " · Unique" : list === "source" && rivalSingles.includes(id) ? " · Limit 1" : ""}</small></span>
       ${mark(c.element, { iconOnly: true })}</button>`;
   }
 
@@ -57,7 +57,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     return `<header class="gc-banner">
       <p class="eyebrow">Solo roguelike &nbsp; / &nbsp; Five duels</p>
       <h2>The Grand Commission</h2>
-      <p>Start with the same deck as the Commissioner. Pick one of two opponents at each fork. Your rival recruits from the other deck, then faces you in the final.</p>
+      <p>Choose your deck and one of two opponents at each fork. Your rival recruits from the other deck, then faces you in the final.</p>
     </header>
     <div class="gc-heading"><h3>Choose your starting deck</h3><span>21 cards · One defeat ends your run</span></div>
     <div class="gc-choices gc-start">${offers.map(id =>
@@ -89,15 +89,16 @@ export function commissionScreens({ button, mark, cardArt }) {
     const last = round(run) === FINAL;
     return `<div class="gc-heading"><h2>${last ? "Face the Commissioner" : "Choose your commission"}</h2>
       <div class="gc-actions">${action("inspect", `Your deck · ${run.deck.length}`, "mine")}
-      ${action("inspect", `Commissioner · ${run.rival.length}`, "rival")}</div></div>
+      ${action("inspect", `Commissioner · ${opponentDeck(run, "final").length}`, "rival")}</div></div>
       <p class="gc-goal">✧ Optional honor · <b>${objective(run).name}</b> · ${objective(run).text}</p>
+      <p class="gc-hint">Each rival carries one Draw Bow, one Luna Slime and one of each status card. Win to recruit them.</p>
       ${workshop(run)}
       <div class="gc-choices ${last ? "gc-final" : ""}">${ids.map(id => {
         const passed = ids.find(key => id !== key);
         const info = `<p>${workshops(opponentConfig(run, id))}</p>`;
         const extras = last
           ? `<p>Your rival started with ${starter(run.starter).name} and recruited from the four paths you passed up.</p>`
-          : `<p><b>Elementless cards</b> ${cardNames(schools[id].extras)}</p>
+          : `<p><b>Signature Elementless cards</b> ${cardNames(schools[id].extras)}</p>
             <p class="gc-forecast"><b>If you fight here, the Commissioner gets</b>${cardNames(rivalPicks(run, passed))}</p>`;
         return portrait(id, info, action("inspect", `View ${opponentDeck(run, id).length} cards`, id) +
           action("fight", last ? "Start final" : "Start duel", id, { primary: true, accessible: "Fight " + opponentName(id) }), extras);
@@ -120,7 +121,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     stock.sort(([a], [b]) => Number(!!card(b).commissionOnly) - Number(!!card(a).commissionOnly));
     const loot = stock.map(([id, copies]) => {
       const n = count(taken, id);
-      const capped = count(totals, id) >= copyLimit(id);
+      const capped = count(totals, id) >= recruitLimit(id);
       return `<div class="gc-row ${n ? "gc-picked" : ""}">
         ${cardLabel(id, "source")}<b>${n}/${copies}</b><div class="gc-edit">
         ${step("take", id, n === copies || capped || max || added.length >= PICK_LIMIT)}
@@ -132,7 +133,7 @@ export function commissionScreens({ button, mark, cardArt }) {
       return `<div class="gc-row ${n ? "gc-cut" : taken.has(id) ? "gc-picked" : ""}">
         ${cardLabel(id, "player")}<b>×${count(totals, id)}</b><div class="gc-edit">
         ${kept ? step("cut", id, min) : ""}
-        ${n ? step("restore", id, max || count(totals, id) >= copyLimit(id)) : ""}
+        ${n ? step("restore", id, max || count(totals, id) >= (taken.has(id) ? recruitLimit(id) : copyLimit(id))) : ""}
         ${!kept && !n ? step("return", id, min, "player") : ""}</div></div>`;
     }).join("");
     const hint = added.length === PICK_LIMIT
@@ -143,7 +144,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     const passed = routes(run).find(id => run.opponent !== id);
     return `<div class="gc-heading"><h2>Victory over ${opponentName(run.opponent)}</h2></div>
       ${run.honor ? `<p class="gc-goal">✦ Honor earned · ${objective(run).name}</p>` : ""}
-      <p>Take 0–5 cards from the defeated deck. Remove any of yours within the size limits. Two copies per card, one per Unique.</p>
+      <p>Take 0–5 cards from the defeated deck. Remove any of yours within the size limits. You can take Draw Bow, Luna Slime, status cards and Unique cards only if you don’t already have them. Other cards have a two-copy limit.</p>
       ${passed ? `<p class="gc-gains"><b>Commissioner’s picks</b> · ${cardNames(rivalPicks(run, passed))}</p>` : ""}
       <div class="gc-tally"><div role="status"><strong>${added.length}/${PICK_LIMIT} taken · ${next.length}/${COMMISSION_MAX} cards</strong>
         <small>${hint}</small></div><div class="gc-actions">

@@ -1,13 +1,13 @@
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.0";
-import { commissionScreens } from "./commission-ui.mjs?v=1.2.0";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.2.0";
-import { canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.0";
-import { rivalStep } from "./rival.mjs?v=1.2.0";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.2.0";
-import { mechanics } from "./glossary.mjs?v=1.2.0";
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.1.6";
-import { announceTurn, arrivals, playBattleEffects } from "./battle-effects.mjs?v=1.1.6";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.1";
+import { commissionScreens } from "./commission-ui.mjs?v=1.2.1";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.2.1";
+import { incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.1";
+import { rivalStep } from "./rival.mjs?v=1.2.1";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.2.1";
+import { mechanics } from "./glossary.mjs?v=1.2.1";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.2.1";
+import { announceTurn, arrivals, playBattleEffects } from "./battle-effects.mjs?v=1.2.1";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -116,7 +116,7 @@ function commissionAction(action, value) {
       break;
     case "inspect":
       if (value === "mine") return commission.inspect(run.deck, "Your deck");
-      if (value === "rival") return commission.inspect(run.rival, "Rival Commissioner");
+      if (value === "rival") return commission.inspect(opponentDeck(run, "final"), "Rival Commissioner");
       if (!run) return commission.inspect(starter(value).cards, starter(value).name);
       return commission.inspect(opponentDeck(run, value), opponentName(value));
     case "fight":
@@ -1091,11 +1091,14 @@ function renderActionPopup() {
   if (game.window) {
     const notice = interruptNotice();
     const context = document.createElement("section");
-    context.className = "interrupt-context";
+    context.className = "interrupt-context" + (notice.hit ? " danger" : "");
     const queue = [...game.window.queue].reverse();
-    context.innerHTML = `<strong>${escape(heading())} · ${escape(notice.priority)}</strong>
+    context.innerHTML = notice.hit && queue.length === 1
+      ? `<strong class="hit-summary">${escape(warningText(notice.hit))}</strong>`
+      : `<strong>${escape(heading())} · ${escape(notice.priority)}</strong>
+      ${notice.hit ? `<p class="hit-summary">${escape(warningText(notice.hit))} if you pass</p>` : ""}
       <p>${escape(notice.detail)}</p>
-      ${queue.length ? `<ol aria-label="Pending cards in resolution order">${queue.map((move) =>
+      ${queue.length ? `<p>Resolution order</p><ol aria-label="Pending cards in resolution order">${queue.map((move) =>
         `<li>${escape(pendingMessage(move))}</li>`).join("")}</ol>` : ""}`;
     battleActionContent.prepend(context);
   }
@@ -1123,6 +1126,17 @@ function decisionClock() {
   return isHuman() && seconds && deadline !== null ? '<span id="clock" class="clock"></span>' : "";
 }
 
+const alertedMoves = new WeakSet();
+
+function warningText(hit) {
+  return `${hit.source} · ${hit.target} · ${hit.damage} damage${hit.lethal ? " · Lethal" : ""}`;
+}
+
+function queueText(queue) {
+  return [...queue].reverse().map((move, index) =>
+    `${index + 1}. ${card(move.entry.id).name}`).join("   /   ");
+}
+
 function interruptNotice() {
   const { actor: side, queue, lane, initialPass } = game.window;
   const latest = queue[queue.length - 1];
@@ -1137,7 +1151,7 @@ function interruptNotice() {
     : initialPass ? "Passing closes this window."
     : `Passing gives ${nameOf(other(side))} a chance to Interrupt.`;
   return {
-    priority, timing, pass,
+    priority, timing, pass, hit: isHuman() ? incomingDamage(game, side) : null,
     action: latest ? (canCounter ? "Counter with an Interrupt" : "Respond with an Interrupt") : "Lead with an Interrupt",
     detail: `${timing}. ${next}`,
   };
@@ -1145,7 +1159,7 @@ function interruptNotice() {
 
 function actionPanel(chosen, boardTargets, lanes, choices) {
   const phase = game.phase;
-  const title = phase === "over"
+  let title = phase === "over"
     ? game.winner === null ? "Draw" : game.winner === 0 && mode === "solo" ? "You win" : `${nameOf(game.winner)} wins`
     : heading();
   const notice = phase === "interrupt" && cover === null ? interruptNotice() : null;
@@ -1191,6 +1205,11 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
       case "interrupt":
         prompt = chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
           : `${notice.priority} · ${notice.timing}`;
+        if (notice.hit) {
+          const { damage, hp, amount, lethal } = notice.hit;
+          title = `${lethal ? "Lethal hit" : "Incoming hit"} · ${hp} → ${Math.max(0, hp - damage)} HP`;
+          if (!chosen) prompt = `${amount > damage ? (amount - damage) + " prevented · " : ""}Interrupt now or pass`;
+        }
         controls = button("choose-playable", notice.action.startsWith("Counter") ? "Counter" : "Interrupt", {
           disabled: !choices.length, primary: true, accessible: notice.action, key: "choose-playable",
         }) + button("pass", notice.pass, { accessible: `${notice.pass}. ${notice.detail}` });
@@ -1254,12 +1273,14 @@ function matchView() {
   const liveCombat = assigning || game.window?.lane === "clash" || game.thawResume === "combat";
   const lanes = liveCombat ? combatPreview(game, assigning ? input.blocks : game.blocks) : game.lastClash;
   const pending = game.window?.queue.slice(-1)[0];
-  const message = pending ? pendingMessage(pending) : effectSummary || game.log[0]?.text || "";
+  const hit = isHuman() && pending && incomingDamage(game, side);
+  const message = hit ? warningText(hit) : pending && game.window.queue.length > 1
+    ? `Resolve · ${queueText(game.window.queue)}` : pending ? pendingMessage(pending) : effectSummary || game.log[0]?.text || "";
   const canEndTurn = isHuman() && game.phase === "post-deploy";
-  return `<div class="duel-layout battlefield-screen">
+  return `<div class="duel-layout battlefield-screen${hit ? " incoming-hit" : ""}">
     ${inspector(side, chosen, choices)}
     <section class="arena battlefield-frame" id="battlefields" aria-label="Battlefield">
-      <p class="arena-message" title="${escape(message)}">${escape(message)}</p>
+      <p class="arena-message" ${hit ? 'role="alert"' : ""} title="${escape(message)}">${escape(message)}</p>
       ${battlefield(side, lanes, boardTargets, { liveCombat })}
       <div class="arena-center"><div class="alchemy-sigil" aria-hidden="true"></div>
         <div class="turn-medallion" title="${game.turn ? escape(nameOf(game.active)) : "Opening hand"}">
@@ -1449,6 +1470,14 @@ function render({ focus = false, resetHand = false } = {}) {
   if (!game || !game.turn) lastTurn = 0;
   if (board) {
     arrivals(board,oldUnits);
+    const move = game.window?.queue.at(-1);
+    if (move && board.closest(".incoming-hit") && !alertedMoves.has(move)) {
+      alertedMoves.add(move);
+      playSound("danger");
+      effectAnnouncement.textContent = board.querySelector(".arena-message").textContent + ". Interrupt now or pass.";
+      const first = rail?.querySelector(".hand-card:not(.inspect-only)");
+      if (first) rail.scrollLeft += first.getBoundingClientRect().left - rail.getBoundingClientRect().left - 4;
+    }
     if (game.turn > lastTurn) announceTurn(board,game.turn,nameOf(game.active),game.active === viewer());
     lastTurn = game.turn;
   }
@@ -1562,7 +1591,10 @@ function advance(change, recycleUid) {
     const pendingTarget = stage === "Interrupt queued" || stage === "Tactic pending" || stage === "Item pending" ? move.target : "";
     const sides = [side, other(side)].map((owner) =>
       battlefield(owner, lanes, new Set(), { liveCombat: clash, opposing: owner !== side, pendingTarget }));
-    steps.push({ stage, move, sides, effects: effects.splice(0) });
+    const hit = pendingTarget && incomingDamage(game, side, move);
+    const queue = game.window?.queue;
+    const order = queue?.length > 1 && pendingTarget ? queueText(queue) : "";
+    steps.push({ stage, move, sides, hit, order, effects: effects.splice(0) });
   };
   game.battleEffects = effects;
   game.onBattleStep = captureStep;
@@ -1580,6 +1612,7 @@ function advance(change, recycleUid) {
   for (const event of game.log) {
     if (event === previousLog) break;
     if (!event.sound) continue;
+    if (event.sound === "interrupt" && steps.some(step => step.stage === "Interrupt queued")) break;
     const cue = event.sound === "result" && mode === "solo" && game.winner !== null
       ? game.winner === 0 ? "victory" : "defeat"
       : event.sound;
@@ -1620,10 +1653,13 @@ function advance(change, recycleUid) {
     return;
   }
   const strip = app.querySelector(".phase-strip");
+  app.querySelector(".incoming-hit")?.classList.remove("incoming-hit");
   async function replay() {
     let summary = "";
     for (const step of steps) {
-      const { stage, move } = step;
+      const { stage, move, hit } = step;
+      if (stage === "Canceled") playSound("dispel");
+      if (stage === "Interrupt queued") playSound("queue");
       const updateBoard = () => {
         const prior = fieldKeys(arena);
         // Compare stable unit IDs so movement between slots does not replay deployment.
@@ -1637,7 +1673,7 @@ function advance(change, recycleUid) {
       const action = move ? `${stage} · ${nameOf(move.side)}` : "Action resolving";
       strip.innerHTML = `<div class="action-replay" data-stage="${stage}">${move ? cardArt(card(move.entry.id), move.entry.specialArt) : ""}
         <div><small>${escape(action)}</small><strong>${escape(title)}</strong></div></div>`;
-      const message = move ? [stage, pendingMessage(move)].join(" · ") : "";
+      const message = hit ? warningText(hit) : step.order ? "Resolve · " + step.order : move ? [stage, pendingMessage(move)].join(" · ") : "";
       summary = await playBattleEffects(arena, step.effects, effectAnnouncement, message);
       if (showBefore) updateBoard();
     }

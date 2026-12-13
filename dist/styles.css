@@ -2036,3 +2036,86 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
 .drag-ghost > :not(.card-art, .portrait-cost) { display: none; }
 .arena .drop-zone { outline: 2px dashed #ffe08a; outline-offset: -3px; }
 .arena .drop-ready { outline: 3px solid #91ffe2; box-shadow: inset 0 0 1.5rem #28efba77; }
+
+/* Interrupt priority keeps the board and every response target usable. */
+.incoming-hit .arena .arena-message, .interrupt-context.danger, .incoming-hit .phase-label {
+  color: #fff5df;
+  background: linear-gradient(110deg, #672124, #461b30);
+  border-color: #ffad73;
+  box-shadow: inset 0 0 0 1px #ffbb7780, 0 0 .85rem #f03a2638;
+}
+.incoming-hit .arena .arena-message {
+  font: 750 clamp(.83rem, 1.4vw, 1.08rem)/1.15 system-ui, sans-serif;
+  padding: .22rem .7rem;
+  z-index: 2;
+}
+.incoming-hit .arena-message::before { content: "⚠ "; color: #ffd379; }
+.incoming-hit .phase-label h2, .interrupt-context .hit-summary { color: #ffe5a5; }
+.incoming-hit .viewer-side .interrupt-target {
+  outline: 3px solid #ff765b; outline-offset: -2px;
+  box-shadow: 0 0 .8rem #fa553b, inset 0 0 1.1rem #f84031;
+}
+.incoming-hit .decision-controls [data-action="choose-playable"] {
+  background: linear-gradient(#dcfff7, #5ce3c5); border-color: #c4fff4; color: #102f34;
+}
+.incoming-hit .hand-card:not(.inspect-only) {
+  outline: 3px solid #78ffdf;
+  outline-offset: -2px;
+  box-shadow: 0 0 .55rem #4fffe0;
+}
+.incoming-hit .hand-card:not(.inspect-only)::after {
+  content: "↯"; position: absolute; bottom: 23%; right: .12rem; z-index: 2;
+  width: 1.22rem; height: 1.22rem; border-radius: 50%; color: #002a29; background: #89ffe8;
+  font: 900 1rem/1.22rem system-ui; text-align: center; pointer-events: none;
+}
+.incoming-hit .hand-card.inspect-only { opacity: .58; }
+@media (orientation: portrait) and (max-width: 45rem) {
+  .incoming-hit .arena .arena-message {
+    font-size: .8rem; padding: .2rem .3rem; border-radius: .45rem;
+    text-wrap: balance; white-space: normal; max-height: none;
+  }
+}
+@media (max-height: 30rem) and (orientation: landscape) {
+  .incoming-hit .arena .arena-message { font-size: .78rem; padding-block: .04rem; }
+}
+.effect-lightning { --effect-color: #b5ecff; }
+.effect-lightning .battle-effect-shapes { background: radial-gradient(#fff, #7f8dff9f 40%, transparent 70%); }
+.effect-ward { --effect-color: #74fff7; }
+.effect-ward .battle-effect-shapes::before {
+  content: ""; position: absolute; inset: 0; margin: auto; height: 92%; aspect-ratio: .88;
+  clip-path: polygon(50% 0, 98% 18%, 92% 65%, 50% 100%, 8% 65%, 2% 18%);
+  background: linear-gradient(125deg, #00bcc299 20%, #fcffff 40%, #28c2c8bb 65%);
+}
+.cast-lightning { height: .95rem; background: none; filter: drop-shadow(0 0 4px #77f) drop-shadow(0 0 1px #aef); }
+.cast-lightning::before {
+  inset: 0; height: 100%; width: 100%; transform: none; background: #f5faff;
+  clip-path: polygon(0 60%, 36% 5%, 30% 62%, 72% 10%, 66% 58%, 100% 25%, 62% 91%, 66% 38%, 25% 96%, 30% 33%);
+  animation: bolt-arrival .28s ease-out both;
+}
+.cast-fireball::before {
+  clip-path: none; height: 1rem; border-radius: 50%;
+  background: radial-gradient(ellipse at 83% 50%, #fffad0, #ff9f28 28%, #e83100a6 60%, transparent);
+  box-shadow: 0 0 1rem #ff6b25;
+}
+@keyframes bolt-arrival { from { scale: 0 1; transform-origin: left; } to { scale: 1; transform-origin: left; } }
+@media (prefers-reduced-motion: no-preference) {
+  .incoming-hit .viewer-side .interrupt-target, .incoming-hit .decision-controls .primary {
+    animation: priority-pulse 1.15s ease-in-out 3;
+  }
+  .action-replay[data-stage="Canceled"] strong { text-decoration: line-through; animation: dispel .38s ease-out; }
+  .effect-ward .battle-effect-shapes::before { animation: ward-form .55s ease-out; }
+  @keyframes priority-pulse { 50% { filter: brightness(1.42); } }
+  @keyframes dispel { 45% { translate: .6rem; opacity: .45; } }
+  @keyframes ward-form { from { scale: .3; opacity: .2; } 65% { scale: 1.15; } }
+}
+
+@media (orientation: landscape) and (min-width: 60rem) {
+  .incoming-hit .phase-label { display: flex; align-items: center; gap: .7rem; }
+  .incoming-hit .phase-label h2 { flex: none; }
+  .incoming-hit .phase-label p { margin: 0; }
+}
+@media (max-width: 45rem) {
+  #battle-action.interrupt-picker:has(.danger) { padding: .45rem; }
+  #battle-action.interrupt-picker:has(.danger) #battle-action-content { gap: .35rem; }
+  .interrupt-picker:has(.danger) .popup-rule { font-size: .87rem; line-height: 1.25; }
+}

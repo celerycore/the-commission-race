@@ -1,6 +1,10 @@
+import { playSound } from "./sound.mjs?v=1.2.1";
+
 function effectStyle(effect) {
   if (effect.kind === "targeted" || effect.kind === "deploy") return effect.kind;
   if (effect.kind === "clash") return "clash";
+  if (effect.kind === "status" && effect.label.endsWith(" Ward")) return "ward";
+  if (effect.kind === "hit" && ["arc", "lightning-punch", "static"].includes(effect.cardId)) return "lightning";
   if (effect.cardId === "fireball") return "fireball";
   if (effect.cardId === "icicle") return "icicle";
   return effect.kind === "hit" || effect.kind === "leave" ? "hit" : "status";
@@ -140,6 +144,7 @@ async function playBattleEffects(arena, effects, announcement, action = "") {
     const message = frame.style === "targeted" && action ? action : summarize(frame);
     banner.textContent = message;
     banner.title = message;
+    if (["lightning", "fireball", "ward"].includes(frame.style)) playSound(frame.style);
     const markers = [];
     for (const [key, result] of frame.targets) {
       const host = arena.querySelector(`[data-battle-target="${key}"]`);
@@ -149,6 +154,12 @@ async function playBattleEffects(arena, effects, announcement, action = "") {
         if (origin) markers.push(showStrike(arena, origin, host, result.strike, duration));
       }
       if (result.strike || frame.style === "targeted") seal(arena,host);
+      if (!reduceMotion() && ["lightning", "fireball"].includes(frame.style)) {
+        const source = arena.querySelector(".arena-message");
+        const beam = showStrike(arena, source, host, {}, duration);
+        beam.classList.add("cast-" + frame.style);
+        markers.push(beam);
+      }
       markers.push(showMarker(host, frame, result, duration));
     }
     await new Promise((resolve) => setTimeout(resolve, duration));

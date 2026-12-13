@@ -7,7 +7,7 @@ import { canBlockAttacker, cardElements, deckCounts, eligibleAttackers, manaCost
   validCommissionDeck, wardWhenBlocking } from "../dist/game.mjs";
 import { rivalStep } from "../dist/rival.mjs";
 import { beginRun, budget, commitReward, configure, editedDeck, editReward, faceOpponent,
-  finishDuel, opponentDeck, restoreRun, rivalPicks, routes, schools, serializeRun,
+  finishDuel, opponentDeck, restoreRun, rivalPicks, rivalSingles, routes, schools, serializeRun,
   starter, starterOffers } from "../dist/commission.mjs";
 
 const random = () => 0.99999;
@@ -89,7 +89,8 @@ test("picks are bounded by the original stock, player copies, Unique, and five t
     assert.equal(editReward(run, "take", id), false);
   }
   assert.ok(editReward(run, "take", "archer-barrier-elf"));
-  assert.ok(editReward(run, "take", "archer-barrier-elf"));
+  assert.equal(editReward(run, "take", "archer-barrier-elf"), false);
+  assert.ok(editReward(run, "take", "draw-bow"));
   assert.equal(editReward(run, "take", "gale-volley"), false);
   assert.ok(editReward(run, "return", "archer-barrier-elf"));
   assert.ok(editReward(run, "take", "gale-volley"));
@@ -143,7 +144,7 @@ test("five victories, including final picks, preserve decks but reset duel resou
     assert.equal(mine.hp, 20);
     assert.equal(mine.manaBoosts, 0);
     assert.deepEqual(mine.facilitiesUsed, []);
-    assert.equal(enemy.deck.length+5, i === 4 ? 33 : 23);
+    assert.equal(enemy.deck.length+5, 33);
     assert.deepEqual(mine.hand.concat(mine.deck).map(c => c.id), run.deck);
     mine.hp = 1;
     mine.manaBoosts = 4;
@@ -261,4 +262,34 @@ test("optional honors score at victory without changing the five-pick reward", (
   beat(run);
   assert.equal(run.honor, false);
   fill(run, 31);
+});
+
+test("every Commission opponent carries the full one-copy set and players earn it only once", () => {
+  assert.equal(new Set(rivalSingles).size, 18);
+  for (const {id, cards} of presets) {
+    const run = beginRun(id, random);
+    assert.deepEqual(run.deck, cards);
+    for (const opponent of run.route) {
+      const deck = opponentDeck(run, opponent);
+      assert.equal(deck.length, 33);
+      for (const key of rivalSingles) assert.equal(deckCounts(deck).get(key), 1, opponent + " " + key);
+    }
+    for (let round = 0; round < 5; round++) {
+      assert.ok(faceOpponent(run, routes(run)[0], random));
+      const stock = run.duel.players[1].hand.concat(run.duel.players[1].deck).map(c => c.id);
+      assert.equal(stock.length, 33);
+      for (const key of rivalSingles) assert.equal(deckCounts(stock).get(key), 1, key);
+      if (round === 4) {
+        for (const [key, count] of deckCounts(run.history.flatMap(e => e.gains))) {
+          assert.ok(deckCounts(stock).get(key) >= count, key);
+        }
+      }
+      beat(run);
+      assert.deepEqual(opponentDeck(resume(run), run.opponent), stock);
+      for (const key of ["draw-bow", "luna-slime", "shock-capsule"]) {
+        assert.equal(editReward(run, "take", key), round === 0 && !cards.includes(key));
+      }
+      assert.ok(commitReward(run));
+    }
+  }
 });

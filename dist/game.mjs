@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.0";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.1";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -562,6 +562,26 @@ function effectForTarget(game, side, instruction, key) {
   if (instruction?.kind !== "windBlade") return instruction;
   const allied = game.players[side].board.some((unit) => unitKey(unit.uid) === key);
   return { ...instruction, kind: allied ? "attach" : "damage" };
+}
+
+// Preview a pending direct hit without consuming Ward, Barrier or the caster’s mana.
+// Costs have already been paid. Fireball can change if its caster counters.
+export function incomingDamage(game, side, move = game.window?.queue.at(-1)) {
+  if (!move || move.canceled || move.side === side) return null;
+  const source = card(move.entry.id);
+  const target = move.target === workshopKey(side) ? game.players[side]
+    : game.players[side].board.find(unit => unitKey(unit.uid) === move.target);
+  if (!target || (source.type !== "Tactic" && !source.interrupt)) return null;
+  const effect = effectForTarget(game, move.side, cardEffect(source, move.mode), move.target);
+  let amount;
+  if (effect?.kind === "fireball") amount = fireballDamage(game.players[move.side].mana);
+  else if (effect?.kind === "damage") amount = effect.amount;
+  else if (effect?.kind === "shatter" && !isShatterable(target)) amount = effect.amount;
+  else return null;
+  const copy = { ...target, facilitiesUsed: [...(target.facilitiesUsed ?? [])] };
+  const damage = hurt(copy, damageBeforeWard(target, amount, source), true);
+  return { source: source.name, target: target.uid === undefined ? "Workshop" : card(target.id).name,
+    amount, damage, hp: target.hp, lethal: copy.hp <= 0, move };
 }
 
 function targetLabel(game, key, effect) {
