@@ -18,6 +18,17 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     for card_id, labels in [("gart", ["Human", "Homunculus"]), ("archer-barrier-elf", ["Elf", "Construct"])]:
         icons = page.locator(f".gallery-card[data-value={card_id}] .identity-icon")
         assert icons.evaluate_all("els => els.map(el => el.ariaLabel)") == labels
+    page.fill("#gallery-search", "Sister Celestine")
+    token = page.locator('.gallery-card[data-value="theocracy-initiate"]')
+    assert token.count() == 1
+    assert token.locator(".identity-icon").get_attribute("aria-label") == "Human"
+    page.tap('.gallery-card[data-value="celestine"]')
+    page.tap('#card-details [data-value="theocracy-initiate"]')
+    assert page.inner_text("#card-details-title") == "Theocracy Initiate"
+    assert "2 ATK / 1 HP" in page.inner_text("#card-details")
+    assert "Heal 1 HP to your Workshop" in page.inner_text("#card-details")
+    page.tap("#card-details form button")
+    page.fill("#gallery-search", "")
     star = page.locator('.gallery-card[data-value=gart] .named-unit-star')
     hint = page.locator('.character-hint')
     star.tap()

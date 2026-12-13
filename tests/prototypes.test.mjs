@@ -423,8 +423,9 @@ test("Recycling Celestine draws and deploys a healing Initiate if there is room"
         const initiate = player.board[0];
         const definition = card(initiate.id);
         assert.equal(initiate.id, "theocracy-initiate");
-        assert.equal(initiate.hp, 2);
-        assert.equal(power(initiate, game), 1);
+        assert.equal(initiate.hp, 1);
+        assert.deepEqual(definition.identities, ["Human"]);
+        assert.equal(power(initiate, game), 2);
         assert.equal(definition.element, "Light");
         assert.equal(definition.subtype, "Cleric");
         assert.equal(definition.token, true);
