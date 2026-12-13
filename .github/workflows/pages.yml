@@ -1,25 +1,62 @@
-name: Deploy The Commission Race
+name: Validate and release The Commission Race
+
 on:
   push:
-    branches: [main]
-    paths:
-      - 'dist/**'
-      - 'tests/mandatory-break.test.mjs'
-      - '.github/workflows/pages.yml'
+  pull_request:
   workflow_dispatch:
+    inputs:
+      approved_sha:
+        description: "Celery's approval to publish this full main commit SHA to GitHub Pages"
+        required: true
+        type: string
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: github-pages
-  cancel-in-progress: false
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check modules and run the full Node suite
+        run: |
+          for file in dist/*.mjs; do node --check "$file"; done
+          node --test tests/*.test.mjs
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Run browser checks
+        run: |
+          for file in tests/*.py; do python "$file"; done
+
+  # To release, Celery must start a fresh dispatch on main with its full SHA.
+  # Pushes, pull requests and reruns can only validate.
   deploy:
-    if: github.ref == 'refs/heads/main'
+    needs: validate
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == 'celerycore' &&
+      github.run_attempt == '1' &&
+      inputs.approved_sha == github.sha
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -28,14 +65,11 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Check out the game
+      - name: Check out the exact validated revision
         uses: actions/checkout@v6
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Validate updated game rules
-        run: |
-          for f in dist/*.mjs; do node --check "$f"; done
-          node --test tests/mandatory-break.test.mjs
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload the game
