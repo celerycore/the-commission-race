@@ -84,3 +84,9 @@ Celery requested portrait slots and stable panels. [Candidate 7434a08](https://g
 57 Node tests passed locally. Chromium checked opening, Attunement and Deployment panel geometry, card proportions, full-slot layout fixtures and details taps at 320 × 568, 360 × 679, 375 × 667, 390 × 844, 667 × 375, 844 × 390 and 1280 × 800. Physical devices remain untested. No deployment authorized for this revision.
 
 [GitHub validation](https://github.com/celerycore/the-commission-race/actions/runs/49085770305) passed.
+
+## Mobile hand and preview placement
+
+[72610aa](https://github.com/celerycore/the-commission-race/commit/72610aa) extends the portrait candidate. Celery requested the hand directly below the battlefield and the preview immediately below the hand. The action panel sits to the right of the preview. Shuffle was removed. Keep hand and Replace selected retain the opening mulligan. [Updated 360 × 679 capture](hand-preview.png). Local checks passed at seven viewport sizes with no measured overflow. No deployment.
+
+[GitHub validation](https://github.com/celerycore/the-commission-race/actions/runs/49086517779) passed.
