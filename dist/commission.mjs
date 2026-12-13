@@ -1,5 +1,5 @@
 import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.2.4";
-import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.2.5";
+import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.2.7";
 
 export const PICK_LIMIT = 5;
 export const FINAL = 5;

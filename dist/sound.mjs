@@ -1,6 +1,14 @@
 const preferenceKey = "metarikor-sound";
 const volume = 0.32;
 const cues = {
+  dice: [
+    { shape: "noise", from: 3200, to: 900, duration: .055, level: .20 },
+    { shape: "noise", from: 2500, to: 720, duration: .055, level: .26, delay: .13 },
+    { shape: "noise", from: 2300, to: 800, duration: .052, level: .19, delay: .23 },
+    { shape: "triangle", from: 530, to: 170, duration: .085, level: .20, delay: .41 },
+    { shape: "noise", from: 1700, to: 630, duration: .065, level: .28, delay: .41 },
+    { shape: "triangle", from: 660, to: 320, duration: .064, level: .12, delay: .52 },
+  ],
   danger: [
     { shape: "triangle", from: 740, to: 510, duration: .21, level: .26 },
     { shape: "triangle", from: 988, to: 730, duration: .29, level: .24, delay: .15 },

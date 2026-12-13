@@ -1,4 +1,89 @@
-import { playSound } from "./sound.mjs?v=1.2.3";
+import { playSound } from "./sound.mjs?v=1.2.7";
+
+// All cues live inside the arena. The decision clock stays paused until
+// advance() has finished this replay, including when motion is reduced.
+export async function showFieldCue(arena, panel, duration) {
+  const layer = document.createElement("div");
+  layer.className = "field-cue";
+  layer.setAttribute("aria-hidden", "true");
+  layer.style.setProperty("--cue-time", duration + "ms");
+  layer.append(panel);
+  arena.append(layer);
+  try {
+    await new Promise(resolve => setTimeout(resolve, duration));
+  } finally {
+    layer.remove();
+  }
+}
+
+// Each face has a fixed position. Rotate the engine's result to the front
+// without sampling the duel's random generator again.
+const faces = [
+  [0, 0, "5"], [90, 0, "19"], [0, 90, "159"],
+  [0, -90, "1379"], [-90, 0, "13579"], [0, 180, "134679"],
+];
+
+function makeDie(roll) {
+  const die = document.createElement("div");
+  die.className = "status-die";
+  die.dataset.roll = roll;
+  const [x, y] = faces[roll - 1];
+  die.style.setProperty("--land-x", -x + "deg");
+  die.style.setProperty("--land-y", -y + "deg");
+  faces.forEach(([ax, ay, pips], i) => {
+    const face = document.createElement("span");
+    face.className = "die-face";
+    face.dataset.face = i + 1;
+    face.style.transform = `rotateX(${ax}deg) rotateY(${ay}deg) translateZ(calc(var(--edge-size) / 2))`;
+    for (const position of pips) {
+      const pip = document.createElement("i");
+      pip.style.gridArea = `${Math.ceil(position / 3)} / ${(position - 1) % 3 + 1}`;
+      face.append(pip);
+    }
+    die.append(face);
+  });
+  return die;
+}
+
+function rollTitle(check) {
+  return check.action === "recover" ? `${check.status} · Turn ${check.turn}` : `Confuse · ${check.action}`;
+}
+
+function rollNumbers(check) {
+  return check.roll === null ? "Automatic recovery" : `Rolled ${check.roll} · Needed ${check.minimum}+`;
+}
+
+async function showCheck(arena, check, multiple) {
+  const panel = document.createElement("div");
+  panel.className = "status-check";
+  panel.dataset.status = check.status;
+  panel.dataset.outcome = check.success ? "success" : "failure";
+  const line = (tag, text) => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    panel.append(node);
+  };
+  line("small", rollTitle(check));
+  line("strong", check.name);
+  line("span", check.owner);
+  if (check.roll !== null) {
+    const stage = document.createElement("div");
+    stage.className = "die-stage";
+    stage.append(makeDie(check.roll));
+    panel.append(stage);
+    playSound("dice");
+  }
+  line("b", check.label);
+  line("span", rollNumbers(check));
+  const host = arena.querySelector(`[data-battle-target="${check.target}"]`);
+  host?.classList.add("checking-status");
+  try {
+    const tumble = check.roll === null || reduceMotion() ? 0 : 570;
+    await showFieldCue(arena, panel, tumble + (multiple ? 1060 : 1450));
+  } finally {
+    host?.classList.remove("checking-status");
+  }
+}
 
 function effectStyle(effect) {
   if (effect.kind === "targeted" || effect.kind === "deploy") return effect.kind;
@@ -34,6 +119,10 @@ function effectFrames(effects) {
 
   const frames = [];
   for (const effect of effects) {
+    if (effect.kind === "roll" || effect.kind === "recovery") {
+      frames.push({ style: "check", check: effect, targets: new Map() });
+      continue;
+    }
     if (effect.kind === "targeted" && resolved.get(effect.cardId)?.has(effect.target)) continue;
     if (effect.kind === "leave" && !effect.source) {
       const cause = frames.slice().reverse().find((frame) => frame.style !== "targeted" && frame.targets.has(effect.target));
@@ -57,6 +146,10 @@ function effectFrames(effects) {
 }
 
 function summarize(frame) {
+  if (frame.check) {
+    const c = frame.check;
+    return [c.name, rollTitle(c), rollNumbers(c), c.label].join(" · ");
+  }
   const results = [...frame.targets.values()];
   const attack = results.find(({ strike }) => strike && !strike.counter);
   if (attack) {
@@ -137,7 +230,15 @@ async function playBattleEffects(arena, effects, announcement, action = "") {
     await new Promise((resolve) => setTimeout(resolve, 850));
   }
 
+  const multiple = frames.filter(frame => frame.check).length > 1;
   for (const frame of frames) {
+    if (frame.check) {
+      const c = frame.check;
+      banner.textContent = banner.title = [rollTitle(c), c.name].join(" · ");
+      announcement.textContent = c.owner + ". " + summarize(frame);
+      await showCheck(arena, c, multiple);
+      continue;
+    }
     const duration = frame.style === "clash"
       ? Math.max(700, Math.min(budget, 1050))
       : Math.min(budget, frame.style === "targeted" ? 550 : 1050);

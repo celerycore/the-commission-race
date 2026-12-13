@@ -49,6 +49,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         def duel():
             return page.evaluate("JSON.parse(localStorage.getItem('cr-grand-commission-v1')).duel")
 
+        ritual = page.locator('.field-card-reveal[data-source=rival][data-card=garts-dank-ritual]')
+        assert "MANA ACTION" in ritual.inner_text() and "+3 Usable Mana" in ritual.inner_text()
+        counter = page.locator('.field-card-reveal[data-source=rival][data-card=void]')
+        assert "Cancel Fireball" in counter.inner_text()
         page.wait_for_selector('#app:not([inert]) [data-action=pass]:enabled')
         g = duel()
         q = g["players"][1]

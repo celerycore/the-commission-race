@@ -1,13 +1,13 @@
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.5";
-import { commissionScreens } from "./commission-ui.mjs?v=1.2.5";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.7";
+import { commissionScreens } from "./commission-ui.mjs?v=1.2.7";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.2.4";
-import { manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.5";
-import { rivalStep } from "./rival.mjs?v=1.2.6";
+import { manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.7";
+import { rivalStep } from "./rival.mjs?v=1.2.7";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.2.4";
 import { mechanics } from "./glossary.mjs?v=1.2.5";
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.2.3";
-import { announceTurn, arrivals, playBattleEffects } from "./battle-effects.mjs?v=1.2.3";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.2.7";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.2.7";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -1613,6 +1613,56 @@ async function replayRecycle(side, discarded, drawn, fatigue) {
   return message;
 }
 
+// Show a non-Unit once as it is committed. A later response or resolution
+// uses the existing target effects, with a separate notice if it was stopped.
+function cardReveal(arena, step, side) {
+  const { move, stage, reveal, hitPreview } = step;
+  if (!move) return;
+  const definition = card(move.entry.id);
+  const stopped = stage === "Canceled" || stage === "Target lost";
+  if (definition.type === "Unit" || (!reveal && !stopped)) return;
+  const panel = document.createElement("div");
+  panel.className = "field-card-reveal " + elementClass(definition.element);
+  panel.dataset.card = definition.id;
+  panel.dataset.source = side === move.side ? "friendly" : "rival";
+  const owner = nameOf(move.side);
+  const art = cardArt(definition, move.entry.specialArt);
+  if (stopped) {
+    panel.classList.add("stopped");
+    panel.innerHTML = `${art}<div><small>${escape(stage)}</small><strong>${escape(definition.name)}</strong></div>`;
+    return showFieldCue(arena, panel, 1180);
+  }
+  const kind = cardEffect(definition, move.mode)?.kind;
+  let detail = definition.rule.split("\n")[0].replace(/^You must be Wind attuned to deploy this card\. /, "");
+  if (hitPreview) {
+    detail = `${hitPreview.damage} damage${hitPreview.lethal ? " · Lethal" : ""}`;
+    panel.classList.add("damage");
+  } else if (kind === "cancelOrRemove") detail = "";
+  else if (kind === "mandatoryBreak") detail = `Exhaust or apply Sleep · ${move.modeLabel}`;
+  else if (move.modeLabel) detail = move.modeLabel;
+  else if (kind === "usableMana") detail = `+${definition.effect.amount} Usable Mana`;
+  else if (kind === "shatter") detail = "Delete a Frozen or Petrified Unit, otherwise deal 1 damage. Draw a card.";
+  else if (kind === "shatterstorm") detail = "Delete Frozen and Petrified Units. Deal 1 to all others. Draw a card.";
+  else if (kind === "windBlade") detail = "Attach to the allied Unit for +1 ATK.";
+  else if (kind === "radiantBarrier") detail = "Blind the attacker. Its blocker gains Ward 1 this turn.";
+  else if (kind === "soundDepths") detail = "Pick one of the top three cards. Put the rest on the bottom.";
+  else if (kind === "tokens") {
+    const token = card(definition.effect.token ?? "clay");
+    detail = `Deploy ${definition.effect.amount} × ${token.name} (${token.attack}/${token.hp})`;
+  } else if (detail.length > 95) detail = detail.split(". ")[0] + ".";
+  const timing = stage === "Interrupt queued" ? "Interrupt" : stage === "Resolved" ? "Mana action" : "Deployment";
+  const info = [definition.type, timing].join(" · ");
+  panel.innerHTML = `<small class="reveal-owner">${escape(owner)}</small>
+    <div class="reveal-art">${art}${mark(definition.element, {iconOnly:true})}</div>
+    <div class="reveal-text"><small>${escape(info)}</small>
+      <strong>${escape(definition.name)}</strong>
+      ${detail ? `<span>${escape(detail)}</span>` : ""}
+    </div>
+    ${move.targetName ? `<b class="reveal-target">${escape(move.targetName)}</b>` : ""}`;
+  effectAnnouncement.textContent = [owner, info, definition.name, detail, move.targetName].filter(Boolean).join(". ");
+  return showFieldCue(arena, panel, detail.length > 56 ? 2150 : 1680);
+}
+
 function advance(change, recycleUid) {
   if (showingEffects) return;
   const before = actor(game);
@@ -1629,13 +1679,17 @@ function advance(change, recycleUid) {
     if (!arena) return;
     const liveCombat = combatInProgress();
     const lanes = liveCombat ? combatPreview(game) : game.lastClash;
-    const pendingTarget = stage === "Interrupt queued" || stage === "Tactic pending" || stage === "Item pending" ? move.target : "";
+    const queued = stage === "Interrupt queued" || stage === "Tactic pending" || stage === "Item pending";
+    const pendingTarget = queued ? move.target : "";
+    const reveal = queued || (stage === "Resolved" && !game.window?.resolvingLead &&
+      card(move.entry.id).effect?.kind === "usableMana");
+    const hitPreview = pendingTarget && incomingDamage(game, other(move.side), move);
     const sides = [side, other(side)].map((owner) =>
       battlefield(owner, lanes, new Set(), { liveCombat, opposing: owner !== side, pendingTarget }));
-    const hit = pendingTarget && incomingDamage(game, side, move);
+    const hit = hitPreview && move.side !== side ? hitPreview : null;
     const queue = game.window?.queue;
     const order = queue?.length > 1 && pendingTarget ? queueText(queue) : "";
-    steps.push({ stage, move, sides, hit, order, effects: effects.splice(0) });
+    steps.push({ stage, move, sides, hit, hitPreview, reveal, order, effects: effects.splice(0) });
   };
   game.battleEffects = effects;
   game.onBattleStep = captureStep;
@@ -1707,15 +1761,18 @@ function advance(change, recycleUid) {
         arena.querySelectorAll(".battle-side").forEach((field, i) => { field.outerHTML = step.sides[i]; });
         arrivals(arena, prior);
       };
-      // Keep departing Units and strike origins in their slots until their animation finishes.
-      const showBefore = step.effects.some(({ kind }) => kind === "leave" || kind === "clash");
+      // Keep the original Units and status badges in view until their checks and strikes finish.
+      const showBefore = step.effects.some(({ kind }) => ["leave", "clash", "roll", "recovery"].includes(kind));
       if (!showBefore) updateBoard();
       const title = move ? card(move.entry.id).name : "Battlefield";
       const action = move ? `${stage} · ${nameOf(move.side)}` : "Action resolving";
       strip.innerHTML = `<div class="action-replay" data-stage="${stage}">${move ? cardArt(card(move.entry.id), move.entry.specialArt) : ""}
         <div><small>${escape(action)}</small><strong>${escape(title)}</strong></div></div>`;
       const message = hit ? warningText(hit) : step.order ? "Resolve · " + step.order : move ? [stage, pendingMessage(move)].join(" · ") : "";
-      summary = await playBattleEffects(arena, step.effects, effectAnnouncement, message);
+      [summary] = await Promise.all([
+        playBattleEffects(arena, step.effects, effectAnnouncement, message),
+        cardReveal(arena, step, side),
+      ]);
       if (showBefore) updateBoard();
     }
     return summary;

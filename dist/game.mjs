@@ -1420,13 +1420,28 @@ function passEmptyInterrupts(game) {
 
 const burnDamage = { name: "Burn", element: "Fire" };
 
+// The engine rolls once. A replay receives that same face and outcome, even
+// when the Unit leaves the field later in this step. Turn five is automatic.
+function statusCheck(game, unit, status, action, turn) {
+  const minimum = action !== "recover" ? 4 : turn < 5 ? 7 - turn : null;
+  const roll = minimum === null ? null : Math.floor(game.random() * 6) + 1;
+  const success = roll === null || roll >= minimum;
+  const label = status === "Sleep" ? (success ? "Woke up" : "Still asleep")
+    : status === "Burn" ? (success ? "Burn ended" : "Still burning")
+    : (action === "attack" ? "Attack" : "Block") + (success ? " succeeds" : " fails");
+  const unitName = card(unit.id).name;
+  const check = turn ? `${status} turn ${turn}` : `${status} · ${action}`;
+  const result = roll === null ? "Automatic" : `Rolled ${roll} · Needed ${minimum}+`;
+  log(game, `${unitName} · ${check} · ${result} · ${label}.`);
+  game.battleEffects?.push({
+    kind: roll === null ? "recovery" : "roll", target: unitKey(unit.uid), name: unitName,
+    owner: name(game, findUnit(game, unit.uid).side), status, action, turn, minimum, roll, success, label,
+  });
+  return success;
+}
+
 function recoverStatus(game, unit, field, label) {
-  const turn = ++unit[field];
-  const roll = turn < 5 ? Math.floor(game.random() * 6) + 1 : null;
-  const recovered = roll === null || roll >= 7 - turn;
-  const result = recovered ? "recovers" : "remains affected";
-  log(game, `${card(unit.id).name} · ${label} turn ${turn}${roll === null ? "" : `, rolled ${roll}`} · ${result}.`);
-  if (recovered) delete unit[field];
+  if (statusCheck(game, unit, label, "recover", ++unit[field])) delete unit[field];
 }
 
 function endTurn(game) {
@@ -1569,10 +1584,7 @@ function combat(game) {
       log(game, `${card(unit.id).name} loses its ${action} to Stunned.`);
       return false;
     }
-    if (unit.confusedUntil == null) return true;
-    const roll = Math.floor(game.random() * 6) + 1;
-    log(game, `${card(unit.id).name} rolls ${roll} for Confuse: ${roll >= 4 ? "success" : "action fails"}.`);
-    return roll >= 4;
+    return unit.confusedUntil == null || statusCheck(game, unit, "Confuse", action);
   };
   game.attacks = game.attacks.filter((id) => attemptsCombat(findUnit(game, id)?.unit, "attack"));
   game.blocks = game.blocks.filter(({ attack, block }) => game.attacks.includes(attack) &&
