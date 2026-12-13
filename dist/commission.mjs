@@ -1,5 +1,5 @@
-import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.2.3";
-import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.2.3";
+import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.2.4";
+import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.2.4";
 
 export const PICK_LIMIT = 5;
 export const FINAL = 5;
@@ -291,6 +291,7 @@ export function restoreRun(json) {
       if (!Number.isInteger(duel.turn) || !Array.isArray(duel.players) || duel.players.length !== 2 ||
           !duel.players.every(p => Number.isInteger(p.hp) &&
             [p.board, p.deck, p.hand, p.discard].every(zone => zone.every(entry => card(entry.id))))) return null;
+      duel.commission = true;
       duel.players[0].name = "Your Workshop";
       duel.players[1].name = opponentName(run.opponent);
       duel.absoluteZeroSources = new Set(duel.absoluteZeroSources);

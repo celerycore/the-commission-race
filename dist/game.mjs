@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.3";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.4";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -221,7 +221,7 @@ function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0, rando
     throw new Error(`Each deck needs exactly ${DECK_SIZE} valid cards and up to ${MAX_COPIES} copies of each card, or one for Unique cards.`);
   }
   const game = {
-    seq: 0, first, active: first, turn: 0, phase: "mulligan", choosing: first, winner: undefined, random,
+    seq: 0, first, active: first, commission, turn: 0, phase: "mulligan", choosing: first, winner: undefined, random,
     attacks: [], blocks: [], lastClash: [], window: null, thaws: [], thawResume: null, log: [], players: [],
     absoluteZeroSources: new Set(),
   };
