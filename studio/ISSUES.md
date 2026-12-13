@@ -1,0 +1,31 @@
+# Studio issue tracker
+
+[Development plan](README.md) · [Implementation history](HISTORY.md)
+
+Baseline [2cb7064](https://github.com/celerycore/the-commission-race/tree/2cb7064d08c6e21136a4fe21298626df53b3b919) · 13 December 2026 · 12 items, including three awaiting rulings. This file is the shared tracker. IDs stay stable as status changes. P1 concerns player data, mobile access or release readiness. P2 covers targeted correctness and testing. P3 covers research and documentation. Priorities are recommendations for Celery.
+
+## Decisions reserved for Celery
+
+| ID · priority · status | Owner | Reproduction and question | Required evidence to close |
+|---|---|---|---|
+| RUL-01 · P2 · Awaiting Celery | Rules | Deploy Sasha Navarro and attach Breakwater. Void Screen currently cancels this ordinary Item and Breakwater goes to discard. The card and glossary say pending Tactic or Interrupt. **Can Void Screen cancel a non-Interrupt Item?** See `dist/cards.mjs:115–118,362–363`, `dist/glossary.mjs:13`, `dist/game.mjs:630–633`. | Record the ruling. Verify ordinary Item, Interrupt Item and Tactic targets in engine, UI and rival selection. Reconcile wording only as approved. |
+| RUL-02 · P2 · Awaiting Celery | Rules | Flanking Courier hits the Workshop while Cinder Runner has an assigned Sentry blocker. It draws one with a successful block and zero if Sentry is Stunned. Failed attempts are removed before the trigger. **Does the original assignment count if that block fails?** See `dist/cards.mjs:62–64`, `dist/game.mjs:1430–1432,1461–1462`, `tests/prototypes.test.mjs:259–275`. | Log the ruling and cover normal, absent, Stunned and failed Confuse blocks plus Ward preventing damage. |
+| CLK-01 · P2 · Awaiting Celery | Programming + Rules | Choose a 20-second clock, then Duel menu → Card Gallery → Duel. At 375 × 667 the display went from 18s to 20s. **Should navigation pause the remaining time, let it run, or reset it?** See `dist/ui.mjs:1184–1186,1517–1519`. | Log the policy and verify Gallery, Deck Lab, repeated navigation and expiry for both timed options. |
+
+## Ready for investigation or validation
+
+| ID · priority · status | Owner | Evidence | Next step and acceptance criteria |
+|---|---|---|---|
+| SAV-01 · P1 · Reproduced | Programming + QA | In disposable storage, seed `metarikor-decks-v2` with a 21-card list containing one unknown ID. Reload and save a Cinerosa Rush copy. The prior record vanishes from storage. `dist/ui.mjs:43–56,559–572`, `dist/game.mjs:50–51`. | Preserve recoverable originals and warn the player. Save another list, reload and verify both records are recoverable. Unknown IDs must remain ineligible for duels. Cover malformed data and the existing retired-ID migration. |
+| MOB-01 · P1 · Reproduced | UI + QA | [Measurements](README.md#baseline) show internal stats overflow at four sizes. At 320 × 568 the details button measured 14 × 19 CSS pixels. A scripted tap succeeded. `dist/styles.css:1095–1124,1385–1386`. | Verify readable ATK/HP and independent taps for info, targeting and blocking on populated boards. Retest the full matrix without rotating or swapping sides. Check physical phones before closing. |
+| REL-01 · P1 · Open | Deployment + QA | Pages checks 5 of 46 tests. Matching pushes to main and manual runs on main can deploy. `.github/workflows/pages.yml:2–9,21–29,35–50`. | Prepare a validation-only PR check for every module and test file. Show that a failing test blocks the candidate without publishing. Document how Celery authorizes a release before any triggering push. Any change to Pages workflow itself is release-sensitive. |
+| MOT-01 · P2 · Reproduced | UI + QA | Under reduced motion at 375 × 667, hit/clash and Fireball CSS still allow `battle-burst`, `battle-fire-glow` and `battle-fireball`. Specific selectors override the later rule. `dist/styles.css:1607–1614,1638–1653,1733–1740`. | Check computed animations including pseudo-elements. Preserve static feedback, readable effects and normal motion when requested. |
+| AI-01 · P2 · Reproduced | Opponent AI + QA | Empty boards, Water attuned, two mana, only Tidal Mend in hand. Rival casts at 17/20 and passes at 21/24. Scoring uses 20 while healing uses maximum HP. `dist/rival.mjs:68–70`, `dist/game.mjs:152,902`. | Compare utility at 20–24 maximum HP, including full health. Review the scoring change with Celery, preserve legal targets and repeat seeded duels. |
+| QA-01 · P2 · Open | QA + Rules | No direct tests for `facilityOptions` or `useFacility`. Six active facilities and one automatic barrier are defined in `dist/game.mjs:101–141`. | Verify eligibility, timing, targets, resource caps, once-per-match limits, automatic barrier and invalid configurations. Escalate unspecified behavior. |
+| LOR-01 · P2 · Open | Lore + Programming | Sasha, Edelweiss, Shiori and Riki interactions depend on parsed display names. A copy edit could affect mechanics. `dist/game.mjs:21–42`, `dist/card-catalog.mjs:3–5`. | Map the 12 named Units by stable ID to source text, variants and interactions. Add positive and negative effect fixtures before edits. Seek Celery’s confirmation for undocumented identities or portrayals. |
+| BAL-01 · P3 · Baseline captured | Balance + AI | Presets omit 28 collectibles, including Mandatory Break, Petrification and Velmira. See [audit script](audit.mjs) and `dist/cards.mjs:390–450`. | Extend the sample with reproducible legal decks covering the omissions, multiple seeds, mirrored starts and fixed Workshop configurations. Report draws, stalls, turns and uncertainty. No rate changes without approval. |
+| REL-02 · P3 · Open | Deployment + UI | `dist/index.html:14` loads `styles.css` containing copies of `battlefield.css` and `battle-effects.css`. Editing only the standalone copies has no effect. Line 35 points to a separate fallback host. | Check bundled stylesheet parity and version tags in release validation. Confirm the intended fallback destination with Celery before changing links. |
+
+## Maintenance
+
+The owner supplies reproduction steps, dependency changes, test results and the candidate revision. The orchestrator updates status and links the history entry. Move an item to **Verified** only after QA checks its acceptance criteria. Track integration and deployment separately. A decision clears only the question it addresses.
