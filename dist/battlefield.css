@@ -893,3 +893,76 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
     font-size: .54rem;
   }
 }
+
+/* On short boards, spend the space beside each slot on legible stats.
+   Keep each side's two columns, three rows and Workshop in place. */
+@container (max-height: 23rem) or (max-width: 13rem) {
+  .slot-grid {
+    width: min(100%, 16rem);
+    height: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+  .arena .field-entry, .arena .empty-slot { aspect-ratio: auto; }
+  .arena .field-card { gap: 0; padding: 0; border-width: 1px; }
+  .arena .field-artwork { flex: 1 1 0; }
+  .arena .field-entry .card-info-button {
+    top: 1px; right: 1px;
+    width: 1.5rem; height: 1.5rem; min-height: 0;
+    font-size: .95rem;
+  }
+  .arena .field-badges { right: 1.5rem; }
+  .arena .field-card .field-name, .arena .field-card .field-items {
+    font: 700 .62rem/1.2 system-ui, sans-serif;
+    text-align: center;
+  }
+  .arena .field-card .field-status { position: static; justify-content: center; }
+  .arena .field-card .field-stats {
+    flex: none;
+    gap: 1px;
+    justify-content: space-evenly;
+    padding: 1px 0;
+    border: 0;
+    font: 700 .5rem/1 system-ui, sans-serif;
+  }
+  .arena .field-stats > span { gap: 1px; }
+  .arena .field-card .field-stats b { font-size: .72rem; }
+}
+
+@container (max-height: 10rem) {
+  .arena .field-card .field-name { padding-right: 1.5rem; }
+  .arena .field-card .field-status small { max-width: 100%; }
+}
+
+/* Keep the hand, resources and tools within their shared row. */
+@media (max-height: 36rem) and (orientation: landscape) {
+  .battlefield-screen { grid-template-rows: minmax(0, 1fr) var(--action-height) max(5.25rem, 20dvh); }
+  .phase-label { flex-basis: 0; padding-block: 0; }
+  .phase-label h2 { font-size: .76rem; }
+  .phase-label p { font-size: .65rem; margin-top: 0; }
+  .phase-commands { min-width: 0; max-width: 74%; justify-content: flex-start; flex-wrap: nowrap; overflow: auto; }
+  .phase-commands button { flex: none; white-space: nowrap; }
+  .phase-commands .clock { font-size: .8rem; }
+}
+@media (max-height: 36rem) and (orientation: landscape), (max-height: 44rem) and (orientation: portrait) {
+  .duel-resources { gap: .15rem; }
+  .resource-panel { padding: .1rem .26rem; gap: .08rem; }
+  .resource-panel h3 { font-size: .64rem; }
+  .affinity-state { display: flex; }
+  .affinity-state .element-icon { width: clamp(.78rem, 1.77vw, .92rem); }
+  .mana-panel strong { font-size: .79rem; }
+  .battlefield-screen :is(.hand-paging, .duel-tools) button { min-height: 1.85rem; }
+}
+@media (orientation: portrait) and (max-height: 44rem) {
+  .battlefield-screen {
+    --preview-width: 13dvh;
+    --preview-footer: 3.8rem;
+    --workshop-height: 2.7rem;
+  }
+  .phase-label { padding: .15rem .38rem; }
+  .phase-label p { line-height: 1.15; }
+  .hand-label h3 { font-size: .78rem; }
+  .battlefield-screen .hand-paging button { min-height: 1.75rem; }
+  .battlefield-screen .duel-tools button { min-height: 1.65rem; }
+  .inspector-copy .card-info-button { margin: .1rem .1rem 0 0; width: 1.5rem; min-height: 1.5rem; }
+}
