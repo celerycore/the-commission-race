@@ -34,6 +34,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     assert page.locator('[data-action="gc-choose"]').count() == 3
     tap("gc-choose")
     assert page.locator('[data-action="gc-fight"]').count() == 2
+    assert page.locator(".gc-track small").all_inner_texts() == ["21 max", "24 max", "27 max", "30 max", "33 max"]
+    assert "Your deck · 21/21" in page.inner_text(".gc-heading")
     page.tap('[data-action="gc-inspect"][data-value="all-element"]')
     page.tap('#gc-deck [data-value="prism-slime"]')
     assert "Grand Commission only" in page.inner_text("#card-details")
@@ -71,23 +73,49 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     tap("gc-result")
     assert run()["phase"] == "reward"
     assert page.locator('[data-action="gc-cut"]:enabled').count() == 0
-    for _ in range(5):
+    assert "0/5 taken · 21/24 cards" in page.inner_text(".gc-tally")
+    for _ in range(3):
+        tap("gc-take")
+    assert page.locator('[data-action="gc-take"]:enabled').count() == 0
+    assert "3/5 taken · 24/24 cards" in page.inner_text(".gc-tally")
+    for _ in range(2):
+        tap("gc-cut")
         tap("gc-take")
     assert len(run()["edits"]["added"]) == 5
     assert page.locator('[data-action="gc-take"]:enabled').count() == 0
     tap("gc-cut")
-    assert len(run()["edits"]["removed"]) == 1
+    assert len(run()["edits"]["removed"]) == 3
     page.reload()
     open_run()
-    assert "5/5 taken · 25/33 cards" in page.inner_text(".gc-tally")
+    assert "5/5 taken · 23/24 cards" in page.inner_text(".gc-tally")
     tap("gc-restore")
     tap("gc-return")
     tap("gc-commit")
-    assert len(run()["deck"]) == 25
+    assert len(run()["deck"]) == 23
+    assert "Your deck · 23/24" in page.inner_text(".gc-heading")
     assert len(run()["rival"]) == 24
+    # A route saved under the previous 33-card limit keeps its cards until
+    # the player chooses which ones to remove.
+    page.evaluate("""() => {
+      const key = "cr-grand-commission-v1";
+      const run = JSON.parse(localStorage.getItem(key));
+      run.deck.push("water-ball", "shock-capsule", "petrification");
+      localStorage.setItem(key, JSON.stringify(run));
+    }""")
+    page.reload()
+    open_run()
+    assert "26/24 cards" in page.inner_text(".gc-tally")
+    assert page.is_disabled('[data-action="gc-commit"]')
+    tap("gc-cut")
+    assert page.is_disabled('[data-action="gc-commit"]')
+    tap("gc-cut")
+    tap("gc-commit")
+    assert len(run()["deck"]) == 24
+    assert len(run()["history"]) == 1
     tap("gc-facility")
     tap("gc-fight")
     assert run()["duel"]["players"][0]["config"]["modules"] == ["barrier"]
+    assert len(run()["encounter"]) == 24
     tap("duel-menu")
     tap("restart")
     page.tap('.masthead [data-value="builder"]')

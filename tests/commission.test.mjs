@@ -6,7 +6,7 @@ import { canBlockAttacker, cardElements, deckCounts, eligibleAttackers, manaCost
   newGame, passEmptyInterrupts, passInterrupt, play, power, randomDuelDeck, validDeck,
   validCommissionDeck, wardWhenBlocking } from "../dist/game.mjs";
 import { rivalStep } from "../dist/rival.mjs";
-import { beginRun, budget, commitReward, configure, editedDeck, editReward, faceOpponent,
+import { beginRun, budget, commitReward, configure, deckLimit, editLimit, editedDeck, editReward, faceOpponent,
   finishDuel, opponentDeck, restoreRun, rivalPicks, rivalSingles, routes, schools, serializeRun,
   starter, starterOffers } from "../dist/commission.mjs";
 
@@ -60,7 +60,7 @@ test("all forks have real reward lists and compatible Commissioner picks", () =>
   const all = new Set();
   for (const {id} of presets) {
     const run = beginRun(id, random);
-    assert.deepEqual(run.deck, run.rival);
+    assert.deepEqual(run.rival, opponentDeck(run, "final"));
     assert.notEqual(run.deck, run.rival);
     assert.equal(new Set([id, ...run.route]).size, 9);
     for (const other of run.route) {
@@ -84,20 +84,23 @@ test("picks are bounded by the original stock, player copies, Unique, and five t
   const run = reward();
   assert.equal(editReward(run, "cut", "runner"), false);
   for (const id of ["gart", "shade", "missing"]) assert.equal(editReward(run, "take", id), false);
-  for (const id of ["elu-guild-assistant", "brass-sentinel", "gloamroot-wardkeeper"]) {
+  for (const id of ["absolute-zero", "brass-sentinel", "bottled-starlight"]) {
     assert.ok(editReward(run, "take", id));
     assert.equal(editReward(run, "take", id), false);
   }
-  assert.ok(editReward(run, "take", "archer-barrier-elf"));
-  assert.equal(editReward(run, "take", "archer-barrier-elf"), false);
+  assert.equal(editReward(run, "take", "draw-bow"), false);
+  assert.ok(editReward(run, "cut", "runner"));
+  assert.ok(editReward(run, "cut", "duelist"));
+  assert.ok(editReward(run, "take", "spellblade-barrier-elf"));
+  assert.equal(editReward(run, "take", "spellblade-barrier-elf"), false);
   assert.ok(editReward(run, "take", "draw-bow"));
-  assert.equal(editReward(run, "take", "gale-volley"), false);
-  assert.ok(editReward(run, "return", "archer-barrier-elf"));
-  assert.ok(editReward(run, "take", "gale-volley"));
+  assert.equal(editReward(run, "take", "luna-slime"), false);
+  assert.ok(editReward(run, "return", "spellblade-barrier-elf"));
+  assert.ok(editReward(run, "take", "luna-slime"));
   assert.deepEqual(resume(run).edits, run.edits);
-  assert.equal(editedDeck(run).length, 26);
+  assert.equal(editedDeck(run).length, 24);
   assert.ok(editReward(run, "reset"));
-  assert.equal(editReward(run, "return", "gale-volley"), false);
+  assert.equal(editReward(run, "return", "luna-slime"), false);
   assert.ok(commitReward(run));
   assert.deepEqual(run.deck, starter("rush").cards);
   assert.equal(commitReward(run), false);
@@ -105,21 +108,21 @@ test("picks are bounded by the original stock, player copies, Unique, and five t
 
 test("the editor supports swaps at both limits, removing without recruiting and undo", () => {
   const run = reward();
-  assert.ok(editReward(run, "take", "wind-wall"));
+  assert.ok(editReward(run, "take", "brass-sentinel"));
   assert.ok(editReward(run, "cut", "duelist"));
   assert.equal(editedDeck(run).length, 21);
-  assert.equal(editReward(run, "return", "wind-wall"), false);
+  assert.equal(editReward(run, "return", "brass-sentinel"), false);
   assert.ok(editReward(run, "restore", "duelist"));
-  assert.ok(editReward(run, "return", "wind-wall"));
-  run.deck.push(...starter("reclaim").cards.slice(0, 12));
-  assert.equal(editReward(run, "take", "wind-wall"), false);
+  assert.ok(editReward(run, "return", "brass-sentinel"));
+  run.deck.push(...starter("reclaim").cards.slice(0, 3));
+  assert.equal(editReward(run, "take", "brass-sentinel"), false);
   assert.ok(editReward(run, "cut", "runner"));
-  assert.ok(editReward(run, "take", "wind-wall"));
+  assert.ok(editReward(run, "take", "brass-sentinel"));
   assert.equal(editReward(run, "restore", "runner"), false);
-  assert.equal(editedDeck(run).length, 33);
+  assert.equal(editedDeck(run).length, 24);
   assert.ok(editReward(run, "reset"));
-  for (const id of run.deck.slice(0,12)) assert.ok(editReward(run, "cut", id));
-  assert.equal(editReward(run, "cut", run.deck[12]), false);
+  for (const id of run.deck.slice(0,3)) assert.ok(editReward(run, "cut", id));
+  assert.equal(editReward(run, "cut", run.deck[3]), false);
   assert.ok(commitReward(run));
   assert.equal(run.history[0].added.length, 0);
   assert.equal(run.deck.length, 21);
@@ -127,7 +130,7 @@ test("the editor supports swaps at both limits, removing without recruiting and 
 
 test("five victories, including final picks, preserve decks but reset duel resources", () => {
   let run = beginRun("rush", random);
-  for (const [i, size] of [26,31,33,33,33].entries()) {
+  for (const [i, size] of [24,27,30,33,33].entries()) {
     const [id, passed] = routes(run);
     const gains = passed ? rivalPicks(run, passed) : [];
     assert.equal(budget(run), Math.min(4, i * 2));
@@ -144,7 +147,10 @@ test("five victories, including final picks, preserve decks but reset duel resou
     assert.equal(mine.hp, 20);
     assert.equal(mine.manaBoosts, 0);
     assert.deepEqual(mine.facilitiesUsed, []);
-    assert.equal(enemy.deck.length+5, 33);
+    const current = [21, 24, 27, 30, 33][i];
+    assert.equal(deckLimit(i + 1), current);
+    assert.equal(mine.deck.length + 5, current);
+    assert.equal(enemy.deck.length + 5, current);
     assert.deepEqual(mine.hand.concat(mine.deck).map(c => c.id), run.deck);
     mine.hp = 1;
     mine.manaBoosts = 4;
@@ -159,7 +165,11 @@ test("five victories, including final picks, preserve decks but reset duel resou
       assert.equal(id, "final");
       assert.ok(editReward(run, "cut", run.deck[0]));
     }
+    assert.equal(editLimit(run), size);
     fill(run, size);
+    const available = run.encounter.find(key => !editedDeck(run).includes(key));
+    assert.ok(available);
+    assert.equal(editReward(run, "take", available), false);
     run = resume(run);
     assert.ok(commitReward(run));
     assert.deepEqual(run.history[i].gains, gains);
@@ -254,14 +264,18 @@ test("optional honors score at victory without changing the five-pick reward", (
   run.duel.turn = 11;
   beat(run);
   assert.ok(run.honor);
-  fill(run, 26);
-  assert.equal(editReward(run, "take", "gale-volley"), false);
+  fill(run, 24);
+  assert.ok(editReward(run, "cut", "duelist"));
+  assert.ok(editReward(run, "cut", "runner"));
+  fill(run, 24);
+  assert.equal(run.edits.added.length, 5);
+  assert.equal(editReward(run, "take", "luna-slime"), false);
   assert.ok(commitReward(run));
   assert.ok(resume(run).history[0].honor);
   assert.ok(faceOpponent(run, routes(run)[0], random));
   beat(run);
   assert.equal(run.honor, false);
-  fill(run, 31);
+  fill(run, 27);
 });
 
 test("every Commission opponent carries the full one-copy set and players earn it only once", () => {
@@ -271,13 +285,13 @@ test("every Commission opponent carries the full one-copy set and players earn i
     assert.deepEqual(run.deck, cards);
     for (const opponent of run.route) {
       const deck = opponentDeck(run, opponent);
-      assert.equal(deck.length, 33);
+      assert.equal(deck.length, 21);
       for (const key of rivalSingles) assert.equal(deckCounts(deck).get(key), 1, opponent + " " + key);
     }
     for (let round = 0; round < 5; round++) {
       assert.ok(faceOpponent(run, routes(run)[0], random));
       const stock = run.duel.players[1].hand.concat(run.duel.players[1].deck).map(c => c.id);
-      assert.equal(stock.length, 33);
+      assert.equal(stock.length, 21 + 3 * round);
       for (const key of rivalSingles) assert.equal(deckCounts(stock).get(key), 1, key);
       if (round === 4) {
         for (const [key, count] of deckCounts(run.history.flatMap(e => e.gains))) {
@@ -292,4 +306,53 @@ test("every Commission opponent carries the full one-copy set and players earn i
       assert.ok(commitReward(run));
     }
   }
+});
+
+test("the player may stay at 21 through the final while rival decks grow", () => {
+  const run = beginRun("rush", random);
+  for (const limit of [21, 24, 27, 30, 33]) {
+    assert.equal(run.deck.length, 21);
+    assert.equal(run.rival.length, limit);
+    assert.ok(faceOpponent(run, routes(run)[0], random));
+    assert.equal(run.encounter.length, limit);
+    beat(run);
+    assert.equal(editReward(run, "cut", run.deck[0]), false);
+    assert.ok(commitReward(run));
+  }
+  assert.equal(run.deck.length, 21);
+  assert.equal(run.phase, "won");
+});
+
+test("a legacy route requires player-chosen cuts before a duel, without granting a win", () => {
+  let run = reward();
+  fill(run, 24);
+  assert.ok(commitReward(run));
+  run.deck.push("water-ball", "number-five");
+  assert.equal(faceOpponent(run, routes(run)[0]), false);
+  run = resume(run);
+  assert.equal(run.phase, "trim");
+  assert.equal(editLimit(run), 24);
+  assert.equal(commitReward(run), false);
+  assert.equal(editReward(run, "take", "stasis"), false);
+  assert.ok(editReward(run, "cut", "runner"));
+  assert.equal(commitReward(run), false);
+  run = resume(run);
+  assert.ok(editReward(run, "cut", "duelist"));
+  assert.ok(commitReward(run));
+  assert.equal(run.history.length, 1);
+  assert.equal(run.deck.length, 24);
+  assert.ok(faceOpponent(run, routes(run)[0]));
+});
+
+test("a saved over-limit reward can be reduced but never committed over the next cap", () => {
+  const run = reward();
+  run.edits.added = ["luna-slime", "icicle", "draw-bow", "stasis", "water-ball"];
+  const saved = resume(run);
+  assert.equal(commitReward(saved), false);
+  assert.ok(editReward(saved, "return", "stasis"));
+  assert.equal(commitReward(saved), false);
+  assert.ok(editReward(saved, "cut", "runner"));
+  assert.equal(editReward(saved, "restore", "runner"), false);
+  assert.ok(commitReward(saved));
+  assert.equal(saved.deck.length, 24);
 });

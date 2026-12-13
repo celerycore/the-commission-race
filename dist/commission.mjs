@@ -1,4 +1,4 @@
-import { card, copyLimit, FIELD_LIMIT, presets } from "./cards.mjs?v=1.2.1";
+import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.2.1";
 import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.2.1";
 
 export const PICK_LIMIT = 5;
@@ -59,14 +59,19 @@ export function starterOffers(random = Math.random) {
 
 export function beginRun(id, random = Math.random) {
   const deck = starter(id).cards;
-  return {
+  const run = {
     starter: id, route: shuffle(Object.keys(schools).filter(key => key !== id), random),
     goals: shuffle(Object.keys(goals), random),
-    deck: [...deck], rival: [...deck], history: [], config: normalizeConfig(), phase: "route",
+    deck: [...deck], history: [], config: normalizeConfig(), phase: "route",
   };
+  run.rival = opponentDeck(run, "final");
+  return run;
 }
 
 export const round = run => run.history.length + 1;
+// Victory opens the next duel’s allowance before the win enters history.
+export const deckLimit = duel => Math.min(COMMISSION_MAX, DECK_SIZE + 3 * (duel - 1));
+export const editLimit = run => deckLimit(round(run) + (run.phase === "reward" ? 1 : 0));
 export const budget = run => Math.min(4, run.history.length * 2);
 export const routes = run => round(run) === FINAL ? ["final"] :
   run.route.slice(run.history.length * 2, run.history.length * 2 + 2);
@@ -82,21 +87,24 @@ export const rivalSingles = Object.freeze([
 
 export const recruitLimit = id => rivalSingles.includes(id) ? 1 : copyLimit(id);
 
-// Reserve space for every recruit from the paths passed up. Preserve the school's
-// core combo and a playable Unit count before filling spare slots with duplicates.
+// The Commissioner keeps the recruits from all paths passed up. Fill the
+// remaining slots with the school's signature cards and Units.
 export function opponentDeck(run, id) {
   if (run.opponent === id && run.encounter) return run.encounter;
   const final = id === "final";
   const base = final ? run.starter : id;
   const school = schools[base];
+  const limit = deckLimit(round(run));
   const deck = [...rivalSingles];
   const add = key => {
-    if (deck.length < COMMISSION_MAX && deck.filter(c => c === key).length < recruitLimit(key)) deck.push(key);
+    if (deck.length < limit && deck.filter(c => c === key).length < recruitLimit(key)) deck.push(key);
   };
   const cards = starter(base).cards;
   const recruits = final ? run.history.flatMap(entry => entry.gains) : school.extras;
   recruits.forEach(add);
-  const core = [...new Set([...school.picks, ...cards.filter(key => card(key).type === "Unit"), ...cards])];
+  // Even the smallest rival has room for both signature cards and a school Unit.
+  const units = [...school.picks, ...cards].filter(key => card(key).type === "Unit" && !rivalSingles.includes(key));
+  const core = [...new Set([units[0], ...school.picks, ...units, ...cards])];
   for (const key of core) if (!deck.includes(key)) add(key);
   for (const [key, n] of deckCounts(cards)) if (n === 2) add(key);
   return deck;
@@ -123,16 +131,19 @@ export function rivalPicks(run, id) {
   const choices = schools[id];
   const gained = [];
   const available = opponentDeck(run, id);
+  const recruited = deckCounts(run.history.flatMap(entry => entry.gains));
   for (const pick of [...choices.picks, ...choices.extras, ...available]) {
     if (rivalSingles.includes(pick) || !available.includes(pick)) continue;
-    if (!gained.includes(pick) && validCommissionDeck([...run.rival, ...gained, pick])) gained.push(pick);
+    if (!gained.includes(pick) && (recruited.get(pick) ?? 0) < recruitLimit(pick)) gained.push(pick);
     if (gained.length === 3) break;
   }
   return gained;
 }
 
 export function faceOpponent(run, id, random = Math.random) {
-  if (run.phase !== "route" || !routes(run).includes(id)) return false;
+  if (run.phase !== "route" || !routes(run).includes(id) ||
+      !validCommissionDeck(run.deck) || run.deck.length > deckLimit(round(run))) return false;
+  if (run.encounter?.length > deckLimit(round(run))) delete run.encounter;
   run.encounter = opponentDeck(run, id);
   run.opponent = id;
   run.duel = newGame([run.deck, run.encounter], {
@@ -144,6 +155,12 @@ export function faceOpponent(run, id, random = Math.random) {
   return true;
 }
 
+// Let the player choose cuts for a save made before progressive deck limits.
+function trimSavedDeck(run) {
+  run.phase = "trim";
+  run.edits = { added: [], removed: [] };
+}
+
 export function finishDuel(run) {
   if (run.phase !== "duel" || run.duel.phase !== "over") return false;
   const duel = run.duel;
@@ -151,6 +168,10 @@ export function finishDuel(run) {
   if (![0, 1, null].includes(winner)) return false;
   delete run.duel;
   if (winner === null) {
+    if (run.deck.length > deckLimit(round(run))) {
+      trimSavedDeck(run);
+      return true;
+    }
     run.phase = "route";
     return faceOpponent(run, run.opponent);
   }
@@ -177,9 +198,10 @@ function subtract(source, ids) {
 }
 
 export function editedDeck(run, edits = run.edits) {
-  if (run.phase !== "reward" || !Array.isArray(edits?.added) || !Array.isArray(edits.removed) ||
-      edits.added.length > PICK_LIMIT || edits.removed.length > run.deck.length ||
-      !subtract(opponentDeck(run, run.opponent), edits.added)) return null;
+  if (!["reward", "trim"].includes(run.phase) || !Array.isArray(edits?.added) || !Array.isArray(edits.removed) ||
+      edits.added.length > PICK_LIMIT || edits.removed.length > run.deck.length) return null;
+  if (run.phase === "trim" && edits.added.length) return null;
+  if (run.phase === "reward" && !subtract(opponentDeck(run, run.opponent), edits.added)) return null;
   const kept = subtract(run.deck, edits.removed);
   if (!kept) return null;
   const next = [...kept, ...edits.added];
@@ -189,7 +211,7 @@ export function editedDeck(run, edits = run.edits) {
 }
 
 export function editReward(run, action, id) {
-  if (run.phase !== "reward") return false;
+  if (!["reward", "trim"].includes(run.phase)) return false;
   const { added, removed } = run.edits;
   let next;
   switch (action) {
@@ -200,19 +222,27 @@ export function editReward(run, action, id) {
     case "reset": next = { added: [], removed: [] }; break;
     default: return false;
   }
-  if (!editedDeck(run, next)) return false;
+  const draft = editedDeck(run, next);
+  if (!draft) return false;
+  // Older saves may start above the cap. Only reductions or reset are safe there.
+  if (draft.length > editLimit(run) && !["cut", "return", "reset"].includes(action)) return false;
   run.edits = next;
   return true;
 }
 
 export function commitReward(run) {
   const next = editedDeck(run);
-  if (!next) return false;
+  if (!next || next.length > editLimit(run)) return false;
+  if (run.phase === "trim") {
+    run.deck = next;
+    delete run.edits;
+    run.phase = "route";
+    return !run.opponent || faceOpponent(run, run.opponent);
+  }
   const passed = routes(run).find(id => id !== run.opponent);
   const gains = passed ? rivalPicks(run, passed) : [];
-  run.rival.push(...gains);
   run.history.push({ id: run.opponent, passed, gains, honor: run.honor, ...run.edits });
-  if (run.history.length === FINAL - 1) run.rival = opponentDeck(run, "final");
+  if (passed) run.rival = opponentDeck(run, "final");
   delete run.honor;
   run.deck = next;
   delete run.edits;
@@ -234,7 +264,7 @@ export function restoreRun(json) {
         !run.route.every(id => Object.hasOwn(schools, id)) ||
         !validCommissionDeck(run.deck) || !validCommissionDeck(run.rival) ||
         !Array.isArray(run.history) || run.history.length > FINAL ||
-        !["route", "duel", "reward", "won", "lost"].includes(run.phase) ||
+        !["route", "trim", "duel", "reward", "won", "lost"].includes(run.phase) ||
         (run.history.length === FINAL) !== (run.phase === "won")) return null;
     if (!run.goals) run.goals = Object.keys(goals);
     if (!Array.isArray(run.goals) || run.goals.length !== FINAL ||
@@ -245,14 +275,17 @@ export function restoreRun(json) {
           Array.isArray(entry.removed) && entry.removed.every(id => card(id)))) return null;
     run.config = normalizeConfig(run.config);
     if (configCost(run.config) > budget(run)) return null;
-    if (["duel", "reward", "lost"].includes(run.phase) && !routes(run).includes(run.opponent)) return null;
-    if (["duel", "reward"].includes(run.phase)) {
+    if (round(run) < FINAL) run.rival = opponentDeck(run, "final");
+    if (run.phase === "route" && run.deck.length > deckLimit(round(run))) trimSavedDeck(run);
+    const rematch = run.phase === "trim" && run.opponent;
+    if ((rematch || ["duel", "reward", "lost"].includes(run.phase)) && !routes(run).includes(run.opponent)) return null;
+    if (rematch || ["duel", "reward"].includes(run.phase)) {
       // Preserve the original pool of a duel saved before encounter snapshots.
       run.encounter ??= run.opponent === "final" ? run.rival :
         [...starter(run.opponent).cards, ...schools[run.opponent].extras];
       if (!validCommissionDeck(run.encounter)) return null;
     } else delete run.encounter;
-    if (run.phase === "reward" && !editedDeck(run)) return null;
+    if (["reward", "trim"].includes(run.phase) && !editedDeck(run)) return null;
     if (run.phase === "duel") {
       const duel = run.duel;
       if (!Number.isInteger(duel.turn) || !Array.isArray(duel.players) || duel.players.length !== 2 ||

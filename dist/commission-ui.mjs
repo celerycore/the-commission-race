@@ -1,7 +1,7 @@
 import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.2.1";
-import { COMMISSION_MAX, configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.2.1";
-import { rivalSingles, budget, editedDeck, FINAL, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
-  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.2.1";
+import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.2.1";
+import { rivalSingles, budget, deckLimit, editLimit, editedDeck, FINAL, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
+  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.2.2";
 
 const workshops = config => [`${20 + config.reinforce} HP`, ...config.modules.map(id => FACILITIES[id].name)].join(" · ");
 const cardNames = ids => [...deckCounts(ids)].map(([id, n]) =>
@@ -36,10 +36,11 @@ export function commissionScreens({ button, mark, cardArt }) {
   function progress(run) {
     return `<ol class="gc-track" aria-label="Run progress">${Array.from({ length: FINAL }, (_, i) => {
       const done = run.history[i] || (run.phase === "reward" && round(run) === i + 1);
-      const current = !done && i === run.history.length;
+      const current = !done && i === run.history.length + (run.phase === "reward" ? 1 : 0);
       return `<li class="${done ? "done" : ""}" ${current ? 'aria-current="step"' : ""}>
         <b>${done ? "✓" : i === FINAL - 1 ? "♛" : i + 1}</b>
-        <span>${i === FINAL - 1 ? "Final" : `Duel ${i + 1}`}</span></li>`;
+        <span>${i === FINAL - 1 ? "Final" : `Duel ${i + 1}`}</span>
+        <small>${deckLimit(i + 1)} max</small></li>`;
     }).join("")}</ol>`;
   }
 
@@ -64,7 +65,7 @@ export function commissionScreens({ button, mark, cardArt }) {
       portrait(id, `<p>${starter(id).plan.split(/(?<=\.) /).slice(0, 2).join(" ")}</p>`,
         action("inspect", "View deck", id) + action("choose", "Choose deck", id, { primary: true, accessible: "Choose " + starter(id).name }))).join("")}
     </div>
-    <p class="gc-hint">After each win, take 0–5 cards from the defeated deck and cut cards of your own. Keep 21–33 cards. Workshop HP resets each duel.</p>`;
+    <p class="gc-hint">After each win, take 0–5 cards from the defeated deck and cut cards of your own. You can stay at 21 cards. Both decks start at 21 and the limit rises by 3 each win, up to 33. Workshop HP resets each duel.</p>`;
   }
 
   function workshop(run) {
@@ -88,7 +89,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     const ids = routes(run);
     const last = round(run) === FINAL;
     return `<div class="gc-heading"><h2>${last ? "Face the Commissioner" : "Choose your commission"}</h2>
-      <div class="gc-actions">${action("inspect", `Your deck · ${run.deck.length}`, "mine")}
+      <div class="gc-actions">${action("inspect", `Your deck · ${run.deck.length}/${deckLimit(round(run))}`, "mine")}
       ${action("inspect", `Commissioner · ${opponentDeck(run, "final").length}`, "rival")}</div></div>
       <p class="gc-goal">✧ Optional honor · <b>${objective(run).name}</b> · ${objective(run).text}</p>
       <p class="gc-hint">Each rival carries one Draw Bow, one Luna Slime and one of each status card. Win to recruit them.</p>
@@ -111,13 +112,16 @@ export function commissionScreens({ button, mark, cardArt }) {
     const totals = deckCounts(next);
     const taken = deckCounts(added);
     const cuts = deckCounts(removed);
-    const max = next.length === COMMISSION_MAX;
+    const trimming = run.phase === "trim";
+    const limit = editLimit(run);
+    const max = next.length >= limit;
+    const excess = next.length - limit;
     const min = next.length === DECK_SIZE;
     function step(name, id, disabled, list = "source") {
       const label = { take: "Take", return: "Return", cut: "Remove", restore: "Restore" }[name];
       return action(name, label, id, { disabled, key: `gc-${list}-${name}-${id}`, accessible: label + " " + card(id).name });
     }
-    const stock = [...deckCounts(opponentDeck(run, run.opponent))];
+    const stock = trimming ? [] : [...deckCounts(opponentDeck(run, run.opponent))];
     stock.sort(([a], [b]) => Number(!!card(b).commissionOnly) - Number(!!card(a).commissionOnly));
     const loot = stock.map(([id, copies]) => {
       const n = count(taken, id);
@@ -136,23 +140,28 @@ export function commissionScreens({ button, mark, cardArt }) {
         ${n ? step("restore", id, max || count(totals, id) >= (taken.has(id) ? recruitLimit(id) : copyLimit(id))) : ""}
         ${!kept && !n ? step("return", id, min, "player") : ""}</div></div>`;
     }).join("");
-    const hint = added.length === PICK_LIMIT
-      ? min ? "Restore a removed card before returning a pick." : "All five picks used. Return one to pick another."
-      : max ? "Deck full. Remove a card to make room."
-      : min ? "At minimum. Take a card before removing one."
-      : "Select a name for details. Keep 21–33 cards.";
-    const passed = routes(run).find(id => run.opponent !== id);
-    return `<div class="gc-heading"><h2>Victory over ${opponentName(run.opponent)}</h2></div>
+    let hint = `You can continue with ${DECK_SIZE}–${limit} cards.`;
+    if (excess > 0) hint = `Remove ${excess} more ${excess === 1 ? "card" : "cards"} to continue.`;
+    else if (trimming) hint = "Your deck is ready.";
+    else if (added.length === PICK_LIMIT) hint = min
+      ? "Restore a removed card before returning a pick." : "All five picks used. Return one to pick another.";
+    else if (max) hint = "Deck full. Remove a card to make room.";
+    else if (min) hint = "At minimum. Take a card before removing one.";
+    const passed = !trimming && routes(run).find(id => run.opponent !== id);
+    const title = trimming ? "Adjust your saved deck" : `Victory over ${opponentName(run.opponent)}`;
+    const stage = Math.min(FINAL, round(run) + (trimming ? 0 : 1));
+    return `<div class="gc-heading"><h2>${title}</h2><span>${stage === FINAL ? "Final" : "Duel " + stage} · ${limit === DECK_SIZE ? limit : `${DECK_SIZE}–${limit}`} cards</span></div>
       ${run.honor ? `<p class="gc-goal">✦ Honor earned · ${objective(run).name}</p>` : ""}
-      <p>Take 0–5 cards from the defeated deck. Remove any of yours within the size limits. You can take Draw Bow, Luna Slime, status cards and Unique cards only if you don’t already have them. Other cards have a two-copy limit.</p>
+      ${trimming ? "<p>The deck limits changed. Choose which cards to remove before your next duel.</p>" :
+        `<p>Take 0–5 cards from the defeated deck. You can stay at 21 or remove cards to make room. You can take Draw Bow, Luna Slime, status cards and Unique cards only if you don’t already have them. Other cards have a two-copy limit.</p>`}
       ${passed ? `<p class="gc-gains"><b>Commissioner’s picks</b> · ${cardNames(rivalPicks(run, passed))}</p>` : ""}
-      <div class="gc-tally"><div role="status"><strong>${added.length}/${PICK_LIMIT} taken · ${next.length}/${COMMISSION_MAX} cards</strong>
+      <div class="gc-tally"><div role="status"><strong>${trimming ? "" : `${added.length}/${PICK_LIMIT} taken · `}${next.length}/${limit} cards</strong>
         <small>${hint}</small></div><div class="gc-actions">
         ${action("reset", "Reset", "", { disabled: !added.length && !removed.length })}
-        ${action("commit", round(run) === FINAL ? "Finish run" : "Continue", "", { primary: true })}</div>
-        <div class="gc-jumps"><a href="#gc-loot">Defeated deck</a><a href="#gc-mine">Your deck</a></div></div>
+        ${action("commit", round(run) === FINAL ? "Finish run" : "Continue", "", { primary: true, disabled: excess > 0 })}</div>
+        ${trimming ? "" : '<div class="gc-jumps"><a href="#gc-loot">Defeated deck</a><a href="#gc-mine">Your deck</a></div>'}</div>
       <div class="gc-choices gc-lists">
-        <section id="gc-loot"><h3>Defeated deck <small>Picked / available</small></h3>${loot}</section>
+        ${trimming ? "" : `<section id="gc-loot"><h3>Defeated deck <small>Picked / available</small></h3>${loot}</section>`}
         <section id="gc-mine"><h3>Your deck <small>${removed.length} removed</small></h3>${mine}</section></div>`;
   }
 
@@ -173,9 +182,9 @@ export function commissionScreens({ button, mark, cardArt }) {
     let screen;
     if (!run) screen = opening(offers);
     else if (run.phase === "route") screen = routeScreen(run);
-    else if (run.phase === "reward") screen = rewards(run);
+    else if (["reward", "trim"].includes(run.phase)) screen = rewards(run);
     else if (run.phase === "duel") screen = `<header class="gc-banner">
-      <p class="eyebrow">Duel ${round(run)} / 5 · ${run.deck.length} cards</p>
+      <p class="eyebrow">Duel ${round(run)} / 5 · ${run.deck.length}/${deckLimit(round(run))} cards</p>
       <h2>${opponentName(run.opponent)}</h2>
       <p>${run.duel.phase === "over" ? "Duel complete" : `Turn ${run.duel.turn} · ${run.duel.players[0].hp} Workshop HP`}</p>
       ${action("resume", run.duel.phase === "over" ? "View result" : "Resume duel", "", { primary: true })}</header>`;
