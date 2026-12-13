@@ -98,3 +98,7 @@ Celery requested portrait slots and stable panels. [Candidate 7434a08](https://g
 [Mobile drag preview](drag.png). Local checks passed for 57 Node tests and touch and mouse drags in Chromium. Cinder Runner deployed on the friendly side only, and Wind Arrow dealt one damage to the opposing Workshop. Physical-device testing is outstanding. No release authorized.
 
 [GitHub validation](https://github.com/celerycore/the-commission-race/actions/runs/49087344880) passed.
+
+## Production release · b7880e5
+
+Celery approved updating main and publishing the mobile layout and drag controls. Main advanced from 2b14458 to b7880e5. [Release validation and deployment](https://github.com/celerycore/the-commission-race/actions/runs/49087826132) passed. Live CSS and UI JavaScript matched the release over verified HTTPS. Isolated Chromium with browser certificate checks disabled passed touch and mouse tests for valid and rejected Unit and Workshop drops. Physical phones remain untested.
