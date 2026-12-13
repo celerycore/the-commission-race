@@ -1634,6 +1634,39 @@ async function replayRecycle(side, discarded, drawn, fatigue) {
   return message;
 }
 
+// Only render a face on the owner's screen. A rival cue uses the public count alone.
+async function gambitReveal(arena, owner, side) {
+  const cards = game.players[owner].faceDown ?? [];
+  const count = cards.length;
+  if (!count) return;
+  const mine = owner === side;
+  const heading = mine ? "Your Fortune’s Gambit" : "Rival’s Fortune’s Gambit";
+  const caption = count + (count === 1 ? " card" : " cards") + " face down";
+  const panel = document.createElement("div");
+  panel.className = "gambit-reveal";
+  panel.dataset.source = mine ? "friendly" : "rival";
+  panel.innerHTML = `<strong>${heading}</strong><div class="gambit-pair">${Array.from({length: count}, () =>
+    '<div class="gambit-flip"><div class="gambit-back"><span>✦</span></div></div>').join("")}</div>
+    <small>${caption} · Free this turn</small>`;
+  effectAnnouncement.textContent = heading + ". " + caption + ". Free this turn.";
+  playSound(mine ? "queue" : "danger");
+  const done = showFieldCue(arena, panel, mine ? 2950 : 2050);
+  if (mine) {
+    await new Promise(resolve => setTimeout(resolve, 720));
+    panel.querySelectorAll(".gambit-flip").forEach((slot, index) => {
+      const entry = cards[index];
+      const definition = card(entry.id);
+      slot.insertAdjacentHTML("beforeend", `<div class="gambit-front">${cardArt(definition, entry.specialArt)}
+        <b>${escape(definition.name)}</b></div>`);
+    });
+    panel.classList.add("revealed");
+    panel.querySelector("small").textContent = "Only you can see these · Free this turn";
+    effectAnnouncement.textContent = cards.map(entry => card(entry.id).name).join(". ") + ". Free this turn.";
+    playSound("ward");
+  }
+  await done;
+}
+
 // Show a non-Unit once as it is committed. A later response or resolution
 // uses the existing target effects, with a separate notice if it was stopped.
 function cardReveal(arena, step, side) {
@@ -1797,6 +1830,7 @@ function advance(change, recycleUid) {
         playBattleEffects(arena, step.effects, effectAnnouncement, message),
         cardReveal(arena, step, side),
       ]);
+      if (stage === "Resolved" && move.entry.id === "fortunes-gambit") await gambitReveal(arena, move.side, side);
       if (showBefore) updateBoard();
     }
     return summary;

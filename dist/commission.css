@@ -171,3 +171,45 @@
   text-align: center; font: 800 clamp(.54rem,.75vw,.69rem)/1.1 system-ui;
   pointer-events: none;
 }
+
+.gambit-reveal {
+  --accent: #ffe195; --ink: #402474;
+  display: grid; justify-items: center; gap: .6em; text-align: center;
+  font: 700 min(5.3cqw, 5.8cqh, 1.45rem)/1.2 system-ui, sans-serif;
+  padding: .8em 1.2em; color: var(--accent); border: 1px solid var(--accent); border-radius: 1em;
+  background: radial-gradient(ellipse, var(--ink), #100e26 75%);
+  box-shadow: 0 0 0 .18em #21142b, 0 0 2em var(--ink), 0 .4em 2em #090617;
+}
+.gambit-reveal[data-source="rival"] { --ink: #922944; --accent: #ffbd9f; }
+.gambit-reveal small { color: #fff2dc; font-size: .61em; }
+.gambit-pair { display: flex; gap: .85em; perspective: 38em; }
+.gambit-flip { position: relative; width: 6.5em; height: 9em; transform-style: preserve-3d; }
+.gambit-front, .gambit-back {
+  position: absolute; inset: 0; overflow: hidden; border-radius: .54em;
+  border: .12em solid #ffde8a; backface-visibility: hidden;
+  box-shadow: 0 .25em .7em #08051a99, 0 0 .4em #ffd57966;
+}
+.gambit-back {
+  display: grid; place-items: center;
+  background: repeating-conic-gradient(from 4deg,#f8c77522 0 2deg, transparent 2deg 15deg),
+    radial-gradient(circle, var(--ink), #141031);
+  outline: 1px solid #e3ae68; outline-offset: -.36em;
+}
+.gambit-back::before { content: ""; position: absolute; width: 59%; aspect-ratio: 1;
+  transform: rotate(45deg); border: 1px solid #ffda84; background: var(--ink); }
+.gambit-back span { position: relative; border: 1px solid gold; border-radius: 50%;
+  font: 2.6em/1.37 serif; width: 1.37em; color: #ffe2a1; text-shadow: 0 0 .4em gold; }
+.gambit-front { transform: rotateY(180deg); background: #17132e; color: #fff2d7; }
+.gambit-front .card-art { width: 100%; height: 71%; aspect-ratio: auto; }
+.gambit-front b { display: grid; place-items: center; height: 29%; padding: 0 .2em; font: bold .7em/1.08 var(--serif); }
+.revealed .gambit-flip { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .gambit-flip { animation: gambit-deal .42s ease-out backwards; transition: transform .54s ease-in-out; }
+  .gambit-flip + .gambit-flip { animation-delay: .12s; transition-delay: .1s; }
+  .gambit-reveal[data-source="rival"] .gambit-flip { --deal-y: -70%; }
+  @keyframes gambit-deal {
+    from { opacity: 0; transform: translateY(var(--deal-y, 70%)) rotateZ(-14deg) scale(.52); }
+    75% { transform: translateY(-3%) rotateZ(2deg) scale(1.04); }
+    to { opacity: 1; transform: none; }
+  }
+}
