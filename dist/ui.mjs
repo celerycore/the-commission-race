@@ -46,7 +46,6 @@ function readDecks() {
     if (!Array.isArray(saved)) return [];
     return saved
       .filter((deck) => typeof deck?.id === "string" && typeof deck.name === "string" && Array.isArray(deck.cards))
-      .map((deck) => ({ ...deck, cards: deck.cards.filter((id) => id !== "riona-brawler") }))
       .filter((deck) => hasCollectibleCards(deck.cards));
   } catch {
     return [];
