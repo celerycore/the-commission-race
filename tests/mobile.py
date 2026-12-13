@@ -47,7 +47,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         def layout():
             return page.evaluate('''() => {
               const selectors = ['.arena', '.battle-actions', '.player-hand', '.duel-resources',
-                                 '.duel-tools', '.slot-grid > :first-child'];
+                                 '.duel-tools', '.slot-grid > :first-child', '.card-inspector'];
               return selectors.map(selector => {
                 const {x,y,width,height} = document.querySelector(selector).getBoundingClientRect();
                 return [x,y,width,height];
@@ -55,7 +55,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             }''')
 
         initial = layout()
+        assert page.locator('[data-action=mulligan]').count() == 1
+        assert page.get_by_text("Shuffle", exact=True).count() == 0
         if w < h:
+            arena, actions, hand, _, _, _, preview = initial
+            assert 0 <= hand[1] - (arena[1] + arena[3]) < 10
+            assert 0 <= preview[1] - (hand[1] + hand[3]) < 10
+            assert preview[1] == actions[1] and preview[0] + preview[2] <= actions[0]
             assert initial[0][2] < initial[0][3], initial
         page.tap('[data-action=mulligan]:enabled')
         page.wait_for_selector('[data-action=attune]')

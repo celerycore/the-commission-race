@@ -1180,8 +1180,6 @@ function matchView() {
     ${resources(side)}
     <section class="duel-tools battlefield-frame" aria-label="Duel controls">
       ${button("deploy", "End Turn", { primary: true, disabled: !canEndTurn, accessible: "End turn by locking post-attack deployment" })}
-      ${button("mulligan", "Shuffle", { disabled: !isHuman() || game.phase !== "mulligan" || !input.mulligan.length,
-        accessible: "Replace selected opening cards" })}
       ${button("duel-menu", "Menu", { key: "open-duel-menu" })}
     </section>
   </div>`;

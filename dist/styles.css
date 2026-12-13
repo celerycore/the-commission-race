@@ -1044,7 +1044,7 @@ main:has(.battlefield-screen) { width: min(100% - 1rem, 93rem); padding-block: .
   padding: .38rem;
   background: linear-gradient(#ffecc2, #d7a757);
 }
-.duel-tools [data-action="deploy"] { grid-column: 1 / -1; font-size: clamp(.83rem, 1.65vw, 1.25rem); }
+.duel-tools [data-action="deploy"] { font-size: clamp(.83rem, 1.65vw, 1.25rem); }
 .duel-tools button { min-width: 0; }
 #battle-log { position: fixed; max-height: 85dvh; background: #183e31; }
 #battle-log ol { padding-inline-start: 1.4rem; }
@@ -1567,10 +1567,12 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   body:has(.battlefield-screen) { min-height: 100svh; }
   main:has(.battlefield-screen) { height: 100svh; width: min(100% - .5rem, 52svh); }
   .battlefield-screen:not(.handoff-screen) {
-    --preview-width: 10svh;
+    --preview-width: min(14svh, 30vw);
     --slot-gap: .2rem;
     --workshop-height: clamp(2.75rem, 6svh, 3.4rem);
-    grid-template-rows: minmax(0, 1fr) 11svh 12svh 11svh 9svh;
+    grid-template-rows: minmax(0, 1fr) 12svh 12svh 13svh 6svh;
+    grid-template-areas: "arena arena" "hand hand" "inspector actions"
+                         "inspector resources" "inspector tools";
     overflow: hidden;
   }
   .battlefield-screen .arena { grid-template-rows: 1.4rem minmax(0, 1fr); }
@@ -1581,12 +1583,15 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   .phase-label p { font-size: .65rem; max-height: 100%; overflow: auto; }
   .phase-commands, .decision-controls { flex-wrap: nowrap; }
   .phase-commands { overflow: auto; padding: 0; }
-  .phase-commands > *, .phase-commands button { flex: none; white-space: nowrap; }
+  .phase-commands > *, .phase-commands button { min-width: 0; white-space: normal; }
+  .phase-commands button { line-height: 1.05; }
+  .phase-commands .clock { font-size: .72rem; padding: .15rem; }
+  .battlefield-screen .phase-commands button { min-width: min-content; }
   .battlefield-screen .phase-commands button { padding: 0 .24rem; min-height: 4.5svh; font-size: .66rem; }
   .battlefield-screen .duel-tools button, .battlefield-screen .hand-paging button {
     min-height: 0; padding-block: 0; height: 100%;
   }
-  .duel-tools { padding: .14rem; gap: .14rem; grid-template-rows: repeat(2,minmax(0,1fr)); }
+  .duel-tools { padding: .14rem; gap: .24rem; grid-template-rows: minmax(0,1fr); }
   .duel-resources { gap: .15rem; }
   .resource-panel { padding: .1rem .26rem; gap: .08rem; }
   .resource-panel h3 { font-size: .65rem; }
