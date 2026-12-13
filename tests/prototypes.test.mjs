@@ -256,6 +256,37 @@ test("Last-Light Courier has Rush and gains temporary ATK at five cards or fewer
   }
 });
 
+test("Void Screen cannot cancel a regular Item but still offers random removal", () => {
+  const game = duel();
+  const [mine, rival] = game.players;
+  mine.board = [unit("sasha-navarro", 100, 5)];
+  mine.hand = [entry("breakwater", 101)];
+  rival.hand = [entry("void", 102)];
+  rival.mana = 3;
+  assert.ok(play(game, 101, "u100"));
+  assert.deepEqual(playable(game)[0].targets, ["random-enemy-unit"]);
+  assert.equal(play(game, 102, "i101"), false);
+  assert.equal(rival.mana, 3);
+  assert.ok(passInterrupt(game));
+  assert.equal(mine.board[0].items[0].id, "breakwater");
+});
+
+test("Void Screen can cancel both regular Tactics and Interrupt Items", () => {
+  for (const [id, target] of [["volley", "p1"], ["defense-potion", "p0"]]) {
+    const game = duel();
+    const [mine, rival] = game.players;
+    mine.hand = [entry(id, 100)];
+    rival.hand = [entry("void", 101)];
+    rival.mana = 3;
+    assert.ok(play(game, 100, target));
+    assert.ok(play(game, 101, "i100"));
+    passEmptyInterrupts(game);
+    assert.equal(rival.hp, rival.maxHP);
+    assert.equal(mine.ward, 0);
+    assert.equal(mine.discard[0].id, id);
+  }
+});
+
 test("Flanking Courier draws only after damaging the Workshop while another attacker was blocked", () => {
   for (const [block, ward, drawn] of [[null, 0, 0], [100, 0, 0], [101, 2, 0], [101, 0, 1]]) {
     const game = duel();
@@ -271,6 +302,29 @@ test("Flanking Courier draws only after damaging the Workshop while another atta
     assert.ok(lockBlocks(game, block === null ? [] : [{ attack: block, block: 102 }]));
     passEmptyInterrupts(game);
     assert.equal(player.hand.length, drawn);
+  }
+});
+
+test("Flanking Courier checks which blockers actually fought after Clash Interrupts", () => {
+  for (const [id, roll, drawn] of [
+    ["backwash", 0.5, 0],
+    ["shock-capsule", 0.5, 0],
+    ["disorientation-powder", 0, 0],
+    ["disorientation-powder", 0.5, 1],
+  ]) {
+    const game = duel();
+    const [mine, rival] = game.players;
+    game.phase = "attack";
+    game.random = () => roll;
+    mine.board = [unit("flanking-courier", 100, 1), unit("runner", 101, 1)];
+    mine.hand = [entry(id, 103)];
+    rival.board = [unit("sentry", 102, 3)];
+    assert.ok(lockAttacks(game, [100, 101]));
+    assert.ok(lockBlocks(game, [{ attack: 101, block: 102 }]));
+    assert.ok(play(game, 103, "u102"));
+    passEmptyInterrupts(game);
+    assert.equal(Boolean(game.lastClash[1].blocker), Boolean(drawn), id);
+    assert.equal(mine.hand.length, drawn, id);
   }
 });
 

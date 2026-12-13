@@ -629,7 +629,10 @@ function targets(game, side, effect) {
       .filter((entry) => card(entry.id).type === "Unit").map((entry) => `d${entry.uid}`);
     case "cancelOrRemove": {
       const pending = (game.window?.queue ?? [])
-        .filter((item) => item.side !== side && !item.canceled).map((item) => `i${item.entry.uid}`);
+        .filter((item) => {
+          const pendingCard = card(item.entry.id);
+          return item.side !== side && !item.canceled && (pendingCard.type === "Tactic" || pendingCard.interrupt);
+        }).map((item) => `i${item.entry.uid}`);
       return foe.length ? [...pending, RANDOM_ENEMY_UNIT] : pending;
     }
     default: return [""];
@@ -1459,7 +1462,7 @@ function combat(game) {
     const targetType = hitWorkshop ? "Workshop" : "Unit";
     const trigger = source.onHit;
     if (damage > 0 && trigger && (!trigger.against || trigger.against === targetType) &&
-        (!trigger.requiresOtherAssignedBlock || game.blocks.some(({ attack }) => unitKey(attack) !== strike.origin))) {
+        (!trigger.requiresOtherBlock || game.lastClash.some(({ number, blocker }) => number !== strike.lane && blocker))) {
       onHitEffects.push({ trigger, source });
     }
   }
