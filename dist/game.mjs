@@ -21,8 +21,8 @@ function power(unit, game) {
 }
 function bearerAutoEffect(attachment, unit) {
   if (!attachment.bearerAuto || !unit) return undefined;
-  const { named, name } = card(unit.id);
-  if (named && name.split(/[\s,]/, 1)[0] === attachment.bearerAuto.bearerName) return attachment.bearerAuto;
+  const { characterId } = card(unit.id);
+  if (characterId && characterId === attachment.bearerAuto.bearerId) return attachment.bearerAuto;
 }
 const isBound = (unit) => unit.items.some(({ id }) => card(id).preventsCombat);
 function executeOutcome(game, side, target) {
@@ -35,11 +35,11 @@ const canFight = (unit) => !isFrozen(unit) && !unit.petrified && unit.sleepTurns
 const isFrozen = (unit) => unit?.frozenUntil != null || Boolean(unit?.thawLocked);
 const isShatterable = (unit) => isFrozen(unit) || Boolean(unit?.petrified);
 const controlsEdelweiss = (game, side) => game.players[side].board.some((unit) =>
-  unit.hp > 0 && card(unit.id).name.split(",")[0] === "Edelweiss");
+  unit.hp > 0 && card(unit.id).characterId === "edelweiss");
 const controlsShiori = (game, side) => game.players[side].board.some((unit) =>
-  unit.hp > 0 && card(unit.id).name.split(",")[0] === "Shiori");
+  unit.hp > 0 && card(unit.id).characterId === "shiori");
 const controlsRiki = (game, side) => game.players[side].board.some((unit) =>
-  unit.hp > 0 && card(unit.id).name.split(",")[0] === "Riki");
+  unit.hp > 0 && card(unit.id).characterId === "riki");
 const isDeploymentPhase = (phase) => phase === "deploy" || phase === "post-deploy";
 const INTERRUPT_TITLES = {
   deployment: "Deployment Interrupt",

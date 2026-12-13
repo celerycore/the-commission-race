@@ -163,12 +163,60 @@ function cardArt(definition, specialArt, soaked) {
 const typeLabel = (definition) =>
   `${definition.token ? "Token " : ""}${definition.unique ? "Unique " : ""}${definition.interrupt ? "Interrupt " : ""}${definition.type}`;
 const typeLine = (definition) => `${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}`;
-const accessibleCardName = (definition) => `${definition.name}${definition.named ? ", named Unit" : ""}`;
+const accessibleCardName = (definition) => `${definition.name}${definition.named ? `, named ${definition.type}, ${definition.characterName} card` : ""}`;
 
 function cardName(definition) {
-  const star = definition.named ? '<span class="named-unit-star" role="img" aria-label="Named Unit" title="Named Unit">★</span>' : "";
-  return star + escape(definition.name);
+  if (!definition.named) return escape(definition.name);
+  const label = escape(`This is a ${definition.characterName} card.`);
+  return `<span class="named-unit-star" role="img" tabindex="0" aria-label="${label}">★</span>${escape(definition.name)}`;
 }
+
+// Keep the hint outside clipped card labels and inside the active modal.
+const starHint = document.createElement("div");
+starHint.className = "character-hint";
+starHint.setAttribute("role", "tooltip");
+function showCharacter(star) {
+  starHint.textContent = star.getAttribute("aria-label");
+  (star.closest("dialog") || document.body).append(starHint);
+  const box = star.getBoundingClientRect();
+  const x = box.left + (box.width - starHint.offsetWidth) / 2;
+  const y = box.top - starHint.offsetHeight - 6;
+  starHint.style.left = Math.max(6, Math.min(x, innerWidth - starHint.offsetWidth - 6)) + "px";
+  starHint.style.top = (y >= 6 ? y : box.bottom + 6) + "px";
+}
+const hideCharacter = () => starHint.remove();
+document.addEventListener("close", hideCharacter, true);
+document.addEventListener("focusout", hideCharacter);
+document.addEventListener("pointerover", event => {
+  if (event.pointerType === "mouse" && event.target.matches(".named-unit-star")) showCharacter(event.target);
+});
+document.addEventListener("pointerout", event => {
+  if (event.pointerType === "mouse" && event.target.matches(".named-unit-star")) hideCharacter();
+});
+document.addEventListener("focusin", event => {
+  if (event.target.matches(".named-unit-star")) showCharacter(event.target);
+  else hideCharacter();
+});
+document.addEventListener("pointerdown", hideCharacter, true);
+document.addEventListener("scroll", hideCharacter, true);
+window.addEventListener("resize", hideCharacter);
+document.addEventListener("keydown", event => {
+  if (!event.target.matches(".named-unit-star")) return;
+  if (event.key === "Escape" && starHint.isConnected) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    hideCharacter();
+  } else if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    showCharacter(event.target);
+  }
+});
+document.addEventListener("click", event => {
+  if (!event.target.matches(".named-unit-star")) return;
+  event.preventDefault();
+  event.stopPropagation();
+  showCharacter(event.target);
+}, true);
 
 const ruleKeywordClass = {
   rush: "keyword-rush",

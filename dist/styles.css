@@ -1898,3 +1898,19 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
 
 
 .workshop-config{margin:1rem 0;padding:.8rem;border:1px solid var(--edge);border-radius:.65rem}.workshop-config summary{cursor:pointer;margin-bottom:.65rem}.config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin-top:.7rem}.config-card{min-width:0;border:1px solid var(--edge);border-radius:.6rem;padding:.65rem}.config-card p{color:var(--gold);margin:.35rem 0}.config-controls{display:flex;flex-wrap:wrap;gap:.3rem}.config-module{display:grid;gap:.25rem;margin:.5rem 0}.config-module small{color:var(--muted)}.config-module button{text-align:left}.config-module p{overflow-wrap:anywhere}#facility-menu{margin-top:.75rem;border-top:1px solid var(--edge);padding-top:.65rem}#facility-menu>p{font-size:.85rem;color:var(--muted)}@media(max-width:600px){.config-grid{grid-template-columns:1fr}}
+
+.named-unit-star { cursor: help; pointer-events: auto; }
+.named-unit-star:focus-visible { outline: 2px solid #ffd679; }
+.character-hint {
+  position: fixed;
+  z-index: 1000;
+  max-width: calc(100vw - 12px);
+  padding: .45rem .75rem;
+  color: #ffe9af;
+  background: #241909;
+  border: 1px solid #e6bb66;
+  border-radius: .5rem;
+  box-shadow: 0 .2rem .6rem #0006;
+  pointer-events: none;
+  font: 600 .9rem/1.3 system-ui, sans-serif;
+}

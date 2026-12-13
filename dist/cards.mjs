@@ -1,3 +1,15 @@
+// Variants share a character ID, never a catalog ID or copy limit.
+const characterNames = Object.freeze({
+  aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",
+  shiori: "Shiori", riki: "Riki", edelweiss: "Edelweiss", "number-five": "Number Five",
+  celestine: "Sister Celestine", riona: "Riona", gart: "Gart", evelyne: "Evelyne",
+});
+
+export function namedCharacter(characterId) {
+  if (!Object.hasOwn(characterNames, characterId)) throw new Error("Unknown character " + characterId);
+  return { named: true, characterId, characterName: characterNames[characterId] };
+}
+
 const ELEMENTS = ["Fire", "Water", "Earth", "Wind", "Ice", "Lightning", "Light", "Dark"];
 const ELEMENTLESS = "Elementless";
 const CARD_TYPES = ["Unit", "Tactic", "Item"];
@@ -67,7 +79,7 @@ const cards = [
     { art: "./art/dungeon-survivor.webp", requiresAttunement: true, rush: true }),
   unit("aelune", "Aelune, Battle Witch", "Fire", 4, 3, 2, "Beastkin",
     `${rushRule}\nOn Deploy, return your most recently discarded Tactic to your hand.`,
-    { named: true, art: "./art/aelune-battle-witch.webp", rush: true, enter: { kind: "recoverLatest", cardType: "Tactic" } }),
+    { ...namedCharacter("aelune"), art: "./art/aelune-battle-witch.webp", rush: true, enter: { kind: "recoverLatest", cardType: "Tactic" } }),
   unit("sol-slime", "Sol Slime", "Fire", 4, 2, 2, "Slime",
     "On Deploy, deal 2 damage to a target rival Unit or Workshop.",
     { art: "./art/sol-slime.webp", enter: { kind: "damage", amount: 2, target: "enemy" } }),
@@ -110,12 +122,12 @@ const cards = [
   unit("lookout", "Blue Alchemy Slime", "Water", 2, 1, 2, "Slime", "On Deploy, target Unit or Workshop gains Ward 1 this turn.",
     { art: "./art/blue-alchemy-slime.webp", interrupt: true, enter: { kind: "ward", amount: 1, target: "any" } }),
   unit("sasha-navarro", "Sasha Navarro", "Water", 5, 2, 5, "Outlander", restlessRule,
-    { named: true, restless: true, art: "./art/sasha-navarro.webp" }),
+    { ...namedCharacter("sasha"), restless: true, art: "./art/sasha-navarro.webp" }),
   withRecycle({
     id: "breakwater", name: "Breakwater", element: "Water", type: "Item", cost: 3, unique: true,
     rule: "Attach to an allied Water Unit. It has +2 ATK while this Item is attached.\nIf the attached Unit is named Sasha, it gains Auto Ward 1.",
     effect: { kind: "attach", amount: 2, target: "allyElementUnit", element: "Water" },
-    bearerAuto: { bearerName: "Sasha", kind: "selfWard", amount: 1 },
+    bearerAuto: { bearerId: "sasha", kind: "selfWard", amount: 1 },
     art: "./art/breakwater.webp",
   }, 2),
   {
@@ -133,8 +145,8 @@ const cards = [
   tactic("mend", "Tidal Mend", "Water", 2, "Heal an allied Unit or your Workshop by 3.", "heal", 3, "ally"),
   interruptTactic("backwash", "Backwash", "Water", 2, "Return a rival Unit to its owner's hand.", "bounce", 0, "enemyUnit"),
 
-  unit("elu-guild-assistant", "Elu, Guild Assistant", ELEMENTLESS, 3, 1, 1, "Assistant", "On Deploy, search your deck for a Unit card, reveal it, and add it to your hand. Then shuffle your deck.\nOn Leave, put this card back into your deck, then shuffle your deck.", { named: true, unique: true, enter: { kind: "searchUnit" }, onLeave: { kind: "returnSelfToDeck" }, flavor: "Your paperwork is complete, Kōbōchō. At least try not to lose it this time.", art: "./art/elu-guild-assistant-regular.webp", alternateArt: { chance: 0.50, path: "./art/elu-guild-assistant-alternate.webp" }, specialArt: { chance: 0.01, path: "./art/elu-guild-assistant-special.webp" } }),
-  unit("velmira-vaelthorne", "Velmira Vaelthorne", "Earth", 3, 1, 4, "Artificer", "On Deploy, you may return a Unit card from your discard to your hand. If you do not, choose one: draw a card or heal your Workshop by 1.", { named: true, unique: true, enter: { kind: "velmiraSupport", target: "velmiraSupport" }, art: "./art/velmira-vaelthorne-regular.webp", specialArt: { chance: 0.01, path: "./art/velmira-vaelthorne-special.webp" }, flavor: "A damaged prosthesis is repairable. Neglecting its maintenance is inexcusable." }),
+  unit("elu-guild-assistant", "Elu, Guild Assistant", ELEMENTLESS, 3, 1, 1, "Assistant", "On Deploy, search your deck for a Unit card, reveal it, and add it to your hand. Then shuffle your deck.\nOn Leave, put this card back into your deck, then shuffle your deck.", { ...namedCharacter("elu"), unique: true, enter: { kind: "searchUnit" }, onLeave: { kind: "returnSelfToDeck" }, flavor: "Your paperwork is complete, Kōbōchō. At least try not to lose it this time.", art: "./art/elu-guild-assistant-regular.webp", alternateArt: { chance: 0.50, path: "./art/elu-guild-assistant-alternate.webp" }, specialArt: { chance: 0.01, path: "./art/elu-guild-assistant-special.webp" } }),
+  unit("velmira-vaelthorne", "Velmira Vaelthorne", "Earth", 3, 1, 4, "Artificer", "On Deploy, you may return a Unit card from your discard to your hand. If you do not, choose one: draw a card or heal your Workshop by 1.", { ...namedCharacter("velmira"), unique: true, enter: { kind: "velmiraSupport", target: "velmiraSupport" }, art: "./art/velmira-vaelthorne-regular.webp", specialArt: { chance: 0.01, path: "./art/velmira-vaelthorne-special.webp" }, flavor: "A damaged prosthesis is repairable. Neglecting its maintenance is inexcusable." }),
   unit("gloamroot-wardkeeper", "Gloamroot Wardkeeper", "Earth", 1, 0, 2, "Guardian", "When this Unit blocks, it gains Ward 1 this turn.", { blockWard: 1 }),
   unit("gloamroot-wind-scout", "Gloamroot Wind Scout", "Wind", 2, 1, 2, "Scout", "On Deploy, grant Ward 1 to target allied Unit or your Workshop.", { enter: { kind: "ward", amount: 1, target: "ally" } }),
   unit("sentry", "Pictomancy Sentry", "Earth", 1, 0, 3, "Construct", ""),
@@ -153,7 +165,7 @@ const cards = [
     { art: "./art/terra-slime.webp", regenerate: true }),
   unit("shiori-pictomancer", "Shiori, Slime Pictomancer", "Earth", 4, 2, 3, "Outlander",
     "On Deploy, attune a missing affinity of your choice.\nWhile you have all eight affinities attuned, allied Slimes have +2 ATK.",
-    { named: true, art: "./art/shiori-pictomancer.webp", enter: { kind: "attune", target: "missingAffinity" }, allAffinitySlimeAttack: 2 }),
+    { ...namedCharacter("shiori"), art: "./art/shiori-pictomancer.webp", enter: { kind: "attune", target: "missingAffinity" }, allAffinitySlimeAttack: 2 }),
   unit("automaton", "Florez Automaton", "Earth", 5, 4, 5, "Construct", ""),
   unit("marble-golem", "Falkirk Marble Golem", "Earth", 7, 6, 7, "Construct",
     "As you deploy this Unit, you may sacrifice two allied Units as an additional cost. If you do, draw two cards.",
@@ -195,7 +207,7 @@ const cards = [
     { art: "./art/codex-slime.webp", enter: { kind: "attune", target: "missingAffinity", draw: 1 } }),
   unit("riki", "Riki, Vacuum Guillotine", "Wind", 5, 4, 4, "Assassin",
     "On Deploy, you may return target Unit to its owner’s hand. If it was a rival Unit, draw a card.",
-    { named: true, art: "./art/riki-vacuum-guillotine.webp", enter: { kind: "bounce", target: "optionalUnit", drawOnEnemy: 1 } }),
+    { ...namedCharacter("riki"), art: "./art/riki-vacuum-guillotine.webp", enter: { kind: "bounce", target: "optionalUnit", drawOnEnemy: 1 } }),
   {
     ...tactic("wind-blade", "Wind Blade", "Wind", 2,
       "Target an allied Unit, a rival Unit, or the rival Workshop. If you target an allied Unit, attach Wind Blade to it. It gains +1 ATK while attached. Otherwise, deal 1 damage to the target.",
@@ -249,7 +261,7 @@ const cards = [
   unit("adept", "Glacial Blade Adept", "Ice", 3, 2, 4, "Swordswoman", ""),
   unit("edelweiss", "Edelweiss, Glacial Blade", "Ice", 5, 4, 4, "Assassin",
     "On Deploy, you may Remove one Exhausted Unit. If you don’t, draw a card.",
-    { named: true, art: "./art/edelweiss-glacial-blade.webp", artScale: 1.72, enter: { kind: "removeExhaustedOrDraw", target: "exhaustedUnitOrDraw" } }),
+    { ...namedCharacter("edelweiss"), art: "./art/edelweiss-glacial-blade.webp", artScale: 1.72, enter: { kind: "removeExhaustedOrDraw", target: "exhaustedUnitOrDraw" } }),
   withRecycle({
     id: "glacial-blade", name: "Glacial Blade", element: "Ice", type: "Tactic", subtype: "Conjuration Enchant", cost: 2,
     rule: "Attach to an allied Ice Unit. It has +2 ATK while this card is attached.",
@@ -270,7 +282,7 @@ const cards = [
   },
   unit("number-five", "Number Five, Slime-Sicle", "Ice", 3, 2, 5, "Slime",
     "On Deploy, Freeze this Unit.\nOn Thaw, Freeze one target rival Unit and draw a card.",
-    { named: true, art: "./art/number-five-slime-sicle.webp",
+    { ...namedCharacter("number-five"), art: "./art/number-five-slime-sicle.webp",
       flavor: "All it wanted was a cuddle.", enter: { kind: "freeze" }, onThaw: true }),
   interruptTactic("stasis", "Frostbound Stasis", "Ice", 2, "Freeze any Unit.", "freeze", 0, "anyUnit"),
 
@@ -280,7 +292,7 @@ const cards = [
   unit("riona", "Riona, Volthazar Bearer", "Lightning", 4, 3, 2, "Brawler",
     `${rushRule}\nOn Hit Workshop, return your most recently discarded Lightning Interrupt Tactic to hand.`,
     {
-      named: true, art: "./art/riona-volthazar-bearer.webp", rush: true,
+      ...namedCharacter("riona"), art: "./art/riona-volthazar-bearer.webp", rush: true,
       onHit: { against: "Workshop", kind: "recoverLatest", cardType: "Tactic", element: "Lightning", interruptOnly: true },
     }),
   unit("conductor", "Astraeum Conductor", "Lightning", 4, 4, 3, "Mage",
@@ -320,7 +332,7 @@ const cards = [
   withRecycle(unit("celestine", "Sister Celestine", "Light", 7, 3, 5, "Cleric",
     "On Deploy, give your Workshop Ward 3 this turn if it has 8 HP or less, then heal it by 4.",
     {
-      named: true, interrupt: true, art: "./art/sister-celestine.webp",
+      ...namedCharacter("celestine"), interrupt: true, art: "./art/sister-celestine.webp",
       enter: { kind: "healWorkshop", amount: 4, criticalWard: { amount: 3, maxHp: 8 } },
       onRecycle: { kind: "tokens", amount: 1, token: "theocracy-initiate" },
     }), 3, "Then deploy a Theocracy Initiate token if there is space."),
@@ -329,7 +341,7 @@ const cards = [
     { interrupt: true, enter: { kind: "ward", amount: 2, target: "ally" } }),
   unit("gart", "Gart Bernstein, Master Alchemist", "Dark", 4, 2, 4, "Alchemist",
     "On Deploy, return your most recently discarded Item to your hand.",
-    { named: true, art: "./art/gart-bernstein.webp", enter: { kind: "recoverLatest", cardType: "Item" } }),
+    { ...namedCharacter("gart"), art: "./art/gart-bernstein.webp", enter: { kind: "recoverLatest", cardType: "Item" } }),
   {
     id: "defense-potion", name: "Gart’s Defense Potion", element: "Light", type: "Item", subtype: "Potion", cost: 1, interrupt: true,
     rule: "Give an allied Unit or your Workshop Ward 2 this turn, then discard this Item.",
@@ -351,7 +363,7 @@ const cards = [
     `${restlessRule}\nWhen defeated, deploy a 1/1 Shade if there is space.`,
     { art: "./art/bellgrave-revenant.webp", restless: true, fallen: "shade" }),
   unit("evelyne", "Evelyne Bellgrave", "Dark", 4, 3, 3, "Necromancer", "On Deploy, return your most recently discarded Unit to hand.",
-    { named: true, art: "./art/evelyne-bellgrave.webp", enter: { kind: "recoverLatest", cardType: "Unit" } }),
+    { ...namedCharacter("evelyne"), art: "./art/evelyne-bellgrave.webp", enter: { kind: "recoverLatest", cardType: "Unit" } }),
   interruptTactic("offering", "Obsidian Offering", "Dark", 1, "Sacrifice an allied Unit. Draw two cards.", "sacrifice", 2, "allyUnit"),
   tactic("recall", "Grave Recall", "Dark", 1, "Return a Unit from your discard to your hand.", "recover", 0, "discardUnit"),
   {

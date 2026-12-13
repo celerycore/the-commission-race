@@ -54,6 +54,7 @@ const mechanics = [
   ["Return to Hand", "Move a Unit off the field and into its owner’s hand. Redeploying it restores its printed HP. A returned Token leaves play."],
   ["Rush", "A ready Unit with Rush can attack on the turn it deploys if it enters before attackers are declared."],
   ["Sacrifice", "Defeat one of your own Units to carry out an effect. Its When Defeated effects still trigger."],
+  ["Named card", "The ★ identifies the character a card represents. Tap or hover over the star to see the name. Different versions of a character share that identity."],
   ["Star Unit", "A Unit marked with a ★ beside its name. A Light Star Unit has both the ★ and the Light affinity."],
   ["Blind", "The Unit’s ATK is fixed at 0 through the end of the turn. It can attack, block or be sacrificed, but its attacks cannot trigger On Hit."],
   ["Burn", "The Unit takes 1 non-combat Fire damage at the end of its controller’s turn, then rolls to recover if it survives. The recovery odds are the same as for Sleep. Non-combat Water damage is prevented and extinguishes Burn. Applying Soaked also extinguishes Burn. Burn cannot stack or refresh."],
