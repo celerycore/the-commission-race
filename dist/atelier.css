@@ -126,3 +126,19 @@ body:has(.battlefield-screen) {background:radial-gradient(ellipse at top,#633d56
  .workshop.struck {animation:workshop-hit .38s ease-out}
  @keyframes workshop-hit {15% {translate:-3px 0;filter:brightness(1.9)} 40% {translate:3px 1px} 65% {translate:-2px 0}}
 }
+@media (orientation:portrait) {
+  .battlefield-screen .interrupt-notice .phase-label {
+    display:grid;
+    grid-template-columns:minmax(0, 37%) minmax(0, 1fr);
+    gap:4px;
+  }
+  .battlefield-screen .interrupt-notice .phase-label h2 {
+    white-space:normal;
+    line-height:1.05;
+    font-size:clamp(10px,1.65svh,13px);
+  }
+  .battlefield-screen .interrupt-notice .phase-label p {
+    line-height:1.1;
+    font-size:clamp(10px,1.5svh,12px);
+  }
+}

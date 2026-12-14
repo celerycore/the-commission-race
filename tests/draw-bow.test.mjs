@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { card, copyLimit, presets, ELEMENTS } from "../dist/cards.mjs?v=1.2.13";
+import { card, copyLimit, presets, ELEMENTS } from "../dist/cards.mjs";
 import { newGame, playable, play, rollArtwork, canBlockAttacker, lockBlocks, combatLanes, unitKey, workshopKey } from "../dist/game.mjs";
 import { catalogEntry } from "../dist/card-catalog.mjs";
 function duel() {
@@ -34,38 +34,31 @@ test("On Deploy damages chosen Unit or Workshop and draws one",()=>{
   }
 });
 test("Anti-Air allows an otherwise legal block against an Aerial attacker",()=>{
-  const def=card("glider");const original=def.aerial;def.aerial=true;
-  try{
-    const g=duel(),a=unit(g,"glider"),normal=unit(g,"clayguard"),anti=unit(g,"draw-bow");
-    g.players[0].board=[a];g.players[1].board=[normal,anti];g.attacks=[a.uid];g.phase="block";
-    assert.equal(canBlockAttacker(normal,a),false);assert.equal(canBlockAttacker(anti,a),true);
-    assert.equal(lockBlocks(g,[{attack:a.uid,block:normal.uid}]),false);
-    assert.equal(lockBlocks(g,[{attack:a.uid,block:anti.uid}]),true);
-    assert.equal(combatLanes(g)[0].blocker.uid,anti.uid);
-  } finally { if(original===undefined)delete def.aerial;else def.aerial=original; }
+  const g=duel(),a=unit(g,"clockwork-swift"),normal=unit(g,"clayguard"),anti=unit(g,"draw-bow");
+  g.players[0].board=[a];g.players[1].board=[normal,anti];g.attacks=[a.uid];g.phase="block";
+  assert.equal(canBlockAttacker(normal,a),false);assert.equal(canBlockAttacker(anti,a),true);
+  assert.equal(lockBlocks(g,[{attack:a.uid,block:normal.uid}]),false);
+  assert.equal(lockBlocks(g,[{attack:a.uid,block:anti.uid}]),true);
+  assert.equal(combatLanes(g)[0].blocker.uid,anti.uid);
 });
 
 test("Aerial blocking matrix and combat restrictions",()=>{
-  const flying=card("glider"), original=flying.aerial;
-  flying.aerial=true;
-  try {
-    for(const attackId of ["clayguard","glider","draw-bow"]){
-      for(const blockId of ["clayguard","glider","draw-bow"]){
-        const g=duel(), a=unit(g,attackId), b=unit(g,blockId);
-        g.players[0].board=[a];g.players[1].board=[b];g.attacks=[a.uid];g.phase="block";
-        const expected=attackId!=="glider" || blockId!=="clayguard";
-        assert.equal(canBlockAttacker(b,a),expected);
-        assert.equal(lockBlocks(g,[{attack:a.uid,block:b.uid}]),expected);
-        assert.equal(combatLanes(g)[0].blocker?.uid,expected?b.uid:undefined);
-      }
+  for(const attackId of ["clayguard","clockwork-swift","draw-bow"]){
+    for(const blockId of ["clayguard","clockwork-swift","draw-bow"]){
+      const g=duel(), a=unit(g,attackId), b=unit(g,blockId);
+      g.players[0].board=[a];g.players[1].board=[b];g.attacks=[a.uid];g.phase="block";
+      const expected=attackId!=="clockwork-swift" || blockId!=="clayguard";
+      assert.equal(canBlockAttacker(b,a),expected);
+      assert.equal(lockBlocks(g,[{attack:a.uid,block:b.uid}]),expected);
+      assert.equal(combatLanes(g)[0].blocker?.uid,expected?b.uid:undefined);
     }
-    for(const blockId of ["glider","draw-bow"]){
-      for(const restriction of ["exhausted","cannotBlock"]){
-        const g=duel(),a=unit(g,"glider"),b=unit(g,blockId);
-        b[restriction]=true;
-        g.players[0].board=[a];g.players[1].board=[b];g.attacks=[a.uid];g.phase="block";
-        assert.equal(lockBlocks(g,[{attack:a.uid,block:b.uid}]),false);
-      }
+  }
+  for(const blockId of ["clockwork-swift","draw-bow"]){
+    for(const restriction of ["exhausted","cannotBlock"]){
+      const g=duel(),a=unit(g,"clockwork-swift"),b=unit(g,blockId);
+      b[restriction]=true;
+      g.players[0].board=[a];g.players[1].board=[b];g.attacks=[a.uid];g.phase="block";
+      assert.equal(lockBlocks(g,[{attack:a.uid,block:b.uid}]),false);
     }
-  } finally { if(original===undefined)delete flying.aerial;else flying.aerial=original; }
+  }
 });
