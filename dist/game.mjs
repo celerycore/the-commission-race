@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.6";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.9";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -360,9 +360,9 @@ function applyStatus(game, kind, unit, owner, source) {
   const unitName = card(unit.id).name;
   if (kind === "burn" && isFrozen(unit) && !statusImmune(unit)) {
     const reaction = fireThawReaction(unit);
-    if (reaction === "Thawed") thawFromFire(game, unit);
+    if (reaction === "Thawed") thawFromFire(game, unit, source);
     log(game, `${unitName} · ${reaction}. Burn does not apply.`, "impact");
-    battleEffect(game, unit, source, reaction);
+    if (reaction !== "Thawed") battleEffect(game, unit, source, reaction);
     return;
   }
   if (!statusCanAffect(kind, unit)) {
@@ -427,7 +427,8 @@ function fireThawReaction(unit) {
   return unit.thawLocked ? "Thaw locked" : "Thawed";
 }
 
-function thawFromFire(game, unit) {
+function thawFromFire(game, unit, source, strike) {
+  battleEffect(game, unit, source, "Thawed", "thaw", strike);
   delete unit.frozenUntil;
   triggerOnThaw(game, findUnit(game, unit.uid).side, unit);
 }
@@ -463,11 +464,11 @@ function hitWithCard(game, target, amount, source, strike) {
   const reaction = !source.unpreventable && damageReaction(target, amount, source, strike);
   if (reaction) {
     if (reaction === "Thawed") {
-      thawFromFire(game, target);
+      thawFromFire(game, target, source, strike);
     } else if (reaction === "Woke up") delete target.sleepTurns;
     else if (reaction === "Burn extinguished") delete target.burnTurns;
     log(game, `${card(target.id).name} · ${reaction}. ${source.name} deals no damage.`, "impact");
-    battleEffect(game, target, source, `${reaction} · No damage`, kind, strike);
+    if (reaction !== "Thawed") battleEffect(game, target, source, `${reaction} · No damage`, kind, strike);
     return 0;
   }
   const wardBefore = target.ward;
@@ -515,6 +516,7 @@ function draw(game, side, count) {
 function triggerOnThaw(game, side, unit) {
   const definition = card(unit.id);
   if (definition.onThaw) {
+    battleEffect(game, unit, game.players[side], "On Thaw", "on-thaw");
     game.thaws.push({ side, id: unit.id });
     log(game, `${definition.name} triggers On Thaw.`);
   }

@@ -1,14 +1,14 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.8";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.8";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.6";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.8";
-import { rivalStep } from "./rival.mjs?v=1.5.8";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.6";
-import { mechanics } from "./glossary.mjs?v=1.5.8";
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.6";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.6";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.9";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.9";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.9";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.9";
+import { rivalStep } from "./rival.mjs?v=1.5.9";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.9";
+import { mechanics } from "./glossary.mjs?v=1.5.9";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.9";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.9";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -397,7 +397,7 @@ function cardExplanation(definition) {
     if (definition.enter.draw) notes.push("Draw the card even if you already have all eight affinities.");
     if (definition.allAffinitySlimeAttack) notes.push("The bonus applies to all your Slimes as soon as you have all eight affinities, including ones you deploy later. It lasts while Shiori is on the field.");
   } else if (definition.onThaw) {
-    notes.push("Number Five thaws when its Freeze expires or when any Fire card would damage it, unless an effect locks thawing. Choose a rival Unit when prompted. If the rival field is empty, draw a card immediately.");
+    notes.push("Number Five thaws when Freeze expires, Burn is applied, or Fire would damage it, unless an effect locks thawing. Choose a rival Unit when prompted. If the rival field is empty, draw a card immediately.");
   } else if (definition.effect?.kind === "icicleDisaster") {
     notes.push("The damage always applies. If you control a Unit named Edelweiss when this Tactic resolves, the surviving rival Units become Frozen through the end of your next turn.");
   } else if (definition.effect?.kind === "absoluteZero") {

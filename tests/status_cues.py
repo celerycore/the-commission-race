@@ -26,8 +26,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
           AudioParam.prototype.setValueAtTime=function(value,time){
             window.notes.push(value); return set.call(this,value,time);
           };""")
-        for ribbon in (False, True):
-            page.evaluate("""async ribbon=>{
+        for case in ("cleanse", "ribbon", "thaw"):
+            ribbon = case != "cleanse"
+            page.evaluate("""async mode=>{
+              const ribbon=mode!=="cleanse";
               const c=await import("./commission.mjs?v=1.5.6");
               const r=c.beginRun("alchemist-trio");
               c.faceOpponent(r,c.routes(r)[0]);
@@ -37,10 +39,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
               p.mana=6; p.hand=[entry(ribbon?"incendiary-flask":"golden-recovery-potion")];
               q.mana=0; q.hand=[];
               const u={...entry("automaton"),hp:3,ward:0,boost:0,items:[]};
-              if(ribbon) {u.items=[entry("ribbon")]; q.board=[u];}
+              if(mode==="thaw") {u.id="number-five";u.frozenUntil=7;q.board=[u];}
+              else if(ribbon) {u.items=[entry("ribbon")]; q.board=[u];}
               else {u.sleepTurns=0; p.board=[u];}
               localStorage.setItem(c.SAVE_KEY,c.serializeRun(r));
-            }""",ribbon)
+            }""",case)
             page.emulate_media(reduced_motion="no-preference" if mobile else "reduce")
             page.reload()
             page.tap("nav [data-value=commission]")
@@ -55,6 +58,17 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             page.tap("#battle-action [data-action=cast]")
             cue = page.locator(".status-notice")
             cue.wait_for()
+            if case == "thaw":
+                assert "Thawed" in cue.inner_text() and "Number Five" in cue.inner_text()
+                assert page.locator(side+" .effect-thaw i").count() == (10 if mobile else 0)
+                page.wait_for_function("notes.includes(2240)")
+                page.wait_for_selector(".status-on-thaw")
+                assert "On Thaw triggered" in cue.inner_text() and "Number Five" in cue.inner_text()
+                assert "On Thaw" in page.inner_text(side+" .battle-effect-label")
+                page.wait_for_function("notes.includes(1976)")
+                cue.wait_for(state="detached")
+                assert not errors, errors
+                continue
             label = "Burn prevented" if ribbon else "Sleep removed"
             assert label in cue.inner_text() and "Florez Automaton" in cue.inner_text()
             assert label in page.inner_text(side+" .battle-effect-label")

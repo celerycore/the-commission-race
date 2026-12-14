@@ -302,3 +302,32 @@ test("Absolute Zero and Ribbon each stop Burn from thawing Number Five", () => {
     assert.equal(game.thaws.length, 0);
   }
 });
+
+test("Fire and Burn show a thaw before any trigger, and stay silent under Absolute Zero", () => {
+  for (const id of ["fireball", "incendiary-flask"]) {
+    for (const locked of [false, true]) {
+      const game = duel();
+      const slime = put(game, 1, "number-five");
+      if (locked) cast(game, "absolute-zero", "");
+      else cast(game, "stasis", slime);
+      game.battleEffects = [];
+      cast(game, id, slime);
+      const cues = game.battleEffects.filter(e => ["thaw", "on-thaw"].includes(e.kind));
+      assert.deepEqual(cues.map(e => e.kind), locked ? [] : ["thaw", "on-thaw"]);
+      assert.ok(cues.every(e => e.target === unitKey(slime.uid)));
+    }
+  }
+});
+
+test("Metarikor Units 138–141 have only base stats and no abilities", () => {
+  for (const [number, id, element, cost] of [
+    [138, "falkirk-gale-dancer", "Wind", 2],
+    [139, "astraeum-spark-adept", "Lightning", 2],
+    [140, "capital-guild-firebrand", "Fire", 2],
+    [141, "astraeum-stormcaller", "Lightning", 3],
+  ]) {
+    const { name, subtype, identities, art, flavor, ...stats } = card(id);
+    assert.equal(catalogEntry(id).number, number);
+    assert.deepEqual(stats, { id, element, cost, attack: cost + 1, hp: 1, type: "Unit", rule: "" });
+  }
+});

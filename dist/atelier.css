@@ -628,17 +628,17 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
   border:2px solid var(--signal);border-radius:.85em;box-shadow:0 0 1em var(--deep);
 }
 .status-notice strong {font:bold 1.6em var(--serif);color:var(--signal)}
-#battlefields :is(.effect-cleanse,.effect-ribbon) {
+#battlefields :is(.effect-cleanse,.effect-ribbon,.effect-thaw,.effect-on-thaw) {
   --effect-color:var(--signal);z-index:10;background:linear-gradient(transparent,var(--deep) 78%,transparent);
 }
-#battlefields :is(.effect-cleanse,.effect-ribbon) .battle-effect-label {
+#battlefields :is(.effect-cleanse,.effect-ribbon,.effect-thaw,.effect-on-thaw) .battle-effect-label {
   margin:0;align-self:center;padding:.24em .05em;width:100%;font:bold calc(2.55 * var(--u))/1.2 system-ui;
   color:white;background:var(--deep);animation:none;
 }
-#battlefields :is(.effect-cleanse,.effect-ribbon) .battle-effect-shapes {
+#battlefields :is(.effect-cleanse,.effect-ribbon,.effect-thaw,.effect-on-thaw) .battle-effect-shapes {
   animation:none;box-shadow:inset 0 0 0 2px var(--signal),inset 0 0 1em var(--signal);
 }
-#battlefields :is(.effect-cleanse,.effect-ribbon) .battle-effect-shapes::before {
+#battlefields :is(.effect-cleanse,.effect-ribbon,.effect-thaw,.effect-on-thaw) .battle-effect-shapes::before {
   content:"✦";position:absolute;left:50%;top:29%;transform:translate(-50%,-50%);
   font:bold calc(7 * var(--u))/1 system-ui;color:white;text-shadow:0 0 .25em var(--signal);
 }
@@ -655,3 +655,28 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 @keyframes purify {from{top:76%;opacity:0}35%{opacity:1}to{top:13%;opacity:.3}}
 @keyframes deflect {from{scale:.45;opacity:.3}45%{scale:1.2}to{scale:1}}
 @keyframes status-in {from{opacity:0;top:72%}}
+
+.status-thaw,.effect-thaw {--signal:#89efff;--deep:#113a69}
+.status-on-thaw,.effect-on-thaw {--signal:#ffe88a;--deep:#51227c}
+#battlefields .effect-thaw .battle-effect-shapes::before {content:"❄"}
+#battlefields .effect-thaw .battle-effect-shapes i {
+  position:absolute;left:45%;top:24%;width:10%;height:12%;opacity:0;
+  background:linear-gradient(120deg,white 35%,#60dbff 60%,#e7ffff);
+  clip-path:polygon(0 0,100% 28%,40% 100%);
+  animation:ice-splinter .84s .16s ease-out;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #battlefields .effect-thaw .battle-effect-shapes::before {animation:ice-break .68s ease-out forwards}
+  #battlefields .effect-on-thaw .battle-effect-shapes::before {animation:thaw-star .72s ease-in-out 2}
+}
+@keyframes ice-break {
+  30% {scale:1.3;filter:drop-shadow(0 0 .25em white)}
+  to {scale:.25;opacity:0}
+}
+@keyframes ice-splinter {
+  from {opacity:1;transform:rotate(var(--angle))}
+  to {opacity:0;transform:rotate(var(--angle)) translateY(calc(-8 * var(--u))) rotate(145deg)}
+}
+@keyframes thaw-star {
+  50% {transform:translate(-50%,-50%) rotate(90deg) scale(1.45);text-shadow:0 0 .3em gold,0 0 .55em gold}
+}

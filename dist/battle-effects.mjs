@@ -1,4 +1,4 @@
-import { playSound } from "./sound.mjs?v=1.5.6";
+import { playSound } from "./sound.mjs?v=1.5.9";
 
 // All cues live inside the arena. The decision clock stays paused until
 // advance() has finished this replay, including when motion is reduced.
@@ -85,8 +85,9 @@ async function showCheck(arena, check, multiple) {
   }
 }
 
+const statusCues = ["cleanse", "ribbon", "thaw", "on-thaw"];
 function effectStyle(effect) {
-  if (["targeted", "deploy", "cleanse", "ribbon"].includes(effect.kind)) return effect.kind;
+  if (["targeted", "deploy", ...statusCues].includes(effect.kind)) return effect.kind;
   if (effect.kind === "clash") return "clash";
   if (effect.kind === "status" && effect.label.endsWith(" Ward")) return "ward";
   if (effect.kind === "hit" && ["arc", "lightning-punch", "static"].includes(effect.cardId)) return "lightning";
@@ -173,6 +174,13 @@ function showMarker(host, frame, result, duration) {
 
   const shapes = document.createElement("span");
   shapes.className = "battle-effect-shapes";
+  if (frame.style === "thaw" && !reduceMotion()) {
+    for (let i = 0; i < 10; i++) {
+      const shard = document.createElement("i");
+      shard.style.setProperty("--angle", i * 36 + "deg");
+      shapes.append(shard);
+    }
+  }
   if (frame.style === "icicle") {
     for (let shard = 0; shard < 3; shard++) shapes.append(document.createElement("i"));
   }
@@ -240,7 +248,7 @@ async function playBattleEffects(arena, effects, announcement, action = "") {
       await showCheck(arena, c, multiple);
       continue;
     }
-    const statusCue = frame.style === "cleanse" || frame.style === "ribbon";
+    const statusCue = statusCues.includes(frame.style);
     const duration = statusCue ? 1650 : frame.style === "clash"
       ? Math.max(700, Math.min(budget, 1050))
       : Math.min(budget, frame.style === "targeted" ? 550 : 1050);
@@ -255,7 +263,8 @@ async function playBattleEffects(arena, effects, announcement, action = "") {
       const notice = document.createElement("div");
       notice.className = `status-notice status-${frame.style}`;
       const title = document.createElement("strong");
-      title.textContent = result.labels[0];
+      title.textContent = frame.style === "on-thaw" ? "✦ On Thaw triggered" : result.labels[0];
+      notice.setAttribute("role", "status");
       const who = document.createElement("span");
       who.textContent = frame.source + " · " + (frame.targets.size === 1 ? result.name : frame.targets.size + " Units");
       notice.append(title, who);

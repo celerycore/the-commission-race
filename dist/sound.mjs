@@ -1,6 +1,18 @@
 const preferenceKey = "metarikor-sound";
 const volume = 0.32;
 const cues = {
+  thaw: [
+    { shape: "noise", from: 5600, to: 850, duration: .19, level: .34 },
+    { shape: "triangle", from: 2240, to: 1170, duration: .14, level: .18, delay: .06 },
+    { shape: "noise", from: 3100, to: 260, duration: .48, level: .18, delay: .11 },
+    { shape: "sine", from: 1680, to: 620, duration: .38, level: .18, delay: .21 },
+  ],
+  "on-thaw": [
+    { shape: "triangle", from: 659, duration: .32, level: .21 },
+    { shape: "sine", from: 988, duration: .46, level: .26, delay: .11 },
+    { shape: "sine", from: 1318, duration: .66, level: .22, delay: .22 },
+    { shape: "sine", from: 1976, duration: .82, level: .13, delay: .3 },
+  ],
   cleanse: [
     { shape: "sine", from: 587, to: 740, duration: .28, level: .24 },
     { shape: "sine", from: 880, duration: .42, level: .21, delay: .12 },

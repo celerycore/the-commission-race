@@ -462,6 +462,14 @@ const cards = [
     effect: { kind: "heal", amount: 2, target: "allyUnit", cleanse: true, afterHeal: {"kind":"boost","amount":1} },
     art: "./art/crimson-recovery-potion-regular.webp", fallbackArt: "./art/crimson-recovery-potion-placeholder.svg",
     specialArt: { chance: 0.01, path: "./art/crimson-recovery-potion-special.webp" }, flavor: "See? I'm perfectly fine! Let's go another round!" },
+  unit("falkirk-gale-dancer", "Falkirk Gale Dancer", "Wind", 2, 3, 1, "Scout", "",
+    { identities: ["Human"], art: "./art/falkirk-gale-dancer.webp", flavor: "On the cliffs of Falkirk, the first dance lesson is how to fall up." }),
+  unit("astraeum-spark-adept", "Astraeum Spark Adept", "Lightning", 2, 3, 1, "Mage", "",
+    { identities: ["Human"], art: "./art/astraeum-spark-adept.webp", flavor: "Every apprentice remembers the first spark that jumped back." }),
+  unit("capital-guild-firebrand", "Capital Guild Firebrand", "Fire", 2, 3, 1, "Brawler", "",
+    { identities: ["Human"], art: "./art/capital-guild-firebrand.webp", flavor: "The Guild pays for her gloves. The smith insists on payment in advance." }),
+  unit("astraeum-stormcaller", "Astraeum Stormcaller", "Lightning", 3, 4, 1, "Mage", "",
+    { identities: ["Human"], art: "./art/astraeum-stormcaller.webp", flavor: "When the observatory bells ring on a cloudless day, the senior class is in session." }),
 ];
 
 // Registered for combat, inspection and the Gallery, outside the Duel / Deck Lab pool.
