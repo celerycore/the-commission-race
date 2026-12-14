@@ -10,6 +10,7 @@
   --gold: #f3ca91;
   --green: #b9e1ca;
   --serif: Georgia, "Times New Roman", serif;
+  --card-art-ratio: 2 / 3;
   font: 1rem/1.46 system-ui, -apple-system, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -146,6 +147,17 @@ main { padding-bottom: 1.4rem; }
   background-size: 400% 200%; background-position: var(--art-x) var(--art-y); }
 .card-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top;
   transform: scale(var(--art-scale, 1)); transform-origin: top left; }
+.catalog-card > .card-art, .details-portrait > .card-art, .inspector-art {
+  aspect-ratio: var(--card-art-ratio);
+}
+:is(.catalog-card, .details-portrait, .inspector-art) .card-art > .card-art {
+  position: absolute; inset: 0; aspect-ratio: auto; border: 0; border-radius: inherit;
+}
+:is(.catalog-card, .details-portrait, .inspector-art) .card-art::before {
+  inset: 50% auto auto 50%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+}
 .unit-art { --art-sheet: url("./art/units.webp"); }
 .unit-art::before { top: 26%; transform: translateY(-26%); }
 .tactic-art { --art-sheet: url("./art/tactics.webp"); }
@@ -272,8 +284,7 @@ dialog::backdrop { background: #030b0bba; }
 .card-details-header form { flex: none; }
 .details-layout { display: grid; grid-template-columns: minmax(12rem, .9fr) minmax(0, 1.25fr); gap: 1rem; margin-top: .8rem; }
 .details-portrait { display: grid; align-content: start; justify-items: center; gap: .5rem; }
-.details-portrait .card-art { width: min(100%, 17rem, 36dvh); aspect-ratio: 2 / 3; }
-.details-portrait .card-art::before { inset: 50% auto auto 50%; width: 150%; transform: translate(-50%, -50%); }
+.details-portrait > .card-art { width: min(100%, 17rem, 36dvh); }
 .details-portrait .card-art img { object-position: center; transform: none; }
 .details-portrait .card-art img[src*="/astraeum-"] { object-position: center top; }
 .full-art-dialog { width: min(calc(100% - 1.3rem), 58rem); max-height: 94dvh; }
@@ -565,17 +576,20 @@ dialog::backdrop { background: #030b0bba; }
 .card-gallery-results li { min-width: 0; }
 .gallery-card {
   position: relative; isolation: isolate; overflow: hidden;
-  display: grid; grid-template-rows: auto minmax(6.5rem, 1fr) auto;
-  width: 100%; height: 100%; min-height: 18rem;
+  display: grid;
+  grid-template: "art" auto "copy" 1fr / minmax(0, 1fr);
+  width: 100%; height: 100%;
   gap: 0; padding: 0;
 }
-.gallery-card > .card-art { position: absolute; inset: 0; z-index: -1; aspect-ratio: auto; border: 0; border-radius: 0; }
-.gallery-card > .card-art::before { inset: 0 auto auto 50%; height: 100%; transform: translateX(-50%); }
+.gallery-card > .card-art { grid-area: art; align-self: start; width: 100%; border: 0; border-radius: 0; }
 .gallery-card > .card-art img { transform: none; }
-.gallery-card-header { grid-row: 1; display: flex; align-items: center; justify-content: space-between; gap: .25rem; padding: .4rem .45rem; }
+.gallery-card-header {
+  grid-area: art; align-self: start; position: relative;
+  display: flex; align-items: center; justify-content: space-between; gap: .25rem; padding: .4rem .45rem;
+}
 .gallery-card-header .catalog-number { padding: .15rem .32rem; border-radius: .25rem; background: rgb(28 22 18 / .8); color: #fff1dc; font-size: .76rem; }
 .gallery-card-copy {
-  grid-row: 3; display: grid; gap: .24rem; min-width: 0; padding: .5rem .5rem .42rem;
+  grid-area: copy; display: grid; align-content: start; gap: .24rem; min-width: 0; padding: .5rem .5rem .42rem;
   background: rgb(255 242 220 / .6); overflow-wrap: anywhere;
 }
 .gallery-card-copy :is(.card-type, time) { color: #30271e; }
@@ -787,28 +801,28 @@ main:has(.battlefield-screen) { width: min(100% - 1rem, 93rem); padding-block: .
 .card-inspector {
   grid-area: inspector;
   display: grid;
+  container-type: size;
   min-width: 0;
   padding: clamp(.42rem, 1.05vw, .95rem);
   background: radial-gradient(ellipse at bottom, #17845d, #073c31 60%, #031c1a);
 }
-.inspector-art { position: relative; min-height: 0; }
+.inspector-art {
+  position: relative;
+  width: var(--inspector-art-width);
+  justify-self: center;
+  align-self: start;
+}
 .inspector-art > .card-art {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   aspect-ratio: auto;
-  container-type: size;
   border: 2px solid #e2b662;
   border-radius: 1rem .9rem .5rem .55rem;
   background-color: #245443;
 }
-.inspector-art > .card-art::before {
-  inset: 50% auto auto 50%;
-  width: min(100cqw, 100cqh);
-  transform: translate(-50%, -50%);
-}
-.inspector-art img { object-fit: contain; object-position: center; transform: none; }
+.inspector-art img { object-position: center 20%; transform: none; }
 .battlefield-screen .portrait-cost {
   position: absolute;
   z-index: 1;
@@ -1131,8 +1145,11 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
 .alchemy-sigil { width: 100%; height: 100%; }
 
 .inspector-card {
+  /* Fit the portrait within the panel while reserving space for controls and rules. */
+  --inspector-art-height: min(72cqh, 100cqh - 11rem);
+  --inspector-art-width: min(100%, calc(var(--inspector-art-height) * (var(--card-art-ratio))));
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto clamp(6rem, 24%, 11rem);
+  grid-template-rows: auto auto minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
 }
@@ -1261,7 +1278,7 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
     color: #ffefc5; background: #18352ff2; font: 700 .5rem/1.12 system-ui, sans-serif;
   }
   .inspector-copy .inspector-type, .inspector-copy .card-rule { display: none; }
-  .inspector-card { grid-template-rows: minmax(0, 1fr) auto auto; }
+  .inspector-card { --inspector-art-height: min(72cqh, 100cqh - 8rem); }
   .card-inspector h2 { font-size: .78rem; }
   .inspector-copy { padding: .08rem; font-size: .65rem; }
   .inspector-copy .card-info-button { min-height: 1.14rem; font-size: .61rem; padding: 0; }
@@ -1283,14 +1300,12 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
     overflow: hidden;
   }
   .inspector-card {
-    grid-template: "art" minmax(0, 1fr) "name" auto "type" auto "rule" auto / minmax(0, 1fr);
+    grid-template: "art" auto "name" auto "type" auto "rule" minmax(0, 1fr) / minmax(0, 1fr);
     background: #f3e7ce;
     color: #37210f;
   }
   .inspector-art { grid-area: art; }
   .inspector-art > .card-art { border: 0; border-radius: 0; }
-  .inspector-art > .card-art::before { width: max(100cqw, 100cqh); }
-  .inspector-art img { object-fit: cover; object-position: center 20%; }
   .inspector-art .portrait-cost { padding: .18rem .3rem; }
   .inspector-art .portrait-cost b { font: 750 1.08rem/1 system-ui, sans-serif; }
   .inspector-art .portrait-cost .element-icon { width: 1.2rem; }
@@ -1321,6 +1336,8 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   .inspector-copy .portrait-stats {
     grid-area: art;
     align-self: end;
+    justify-self: center;
+    width: var(--inspector-art-width);
     justify-content: space-between;
     z-index: 1;
     padding: 1.15rem .65rem .42rem;
@@ -1336,12 +1353,13 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
     font: 750 1.14rem/1 system-ui, sans-serif;
   }
   .inspector-copy .card-info-button {
+    --info-inset: .4rem;
     grid-area: art;
     place-self: start end;
     z-index: 2;
     width: 2.3rem;
     min-height: 2.3rem;
-    margin: .43rem .4rem 0 0;
+    margin: var(--info-inset) calc((100% - var(--inspector-art-width)) / 2 + var(--info-inset)) 0 0;
     padding: 0;
     border: 1px solid #e9c689;
     border-radius: .35rem;
@@ -1412,14 +1430,14 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   }
   .inspector-copy .portrait-stats { padding: .74rem .4rem .35rem; }
   .inspector-copy .portrait-stats > span { font-size: clamp(.78rem, 2.2vw, 1.06rem); }
-  .inspector-copy .card-info-button { width: 2rem; min-height: 2rem; margin: .28rem .28rem 0 0; }
+  .inspector-copy .card-info-button { --info-inset: .28rem; width: 2rem; min-height: 2rem; }
   .inspector-art .portrait-cost { top: .28rem; left: .28rem; }
   .inspector-art .portrait-cost b { font-size: .86rem; }
   .inspector-art .portrait-cost .element-icon { width: .95rem; }
 }
 
 .inspector-card:has(> .preview-recycle) {
-  grid-template-rows: minmax(0, 1fr) auto auto clamp(6rem, 24%, 11rem);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
 }
 .battlefield-screen .preview-recycle {
   justify-self: center;
@@ -1446,14 +1464,10 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
 .battlefield-screen .preview-recycle:disabled { opacity: .66; }
 @media (orientation: portrait), (min-width: 59rem) and (min-height: 37rem) {
   .inspector-card:has(> .preview-recycle) {
-    grid-template: "art" minmax(0, 1fr) "recycle" auto "name" auto "type" auto "rule" auto / minmax(0, 1fr);
+    grid-template: "art" auto "recycle" auto "name" auto "type" auto "rule" minmax(0, 1fr) / minmax(0, 1fr);
   }
   .battlefield-screen .preview-recycle { grid-area: recycle; }
 }
-@media (orientation: landscape) and (max-height: 36rem) {
-  .inspector-card:has(> .preview-recycle) { grid-template-rows: minmax(0, 1fr) auto auto auto; }
-}
-
 @media (orientation: portrait) {
   .battlefield-screen .hand-card { padding: 0; }
   .battlefield-screen .hand-card > .card-art {
@@ -1478,13 +1492,13 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   .hand-card :is(.card-name, .portrait-type), .hand-entry > .card-info-button { display: none; }
 
   .card-inspector .inspector-card {
+    --inspector-art-height: 72cqh;
     grid-template: "art" auto "name" 1.65rem "rule" minmax(0, 1fr) / minmax(0, 1fr);
   }
   .card-inspector .inspector-card:has(> .preview-recycle) {
     grid-template: "art art" auto "name recycle" 1.65rem "rule recycle" minmax(0, 1fr)
                    / minmax(0, 1fr) auto;
   }
-  .inspector-art { width: 100%; align-self: start; aspect-ratio: var(--card-ratio); }
   .card-inspector h2 { display: block; white-space: nowrap; text-overflow: ellipsis; }
   .inspector-type { display: none; }
   .inspector-copy .card-rule { max-height: none; }
@@ -2003,16 +2017,15 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   .hand-card > .unit-identities { flex-direction: row; top: 42%; }
 }
 
-/* Anchor each Draw Bow preview at the face, independent of frame shape.
-   The full-art dialog uses an untransformed image outside .card-art. */
-.card-art img[src*="draw_bow_art_01"] { --face-x: 45%; --face-y: 39%; }
-.card-art img[src*="draw_bow_art_02"] { --face-x: 55%; --face-y: 37%; }
-.card-art img[src*="draw_bow_art_03"] { --face-x: 50%; --face-y: 36%; }
-.card-art img[src*="/draw_bow_art_"] {
+/* Frame each Draw Bow face just above the middle of the preview. */
+:is(.gallery-card, .catalog-card, .details-portrait, .look-art, .inspector-art) .card-art img[src*="draw_bow_art_01"] { --face-x: 45%; --face-y: 39%; }
+:is(.gallery-card, .catalog-card, .details-portrait, .look-art, .inspector-art) .card-art img[src*="draw_bow_art_02"] { --face-x: 55%; --face-y: 37%; }
+:is(.gallery-card, .catalog-card, .details-portrait, .look-art, .inspector-art) .card-art img[src*="draw_bow_art_03"] { --face-x: 50%; --face-y: 36%; }
+:is(.gallery-card, .catalog-card, .details-portrait, .look-art, .inspector-art) .card-art img[src*="/draw_bow_art_"] {
   object-fit: cover;
   object-position: var(--face-x) var(--face-y);
   transform-origin: var(--face-x) var(--face-y);
-  transform: translate(calc(50% - var(--face-x)), calc(50% - var(--face-y))) scale(1.65);
+  transform: translate(calc(50% - var(--face-x)), calc(42% - var(--face-y))) scale(1.65);
 }
 
 .hand-card { touch-action: pan-x pinch-zoom; user-select: none; -webkit-touch-callout: none; }
@@ -2261,3 +2274,4 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
 
 /* Keep the emblem visible in shallow card crops, including field replays. */
 .card-art img[src*="/guild-gear.svg"] { object-position: center 43%; }
+

@@ -139,7 +139,7 @@ body:has(.sunset) {background:radial-gradient(ellipse,#523641,#160f19 82%);min-h
 #quick-look strong {display:block;font:bold 1.24em Georgia;color:#ffdf98;margin:.35em 0}
 #quick-look p {margin:.55em 0;color:white}
 #quick-look small {color:#e9d49f}
-.look-art {position:relative;height:min(24svh,55vw);border-radius:8px;overflow:hidden}
+.look-art {position:relative;aspect-ratio:var(--card-art-ratio);margin-inline:auto;max-width:100%;height:min(24svh,55vw);border-radius:8px;overflow:hidden}
 .look-art>.card-art {position:absolute;inset:0;width:100%;height:100%}
 .look-art img {width:100%;height:100%;object-fit:contain}
 .live-stats {color:#9af6de;background:#132338;border-radius:6px;padding:4px;margin:4px 0}
@@ -399,7 +399,7 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 }
 #card-details summary {cursor:pointer;color:#ffda90}
 #card-details details[open] summary {margin-bottom:.5em}
-#card-details .details-portrait .card-art {max-height:37svh}
+#card-details .details-portrait > .card-art {width:min(100%,17rem,calc(37svh * 2 / 3))}
 #card-details .details-portrait img {object-fit:contain}
 #pile-view {width:min(88vw,390px);max-height:75svh}
 #pile-view>button {display:block;text-align:left;width:100%;margin:5px 0}
@@ -680,3 +680,4 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 @keyframes thaw-star {
   50% {transform:translate(-50%,-50%) rotate(90deg) scale(1.45);text-shadow:0 0 .3em gold,0 0 .55em gold}
 }
+
