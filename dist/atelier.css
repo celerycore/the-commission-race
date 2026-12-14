@@ -475,3 +475,25 @@ body:has(.sunset) #battle-action .popup-choices:has([data-action=attune]) button
 #battlefields .fresh-mark:is(:hover,:focus) + .fresh-tip {display:block}
 #battlefields .viewer-side [data-tile]:is([data-tile="0"],[data-tile="3"]) .fresh-tip {translate:-35% -100%}
 #battlefields .rival-side :is([data-tile="2"],[data-tile="5"]) .fresh-tip {translate:-65% -100%}
+
+/* Use the same artwork at the same coordinates above the hand. */
+#app .sunset .pile-button {
+  z-index:3;background:url(art/sunset-table.webp) left bottom / 476.1905% 1010.101% no-repeat;
+  clip-path:polygon(0 19%,60% 0,98% 69%,100% 100%,0 100%);
+}
+#app .sunset .pile-button[data-pile=discard] {
+  background-position:right bottom;
+  clip-path:polygon(100% 19%,40% 0,2% 69%,0 100%,100% 100%);
+}
+#app .sunset .six-hand .hand-scroll {--card-w:calc(17.6 * var(--u))}
+#app .sunset .six-hand .hand-entry {top:4%}
+#app .sunset .six-hand .hand-entry:has([aria-pressed=true]) {top:0}
+@media(prefers-reduced-motion:no-preference) {
+  #app .sunset .dealing .hand-entry {animation:fan-open .32s ease-out}
+  @keyframes fan-open {from {rotate:0deg;translate:0 1.5dvh}}
+}
+#battlefields .fresh-mark {
+  top:64%;width:24px;height:24px;background:radial-gradient(#59431a,#18132d);
+  border:1px solid #ffdf86;border-radius:50%;box-shadow:0 1px 3px #140c21;font-size:14px;
+}
+#battlefields .fresh-tip {top:64%}

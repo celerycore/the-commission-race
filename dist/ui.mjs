@@ -204,6 +204,7 @@ function detailsButton(definition, specialArt, soaked) {
 
 function fieldAbilityList(definition) {
   return [
+    definition.type === "Unit" && !definition.rush && ["fresh", "New", "✨"],
     definition.rush && ["rush", "Rush", "➟"],
     definition.antiAir && ["hit", "Anti-Air", "↑"],
     definition.aerial && ["hit", "Aerial", "◇"],
@@ -220,7 +221,7 @@ function fieldAbilityList(definition) {
 }
 
 function fieldAbilityIcons(definition, showLabels = false) {
-  return fieldAbilityList(definition).map(([kind, label, symbol]) => {
+  return fieldAbilityList(definition).filter(([kind]) => showLabels || kind !== "fresh").map(([kind, label, symbol]) => {
     const icon = `<span class="field-ability field-ability-${kind}" role="img" aria-label="${label}" title="${label}">${symbol}</span>`;
     return showLabels ? `<span class="field-legend-item">${icon}<span>${label}</span></span>` : icon;
   }).join("");
@@ -909,10 +910,10 @@ function hand(side, choices) {
   const player = game.players[side];
   const entries = deployableCards(player);
   const opening = game.phase === "mulligan";
-  return `<section class="player-hand${entries.length > 5 ? " wide-hand" : ""}" id="your-hand" aria-label="${escape(player.name)} hand">
+  return `<section class="player-hand${entries.length > 6 ? " six-hand wide-hand" : entries.length === 6 ? " six-hand" : ""}" id="your-hand" aria-label="${escape(player.name)} hand">
     <header class="hand-label"><h3>Hand</h3><small>${player.hand.length}</small></header>
     <div class="hand-scroll" id="hand-cards" tabindex="0" aria-label="Face-down cards and hand">${entries.length ? entries.map((entry, index) => {
-      const fan = entries.length > 5 ? 0 : index - (entries.length-1)/2;
+      const fan = Math.min(2, (index - (Math.min(entries.length,6)-1)/2) * (entries.length >= 6 ? .8 : 1));
       const free = player.faceDown?.includes(entry);
       const definition = card(entry.id);
       const choice = choices.find((item) => item.entry.uid === entry.uid);
@@ -1486,6 +1487,7 @@ function render({ focus = false, resetHand = false } = {}) {
   clearDrag();
   const oldUnits = fieldKeys(app);
   const key = document.activeElement?.dataset.key;
+  const oldHand = app.querySelector(".hand-scroll")?.childElementCount;
   const priorScroll = resetHand ? 0 : (app.querySelector(".hand-scroll")?.scrollLeft ?? 0);
   for (const tab of document.querySelectorAll('nav [data-action="view"]')) tab.setAttribute("aria-pressed", String(tab.dataset.value === view));
   const commissionTab = document.querySelector('.masthead [data-value="commission"]');
@@ -1498,7 +1500,24 @@ function render({ focus = false, resetHand = false } = {}) {
   } else app.innerHTML = view === "gallery" ? galleryView() : view === "builder" ? deckLab() : game ? matchView() : setup();
   if (view === "gallery") renderGalleryResults();
   const rail = app.querySelector(".hand-scroll");
-  if (rail) rail.scrollLeft = priorScroll;
+  if (rail) {
+    rail.scrollLeft = priorScroll;
+    if (oldHand !== rail.childElementCount) rail.classList.add("dealing");
+  }
+  if (rail?.closest(".wide-hand")) {
+    const cards = [...rail.querySelectorAll(".hand-entry")];
+    const curve = () => {
+      const center = rail.scrollLeft + rail.clientWidth / 2;
+      const offsets = cards.map(el => Math.max(-2, Math.min(2,
+        (el.offsetLeft + el.offsetWidth / 2 - center) / (.15 * rail.clientWidth) * .8)));
+      cards.forEach((el,i) => {
+        el.style.setProperty("--tilt", offsets[i]*4+"deg");
+        el.style.setProperty("--lift", offsets[i]**2*.56);
+      });
+    };
+    rail.addEventListener("scroll",curve,{passive:true});
+    curve();
+  }
   const board = app.querySelector(".arena");
   if (!game || !game.turn) lastTurn = 0;
   if (board) {
