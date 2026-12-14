@@ -1,3 +1,4 @@
+import { formation, atTile, reserve, figure, cardTrim, dragPreview } from "./table.mjs?v=1.4.0";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.3.2";
 import { commissionScreens } from "./commission-ui.mjs?v=1.3.2";
@@ -164,8 +165,8 @@ const isHuman = () => game && actor(game) !== null && (mode === "local" || actor
 const viewer = () => mode === "solo" ? 0 : actor(game) ?? lastViewer;
 const names = () => game.players.map((player) => player.name);
 const phaseTitle = {
-  mulligan: "Opening hand", attune: "Attunement", deploy: "Deployment",
-  attack: "Declare attacks", block: "Assign blocks", "post-deploy": "Post-Attack Deployment",
+  mulligan: "Opening", attune: "Attune", deploy: "Deploy",
+  attack: "Attack", block: "Block", "post-deploy": "Post-Attack",
   "sound-depths": "Sound the Depths", thaw: "On Thaw", over: "Duel result",
 };
 
@@ -775,16 +776,16 @@ function workshop(side, boardTargets, pendingTarget) {
   const canTarget = boardTargets.has(key);
   return `<header data-health="${Math.max(0,health)}" style="--life:${Math.max(0,player.hp/player.maxHP*100)}%" class="workshop ${pendingTarget === key ? "interrupt-target" : ""} ${side === game.active && game.turn ? "turn-player" : ""}${canTarget ? " can-target" : ""}" data-battle-target="${key}">
     <div class="workshop-title"><h3>${escape(player.name)}</h3>
-      <span class="workshop-hp" title="Maximum HP ${player.maxHP}; ${escape(player.config.modules.map(id=>FACILITIES[id].name+(facilityReady(player,id)?" (ready)":" (used)")).join(", ")||"No facilities")}" aria-label="${Math.max(0, player.hp)} of ${player.maxHP} HP">♥ ${Math.max(0, player.hp)}/${player.maxHP}</span></div>
-    <div class="workshop-counts">
-      ${player.faceDown?.length ? `<span title="Fortune’s Gambit · Face down until turn end" aria-label="${player.faceDown.length} face down">🂠 ${player.faceDown.length}</span>` : ""}
-      <span title="Cards in hand" aria-label="${player.hand.length} cards in hand">▤ ${player.hand.length}</span>
-      <span ${side === viewer() && !canTarget ? 'role="button" tabindex="0" data-browse="deck"' : ''} data-pile="deck" title="Cards in deck" aria-label="${player.deck.length} cards in deck">▰ ${player.deck.length}</span>
-      <span ${!canTarget ? 'role="button" tabindex="0" data-browse="discard"' : ''} data-pile="discard" title="Cards in discard" aria-label="${player.discard.length} cards in discard">▿ ${player.discard.length}</span>
-      <span title="Mana remaining / capacity${player.usableMana ? ` · Includes ${player.usableMana} Usable Mana` : ""}" aria-label="${player.mana} mana, ${player.capacity} capacity">◆ ${player.mana}/${player.capacity}</span>
-    </div>
-    ${player.affinities.length ? `<div class="workshop-affinities" aria-label="Attuned elements">
-      ${player.affinities.map((element) => mark(element, { iconOnly: true })).join("")}
+      <span class="workshop-hp" title="Maximum HP ${player.maxHP}; ${escape(player.config.modules.map(id=>FACILITIES[id].name+(facilityReady(player,id)?" (ready)":" (used)")).join(", ")||"No facilities")}" aria-label="${Math.max(0, player.hp)} of ${player.maxHP} HP">${Math.max(0, player.hp)}<small>/${player.maxHP}</small></span><i class="health-fill"></i></div>
+    ${!canTarget ? `<button type="button" class="house-info" popovertarget="house-${side}" aria-label="Inspect ${escape(player.name)}"></button>
+    <div popover id="house-${side}" class="workshop-counts">
+      <strong>${escape(player.name)} · Turn ${game.turn}</strong>
+      <span>Hand ${player.hand.length} · Deck ${player.deck.length} · Face down ${player.faceDown?.length||0}</span>
+      <span>Mana ${player.mana}/${player.capacity}${player.usableMana ? ' · '+player.usableMana+' temporary' : ''}</span>
+      <span>${player.affinities.join(' · ') || 'No attuned elements'}</span>
+      <span>${player.config.modules.map(id=>escape(FACILITIES[id].name)+(facilityReady(player,id)?" (ready)":" (used)")).join(", ")||"No facilities"}</span>
+      <button type="button" data-browse="discard" data-side="${side}">Discard ${player.discard.length}</button>
+      <button type="button" popovertarget="house-${side}" popovertargetaction="hide">Close</button>
     </div>` : ""}
     ${player.ward || player.protectedThroughTurn != null ? `<div class="workshop-protection">
       ${player.ward ? `<span>Ward ${player.ward}</span>` : ""}
@@ -831,6 +832,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
   const blockers = game.phase === "block" && isHuman() && !input.blocksConfirmed ? eligibleBlockers(game) : [];
   const selectedAttacker = blockableAttackers(game).find((unit) => unit.uid === input.lane);
   const blockable = selectedAttacker && side === actorSide ? blockers.filter((unit) => canBlockAttacker(unit, selectedAttacker)) : [];
+  const tiles = formation(game, player.board, FIELD_LIMIT, opposing);
   const body = player.board.map((unit, index) => {
     const definition = card(unit.id);
     const key = unitKey(unit.uid);
@@ -873,10 +875,10 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${statuses.length ? ", " + statuses.join(", ") : ""}, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : `type="button" data-action="inspect-unit" data-value="${unit.uid}" data-key="unit-${unit.uid}"`;
-    return `<div data-uid="${unit.uid}" class="field-entry${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
-      <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls}>
+    return `<div ${atTile(tiles[index])} data-uid="${unit.uid}" class="field-entry${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
+      <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls} ${canTarget ? "" : `aria-label="${escape(targetName)}"`}>
         <span class="field-artwork">
-          ${cardArt(definition, unit.specialArt, unit.soaked)}
+          ${figure(unit.id) || cardArt(definition, unit.specialArt, unit.soaked)}
           <span class="field-badges">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${identityBadges(definition)}${fieldAbilityIcons(definition)}</span>
         </span>
         <span class="field-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</span>
@@ -893,26 +895,21 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
       ${detailsButton(definition, unit.specialArt, unit.soaked)}
     </div>`;
   }).join("");
-  const emptySlots = '<div class="empty-slot" role="listitem" aria-label="Empty slot"></div>'.repeat(FIELD_LIMIT - player.board.length);
+  const emptySlots = tiles.slice(player.board.length).map(n =>
+    `<div class="empty-slot" ${atTile(n)} role="listitem" aria-label="Empty slot"></div>`).join("");
   return `<section class="battle-side ${opposing ? "rival-side" : "viewer-side"}" aria-label="${escape(player.name)} battlefield">
     <div class="battlefield"><div class="slot-grid" role="list">${body}${emptySlots}</div></div>${workshop(side, boardTargets, pendingTarget)}
   </section>`;
-}
-
-function cardStats(attack, hp) {
-  return `<span class="portrait-stats">
-    <span aria-label="${attack} attack"><span aria-hidden="true">⚔</span> ${attack}</span>
-    <span aria-label="${hp} HP"><span aria-hidden="true">♥</span> ${hp}</span>
-  </span>`;
 }
 
 function hand(side, choices) {
   const player = game.players[side];
   const entries = deployableCards(player);
   const opening = game.phase === "mulligan";
-  return `<section class="player-hand" id="your-hand" aria-label="${escape(player.name)} hand">
+  return `<section class="player-hand${entries.length > 5 ? " wide-hand" : ""}" id="your-hand" aria-label="${escape(player.name)} hand">
     <header class="hand-label"><h3>Hand</h3><small>${player.hand.length}</small></header>
-    <div class="hand-scroll" id="hand-cards" tabindex="0" aria-label="Face-down cards and hand">${entries.length ? entries.map((entry) => {
+    <div class="hand-scroll" id="hand-cards" tabindex="0" aria-label="Face-down cards and hand">${entries.length ? entries.map((entry, index) => {
+      const fan = entries.length > 5 ? 0 : index - (entries.length-1)/2;
       const free = player.faceDown?.includes(entry);
       const definition = card(entry.id);
       const choice = choices.find((item) => item.entry.uid === entry.uid);
@@ -923,17 +920,17 @@ function hand(side, choices) {
       const recycleLabel = choice?.canRecycle ? `Recycle for ${definition.recycleCost} mana` : "";
       const type = recycleLabel && !choice.targets.length ? recycleLabel
         : needsAttunement ? `Attune ${cardElements(definition).filter((element) => !player.affinities.includes(element)).join(" / ")} first` : typeLabel(definition);
-      return `<div data-uid="${entry.uid}" class="hand-entry${free ? " gambit-card" : ""}${input.preview === entry.uid ? " is-inspected" : ""}">
-        <button type="button" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
+      return `<div style="--tilt:${fan*4}deg;--lift:${fan*fan*.56}" data-uid="${entry.uid}" class="hand-entry${free ? " gambit-card" : ""}${input.preview === entry.uid ? " is-inspected" : ""}">
+        <button type="button" data-id="${escape(entry.id)}" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
           data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
           aria-label="${escape(accessibleCardName(definition))}, ${price} mana${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement ? `, ${type}` : ""}" aria-pressed="${picked}">
           ${cardArt(definition, entry.specialArt)}
-          ${identityBadges(definition)}<span class="portrait-cost"><b>${price}</b>${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}</span>
-          <strong class="card-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</strong>
-          ${definition.type === "Unit" ? cardStats(definition.attack, definition.hp) : `<span class="portrait-type">${escape(type)}</span>`}
+          ${cardTrim(definition,price,escape)}
           ${free ? '<span class="gambit-tag">Free this turn</span>' : ""}
         </button>${detailsButton(definition, entry.specialArt)}</div>`;
     }).join("") : '<p class="empty-hand">Your hand is empty.</p>'}</div>
+    <button type="button" class="pile-button" data-pile="deck" data-browse="deck" data-side="${side}"><span>Deck <b>${player.deck.length}</b></span></button>
+    <button type="button" class="pile-button" data-pile="discard" data-browse="discard" data-side="${side}"><span>Discard <b>${player.discard.length}</b></span></button>
     <div class="hand-paging">
       ${button("scroll-hand", "‹", { value: -1, accessible: "Scroll hand left" })}
       ${button("scroll-hand", "›", { value: 1, accessible: "Scroll hand right" })}
@@ -941,65 +938,31 @@ function hand(side, choices) {
   </section>`;
 }
 
-function inspector(side, chosen, choices) {
-  const player = game.players[side];
-  const unit = game.players.flatMap(({ board }) => board).find(({ uid }) => uid === input.preview);
-  const entry = chosen?.entry ?? unit ?? deployableCards(player).find(({ uid }) => uid === input.preview) ?? player.faceDown?.[0] ?? player.hand[0];
-  if (!entry) return '<aside class="card-inspector empty-inspector"><p>Select a card or Unit to inspect it.</p></aside>';
-  const definition = card(entry.id);
-  const price = player.faceDown?.includes(entry) ? 0 : chosen?.cost ?? (game.phase === "mulligan" || unit ? definition.cost : manaCost(player, definition));
-  const recycleCost = definition.recycleCost;
-  const canRecycle = choices.some((choice) => choice.entry.uid === entry.uid && choice.canRecycle);
-  const recycleHint = definition.onRecycle?.kind === "tokens"
-    ? `Discard and draw, then deploy ${card(definition.onRecycle.token).name} if there is space`
-    : "Discard this card and draw one card";
-  const recycleAction = recycleCost === undefined ? "" : `
-    <button type="button" class="preview-recycle" data-action="recycle" data-value="${entry.uid}"
-      data-key="preview-recycle-${entry.uid}" ${canRecycle ? "" : "disabled"}
-      aria-label="Recycle ${escape(definition.name)} for ${recycleCost} mana"
-      title="${canRecycle ? escape(recycleHint) : "Recycle requires a card in hand, enough mana, and your Deployment phase"}">
-      <img src="./art/recycle-preview.webp" alt="">
-      <strong>Recycle</strong><small>${recycleCost} mana</small>
-    </button>`;
-  return `<aside class="card-inspector ${elementClass(definition.element)}" aria-label="Card preview">
-    <div class="inspector-card">
-      <div class="inspector-art">
-        ${cardArt(definition, entry.specialArt, entry.soaked)}
-        ${identityBadges(definition)}<span class="portrait-cost">${definition.token ? "" : `<b aria-label="${price} mana">${price}</b>`}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}</span>
-      </div>
-      ${recycleAction}
-      <h2>${cardName(definition)}</h2>
-      <div class="inspector-copy">
-        <p class="inspector-type">${escape(typeLine(definition))}</p>
-        ${definition.type === "Unit" ? cardStats(unit ? power(unit, game) : definition.attack, unit?.hp ?? definition.hp) : ""}
-        ${unit?.items?.some(item => card(item.id).statusImmune) ? '<p class="card-rule">Ribbon · Status immune · Auto Ward 1</p>' : ""}
-        ${definition.rule ? `<p class="card-rule" tabindex="0">${formatCardRule(definition.rule)}</p>` : ""}
-        ${detailsButton(definition, entry.specialArt, entry.soaked)}
-      </div>
-    </div>
-  </aside>`;
+function recycleButton(chosen) {
+  if (!chosen?.canRecycle) return "";
+  const {entry,definition} = chosen;
+  return button("recycle", `Recycle · ${definition.recycleCost} ◆`, {
+    key: "preview-recycle-"+entry.uid, value: entry.uid,
+    accessible: `Recycle ${definition.name} for ${definition.recycleCost} mana`
+  }) + button("cancel-play", "Cancel");
 }
 
 function resources(side) {
   const player = game.players[side];
-  const elf = isHuman() && cover === null && manaActions(game, side).find(a => a.kind === "exhaust");
+  const elf = isHuman() && manaActions(game, side).find(a => a.kind === "exhaust");
   const usable = player.usableMana ?? 0;
-  const manaControl = elf ? button("mana-action", "Exhaust Elf +1 ◆", {
-    value: elf.uid, key: "elf-mana", accessible: "Exhaust Rosewood Elf for 1 Usable Mana"
-  }) : `<h3 title="${player.baseCapacity}/${BASE_MANA_CAP} base + ${player.manaBoosts}/${MAX_MANA_BOOSTS} bonus">${usable ? "Mana · " + usable + " temporary" : "Mana capacity"}</h3>`;
-  const pips = Array.from({ length: player.capacity }, (_, i) =>
-    `<span class="mana-pip${i < player.mana - usable ? " filled" : ""}"></span>`).join("");
+  const attune = isHuman() && game.phase === "attune";
   return `<section class="duel-resources" aria-label="${escape(player.name)} resources">
-    <div class="resource-panel"><h3>Element attunement</h3>
-      <div class="affinity-rail">${ELEMENTS.map((element) => {
-        const attuned = player.affinities.includes(element);
-        return `<span class="affinity-state${attuned ? " attuned" : ""}" title="${element}: ${attuned ? "attuned" : "unattuned"}">
-          ${mark(element, { iconOnly: true })}<span class="affinity-check" aria-label="${attuned ? "Attuned" : "Unattuned"}">${attuned ? "✓" : ""}</span></span>`;
-      }).join("")}</div>
+    <div class="mana-panel" title="${player.mana} available, including ${usable} Usable Mana">
+      <strong>${player.mana}<small>/${player.capacity}</small></strong>
+      ${usable ? `<span class="temporary">+${usable} temp</span>` : ""}
+      ${elf ? button("mana-action", "Elf +1", {value: elf.uid, key: "elf-mana", accessible: "Exhaust Rosewood Elf for 1 Usable Mana"}) : ""}
     </div>
-    <div class="resource-panel mana-panel">${manaControl}<strong title="${player.mana} available, including ${usable} Usable Mana">${usable && elf ? `<small>+${usable} temp · </small>` : ""}${player.mana}<small>/${player.capacity}</small></strong>
-      <div class="mana-pips" aria-hidden="true">${pips}</div>
-    </div>
+    <div class="affinity-rail" aria-label="Element attunement">${ELEMENTS.map(element=>{
+      const ready = player.affinities.includes(element);
+      return `<span class="affinity-state ${elementClass(element)}${ready?' attuned':''}" title="${element}: ${ready?'attuned':'unattuned'}">${mark(element,{iconOnly:true})}${ready ? '<span class="attuned-check">✓</span>':''}</span>`;
+    }).join("")}</div>
+    ${attune ? "" : '<button class="affinity-info" type="button" popovertarget="house-'+side+'" aria-label="Show attunements"></button>'}
   </section>`;
 }
 
@@ -1226,7 +1189,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
     : heading();
   const notice = phase === "interrupt" && cover === null ? interruptNotice() : null;
   const canChoose = isHuman() && cover === null;
-  const logControl = button("battle-log", "Battle Log", { key: "open-battle-log" });
+
   let prompt = "";
   let controls = "";
   if (phase === "over") {
@@ -1243,7 +1206,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
     switch (phase) {
       case "mulligan":
         prompt = input.mulligan.length ? `${input.mulligan.length} selected for replacement.` : "Select cards to replace, or keep your hand.";
-        controls = button("mulligan", input.mulligan.length ? "Replace selected" : "Keep hand", { primary: true });
+        controls = button("mulligan", input.mulligan.length ? "Replace" : "Keep Hand", { primary: true });
         break;
       case "attune": {
         const player = game.players[actor(game)];
@@ -1261,8 +1224,8 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         prompt = chosen?.returnTargets?.length ? `${input.returns.length} to return · Select Deploy to confirm.`
           : chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
           : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Tap or drag a card to deploy." : manaActions(game).length ? "Exhaust Rosewood Elf to gain mana." : "No cards can be deployed.";
-        controls = button("choose-playable", "Deploy", { disabled: !choices.length, primary: Boolean(chosen), key: "choose-playable" }) +
-          button("deploy", phase === "post-deploy" ? "End Turn" : "Lock Deployment", { primary: !chosen });
+        controls = button("choose-playable", "Deploy", { disabled: !choices.length, primary: Boolean(chosen), accessible: chosen ? "Deploy" : "Show playable cards", key: "choose-playable" }) +
+          button("deploy", phase === "post-deploy" ? "End Turn" : "End Deploy", { primary: !chosen });
         break;
       case "interrupt":
         prompt = chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
@@ -1275,11 +1238,11 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         }
         controls = button("choose-playable", notice.action.startsWith("Counter") ? "Counter" : "Interrupt", {
           disabled: !choices.length, primary: true, accessible: notice.action, key: "choose-playable",
-        }) + button("pass", notice.pass, { accessible: `${notice.pass}. ${notice.detail}` });
+        }) + button("pass", notice.pass === "Pass Priority" ? "Pass" : notice.pass.replace("Continue","End"), { accessible: `${notice.pass}. ${notice.detail}` });
         break;
       case "attack":
         prompt = eligibleAttackers(game).length ? `Select ready Units · ${input.attackers.length} selected.` : "No ready Units can attack.";
-        controls = button("attacks", input.attackers.length ? "Declare Attackers" : "Skip Attack", { primary: true });
+        controls = button("attacks", input.attackers.length ? "Attack" : "Skip Attack", { primary: true });
         break;
       case "block": {
         const lane = lanes.find(({ attacker }) => attacker.uid === input.lane);
@@ -1290,7 +1253,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
           : lane ? `Lane ${lane.number} · Tap a ready Unit.` : "Tap an attacker, then a blocker.";
         controls = input.blocksConfirmed
           ? button("confirm-blocks", "Edit Blockers", { value: "edit" }) + button("blocks", "Lock Combat", { primary: true })
-          : button("confirm-blocks", "Confirm Blockers", { primary: true }) + button("blocks", "Lock Combat", { disabled: true });
+          : button("confirm-blocks", "Confirm", { primary: true }) + button("blocks", "Lock Combat", { disabled: true });
         break;
       }
       case "sound-depths":
@@ -1306,11 +1269,12 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         break;
     }
   }
-  return `<section class="battle-actions${notice ? " interrupt-notice" : ""}" aria-labelledby="phase-title">
+  const hideTip = !chosen && phase === "deploy" && canChoose && choices.length;
+  return `<section data-step="${phase}" class="battle-actions${notice ? " interrupt-notice" : ""}" aria-labelledby="phase-title">
     <div class="phase-strip">
-      <div class="phase-label"><h2 id="phase-title" tabindex="-1">${escape(title)}</h2>
-        ${prompt ? `<p role="status" title="${escape(prompt)}">${escape(prompt)}</p>` : ""}</div>
-      <div class="phase-commands"><div class="decision-controls">${controls}${decisionClock()}</div>${logControl}</div>
+      <div class="phase-label"><h2 class="${title.length>12?'extended':title.length>7?'compact':''}" id="phase-title" tabindex="-1">${escape(title)}</h2>
+        ${prompt && !hideTip ? `<p role="status" title="${escape(prompt)}">${escape(prompt)}</p>` : ""}</div>
+      <div class="phase-commands"><div class="decision-controls">${controls}</div>${decisionClock()}</div>
     </div>
   </section>`;
 }
@@ -1339,9 +1303,9 @@ function matchView() {
   const hit = isHuman() && pending && incomingDamage(game, side);
   const message = hit ? warningText(hit) : pending && game.window.queue.length > 1
     ? `Resolve · ${queueText(game.window.queue)}` : pending ? pendingMessage(pending) : effectSummary || game.log[0]?.text || "";
-  const canEndTurn = isHuman() && game.phase === "post-deploy";
-  return `<div class="duel-layout battlefield-screen${hit ? " incoming-hit" : ""}">
-    ${inspector(side, chosen, choices)}
+
+  return `<div class="duel-layout battlefield-screen sunset${hit ? " incoming-hit" : ""}" data-phase="${game.phase}" data-turn="${game.turn}" data-priority="${isHuman()?"self":"rival"}" data-chosen="${Boolean(chosen)}" data-recycle="${Boolean(chosen?.canRecycle)}" data-targeting="${boardTargets.size>0}">
+    ${recycleButton(chosen)}
     <section class="arena battlefield-frame" id="battlefields" aria-label="Battlefield">
       <p class="arena-message" ${hit ? 'role="alert"' : ""} title="${escape(message)}">${escape(message)}</p>
       ${battlefield(side, lanes, boardTargets, { liveCombat })}
@@ -1355,7 +1319,7 @@ function matchView() {
     ${hand(side, choices)}
     ${resources(side)}
     <section class="duel-tools battlefield-frame" aria-label="Duel controls">
-      ${button("deploy", "End Turn", { primary: true, disabled: !canEndTurn, accessible: "End turn by locking post-attack deployment" })}
+      ${button("battle-log", "Log", { key: "open-battle-log", accessible: "Battle Log" })}
       ${button("duel-menu", "Menu", { key: "open-duel-menu" })}
     </section>
   </div>`;
@@ -1391,12 +1355,14 @@ function dropZones(choice) {
 
 function zoneAt(event, zones) {
   const hit = document.elementFromPoint(event.clientX, event.clientY);
-  if (!hit || hit.closest(".card-info-button")) return;
+  if (!hit) return;
   for (const zone of zones.keys()) if (zone.contains(hit)) return zone;
 }
 
 function clearDrag() {
   if (!handDrag) return;
+  handDrag.line?.remove();
+  handDrag.landing?.remove();
   const { source, ghost, zones, pointer } = handDrag;
   handDrag = null;
   ghost?.remove();
@@ -1414,6 +1380,7 @@ document.addEventListener("pointerdown", event => {
   const choice = dragChoice(uid);
   if (!choice) return;
   handDrag = { source, uid, pointer: event.pointerId, x: event.clientX, y: event.clientY,
+    table: source.closest('.sunset'), figure: choice.definition.type === "Unit" ? figure(choice.definition.id) : "",
     zones: dropZones(choice) };
 });
 
@@ -1433,14 +1400,13 @@ document.addEventListener("pointermove", event => {
     ghost.removeAttribute("data-action");
     ghost.style.width = Math.max(52, drag.source.offsetWidth) + "px";
     drag.ghost = ghost;
-    document.body.append(ghost);
+    drag.table.append(ghost);
     drag.source.classList.add("drag-source");
     for (const zone of drag.zones.keys()) zone.classList.add("drop-zone");
   }
   const hit = zoneAt(event, drag.zones);
   for (const zone of drag.zones.keys()) zone.classList.toggle("drop-ready", zone === hit);
-  drag.ghost.style.left = event.clientX + "px";
-  drag.ghost.style.top = event.clientY + "px";
+  dragPreview(drag, hit, event);
 });
 
 document.addEventListener("pointerup", event => {
@@ -1454,6 +1420,7 @@ document.addEventListener("pointerup", event => {
   const zone = zoneAt(event, zones);
   if (!zone) return;
   const target = zones.get(zone);
+  if (drag.figure && !target) reserve(game, drag.uid, drag.tile);
   if (choice.modes || choice.sacrifices?.length || choice.returnTargets || choice.deleteCosts ||
       !choice.targets.includes(target) || (!target && choice.targets.length !== 1)) {
     selectHandCard(drag.uid);
@@ -1599,13 +1566,13 @@ async function moveRecycleCard(entry, origin, destination, pile, stage) {
 }
 
 async function replayRecycle(side, discarded, drawn, fatigue) {
-  const pile = (name) => app.querySelector(`[data-battle-target="${workshopKey(side)}"] [data-pile="${name}"]`);
+  const pile = (name) => app.querySelector(`[data-pile="${name}"][data-side="${side}"]`);
   const handCard = (entry) => app.querySelector(`[data-key="card-${entry.uid}"]`);
   const outgoing = handCard(discarded);
   const rail = outgoing?.closest(".hand-scroll")?.getBoundingClientRect();
   const handBounds = outgoing?.getBoundingClientRect();
   const visible = handBounds && rail && handBounds.right > rail.left && handBounds.left < rail.right;
-  const origin = visible ? handBounds : app.querySelector(".inspector-art")?.getBoundingClientRect();
+  const origin = visible ? handBounds : rail;
   const discard = pile("discard");
   const discardMessage = `Discarded ${card(discarded.id).name}`;
   recycleNotice(`Recycling ${card(discarded.id).name}`);
@@ -1622,14 +1589,11 @@ async function replayRecycle(side, discarded, drawn, fatigue) {
   const incoming = handCard(drawn);
   const slot = incoming?.closest(".hand-entry");
   slot?.classList.add("recycle-in-transit");
-  const onlyCardPreview = game.players[side].hand.length === 1 ? app.querySelector(".inspector-card") : null;
-  onlyCardPreview?.classList.add("recycle-in-transit");
   incoming?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
   const deck = pile("deck");
   recycleNotice(`${discardMessage} · Drawing one card`);
   await moveRecycleCard(drawn, deck?.getBoundingClientRect(), incoming?.getBoundingClientRect(), deck, "draw");
   slot?.classList.remove("recycle-in-transit");
-  onlyCardPreview?.classList.remove("recycle-in-transit");
   const message = `${discardMessage} · Drew ${card(drawn.id).name}`;
   recycleNotice(message);
   return message;
@@ -2070,8 +2034,7 @@ document.addEventListener("click", (event) => {
     }
     case "inspect-unit":
       if (input.card !== null) return;
-      input.preview = uid;
-      render();
+      target.closest(".field-entry").querySelector(".card-info-button").click();
       return;
   }
   if (!isHuman() || cover !== null) {
@@ -2084,7 +2047,10 @@ document.addEventListener("click", (event) => {
   }
   switch (action) {
     case "mana-action": advance(() => useManaAction(game, uid)); break;
-    case "choose-card": selectHandCard(uid); break;
+    case "choose-card":
+      if (target.classList.contains("inspect-only")) target.closest(".hand-entry").querySelector(".card-info-button").click();
+      else selectHandCard(uid);
+      break;
     case "choose-playable": {
       const chosen = selectedPlay();
       if (chosen?.canRecycle && !chosen.targets.length) {
@@ -2245,7 +2211,7 @@ function installInspector() {
     const variant = info.dataset.specialArt || info.hasAttribute('data-special-art');
     const location = source.closest('.viewer-side') ? 'right' : source.closest('.rival-side') ? 'left' : 'top';
     peek.className = location+' '+elementClass(d.element);
-    const cost = source.querySelector('.portrait-cost b')?.textContent ?? d.cost;
+    const cost = source.querySelector('.jewel-cost b')?.textContent ?? d.cost;
     peek.innerHTML = `<div class="look-art">${cardArt(d,variant,info.hasAttribute('data-soaked'))}</div>
       <strong>${escape(d.name)}</strong>
       <div>${d.token ? 'Token' : cost+' mana'} · ${escape(cardElements(d).join(' / ') || ELEMENTLESS)} · ${escape(typeLine(d))}</div>
@@ -2331,7 +2297,8 @@ function installInspector() {
   app.addEventListener('click', e => {
     const control = e.target.closest('[data-browse]');
     if (!control || showingEffects) return;
-    const own = Boolean(control.closest('.viewer-side'));
+    const own = Number(control.dataset.side) === viewer();
+    control.closest('[popover]')?.hidePopover();
     const deck = control.dataset.browse === 'deck';
     if (deck && !own) return;
     const player = game.players[own ? viewer() : other(viewer())];

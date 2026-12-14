@@ -46,8 +46,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.tap('[data-action=start]')
         def layout():
             return page.evaluate('''() => {
-              const selectors = ['.arena', '.battle-actions', '.player-hand', '.duel-resources',
-                                 '.duel-tools', '.slot-grid > :first-child', '.card-inspector'];
+              const selectors = ['.arena', '.mana-panel', '.player-hand', '.pile-button[data-pile=deck]',
+                                 '.duel-tools', '.slot-grid > :first-child', '.pile-button[data-pile=discard]'];
               return selectors.map(selector => {
                 const {x,y,width,height} = document.querySelector(selector).getBoundingClientRect();
                 return [x,y,width,height];
@@ -58,11 +58,16 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         assert page.locator('[data-action=mulligan]').count() == 1
         assert page.get_by_text("Shuffle", exact=True).count() == 0
         if w < h:
-            arena, actions, hand, _, _, _, preview = initial
-            assert 0 <= hand[1] - (arena[1] + arena[3]) < 10
-            assert 0 <= preview[1] - (hand[1] + hand[3]) < 10
-            assert preview[1] == actions[1] and preview[0] + preview[2] <= actions[0]
-            assert initial[0][2] < initial[0][3], initial
+            arena, mana, hand, deck, tools, slot, discard = initial
+            assert arena[2] < arena[3] and .63*h < arena[3] < .66*h
+            assert .68*h < mana[1] + mana[3]/2 < .71*h
+            assert arena[3] <= mana[1] < hand[1] < mana[1] + mana[3]
+            assert deck[0] + deck[2] <= tools[0] < tools[0]+tools[2] <= discard[0]
+            assert deck[1] == discard[1] and deck[1] >= .89*h
+            assert abs(slot[2] * 6 - .95*arena[2]) < 2
+            assert abs(slot[3] * 6 - .6785*arena[3]) < 2
+            assert page.locator('.hand-card .jewel-cost').count() == 5
+            assert page.locator('.hand-card .scroll-name').count() == 5
         page.tap('[data-action=mulligan]:enabled')
         page.wait_for_selector('[data-action=attune]')
         assert layout() == initial, (initial, layout())
@@ -72,7 +77,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.wait_for_selector('.viewer-side .field-card')
         page.wait_for_selector('#app[inert]', state='detached')
         assert layout() == initial, (initial, layout())
-        for width, height in page.locator('.slot-grid > *, .field-card, .hand-card').evaluate_all(
+        for width, height in page.locator('.hand-card').evaluate_all(
                 "els => els.map(el => [el.offsetWidth, el.offsetHeight])"):
             assert abs(width - height * 5 / 7) <= 2, (w, h, width, height)
         # Populate all slots with the same rendered card for a layout stress check.
@@ -84,6 +89,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
           const slots = [...document.querySelectorAll('.slot-grid .empty-slot')];
           const copies = slots.map(slot => {
             const copy = entry.cloneNode(true);
+            copy.style.cssText = slot.style.cssText;
+            copy.dataset.tile = slot.dataset.tile;
             slot.replaceWith(copy);
             return copy;
           });
@@ -104,8 +111,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         }""")
         print(w, h, "max overflow", max(metrics))
         assert max(metrics) <= 1, (w, h, metrics)
-        page.tap('.viewer-side .field-entry .card-info-button')
-        assert page.is_visible('#card-details')
+        assert page.locator('.viewer-side .field-entry .figurine').count() == 1
+        page.tap('.viewer-side .field-entry .field-card')
+        page.wait_for_selector('#card-details[open]')
         page.close()
     browser.close()
     server.shutdown()

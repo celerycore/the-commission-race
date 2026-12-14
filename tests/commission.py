@@ -126,7 +126,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     page.tap('.masthead [data-value="duel"]')
     assert "20 HP" in page.inner_text(".config-card:first-child")
     tap("start")
-    assert "16" in page.inner_text(".arena")
+    assert page.inner_text(".player-hand [data-pile=deck] b") == "16"
     tap("duel-menu")
     tap("restart")
     open_run()

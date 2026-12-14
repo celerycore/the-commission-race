@@ -20,8 +20,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
     for grid in page.locator(".slot-grid").all():
         positions = grid.locator(":scope > *").evaluate_all("els=>els.map(e=>[e.offsetLeft,e.offsetTop])")
         assert len(positions) == 6
-        assert len(set(x for x,y in positions)) == 3
-        assert len(set(y for x,y in positions)) == 2
+        assert len(set(map(tuple, positions))) == 6
+        tiles = grid.locator(":scope > *").evaluate_all("els=>els.map(e=>+e.dataset.tile)")
+        assert len(set(tiles)) == 6 and all(0 <= n < 18 for n in tiles)
 
     session = page.context.new_cdp_session(page)
     def touch(kind, index=None):
@@ -48,7 +49,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
     page.touchscreen.tap(3, 3)
     page.wait_for_selector("#card-details", state="hidden")
     assert not page.locator('.hand-card[aria-pressed=true]').count()
-    page.tap(".viewer-side [data-browse=deck]")
+    page.tap(".player-hand [data-browse=deck]")
     names = page.locator("#pile-view > button").all_text_contents()
     assert len(names) == 16
     assert not page.locator(".rival-side [data-browse=deck]").count()

@@ -46,11 +46,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
                 page.mouse.down()
                 page.mouse.move(end_x, end_y, steps=6)
             page.wait_for_selector('.drag-ghost')
+            if destination == '.viewer-side .battlefield':
+                page.wait_for_selector('.landing .figurine')
+                assert page.locator('.aim-line.locked').count() == 1
             if touch:
                 send('touchEnd', [])
             else:
                 page.mouse.up()
-            assert not page.locator('.drag-ghost, .drop-zone').count()
+            assert not page.locator('.drag-ghost, .drop-zone, .aim-line, .landing').count()
             assert not errors, errors
 
         mana = page.inner_text('.mana-panel strong')

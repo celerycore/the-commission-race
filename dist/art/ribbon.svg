@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 72" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="p"><stop stop-color="#c18b51"/><stop offset=".17" stop-color="#ffe8bb"/><stop offset=".5" stop-color="#fff6df"/><stop offset=".86" stop-color="#fbe1b0"/><stop offset="1" stop-color="#c89048"/></linearGradient>
+  <linearGradient id="g" x2="0" y2="1"><stop stop-color="#fff9de"/><stop offset=".5" stop-color="#e9b86b"/><stop offset="1" stop-color="#9a5421"/></linearGradient>
+ </defs>
+ <path fill="#6e3916" d="M2 23v38q17-10 25 1L38 43Zm176 0v38q-17-10-25 1l-11-19Z"/>
+ <path stroke="#935622" stroke-width="2" fill="url(#p)" d="M2 13 Q6 1 90 2 Q174 1 178 13V58Q155 45 121 53Q108 55 102 64Q90 75 78 64Q72 55 59 53Q25 45 2 58Z"/>
+ <path fill="none" stroke="#fff2c3" stroke-width="2" d="M4 14Q9 4 90 5Q171 4 176 14"/>
+ <path fill="url(#g)" stroke="#9e5a24" stroke-width="1" d="M78 54Q47 37 38 51Q48 47 52 54L60 52 69 58ZM102 54Q133 37 142 51Q132 47 128 54L120 52 111 58Z"/>
+ <circle cx="90" cy="53" r="15" fill="url(#g)" stroke="#7e4623" stroke-width="1.5"/>
+ <circle cx="90" cy="53" r="12" fill="#fff0c7"/>
+</svg>
