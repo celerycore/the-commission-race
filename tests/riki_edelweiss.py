@@ -42,7 +42,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         assert not page.locator(f".gc-{duo}").count()
         page.locator("[data-action=gc-choose]").first.tap()
         page.evaluate("""async () => {
-          const c = await import("./commission.mjs?v=1.5.0");
+          const c = await import("./commission.mjs?v=1.5.1");
           const r = c.restoreRun(localStorage.getItem(c.SAVE_KEY));
           for(let i=0;i<3;i++){
             c.faceOpponent(r,c.routes(r)[0]);
@@ -88,6 +88,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.tap(f"#battle-action [data-action=target][data-value=p{recipient}]")
         page.tap("#battle-action [data-action=cast]")
         page.wait_for_function("i => JSON.parse(localStorage.getItem('cr-grand-commission-v1')).duel.players[i].hand.length===3",arg=recipient)
+        layer = page.locator(".tidal-draw")
+        layer.wait_for()
+        assert layer.locator(".tidal-card").count() == 3
+        assert layer.locator(".tidal-card").first.evaluate("el=>el.getAnimations().length===0")
+        layer.wait_for(state="detached")
         assert not errors, errors
         page.close()
     browser.close()

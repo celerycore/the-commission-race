@@ -539,3 +539,36 @@ body:has(.sunset) #battle-action .popup-choices:has([data-action=attune]) button
   -webkit-text-stroke:.14em #161125;paint-order:stroke fill;
   text-shadow:0 1px 2px #100c1f;
 }
+
+/* Tidal Insight spans the battlefield and the hand below it. */
+.tidal-draw {
+  position:absolute; inset:0; z-index:100; pointer-events:none; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 50%,#003a64e8,#00132d99 48%,transparent 83%);
+  --tide:#76faff; font-size:min(4.3vw,2.5dvh); text-align:center;
+}
+.tidal-banner,.tidal-deck,.tidal-hand {
+  position:absolute; padding:.55em 1em; color:white; border:2px solid var(--tide);
+  background:linear-gradient(#164c75,#071633); border-radius:.75em;
+  box-shadow:0 0 1em #009fff99; font-weight:bold;
+}
+.tidal-banner { left:50%; top:28%; transform:translate(-50%,-50%); width:89%; }
+.tidal-banner small { color:var(--tide); text-transform:uppercase; letter-spacing:.12em; font:800 .79em system-ui; }
+.tidal-banner strong { display:block; font:700 1.34em/1.2 var(--serif); }
+.tidal-draw[data-forced=true] .tidal-banner,.field-cue .field-card-reveal.tidal-warning {
+  --tide:#ffdf99; border-color:#ff9259; box-shadow:0 0 1.3em #ff4329;
+  background:linear-gradient(155deg,#882339,#17122c);
+}
+.tidal-deck { right:6%; top:62%; box-shadow:0 4px #093971,0 6px #6bdbff; }
+.tidal-hand { right:6%; top:6%; }
+.tidal-card {
+  position:absolute; top:0; left:0; width:min(23%,14dvh); aspect-ratio:5/7;
+  border:.14em solid #ffe298; border-radius:.55em; overflow:hidden; color:#fff2b4;
+  box-shadow:0 0 .9em #48eaff,0 .65em 1em #00132c;
+  background:radial-gradient(circle,#128fac,#062049 66%); display:grid; place-items:center;
+}
+.tidal-card .card-art { width:100%; height:100%; aspect-ratio:auto; }
+.tidal-card b { position:absolute; bottom:0; background:#00112bee; width:100%; padding:.3em .12em; font:700 .74em/1.1 var(--serif); }
+.tidal-draw[data-recipient=rival] .tidal-card {
+  font-size:2em; outline:1px solid #ffd481; outline-offset:-.25em;
+  background:repeating-conic-gradient(#ffffff19 0 3deg,transparent 3deg 20deg),radial-gradient(circle,#215ea4,#080e34);
+}

@@ -1077,10 +1077,13 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       draw(game, side, amount);
       break;
     }
-    case "drawForPlayer":
+    case "drawForPlayer": {
+      const count = Math.min(amount, game.players[id].deck.length);
+      game.battleEffects?.push({ kind: "tidalDraw", recipient: id, count, missed: amount - count });
       log(game, name(game, id) + " draws " + amount + " cards with " + source.name + ".");
       draw(game, id, amount);
       break;
+    }
     case "draw": draw(game, side, amount); break;
     case "attune":
       if (key[0] === "a") gainAffinity(game, side, key.slice(1));

@@ -1,10 +1,10 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.0";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.0";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.1";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.1";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.0";
-import { deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.0";
-import { rivalStep } from "./rival.mjs?v=1.5.0";
+import { deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.1";
+import { rivalStep } from "./rival.mjs?v=1.5.1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.0";
 import { mechanics } from "./glossary.mjs?v=1.2.10";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.2.7";
@@ -1623,6 +1623,63 @@ async function replayRecycle(side, discarded, drawn, fatigue) {
   return message;
 }
 
+// The rival has no visible hand rail. Give their draw public endpoints and
+// render only card backs. The local player sees their actual draws in order.
+async function tidalDraw(arena, step, side) {
+  const { recipient, count, missed } = step.tidal;
+  const mine = recipient === side;
+  const forced = mine && step.move.side !== side;
+  const table = arena.closest(".sunset");
+  const layer = document.createElement("div");
+  layer.className = "tidal-draw";
+  layer.dataset.recipient = mine ? "you" : "rival";
+  layer.dataset.forced = String(forced);
+  layer.setAttribute("aria-hidden", "true");
+  const title = forced ? "Rival’s Tidal Insight" : "Tidal Insight";
+  const result = (mine ? "You draw " : "Rival draws ") + count + (count === 1 ? " card" : " cards");
+  const fatigue = missed ? ` · Fatigue ×${missed}` : "";
+  layer.innerHTML = `<div class="tidal-banner"><small>${title}</small><strong>${result}${fatigue}</strong></div>
+    ${mine ? "" : '<span class="tidal-deck">Rival deck</span><span class="tidal-hand">Rival hand</span>'}`;
+  table.append(layer);
+  try {
+    effectAnnouncement.textContent = title + ". " + result + fatigue;
+    playSound(forced || missed ? "danger" : "queue");
+    const bounds = layer.getBoundingClientRect();
+    const center = selector => {
+      const rect = table.querySelector(selector).getBoundingClientRect();
+      return [rect.left - bounds.left + rect.width / 2, rect.top - bounds.top + rect.height / 2];
+    };
+    const [x,y] = center(mine ? '[data-pile="deck"]' : ".tidal-deck");
+    const [tx,ty] = center(mine ? ".hand-scroll" : ".tidal-hand");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (let i = 0; i < count; i++) {
+      const tile = document.createElement("div");
+      tile.className = "tidal-card";
+      const entry = step.tidal.faces?.[i];
+      if (entry) {
+        const def = card(entry.id);
+        tile.innerHTML = `${cardArt(def, entry.specialArt)}<b>${escape(def.name)}</b>`;
+      } else tile.textContent = "✦";
+      const offset = i - (count - 1) / 2;
+      const pose = (left, top, zoom, angle) =>
+        `translate(${left}px,${top}px) translate(-50%,-50%) rotate(${angle}deg) scale(${zoom})`;
+      const fan = pose(bounds.width * (.5 + offset * .255), bounds.height * .51, 1, offset * 7);
+      tile.style.transform = fan;
+      layer.append(tile);
+      if (!reduced) tile.animate([
+        { transform: pose(x,y,.35,-20), opacity: 0 },
+        { transform: pose(x,y,.58,-12), opacity: 1, offset: .08, easing: "ease-out" },
+        { transform: fan, opacity: 1, offset: .28 },
+        { transform: fan, opacity: 1, offset: .76, easing: "ease-in" },
+        { transform: pose(tx + offset * bounds.width * .09,ty,.45,offset * 8), opacity: 0 },
+      ], { duration: 2120, delay: i * 145, easing: "linear", fill: "both" });
+    }
+    await new Promise(resolve => setTimeout(resolve, reduced || !count ? 1700 : 2500));
+  } finally {
+    layer.remove();
+  }
+}
+
 // Only render a face on the owner's screen. A rival cue uses the public count alone.
 async function gambitReveal(arena, owner, side) {
   const cards = game.players[owner].faceDown ?? [];
@@ -1677,7 +1734,11 @@ function cardReveal(arena, step, side) {
   }
   const kind = cardEffect(definition, move.mode)?.kind;
   let detail = definition.rule.split("\n")[0].replace(/^You must be (?:Wind|Water) attuned to deploy this card\. /, "");
-  if (definition.unpreventable) {
+  if (kind === "drawForPlayer" && move.side !== side && move.target === workshopKey(side)) {
+    detail = "Rival targets you · You draw 3 cards if this resolves.";
+    panel.classList.add("tidal-warning");
+    playSound("danger");
+  } else if (definition.unpreventable) {
     detail = `${hitPreview ? damageText(hitPreview) : "1 unpreventable damage"} · ${move.modeLabel}`;
     panel.classList.add("damage");
   } else if (hitPreview) {
@@ -1736,7 +1797,10 @@ function advance(change, recycleUid) {
     const hit = hitPreview && move.side !== side ? hitPreview : null;
     const queue = game.window?.queue;
     const order = queue?.length > 1 && pendingTarget ? queueText(queue) : "";
-    steps.push({ stage, move, sides, hit, hitPreview, reveal, order, effects: effects.splice(0) });
+    const drawIndex = effects.findIndex(event => event.kind === "tidalDraw");
+    const tidal = drawIndex < 0 ? null : effects.splice(drawIndex, 1)[0];
+    if (tidal?.recipient === side && tidal.count) tidal.faces = player.hand.slice(-tidal.count);
+    steps.push({ stage, move, tidal, sides, hit, hitPreview, reveal, order, effects: effects.splice(0) });
   };
   game.battleEffects = effects;
   game.onBattleStep = captureStep;
@@ -1823,6 +1887,7 @@ function advance(change, recycleUid) {
         playBattleEffects(arena, step.effects, effectAnnouncement, message),
         cardReveal(arena, step, side),
       ]);
+      if (step.tidal) await tidalDraw(arena, step, side);
       if (stage === "Resolved" && move.entry.id === "fortunes-gambit") await gambitReveal(arena, move.side, side);
       if (showBefore) updateBoard();
     }
