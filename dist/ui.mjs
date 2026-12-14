@@ -472,7 +472,7 @@ function relatedMechanics(definition) {
     .map(([term]) => mechanics.find(([name]) => name === term)).filter(Boolean);
 }
 
-function showCardDetails(id, specialArt, soaked) {
+function showCardDetails(id, specialArt, soaked, source) {
   const definition = card(id);
   if (!definition) return;
   cardDetailsTitle.innerHTML = cardName(definition);
@@ -484,6 +484,7 @@ function showCardDetails(id, specialArt, soaked) {
       ${button("full-card-art", "View full card art", { value: id, specialArt, soaked })}
     </div>
     <div class="details-body">
+      ${source ? liveStats(source) : ""}
       <div class="details-meta">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
         ${entry ? `<span class="catalog-number">#${catalogNumber(entry.number)}</span>` : ""}
         <span>${escape(typeLine(definition))}</span>${identityBadges(definition, true)}
@@ -501,8 +502,9 @@ function showCardDetails(id, specialArt, soaked) {
         ? `<h3>Field icons</h3><div class="field-legend">${fieldAbilityIcons(definition, true)}</div>` : ""}
     </div></div>
     ${terms.length ? `<section class="details-terms"><h3>Related rules</h3><dl>${terms.map(([term, meaning]) =>
-      `<div><dt>${escape(term)}</dt><dd>${escape(meaning)}</dd></div>`).join("")}</dl></section>` : ""}`;
+      `<div><dt><details><summary>${escape(term)}</summary>${escape(meaning)}</details></dt></div>`).join("")}</dl></section>` : ""}`;
   cardDetails.showModal();
+  cardDetails.scrollTop = 0;
 }
 
 function showFullCardArt(id, specialArt, soaked) {
@@ -769,15 +771,16 @@ function boardTargetAttrs(key) {
 function workshop(side, boardTargets, pendingTarget) {
   const player = game.players[side];
   const key = workshopKey(side);
+  const health = Math.ceil(4 * player.hp / player.maxHP);
   const canTarget = boardTargets.has(key);
-  return `<header class="workshop ${pendingTarget === key ? "interrupt-target" : ""} ${side === game.active && game.turn ? "turn-player" : ""}${canTarget ? " can-target" : ""}" data-battle-target="${key}">
+  return `<header data-health="${Math.max(0,health)}" style="--life:${Math.max(0,player.hp/player.maxHP*100)}%" class="workshop ${pendingTarget === key ? "interrupt-target" : ""} ${side === game.active && game.turn ? "turn-player" : ""}${canTarget ? " can-target" : ""}" data-battle-target="${key}">
     <div class="workshop-title"><h3>${escape(player.name)}</h3>
       <span class="workshop-hp" title="Maximum HP ${player.maxHP}; ${escape(player.config.modules.map(id=>FACILITIES[id].name+(facilityReady(player,id)?" (ready)":" (used)")).join(", ")||"No facilities")}" aria-label="${Math.max(0, player.hp)} of ${player.maxHP} HP">♥ ${Math.max(0, player.hp)}/${player.maxHP}</span></div>
     <div class="workshop-counts">
       ${player.faceDown?.length ? `<span title="Fortune’s Gambit · Face down until turn end" aria-label="${player.faceDown.length} face down">🂠 ${player.faceDown.length}</span>` : ""}
       <span title="Cards in hand" aria-label="${player.hand.length} cards in hand">▤ ${player.hand.length}</span>
-      <span data-pile="deck" title="Cards in deck" aria-label="${player.deck.length} cards in deck">▰ ${player.deck.length}</span>
-      <span data-pile="discard" title="Cards in discard" aria-label="${player.discard.length} cards in discard">▿ ${player.discard.length}</span>
+      <span ${side === viewer() && !canTarget ? 'role="button" tabindex="0" data-browse="deck"' : ''} data-pile="deck" title="Cards in deck" aria-label="${player.deck.length} cards in deck">▰ ${player.deck.length}</span>
+      <span ${!canTarget ? 'role="button" tabindex="0" data-browse="discard"' : ''} data-pile="discard" title="Cards in discard" aria-label="${player.discard.length} cards in discard">▿ ${player.discard.length}</span>
       <span title="Mana remaining / capacity${player.usableMana ? ` · Includes ${player.usableMana} Usable Mana` : ""}" aria-label="${player.mana} mana, ${player.capacity} capacity">◆ ${player.mana}/${player.capacity}</span>
     </div>
     ${player.affinities.length ? `<div class="workshop-affinities" aria-label="Attuned elements">
@@ -870,7 +873,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${statuses.length ? ", " + statuses.join(", ") : ""}, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : `type="button" data-action="inspect-unit" data-value="${unit.uid}" data-key="unit-${unit.uid}"`;
-    return `<div class="field-entry${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
+    return `<div data-uid="${unit.uid}" class="field-entry${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
       <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls}>
         <span class="field-artwork">
           ${cardArt(definition, unit.specialArt, unit.soaked)}
@@ -920,7 +923,7 @@ function hand(side, choices) {
       const recycleLabel = choice?.canRecycle ? `Recycle for ${definition.recycleCost} mana` : "";
       const type = recycleLabel && !choice.targets.length ? recycleLabel
         : needsAttunement ? `Attune ${cardElements(definition).filter((element) => !player.affinities.includes(element)).join(" / ")} first` : typeLabel(definition);
-      return `<div class="hand-entry${free ? " gambit-card" : ""}${input.preview === entry.uid ? " is-inspected" : ""}">
+      return `<div data-uid="${entry.uid}" class="hand-entry${free ? " gambit-card" : ""}${input.preview === entry.uid ? " is-inspected" : ""}">
         <button type="button" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
           data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
           aria-label="${escape(accessibleCardName(definition))}, ${price} mana${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement ? `, ${type}` : ""}" aria-pressed="${picked}">
@@ -1723,6 +1726,7 @@ function advance(change, recycleUid) {
   const before = actor(game);
   const previousPhase = game.phase;
   const previousLog = game.log[0];
+  const previousHP = game.players.map(p => p.hp);
   const effects = [];
   const steps = [];
   const side = viewer();
@@ -1779,6 +1783,9 @@ function advance(change, recycleUid) {
     cover = mode === "local" && after !== null && after !== before ? after : null;
     armClock();
     render({ focus: steps.length > 0 || previousPhase !== game.phase || before !== after, resetHand: before !== after });
+    for (const [i,p] of game.players.entries()) {
+      if (p.hp < previousHP[i]) app.querySelector(`.workshop[data-battle-target="${workshopKey(i)}"]`)?.classList.add("struck");
+    }
     if (drawn) app.querySelector(`[data-key="card-${drawn.uid}"]`)?.focus({ preventScroll: true });
     scheduleRival(steps.length ? 850 : 230);
   };
@@ -1986,7 +1993,7 @@ document.addEventListener("click", (event) => {
   const uid = Number(value);
   if (action.startsWith("gc-")) return commissionAction(action.slice(3), value);
   switch (action) {
-    case "card-details": showCardDetails(value, (target.dataset.specialArt || target.hasAttribute("data-special-art")), target.hasAttribute("data-soaked")); return;
+    case "card-details": showCardDetails(value, (target.dataset.specialArt || target.hasAttribute("data-special-art")), target.hasAttribute("data-soaked"), target.closest("[data-uid]")); return;
     case "full-card-art": showFullCardArt(value, (target.dataset.specialArt || target.hasAttribute("data-special-art")), target.hasAttribute("data-soaked")); return;
     case "rules": rules.showModal(); return;
     case "glossary": renderGlossary(); glossary.showModal(); return;
@@ -2213,3 +2220,137 @@ app.addEventListener("change", (event) => {
 render();
 setInterval(paintClock, 160);
 
+
+// Keep inspection separate from the selection and targeting state.
+function liveStats(source) {
+  if (!source.matches('.field-entry')) return '';
+  const unit = game.players.flatMap(p => p.board).find(u => u.uid === Number(source.dataset.uid));
+  if (!unit) return '';
+  const notes = [...source.querySelectorAll('.field-status small,.field-items small')].map(n => escape(n.textContent));
+  return `<div class="live-stats">Now · ${power(unit, game)} ATK / ${unit.hp} HP${notes.length ? '<br>'+notes.join(' · ') : ''}</div>`;
+}
+
+function installInspector() {
+  const peek = document.createElement('aside');
+  peek.hidden = true;
+  peek.id = 'quick-look';
+  document.body.append(peek);
+  const selector = '.hand-card,.field-card';
+  let hold, pending, current;
+  function preview(source) {
+    if (!source || current === source || !source.isConnected) return;
+    current = source;
+    const info = source.querySelector('.card-info-button');
+    const d = card(info.dataset.value);
+    const variant = info.dataset.specialArt || info.hasAttribute('data-special-art');
+    const location = source.closest('.viewer-side') ? 'right' : source.closest('.rival-side') ? 'left' : 'top';
+    peek.className = location+' '+elementClass(d.element);
+    const cost = source.querySelector('.portrait-cost b')?.textContent ?? d.cost;
+    peek.innerHTML = `<div class="look-art">${cardArt(d,variant,info.hasAttribute('data-soaked'))}</div>
+      <strong>${escape(d.name)}</strong>
+      <div>${d.token ? 'Token' : cost+' mana'} · ${escape(cardElements(d).join(' / ') || ELEMENTLESS)} · ${escape(typeLine(d))}</div>
+      ${liveStats(source) || (d.type === 'Unit' ? d.attack+' ATK / '+d.hp+' HP' : '')}
+      <p>${d.rule ? formatCardRule(d.rule) : 'No additional effect.'}</p><small>Double tap for details</small>`;
+    peek.hidden = false;
+    peek.scrollTop = 0;
+    const art = peek.querySelector('.look-art');
+    if (peek.scrollHeight > peek.clientHeight) art.style.height = Math.max(0,art.offsetHeight - peek.scrollHeight + peek.clientHeight - 3)+'px';
+  }
+  function reset() {
+    clearTimeout(hold?.timer);
+    hold = current = null;
+    peek.hidden = true;
+  }
+  document.addEventListener('pointerdown', e => {
+    reset();
+    const source = e.target.closest(selector)?.closest('[data-uid]');
+    if (!source || !e.isPrimary || e.button || e.target.closest('.named-unit-star')) return;
+    hold = {id:e.pointerId, x:e.clientX, y:e.clientY, timer:setTimeout(() => {
+      clearDrag();
+      preview(source);
+    },150)};
+  });
+  document.addEventListener('pointermove', e => {
+    if (hold?.id !== e.pointerId) return;
+    if (current) preview(document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-uid]'));
+    else if (Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>7) reset();
+  });
+  document.addEventListener('pointerup', e => {
+    if (hold?.id !== e.pointerId) return;
+    if (current) suppressDragClick = true;
+    reset();
+  },true);
+  document.addEventListener('pointercancel',reset);
+  window.addEventListener('blur',reset);
+  new MutationObserver(() => {
+    if (current && !current.isConnected) reset();
+  }).observe(app,{childList:true});
+  document.addEventListener('contextmenu',e => {
+    if (e.target.closest(selector)) e.preventDefault();
+  });
+  // Delay the first touch briefly so a double tap cannot cast or mark a mulligan.
+  document.addEventListener('click',e => {
+    let button = e.target.closest(selector);
+    // A different action confirms the previous single tap immediately.
+    if (e.detail && pending && pending.button !== button) {
+      const first = pending;
+      pending = null;
+      clearTimeout(first.timer);
+      if (first.button.isConnected) first.button.click();
+      if (button && !button.isConnected) {
+        const uid = button.closest('[data-uid]').dataset.uid;
+        button = app.querySelector(`[data-uid="${uid}"]`)?.querySelector(selector);
+      }
+    }
+    if (!button || !e.detail || e.target.closest('.named-unit-star')) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    if (pending?.button === button) {
+      clearTimeout(pending.timer);
+      pending = null;
+      button.closest('[data-uid]').querySelector('.card-info-button').click();
+      return;
+    }
+    const tap = {button};
+    pending = tap;
+    tap.timer = setTimeout(() => {
+      if (pending === tap) pending = null;
+      if (button.isConnected && !button.closest('[inert]') && !document.querySelector('dialog[open]')) button.click();
+    },225);
+  },true);
+  const pile = document.createElement('dialog');
+  pile.id = 'pile-view';
+  pile.setAttribute('aria-labelledby','pile-title');
+  document.body.append(pile);
+  app.addEventListener('keydown', e => {
+    if (e.target.matches('[data-browse]') && ['Enter',' '].includes(e.key)) {
+      e.preventDefault();
+      e.target.click();
+    }
+  });
+  app.addEventListener('click', e => {
+    const control = e.target.closest('[data-browse]');
+    if (!control || showingEffects) return;
+    const own = Boolean(control.closest('.viewer-side'));
+    const deck = control.dataset.browse === 'deck';
+    if (deck && !own) return;
+    const player = game.players[own ? viewer() : other(viewer())];
+    // Never expose draw order or the artwork roll of an undrawn card.
+    const entries = deck ? player.deck.map(({id})=>({id})).sort((a,b)=>card(a.id).name.localeCompare(card(b.id).name))
+      : [...player.discard].reverse();
+    pile.innerHTML = `<header class="section-head"><h2 id="pile-title">${deck ? 'Deck · A–Z' : 'Discard'} (${entries.length})</h2>
+      <form method="dialog"><button>Close</button></form></header>
+      ${entries.map(entry => button('card-details',escape(card(entry.id).name),{value:entry.id,specialArt:entry.specialArt})).join('') || '<p>Empty pile</p>'}`;
+    pile.showModal();
+  });
+  new MutationObserver(() => {
+    if (pile.open) pile.close();
+  }).observe(app,{childList:true});
+  for (const dialog of [cardDetails,fullCardArt,pile]) {
+    dialog.addEventListener('click',e => {
+      const r = dialog.getBoundingClientRect();
+      if (e.target === dialog && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) dialog.close();
+    });
+  }
+}
+installInspector();

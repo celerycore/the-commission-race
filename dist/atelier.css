@@ -1,0 +1,128 @@
+/* Sunset duel table */
+body:has(.battlefield-screen) {background:radial-gradient(ellipse at top,#633d56,#100f20 80%)}
+#battlefields {
+  background:linear-gradient(90deg,#123e46,#206468 49.6%,#ffd488 50%,#7e3542 50.4%,#421b30);
+  grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);
+  padding:4px; gap:4px;
+}
+#battlefields .arena-center {visibility:hidden}
+#battlefields .turn-medallion {visibility:visible}
+#battlefields .battle-side {grid-template-rows:var(--sky,32%) minmax(0,1fr)}
+#battlefields .workshop {
+  grid-row:1; align-content:end; color:white; overflow:auto;
+  background:linear-gradient(transparent 46%,#0b1221ef 92%),url(art/workshops.webp) 50% 0/100% 200%;
+  border:1px solid #efd190; box-shadow:0 2px 5px #10081780;
+}
+#battlefields .rival-side .workshop {background-position:center,50% 100%}
+#battlefields .workshop-title {
+  padding:2px 3px; border-radius:12px; border:1px solid #ffda87;
+  background:linear-gradient(90deg,#126965 var(--life),#16122c var(--life));
+}
+#battlefields .rival-side .workshop-title {background:linear-gradient(270deg,#98273d var(--life),#16122c var(--life))}
+#battlefields .workshop h3 {background:none;outline:none;box-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#battlefields .workshop-hp {color:white;font: bold clamp(12px,3.6vw,19px) Georgia;text-shadow:0 1px 2px black}
+.workshop-counts {justify-content:space-around;text-shadow:0 1px 2px #000}
+#battlefields .slot-grid {
+ --slot-width:min(calc((100cqw - 2 * var(--slot-gap)) / 3),calc((100cqh - var(--slot-gap)) * var(--card-width-factor) / 2));
+ grid-template-columns:repeat(3,var(--slot-width));
+}
+#battlefields .empty-slot {
+ border:1px solid #ecc27c; border-radius:8px;
+ background:repeating-linear-gradient(45deg,#fff1 0 1px,transparent 1px 10px),#05142540;
+ box-shadow:inset 0 0 0 3px #17102266,inset 0 0 16px #0004;
+}
+#battlefields .empty-slot:before {display:none}
+#battlefields .empty-slot:after {
+ content:'⚗';transform:translate(-50%,-50%);width:auto;height:auto;
+ border:none;outline:none;color:#fff8d4;font:24px Georgia;opacity:.45;
+}
+#battlefields .rival-side .empty-slot:after {content:'⚙'}
+.battlefield-screen :is(.field-card,.hand-card) {
+ border:1px solid #ffda88;border-radius:7px;touch-action:none;user-select:none;-webkit-touch-callout:none;
+}
+.battlefield-screen .field-status {animation:shine 2s ease-in-out infinite alternate}
+.battlefield-screen .player-hand, .battlefield-screen .duel-tools,.battlefield-screen .battle-actions,
+.battlefield-screen .resource-panel {background:linear-gradient(#24273e,#121527);color:#fff1ce;border:1px solid #d3a366;box-shadow:inset 0 0 0 2px #0004}
+.battlefield-screen .phase-label {background:linear-gradient(#27477d,#15284c)}
+.battlefield-screen .phase-commands button.primary,.battlefield-screen .duel-tools button:first-child {background:linear-gradient(#3964a0,#122655);color:#fff1cb;border-color:#efc373}
+.battlefield-screen .resource-panel h3 {color:#ffdc99}
+.battlefield-screen .hand-entry {transition:translate .12s}
+.battlefield-screen .hand-entry:has([aria-pressed=true]) {translate:0 -3px}
+.battlefield-screen .hand-entry:has([aria-pressed=true]) .hand-card {box-shadow:0 0 9px cyan}
+@media (orientation:portrait) {
+ #battlefields {--sky:clamp(92px,19svh,37vw)}
+ .battlefield-screen:not(.handoff-screen) {grid-template-rows:minmax(0,1fr) 16svh 11svh 11svh 6svh}
+ .battlefield-screen .hand-scroll {scrollbar-width:none}
+ .battlefield-screen .hand-entry+.hand-entry {margin-left:-1.7svh}
+ .battlefield-screen .hand-entry:nth-child(1) {rotate:-4deg}
+ .battlefield-screen .hand-entry:nth-child(2) {rotate:-2deg}
+ .battlefield-screen .hand-entry:nth-child(4) {rotate:2deg}
+ .battlefield-screen .hand-entry:nth-child(5) {rotate:4deg}
+}
+#quick-look {
+ position:fixed;z-index:9999;pointer-events:none;top:4svh;width:min(48vw,320px);
+ padding:10px;border:2px solid var(--color,#ffd992);border-radius:14px;
+ color:#fff4dc;background:linear-gradient(155deg,var(--tint,#263c50),#101325 65%);
+ box-shadow:0 0 15px var(--color,#ffd992),0 0 0 150vmax #08051766;
+ font:clamp(12px,3.3vw,16px)/1.32 system-ui;max-height:92svh;overflow:hidden;
+ animation:look-in .12s ease-out;
+}
+#quick-look.right {right:1vw}
+#quick-look.left {left:1vw}
+#quick-look.top {left:50%;translate:-50% 0;width:min(84vw,390px);max-height:65svh}
+#quick-look strong {display:block;font:bold 1.24em Georgia;color:#ffdf98;margin:.35em 0}
+#quick-look p {margin:.55em 0;color:white}
+#quick-look small {color:#e9d49f}
+.look-art {position:relative;height:min(24svh,55vw);border-radius:8px;overflow:hidden}
+.look-art>.card-art {position:absolute;inset:0;width:100%;height:100%}
+.look-art img {width:100%;height:100%;object-fit:contain}
+.live-stats {color:#9af6de;background:#132338;border-radius:6px;padding:4px;margin:4px 0}
+@keyframes look-in {from {scale:.92;opacity:0}}
+@keyframes shine {to {filter:brightness(1.25)}}
+@media(prefers-reduced-motion:reduce){#quick-look,.battlefield-screen .field-status{animation:none}}
+#battlefields .rival-side {grid-column:3;grid-row:2}
+#battlefields .viewer-side {grid-column:1;grid-row:2}
+#battlefields .empty-slot:after {font-family:Georgia;content:"⚗︎"}
+#battlefields .rival-side .empty-slot:after {content:"⚙︎"}
+#battlefields .battlefield {position:relative}
+@media (orientation:portrait) and (min-aspect-ratio: 2/5) {
+ .battlefield-screen .hand-entry+.hand-entry {margin-left: min(-3px,calc(20cqw - 11.7svh))}
+}
+@media (orientation:portrait) {
+ .battlefield-screen .affinity-rail {width:100%;justify-content:space-between}
+ .battlefield-screen .affinity-state .element-icon {width:min(4.5vw,2.3svh);height:min(4.5vw,2.3svh)}
+ .battlefield-screen .mana-panel strong {padding:4px 7px;background:radial-gradient(ellipse at 38% 15%,#56baff,#1543a0 55%,#0b1a3b);border:1px solid #fed689;border-radius:25px;color:white}
+ #battlefields .battlefield {container-name:field}
+ #battlefields .slot-grid:before,#battlefields .slot-grid:after {position:absolute;left:0;right:0;text-align:center;color:#ffe3ad;pointer-events:none;font:bold 11px Georgia}
+}
+@container field (max-aspect-ratio: 4/5) {
+ #battlefields .slot-grid:before {content:"✦   ALLIES   ✦";top:5%;letter-spacing:2px}
+ #battlefields .rival-side .slot-grid:before {content:"✦   RIVALS   ✦"}
+ #battlefields .viewer-side .slot-grid:after {content:"Hold to preview";bottom:5%}
+ #battlefields .rival-side .slot-grid:after {content:"Double tap for details";bottom:5%}
+}
+#card-details summary {cursor:pointer;color:#ffda90}
+#card-details details[open] summary {margin-bottom:.5em}
+#card-details .details-portrait .card-art {max-height:37svh}
+#card-details .details-portrait img {object-fit:contain}
+@media (orientation:portrait) {
+ #battlefields .field-name {position:absolute;clip-path:inset(50%);height:1px;width:1px}
+ #battlefields .field-card .field-stats {background:#1e1725;color:#fff3d5;min-height:14px}
+ #battlefields .field-stats > span > span {display:none}
+ #battlefields .field-stats > span:before {content:'⚔';display:inline;color:#ffda80}
+ #battlefields .field-stats > span + span:before {content:'♥';color:#ff9393}
+ #battlefields .field-card .field-stats b {font-size:11px}
+ #battlefields .field-card .field-status small {max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .battlefield-screen .hand-card .portrait-stats {justify-content:start;gap:2px;font-size:.63rem}
+}
+[data-browse] {cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+#pile-view {width:min(88vw,390px);max-height:75svh}
+#pile-view>button {display:block;text-align:left;width:100%;margin:5px 0}
+#battlefields .workshop[data-health="3"] {box-shadow:inset 0 8px 20px #49233277}
+#battlefields .workshop[data-health="2"] {box-shadow:inset 0 14px 28px #66142caa}
+#battlefields .workshop[data-health="1"] {box-shadow:inset 0 12px 28px #f42e00cc;border-color:#ff6740}
+#battlefields .workshop[data-health="0"] {filter:grayscale(1) brightness(.65)}
+@media(prefers-reduced-motion:no-preference) {
+ .workshop.struck {animation:workshop-hit .38s ease-out}
+ @keyframes workshop-hit {15% {translate:-3px 0;filter:brightness(1.9)} 40% {translate:3px 1px} 65% {translate:-2px 0}}
+}
