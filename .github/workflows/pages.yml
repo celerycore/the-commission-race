@@ -77,6 +77,8 @@ jobs:
         with:
           path: dist
           name: ${{ env.PAGES_ARTIFACT }}
+      - name: Allow Pages artifact metadata to propagate
+        run: sleep 30
       - name: Publish the game
         id: deployment
         uses: actions/deploy-pages@v4
