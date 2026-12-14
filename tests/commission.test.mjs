@@ -8,7 +8,7 @@ import { canBlockAttacker, cardElements, deckCounts, eligibleAttackers, manaCost
 import { rivalStep } from "../dist/rival.mjs";
 import { beginRun, budget, commitReward, configure, deckLimit, editLimit, editedDeck, editReward, faceOpponent,
   finishDuel, opponentDeck, restoreRun, rivalPicks, rivalSingles, routes, schools, serializeRun,
-  starter, starterOffers } from "../dist/commission.mjs";
+  starter, starterOffers, starterIds } from "../dist/commission.mjs";
 
 const random = () => 0.99999;
 const resume = run => restoreRun(serializeRun(run));
@@ -58,12 +58,12 @@ test("only Commission duels accept 21–33 cards and exclusive recruits", () => 
 test("all forks have real reward lists and compatible Commissioner picks", () => {
   assert.equal(new Set(starterOffers(random)).size, 3);
   const all = new Set();
-  for (const {id} of presets) {
+  for (const id of starterIds) {
     const run = beginRun(id, random);
     assert.deepEqual(run.rival, opponentDeck(run, "final"));
     assert.notEqual(run.deck, run.rival);
-    assert.equal(new Set([id, ...run.route]).size, 9);
-    for (const other of run.route) {
+    assert.equal(new Set([id, ...run.route]).size, 8);
+    for (const other of Object.keys(schools)) {
       const deck = opponentDeck(run, other);
       assert.ok(validCommissionDeck(deck));
       const gains = rivalPicks(run, other);
@@ -242,7 +242,7 @@ test("each new Elementless card uses existing combat and response mechanics", ()
 test("the rival AI can complete real Commission duels with every school", () => {
   let seed = 87;
   const rng = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  for (const id of Object.keys(schools)) {
+  for (const id of starterIds) {
     const run = beginRun(id, rng);
     faceOpponent(run, routes(run)[0], rng);
     for (let n = 0; run.duel.phase !== "over"; n++) {
@@ -280,7 +280,8 @@ test("optional honors score at victory without changing the five-pick reward", (
 
 test("every Commission opponent carries the full one-copy set and players earn it only once", () => {
   assert.equal(new Set(rivalSingles).size, 18);
-  for (const {id, cards} of presets) {
+  for (const id of starterIds) {
+    const { cards } = starter(id);
     const run = beginRun(id, random);
     assert.deepEqual(run.deck, cards);
     for (const opponent of run.route) {

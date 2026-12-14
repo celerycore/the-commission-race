@@ -1,9 +1,10 @@
-import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.4.9";
-import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.4.9";
+import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.5.0";
+import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.5.0";
 
 export const PICK_LIMIT = 5;
 export const FINAL = 5;
-const ROUTE_SIZE = 2 * (FINAL - 1);
+export const SEMIFINAL = "riki-edelweiss";
+const FORK_SLOTS = 2 * (FINAL - 2);
 export const SAVE_KEY = "cr-grand-commission-v1";
 export const starter = id => presets.find(deck => deck.id === id);
 
@@ -37,7 +38,7 @@ export const schools = {
   gart: { art: "gart", extras: ["bottled-starlight", "garts-dank-ritual"],
     support: ["ribbon", "fortunes-gambit"],
     picks: ["gart", "defense-potion"], facility: "barrier" },
-  "riki-edelweiss": { art: ["riki", "edelweiss"], extras: [],
+  [SEMIFINAL]: { art: ["riki", "edelweiss"], extras: ["tidal-insight"],
     support: ["wind-blade", "mega-tornado", "shatterstorm", "shatter"],
     picks: ["riki", "edelweiss", "elu-guild-assistant"], facility: "deploy" },
 };
@@ -66,14 +67,17 @@ function shuffle(entries, random) {
   return result;
 }
 
+export const starterIds = Object.keys(schools).filter(id => id !== SEMIFINAL);
+
 export function starterOffers(random = Math.random) {
-  return shuffle(Object.keys(schools), random).slice(0, 3);
+  return shuffle(starterIds, random).slice(0, 3);
 }
 
 export function beginRun(id, random = Math.random) {
+  if (!starterIds.includes(id)) return null;
   const deck = starter(id).cards;
   const run = {
-    starter: id, route: shuffle(Object.keys(schools).filter(key => key !== id), random).slice(0, ROUTE_SIZE),
+    starter: id, route: shuffle(starterIds.filter(key => key !== id), random).slice(0, FORK_SLOTS).concat(SEMIFINAL),
     goals: shuffle(Object.keys(goals), random),
     deck: [...deck], history: [], config: normalizeConfig(), phase: "route",
   };
@@ -255,7 +259,7 @@ export function commitReward(run) {
   const passed = routes(run).find(id => id !== run.opponent);
   const gains = passed ? rivalPicks(run, passed) : [];
   run.history.push({ id: run.opponent, passed, gains, honor: run.honor, ...run.edits });
-  if (passed) run.rival = opponentDeck(run, "final");
+  if (run.history.length < FINAL) run.rival = opponentDeck(run, "final");
   delete run.honor;
   run.deck = next;
   delete run.edits;
@@ -273,7 +277,9 @@ export function restoreRun(json) {
   try {
     const run = JSON.parse(json);
     if (!run || !starter(run.starter) || !Array.isArray(run.route) ||
-        run.route.length !== ROUTE_SIZE || new Set([run.starter, ...run.route]).size !== ROUTE_SIZE + 1 ||
+        ![FORK_SLOTS + 1, FORK_SLOTS + 2].includes(run.route.length) ||
+        new Set([run.starter, ...run.route]).size !== run.route.length + 1 ||
+        (run.route.length === FORK_SLOTS + 1 && run.route.at(-1) !== SEMIFINAL) ||
         !run.route.every(id => Object.hasOwn(schools, id)) ||
         !validCommissionDeck(run.deck) || !validCommissionDeck(run.rival) ||
         !Array.isArray(run.history) || run.history.length > FINAL ||
@@ -286,6 +292,15 @@ export function restoreRun(json) {
           (i === FINAL - 1 ? entry.id === "final" : run.route.slice(i*2, i*2+2).includes(entry.id)) &&
           Array.isArray(entry.added) && entry.added.length <= PICK_LIMIT && entry.added.every(id => card(id)) &&
           Array.isArray(entry.removed) && entry.removed.every(id => card(id)))) return null;
+    // Upgrade old forks without changing a completed encounter or replacing an active duel.
+    if (run.route.length === FORK_SLOTS + 2 && run.starter !== SEMIFINAL &&
+        run.history.length < FINAL - 1 && !(round(run) === FINAL - 1 && run.opponent) &&
+        run.opponent !== SEMIFINAL && !run.history.some(entry => entry.id === SEMIFINAL)) {
+      const early = run.route.slice(0, FORK_SLOTS);
+      const slot = early.indexOf(SEMIFINAL);
+      if (slot !== -1) early[slot] = run.route[FORK_SLOTS];
+      run.route = early.concat(SEMIFINAL);
+    }
     run.config = normalizeConfig(run.config);
     if (configCost(run.config) > budget(run)) return null;
     if (round(run) < FINAL) run.rival = opponentDeck(run, "final");

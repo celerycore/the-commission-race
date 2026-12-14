@@ -1,4 +1,4 @@
-"""Check the paired preset in Duel, Deck Lab and both Grand Commission roles."""
+"""Check the paired preset in Duel, Deck Lab and the mandatory fourth duel."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -11,13 +11,10 @@ dist = Path(__file__).resolve().parents[1] / "dist"
 handler = partial(SimpleHTTPRequestHandler, directory=str(dist))
 duo = "riki-edelweiss"
 pair = ("riki", "edelweiss")
-# Put the new school first in the next shuffle.
-offer_pair = "() => { let n = 0; Math.random = () => n++ === 0 ? 0 : .99999; }"
-
 with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever, daemon=True).start()
     browser = pw.chromium.launch(executable_path=which("chromium"))
-    for width, height, starter in [(390, 844, duo), (1340, 820, "all-element")]:
+    for width, height in [(390, 844), (1340, 820)]:
         page = browser.new_page(viewport={"width": width, "height": height}, has_touch=True,
                                 is_mobile=width < 600, reduced_motion="reduce")
         errors = []
@@ -41,39 +38,56 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             assert page.inner_text(f".deck-row:has([data-value={key}]) > b") == "×2"
         assert page.is_enabled("[data-action=save]")
 
-        def inspect_pair(count):
-            portrait = page.locator(f".gc-{duo}")
-            assert portrait.locator("h3").inner_text() == "Riki & Edelweiss"
-            images = portrait.locator(".gc-art img")
-            assert images.count() == 2
-            images.evaluate_all("images => Promise.all(images.map(img => img.decode()))")
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            portrait.locator("[data-action=gc-inspect]").tap()
-            for key in pair:
-                assert page.inner_text(f"#gc-deck .gc-row:has([data-value={key}]) > b") == f"×{count}"
-            page.tap("#gc-deck form button")
-
-        page.evaluate(offer_pair)
         page.tap("nav [data-value=commission]")
-        inspect_pair(2)
-        page.evaluate(offer_pair)
-        page.tap(f"[data-action=gc-choose][data-value={starter}]")
-        if starter != duo:
-            inspect_pair(1)
-        page.locator("[data-action=gc-fight]").first.tap()
+        assert not page.locator(f".gc-{duo}").count()
+        page.locator("[data-action=gc-choose]").first.tap()
+        page.evaluate("""async () => {
+          const c = await import("./commission.mjs?v=1.5.0");
+          const r = c.restoreRun(localStorage.getItem(c.SAVE_KEY));
+          for(let i=0;i<3;i++){
+            c.faceOpponent(r,c.routes(r)[0]);
+            r.duel.phase="over";
+            r.duel.winner=0;
+            c.finishDuel(r);
+            c.commitReward(r);
+          }
+          localStorage.setItem(c.SAVE_KEY,c.serializeRun(r));
+        }""")
+        page.reload()
+        page.tap("nav [data-value=commission]")
+        portrait = page.locator(f".gc-{duo}")
+        assert portrait.locator("h3").inner_text() == "Riki & Edelweiss"
+        assert page.locator("[data-action=gc-fight]").count() == 1
+        images = portrait.locator(".gc-art img")
+        assert images.count() == 2
+        images.evaluate_all("images => Promise.all(images.map(img => img.decode()))")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        portrait.locator("[data-action=gc-inspect]").tap()
+        page.tap("#gc-deck [data-value=tidal-insight]")
+        assert "Grand Commission only" in page.inner_text("#card-details")
+        page.tap("#card-details form button")
+        page.tap("#gc-deck form button")
+        page.tap("[data-action=gc-fight]")
         page.wait_for_selector("[data-action=mulligan]")
         run = page.evaluate("JSON.parse(localStorage.getItem('cr-grand-commission-v1'))")
-        assert len(set(run["route"])) == 8 and starter not in run["route"]
-        assert run["starter"] == starter
-        if starter != duo:
-            assert run["opponent"] == duo
-        player = run["duel"]["players"][int(starter != duo)]
-        ids = [card["id"] for card in player["deck"] + player["hand"]]
-        assert all(ids.count(key) == (2 if starter == duo else 1) for key in pair)
+        assert run["opponent"] == duo
+        assert len(run["encounter"]) == 30 and run["encounter"].count("tidal-insight") == 1
+        assert all(key in run["encounter"] for key in pair)
+        page.evaluate("""() => {
+          const key="cr-grand-commission-v1";
+          const r=JSON.parse(localStorage.getItem(key)), g=r.duel, [p,q]=g.players;
+          g.phase="deploy"; g.turn=4; p.mana=1; p.affinities=["Water"];
+          p.hand=[{id:"tidal-insight",uid:++g.seq}]; q.hand=[]; q.mana=0;
+          localStorage.setItem(key,JSON.stringify(r));
+        }""")
         page.reload()
         page.tap("nav [data-value=commission]")
         page.tap("[data-action=gc-resume]")
-        page.wait_for_selector("[data-action=mulligan]")
+        page.tap('.hand-card[aria-label^="Tidal Insight"]')
+        recipient = 0 if width < 600 else 1
+        page.tap(f"#battle-action [data-action=target][data-value=p{recipient}]")
+        page.tap("#battle-action [data-action=cast]")
+        page.wait_for_function("i => JSON.parse(localStorage.getItem('cr-grand-commission-v1')).duel.players[i].hand.length===3",arg=recipient)
         assert not errors, errors
         page.close()
     browser.close()

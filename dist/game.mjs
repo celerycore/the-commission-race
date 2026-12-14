@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.4.9";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.0";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -705,7 +705,8 @@ function targetLabel(game, key, effect) {
       const label = `${owner}${card(found.unit.id).name} · ${power(found.unit, game)}/${found.unit.hp}`;
       return effect?.kind === "shatter" ? `${label} · ${isShatterable(found.unit) ? "Delete" : "Deal 1 damage"}` : label;
     }
-    case "p": return `${name(game, uid)} · ${Math.max(0, game.players[uid].hp)} HP`;
+    case "p": return effect?.target === "player" ? `${name(game, uid)} · Draw ${effect.amount} cards` :
+      `${name(game, uid)} · ${Math.max(0, game.players[uid].hp)} HP`;
     case "a": return `Attune ${key.slice(1)}`;
     case "d": {
       const entry = game.players.flatMap((player) => player.discard).find((item) => item.uid === uid);
@@ -729,6 +730,7 @@ function targets(game, side, effect) {
     return sacrificeTargets(game, side);
   }
   switch (effect?.target) {
+    case "player": return [workshopKey(side), workshopKey(other(side))];
     case "ally": return [...ally, workshopKey(side)];
     case "enemy": return [...foe, workshopKey(other(side))];
     case "any": return [...foe, workshopKey(other(side)), ...ally, workshopKey(side)];
@@ -1075,6 +1077,10 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       draw(game, side, amount);
       break;
     }
+    case "drawForPlayer":
+      log(game, name(game, id) + " draws " + amount + " cards with " + source.name + ".");
+      draw(game, id, amount);
+      break;
     case "draw": draw(game, side, amount); break;
     case "attune":
       if (key[0] === "a") gainAffinity(game, side, key.slice(1));

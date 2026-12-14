@@ -1,5 +1,5 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.4.9";
-import { deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.4.9";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.5.0";
+import { deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.5.0";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -15,6 +15,7 @@ function affinityValue(player, element, mana = player.mana) {
   return player.hand.reduce((sum, { id }) => {
     const definition = card(id);
     if (!cardElements(definition).includes(element)) return sum;
+    if (definition.effect?.kind === "drawForPlayer" && player.deck.length >= 3) return sum + 10;
     return sum + (manaCost({...player, affinities: [...player.affinities, element]}, definition) <= mana ? 4 : 1) + Number(definition.type === "Unit");
   }, 0);
 }
@@ -238,6 +239,14 @@ function rateEffect(game, side, option, key, returns = []) {
         eligibleAttackers(game).length) * 1.5 : 0);
     case "gambit": return mine.deck.length >= 4 ? (mine.board.length < FIELD_LIMIT ? 8 : 5) : -10;
     case "soundDepths": return mine.deck.length ? (mine.hand.length < 4 ? 3.4 : 2.1) : 0;
+    case "drawForPlayer": {
+      if (key === workshopKey(side)) return mine.deck.length >= amount ? 6 : 0;
+      const missed = Math.max(0, amount - enemy.deck.length);
+      const fatigue = missed * enemy.fatigue + missed * (missed + 1) / 2;
+      if (!missed || enemy.protectedThroughTurn != null) return 0;
+      const damage = Math.max(0, fatigue - enemy.ward);
+      return damage >= enemy.hp ? 100 : damage - 2 * (amount - missed);
+    }
     case "draw": return mine.deck.length < amount ? 0 : mine.hand.length < 4 ? 4.3 : 2.1;
     case "attune": {
       const extraAffinity = key ? 1 + affinityValue(mine, key.slice(1), mine.mana - option.cost) / 4 : 0;

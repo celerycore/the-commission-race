@@ -4,35 +4,28 @@ import { card } from "../dist/cards.mjs";
 import { chooseDepthCard, deckCounts, depthChoices, isFrozen, newGame, passEmptyInterrupts,
   play, unitKey, validCommissionDeck, validDeck } from "../dist/game.mjs";
 import { beginRun, commitReward, editReward, faceOpponent, finishDuel, opponentDeck, restoreRun,
-  rivalPicks, rivalSingles, routes, serializeRun, starter, starterOffers } from "../dist/commission.mjs";
+  starterIds, rivalSingles, routes, serializeRun, starter, starterOffers } from "../dist/commission.mjs";
 
 const duo = "riki-edelweiss";
 const signature = ["riki", "edelweiss", "elu-guild-assistant"];
 const ordered = () => 0.99999;
-// Swap the last school into a chosen slot, leaving the rest of the shuffle in order.
-function swapLast(fraction = 0) {
-  let first = true;
-  return () => {
-    if (!first) return ordered();
-    first = false;
-    return fraction;
-  };
-}
 const resume = run => restoreRun(serializeRun(run));
 
-test("Riki & Edelweiss is a full Duel preset and a selectable Commission starter", () => {
+test("Riki & Edelweiss is a full Duel preset but never a Commission starter", () => {
   const { cards } = starter(duo);
   assert.ok(validDeck(cards) && validCommissionDeck(cards));
   assert.equal(cards.filter(id => card(id).type === "Unit").length, 13);
   assert.deepEqual(signature.map(id => deckCounts(cards).get(id)), [2, 2, 1]);
-  assert.ok(starterOffers(swapLast()).includes(duo));
-  const run = resume(beginRun(duo, ordered));
-  assert.deepEqual(run.deck, cards);
-  assert.equal(new Set(run.route).size, 8);
-  assert.ok(!run.route.includes(duo));
-  const oldRoute = beginRun("rush", ordered);
-  assert.ok(!oldRoute.route.includes(duo));
-  assert.deepEqual(resume(oldRoute).route, oldRoute.route);
+  assert.equal(beginRun(duo), null);
+  for (const rng of [ordered, () => 0, () => .5]) {
+    assert.ok(!starterOffers(rng).includes(duo));
+    for (const id of starterIds) {
+      const run = resume(beginRun(id, rng));
+      assert.equal(new Set(run.route).size, 7);
+      assert.equal(run.route.indexOf(duo), 6);
+      assert.ok(!run.route.includes(id));
+    }
+  }
 });
 
 test("Elu can find either Assassin and they combine Freeze with Shatterstorm's rescue", () => {
@@ -82,40 +75,39 @@ function win(run, id) {
   assert.ok(finishDuel(run));
 }
 
-test("the paired rival keeps both Assassins and every required single at each fork", () => {
-  for (const [fork, size] of [21, 24, 27, 30].entries()) {
-    const run = beginRun("rush", swapLast(2 * fork / 9));
-    for (let i = 0; i < fork; ++i) {
-      win(run, routes(run)[0]);
-      assert.ok(commitReward(run));
-    }
-    const deck = opponentDeck(run, duo);
-    assert.ok(validCommissionDeck(deck));
-    assert.equal(deck.length, size);
-    const counts = deckCounts(deck);
-    for (const id of rivalSingles) assert.equal(counts.get(id), 1, id);
-    for (const id of signature) assert.ok(counts.has(id), id);
-    if (fork > 0) {
-      for (const id of ["wind-blade", "mega-tornado", "shatterstorm"]) assert.ok(counts.has(id), id);
-    }
-    assert.ok(faceOpponent(run, duo, ordered));
-    assert.deepEqual(resume(run).encounter, deck);
+test("Duel 4 requires the pair, allows recruitment and advances to a full boss deck", () => {
+  let run = beginRun("rush", ordered);
+  for (let i = 0; i < 3; ++i) {
+    assert.equal(routes(run).length, 2);
+    assert.ok(!faceOpponent(run, duo));
+    win(run, routes(run)[0]);
+    assert.ok(commitReward(run));
+    run = resume(run);
   }
+  assert.deepEqual(routes(run), [duo]);
+  assert.ok(!faceOpponent(run,"final"));
+  const deck = opponentDeck(run, duo);
+  assert.equal(deck.length, 30);
+  const counts = deckCounts(deck);
+  for (const id of [...rivalSingles,"tidal-insight"]) assert.equal(counts.get(id), 1, id);
+  for (const id of [...signature,"wind-blade","mega-tornado","shatterstorm"]) assert.ok(counts.has(id), id);
+  win(run, duo);
+  run = resume(run);
+  for (const id of ["riki","edelweiss","tidal-insight"]) assert.ok(editReward(run,"take",id));
+  assert.ok(commitReward(run));
+  assert.deepEqual(routes(run), ["final"]);
+  assert.deepEqual(run.history[3].gains, []);
+  assert.equal(run.rival.length, 33);
+  assert.ok(!run.rival.includes("tidal-insight"));
+  assert.ok(faceOpponent(resume(run),"final"));
+  assert.ok(run.deck.includes("tidal-insight"));
 });
 
-test("beating the pair lets you recruit both and passing them gives them to the Commissioner", () => {
-  for (const fight of [true, false]) {
-    const run = beginRun("rush", swapLast());
-    const alternative = routes(run).find(id => id !== duo);
-    assert.ok(routes(run).includes(duo));
-    assert.deepEqual(rivalPicks(run, duo), signature);
-    win(run, fight ? duo : alternative);
-    if (fight) {
-      assert.ok(editReward(run, "take", "riki"));
-      assert.ok(editReward(run, "take", "edelweiss"));
-    }
-    assert.ok(commitReward(run));
-    const cards = resume(run)[fight ? "deck" : "rival"];
-    assert.ok(cards.includes("riki") && cards.includes("edelweiss"));
-  }
+test("a legacy route moves an upcoming pair without disturbing the current encounter", () => {
+  const run = beginRun("rush", ordered);
+  run.route = [...run.route.slice(0,5), duo, "toolbox", "gart"];
+  assert.ok(faceOpponent(run, routes(run)[0]));
+  const saved = resume(run);
+  assert.deepEqual(saved.encounter,run.encounter);
+  assert.equal(saved.route.indexOf(duo),6);
 });

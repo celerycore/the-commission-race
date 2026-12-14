@@ -1,7 +1,7 @@
-import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.4.9";
-import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.4.9";
+import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.5.0";
+import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.5.0";
 import { rivalSingles, budget, deckLimit, editLimit, editedDeck, FINAL, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
-  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.4.9";
+  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.5.0";
 
 const workshops = config => [`${20 + config.reinforce} HP`, ...config.modules.map(id => FACILITIES[id].name)].join(" · ");
 const cardNames = ids => [...deckCounts(ids)].map(([id, n]) =>
@@ -59,7 +59,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     return `<header class="gc-banner">
       <p class="eyebrow">Solo roguelike &nbsp; / &nbsp; Five duels</p>
       <h2>The Grand Commission</h2>
-      <p>Choose your deck and one of two opponents at each fork. Your rival recruits from the other deck, then faces you in the final.</p>
+      <p>Choose a rival at each of three forks. Defeat Riki &amp; Edelweiss in Duel 4 to face the Commissioner in the final.</p>
     </header>
     <div class="gc-heading"><h3>Choose your starting deck</h3><span>21 cards · One defeat ends your run</span></div>
     <div class="gc-choices gc-start">${offers.map(id =>
@@ -89,17 +89,20 @@ export function commissionScreens({ button, mark, cardArt }) {
   function routeScreen(run) {
     const ids = routes(run);
     const last = round(run) === FINAL;
-    return `<div class="gc-heading"><h2>${last ? "Face the Commissioner" : "Choose your commission"}</h2>
+    const single = ids.length === 1;
+    return `<div class="gc-heading"><h2>${last ? "Face the Commissioner" : single ? "Duel 4 · Riki &amp; Edelweiss" : "Choose your commission"}</h2>
       <div class="gc-actions">${action("inspect", `Your deck · ${run.deck.length}/${deckLimit(round(run))}`, "mine")}
       ${action("inspect", `Commissioner · ${opponentDeck(run, "final").length}`, "rival")}</div></div>
       <p class="gc-goal">✧ Optional honor · <b>${objective(run).name}</b> · ${objective(run).text}</p>
       <p class="gc-hint">Each rival carries one Draw Bow, one Luna Slime and one of each status card. Win to recruit them.</p>
       ${workshop(run)}
-      <div class="gc-choices ${last ? "gc-final" : ""}">${ids.map(id => {
+      <div class="gc-choices ${single ? "gc-final" : ""}">${ids.map(id => {
         const passed = ids.find(key => id !== key);
         const info = `<p>${workshops(opponentConfig(run, id))}</p>`;
         const extras = last
-          ? `<p>Your rival started with ${starter(run.starter).name} and recruited from the four paths you passed up.</p>`
+          ? `<p>Your rival started with ${starter(run.starter).name} and recruited from the paths you passed up.</p>`
+          : single ? `<p><b>Required duel</b>Win this duel to face the Commissioner.</p>
+            <p><b>Signature cards</b> ${cardNames([...schools[id].picks, ...schools[id].extras])}</p>`
           : `<p><b>Signature cards</b> ${cardNames(schools[id].extras.length ? schools[id].extras : schools[id].picks)}</p>
             <p class="gc-forecast"><b>If you fight here, the Commissioner gets</b>${cardNames(rivalPicks(run, passed))}</p>`;
         return portrait(id, info, action("inspect", `View ${opponentDeck(run, id).length} cards`, id) +
