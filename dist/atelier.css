@@ -460,3 +460,18 @@ body:has(.sunset) #battle-action .popup-choices:has([data-action=attune]) button
 #battlefields .field-card.is-exhausted .field-artwork {filter:grayscale(.75) brightness(.73)}
 #battlefields .field-card:is([aria-pressed=true],.board-target,.is-attacking,[data-action=block-unit],[data-action=lane]) {outline-offset:0}
 #battlefields .landing {scale:.94 .925;box-shadow:0 0 12px 4px cyan;opacity:.91}
+
+#battlefields .fresh-mark {
+  position:absolute;top:23%;left:50%;translate:-50% 0;z-index:3;
+  width:28px;height:28px;min-height:0;padding:0;border:0;background:none;
+  box-shadow:none;font:16px/1 system-ui;text-shadow:0 1px 3px #361703;
+}
+#battlefields .fresh-tip {
+  display:none;position:absolute;top:23%;left:50%;translate:-50% -100%;
+  z-index:8;width:max-content;padding:4px 7px;border:1px solid #efca84;
+  background:#182039;color:#fff6db;border-radius:6px;font:600 12px system-ui;
+  pointer-events:none;
+}
+#battlefields .fresh-mark:is(:hover,:focus) + .fresh-tip {display:block}
+#battlefields .viewer-side [data-tile]:is([data-tile="0"],[data-tile="3"]) .fresh-tip {translate:-35% -100%}
+#battlefields .rival-side :is([data-tile="2"],[data-tile="5"]) .fresh-tip {translate:-65% -100%}

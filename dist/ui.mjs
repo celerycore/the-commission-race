@@ -845,6 +845,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
       blockable.includes(unit) ? "block-unit" : attackable.includes(unit) ? "attack-unit" : null;
     const pressed = action === "lane" ? selectedLane :
       action === "block-unit" ? blocking && selectedLane : attacking;
+    const fresh = unit.fresh && !definition.rush && (!unit.exhausted || attacking);
     const statuses = [
       attacking && !lane ? "Attacking" : "",
       unit.unblockable ? "Unblockable" : "",
@@ -857,7 +858,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
       unit.confusedUntil != null ? "Confused" : "",
       unit.blinded ? "Blinded" : "",
       unit.cannotBlock ? "Can’t block" : "",
-      unit.exhausted && !attacking ? "Exhausted" : unit.fresh && !definition.rush ? "New" : "",
+      unit.exhausted && !attacking ? "Exhausted" : "",
       unit.ward ? `Ward ${unit.ward}` : "",
       definition.allAffinitySlimeAttack ? `${player.affinities.length}/${ELEMENTS.length} affinities` : "",
     ].filter(Boolean);
@@ -893,6 +894,8 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
         </span>
       </button>
       ${detailsButton(definition, unit.specialArt, unit.soaked)}
+      ${fresh ? `<button type="button" class="fresh-mark" aria-label="This is new" aria-describedby="fresh-${unit.uid}">✨</button>
+        <span class="fresh-tip" id="fresh-${unit.uid}" role="tooltip">This is new</span>` : ""}
     </div>`;
   }).join("");
   const emptySlots = tiles.slice(player.board.length).map(n =>
@@ -2193,10 +2196,14 @@ function liveStats(source) {
   const unit = game.players.flatMap(p => p.board).find(u => u.uid === Number(source.dataset.uid));
   if (!unit) return '';
   const notes = [...source.querySelectorAll('.field-status small,.field-items small')].map(n => escape(n.textContent));
+  if (source.querySelector('.fresh-mark')) notes.push('✨ This is new');
   return `<div class="live-stats">Now · ${power(unit, game)} ATK / ${unit.hp} HP${notes.length ? '<br>'+notes.join(' · ') : ''}</div>`;
 }
 
 function installInspector() {
+  app.addEventListener('click', event => {
+    event.target.closest('.fresh-mark')?.focus({preventScroll:true});
+  });
   const peek = document.createElement('aside');
   peek.hidden = true;
   peek.id = 'quick-look';
