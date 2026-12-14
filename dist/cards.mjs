@@ -2,7 +2,7 @@
 const characterNames = Object.freeze({
   aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",
   shiori: "Shiori", riki: "Riki", edelweiss: "Edelweiss", "number-five": "Number Five",
-  celestine: "Sister Celestine", riona: "Riona", gart: "Gart", evelyne: "Evelyne", elysra: "Elysra",
+  celestine: "Sister Celestine", riona: "Riona", gart: "Gart", evelyne: "Evelyne", elysra: "Elysra", celia: "Celia",
 });
 
 export function namedCharacter(characterId) {
@@ -32,6 +32,7 @@ const unitIdentities = new Map([
   ["edelweiss", ["Human"]],
   ["riona", ["Human"]],
   ["celestine", ["Human"]],
+  ["celia-ivory-vanguard", ["Human"]],
   ["theocracy-initiate", ["Human"]],
   ["evelyne", ["Human"]],
   ["shiori-pictomancer", ["Human"]],
@@ -392,6 +393,10 @@ const cards = [
   unit("paladin", "Theocracy Paladin", "Light", 4, 3, 4, "Paladin",
     "On Deploy, give target allied Unit or your Workshop Ward 2 this turn.",
     { interrupt: true, enter: { kind: "ward", amount: 2, target: "ally" } }),
+  unit("celia-ivory-vanguard", "Celia, Ivory Vanguard", "Light", 4, 2, 4, "Alchemist Paladin",
+    "On Deploy, heal your Workshop by 2.\nWhen this Unit blocks, it gains Ward 1 this turn.",
+    { ...namedCharacter("celia"), unique: true, enter: { kind: "healWorkshop", amount: 2 }, blockWard: 1,
+      flavor: "For Her Majesty, and for those who stand behind me." }),
   unit("gart", "Gart Bernstein, Master Alchemist", "Dark", 4, 2, 4, "Alchemist",
     "On Deploy, return your most recently discarded Item to your hand.",
     { ...namedCharacter("gart"), art: "./art/gart-regular.webp",
