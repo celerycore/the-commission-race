@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.12";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.2.13";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -700,7 +700,7 @@ function targetLabel(game, key, effect) {
       const owner = ["any", "anyUnit", "exhaustedUnitOrDraw", "optionalUnit", "unitOrEnemyWorkshop", "windUnit"].includes(effect?.target)
         ? `${name(game, found.side)} · ` : "";
       if (effect?.target === "exhaustedUnitOrDraw") {
-        return `Remove ${card(found.unit.id).name} · ${owner}${power(found.unit, game)}/${found.unit.hp}`;
+        return `Freeze ${card(found.unit.id).name} · ${owner}${power(found.unit, game)}/${found.unit.hp}`;
       }
       const label = `${owner}${card(found.unit.id).name} · ${power(found.unit, game)}/${found.unit.hp}`;
       return effect?.kind === "shatter" ? `${label} · ${isShatterable(found.unit) ? "Delete" : "Deal 1 damage"}` : label;
@@ -1079,11 +1079,9 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       if (key[0] === "a") gainAffinity(game, side, key.slice(1));
       if (instruction.draw) draw(game, side, instruction.draw);
       break;
-    case "removeExhaustedOrDraw":
+    case "freezeExhaustedOrDraw":
       if (unit?.exhausted) {
-        const owner = game.players[found.side];
-        log(game, `${card(unit.id).name} is removed.`);
-        moveUnitsOffField(game, [{ side: found.side, unit, destination: owner.discard, label: "Removed" }], source);
+        applyFreeze(game, side, unit, source);
       } else {
         draw(game, side, 1);
       }

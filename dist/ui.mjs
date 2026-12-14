@@ -1,10 +1,10 @@
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.12";
-import { commissionScreens } from "./commission-ui.mjs?v=1.2.12";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.2.12";
-import { deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.12";
-import { rivalStep } from "./rival.mjs?v=1.2.12";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.2.12";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.2.13";
+import { commissionScreens } from "./commission-ui.mjs?v=1.2.13";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.2.13";
+import { deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.2.13";
+import { rivalStep } from "./rival.mjs?v=1.2.13";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.2.13";
 import { mechanics } from "./glossary.mjs?v=1.2.10";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.2.7";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.2.7";
@@ -405,8 +405,8 @@ function cardExplanation(definition) {
   } else if (definition.effect?.kind === "shatterstorm") {
     notes.push("Choose one Wind Blade and one Mega Tornado from your hand or discard. You can use one from each pile. Both cards leave the duel as soon as you deploy Shatterstorm, even if your rival cancels it.");
     notes.push("With Riki on your field, select any number of Units on either field before your rival can respond. On resolution, return the selected Units that are still present, then check which remaining Units are Frozen or Petrified. Ward can absorb the damage. Draw one card even if both fields are empty.");
-  } else if (definition.enter?.kind === "removeExhaustedOrDraw") {
-    notes.push("Choose an Exhausted Unit on either side to Remove, or choose to draw. If no Unit is Exhausted, draw a card.");
+  } else if (definition.enter?.kind === "freezeExhaustedOrDraw") {
+    notes.push("Choose an Exhausted Unit on either side to Freeze, or choose to draw. If no Unit is Exhausted, draw a card.");
   } else if (definition.enter?.target === "optionalUnit") {
     notes.push("Choose a Unit already on either field, or choose Skip return. Returning an allied Unit gives you no card. A rival token vanishes when it leaves the field, and you still draw a card.");
   } else if (definition.enter?.kind === "ward" && definition.enter.target === "any") {

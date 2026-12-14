@@ -313,8 +313,8 @@ const cards = [
     },
   }),
   unit("edelweiss", "Edelweiss, Glacial Blade", "Ice", 5, 4, 4, "Assassin",
-    "On Deploy, you may Remove one Exhausted Unit. If you don’t, draw a card.",
-    { ...namedCharacter("edelweiss"), art: "./art/edelweiss-glacial-blade.webp", artScale: 1.72, enter: { kind: "removeExhaustedOrDraw", target: "exhaustedUnitOrDraw" } }),
+    "On Deploy, you may Freeze one Exhausted Unit. If you don’t, draw a card.",
+    { ...namedCharacter("edelweiss"), art: "./art/edelweiss-cobalt-regular.webp", specialArt: { chance: 0.01, path: "./art/edelweiss-cobalt-special.webp" }, enter: { kind: "freezeExhaustedOrDraw", target: "exhaustedUnitOrDraw" } }),
   withRecycle({
     id: "glacial-blade", name: "Glacial Blade", element: "Ice", type: "Tactic", subtype: "Conjuration Enchant", cost: 2,
     rule: "Attach to an allied Ice Unit. It has +2 ATK while this card is attached.",

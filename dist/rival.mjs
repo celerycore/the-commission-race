@@ -1,5 +1,5 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.2.12";
-import { deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.2.12";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.2.13";
+import { deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.2.13";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -23,7 +23,11 @@ function rateEffect(game, side, option, key, returns = []) {
   const mine = game.players[side];
   const enemy = game.players[1 - side];
   const instruction = effectForTarget(game, side, cardEffect(option.definition, option.mode), key);
-  const { kind, amount } = instruction;
+  if (instruction.kind === "freezeExhaustedOrDraw" && key === "draw-card") {
+    return mine.deck.length ? 2 : -mine.fatigue - 1;
+  }
+  const { amount } = instruction;
+  const kind = instruction.kind === "freezeExhaustedOrDraw" ? "freeze" : instruction.kind;
   const target = targetUnit(game, key);
   const involved = answerThreat(game, target);
   const pending = game.window?.queue.at(-1);
@@ -289,14 +293,12 @@ function bestPlay(game, side, { funds, passing, reserve, forecast }, sources, ex
       ? 3 + definition.attack * 0.75 + definition.hp * 0.3 + Number(Boolean(definition.rush)) / 2
       : rateEffect(game, side, option, target, returns);
     const enterKind = definition.enter?.kind;
-    const enterScore = ["damage", "attune", "bounce", "velmiraSupport"].includes(enterKind) ? rateEffect(game, side, option, target) : 0;
+    const enterScore = ["damage", "attune", "bounce", "velmiraSupport", "freezeExhaustedOrDraw"].includes(enterKind) ? rateEffect(game, side, option, target) : 0;
     let wardScore = 0;
     if (enterKind === "ward") {
       const friendlyTarget = target === workshopKey(side) || mine.board.includes(targetUnit(game, target));
       wardScore = friendlyTarget ? rateEffect(game, side, option, target) : -2;
     }
-    const removedEnemy = definition.enter?.kind === "removeExhaustedOrDraw"
-      && rival.board.includes(targetUnit(game, target));
     const manaPenalty = option.cost * 0.23;
     let paymentPenalty = manaPenalty;
     let deletions = [];
@@ -322,7 +324,7 @@ function bestPlay(game, side, { funds, passing, reserve, forecast }, sources, ex
       if (sacrificeScore > 0 || !option.canDeployNormally) sacrifices = selected;
     }
     const move = { uid: option.entry.uid, target, sacrifices, returns, deletions, mode: option.mode };
-    let score = impact + enterScore + wardScore + (removedEnemy ? 2 : 0) - paymentPenalty
+    let score = impact + enterScore + wardScore - paymentPenalty
       + (sacrifices.length ? sacrificeScore : 0);
     // Prefer useful expiring plays, without rewarding harmful targets.
     if (mine.faceDown?.includes(option.entry) && score > 0) score += 1.8;
