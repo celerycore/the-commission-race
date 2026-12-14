@@ -462,13 +462,15 @@ body:has(.sunset) #battle-action .popup-choices:has([data-action=attune]) button
 #battlefields .field-card:is([aria-pressed=true],.board-target,.is-attacking,[data-action=block-unit],[data-action=lane]) {outline-offset:0}
 #battlefields .landing {scale:.94 .925;box-shadow:0 0 12px 4px cyan;opacity:.91}
 
+#battlefields .field-entry {container-type:inline-size}
+#battlefields .field-entry:has(.fresh-mark) .card-info-button {top:26%;height:18%}
 #battlefields .fresh-mark {
-  position:absolute;top:23%;left:50%;translate:-50% 0;z-index:3;
-  width:28px;height:28px;min-height:0;padding:0;border:0;background:none;
-  box-shadow:none;font:16px/1 system-ui;text-shadow:0 1px 3px #361703;
+  position:absolute;top:4%;left:73%;translate:-50% 0;z-index:3;
+  width:41%;height:auto;aspect-ratio:1;min-width:0;min-height:0;padding:0;border:0;background:none;
+  box-shadow:none;font:25cqw/1 system-ui;text-shadow:0 1px 3px #361703;
 }
 #battlefields .fresh-tip {
-  display:none;position:absolute;top:23%;left:50%;translate:-50% -100%;
+  display:none;position:absolute;top:3%;left:50%;translate:-50% -100%;
   z-index:8;width:max-content;padding:4px 7px;border:1px solid #efca84;
   background:#182039;color:#fff6db;border-radius:6px;font:600 12px system-ui;
   pointer-events:none;
@@ -497,10 +499,10 @@ body:has(.sunset) #battle-action .popup-choices:has([data-action=attune]) button
   @keyframes fan-open {from {rotate:0deg;translate:0 1.5dvh}}
 }
 #battlefields .fresh-mark {
-  top:64%;width:24px;height:24px;background:radial-gradient(#59431a,#18132d);
-  border:1px solid #ffdf86;border-radius:50%;box-shadow:0 1px 3px #140c21;font-size:14px;
+  display:grid;place-items:center;background:radial-gradient(#59431a,#18132d);
+  border:1px solid #ffdf86;border-radius:50%;box-shadow:0 1px 3px #140c21;
 }
-#battlefields .fresh-tip {top:64%}
+
 
 /* Attack selection and declared attackers share a red edge and a compact crest. */
 #battlefields .field-card.is-attacking:not(.board-target,[data-action=lane][aria-pressed=true]) {

@@ -205,7 +205,7 @@ function detailsButton(definition, specialArt, soaked) {
 function fieldAbilityList(definition) {
   return [
     definition.type === "Unit" && !definition.rush && ["fresh", "New", "✨"],
-    definition.rush && ["rush", "Rush", "➟"],
+    definition.rush && ["rush", "Rush", "💨"],
     definition.antiAir && ["hit", "Anti-Air", "↑"],
     definition.aerial && ["hit", "Aerial", "◇"],
     definition.restless && ["hit", "Restless", "∞"],
@@ -848,6 +848,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     const pressed = action === "lane" ? selectedLane :
       action === "block-unit" ? blocking && selectedLane : attacking;
     const fresh = unit.fresh && !definition.rush && (!unit.exhausted || attacking);
+    const badge = definition.rush ? ["💨", "Rush"] : fresh ? ["✨", "This is new"] : null;
     const statuses = [
       unit.unblockable ? "Unblockable" : "",
       unit.thawLocked ? "Frozen · Thaw locked" : isFrozen(unit) ? "Frozen" : "",
@@ -896,8 +897,8 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
         </span>
       </button>
       ${detailsButton(definition, unit.specialArt, unit.soaked)}
-      ${fresh ? `<button type="button" class="fresh-mark" aria-label="This is new" aria-describedby="fresh-${unit.uid}">✨</button>
-        <span class="fresh-tip" id="fresh-${unit.uid}" role="tooltip">This is new</span>` : ""}
+      ${badge ? `<button type="button" class="fresh-mark" aria-label="${badge[1]}" aria-describedby="fresh-${unit.uid}">${badge[0]}</button>
+        <span class="fresh-tip" id="fresh-${unit.uid}" role="tooltip">${badge[1]}</span>` : ""}
     </div>`;
   }).join("");
   const emptySlots = tiles.slice(player.board.length).map(n =>
@@ -2216,7 +2217,8 @@ function liveStats(source) {
   const unit = game.players.flatMap(p => p.board).find(u => u.uid === Number(source.dataset.uid));
   if (!unit) return '';
   const notes = [...source.querySelectorAll('.field-status small,.field-items small')].map(n => escape(n.textContent));
-  if (source.querySelector('.fresh-mark')) notes.push('✨ This is new');
+  const badge = source.querySelector('.fresh-mark');
+  if (badge) notes.push(escape(badge.textContent + ' ' + badge.getAttribute('aria-label')));
   return `<div class="live-stats">Now · ${power(unit, game)} ATK / ${unit.hp} HP${notes.length ? '<br>'+notes.join(' · ') : ''}</div>`;
 }
 
