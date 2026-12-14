@@ -285,3 +285,23 @@ test("rivals use Ribbon for prevention, skip futile statuses and time Rally Horn
   assert.equal(g.window.lane,"deployment");
   assert.equal(g.players[1].hand.length,5);
 });
+
+test("Ribbon names each prevention, including area attacks, on the bearer alone", () => {
+  for (const [id, label] of Object.entries({
+    "flash-bomb":"Blind", "incendiary-flask":"Burn", "shock-capsule":"Stun",
+    "disorientation-powder":"Confuse", "sleep-evocation":"Sleep", petrification:"Petrify",
+    "water-ball":"Soaked", stasis:"Freeze", "absolute-zero":"Freeze", "blinding-radiance":"Blind"
+  })) {
+    const g = duel();
+    g.active = 0;
+    const u = unit(g,1,"automaton",{items:[{id:"ribbon",uid:++g.seq}]});
+    unit(g,1,"duelist");
+    g.battleEffects = [];
+    const area = ["absolute-zero","blinding-radiance"].includes(id);
+    cast(g,id,area ? "" : unitKey(u.uid),id === "water-ball" ? "soak" : undefined);
+    const blocks = g.battleEffects.filter(e => e.kind === "ribbon");
+    assert.equal(blocks.length,1,id);
+    assert.equal(blocks[0].target,unitKey(u.uid));
+    assert.equal(blocks[0].label,label+" prevented");
+  }
+});

@@ -43,6 +43,7 @@ function treat(color, statuses, roll = 0, id = "adept") {
   game.turn = 5;
   game.phase = "deploy";
   game.random = () => roll;
+  game.battleEffects = [];
   const [owner, foe] = game.players;
   owner.mana = 6;
   foe.hand = [];
@@ -52,6 +53,9 @@ function treat(color, statuses, roll = 0, id = "adept") {
   assert.ok(play(game, owner.hand[0].uid, unitKey(unit.uid)));
   while (game.phase === "interrupt") passInterrupt(game);
   assert.equal(unit.exhausted, true);
+  const cues = game.battleEffects.filter(e => e.kind === "cleanse");
+  assert.equal(cues.length, Object.keys(statuses).some(field => field !== "thawLocked" && !(field === "frozenUntil" && statuses.thawLocked)) ? 1 : 0);
+  if (cues.length) assert.equal(cues[0].target,unitKey(unit.uid));
   return { game, unit };
 }
 
@@ -81,4 +85,9 @@ test("a locked Freeze alone survives treatment without suppressing Ward", () => 
   assert.equal(unit.thawLocked,true);
   assert.equal(unit.ward,2);
   assert.equal(game.players[0].hand.length,0);
+});
+
+test("healing without a status does not announce a cleanse", () => {
+  const {game} = treat("crimson", {});
+  assert.ok(!game.battleEffects.some(event => event.kind === "cleanse"));
 });

@@ -1,4 +1,4 @@
-import { playSound } from "./sound.mjs?v=1.5.5";
+import { playSound } from "./sound.mjs?v=1.5.6";
 
 // All cues live inside the arena. The decision clock stays paused until
 // advance() has finished this replay, including when motion is reduced.
@@ -86,7 +86,7 @@ async function showCheck(arena, check, multiple) {
 }
 
 function effectStyle(effect) {
-  if (effect.kind === "targeted" || effect.kind === "deploy") return effect.kind;
+  if (["targeted", "deploy", "cleanse", "ribbon"].includes(effect.kind)) return effect.kind;
   if (effect.kind === "clash") return "clash";
   if (effect.kind === "status" && effect.label.endsWith(" Ward")) return "ward";
   if (effect.kind === "hit" && ["arc", "lightning-punch", "static"].includes(effect.cardId)) return "lightning";
@@ -160,6 +160,7 @@ function summarize(frame) {
     const [result] = results;
     return `${frame.source} → ${result.name}: ${result.labels.join(" · ")}`;
   }
+  if (frame.style === "ribbon") return `Ribbon · ${results[0].labels[0]} on ${results.length} Units`;
   const departures = results.filter((result) => result.leaves).length;
   return `${frame.source} → ${results.length} targets${departures ? ` · ${departures} left the field` : ""}`;
 }
@@ -239,7 +240,8 @@ async function playBattleEffects(arena, effects, announcement, action = "") {
       await showCheck(arena, c, multiple);
       continue;
     }
-    const duration = frame.style === "clash"
+    const statusCue = frame.style === "cleanse" || frame.style === "ribbon";
+    const duration = statusCue ? 1650 : frame.style === "clash"
       ? Math.max(700, Math.min(budget, 1050))
       : Math.min(budget, frame.style === "targeted" ? 550 : 1050);
     const message = frame.style === "targeted" && action ? action : summarize(frame);
@@ -247,6 +249,19 @@ async function playBattleEffects(arena, effects, announcement, action = "") {
     banner.title = message;
     if (["lightning", "fireball", "ward"].includes(frame.style)) playSound(frame.style);
     const markers = [];
+    if (statusCue) {
+      playSound(frame.style);
+      const result = frame.targets.values().next().value;
+      const notice = document.createElement("div");
+      notice.className = `status-notice status-${frame.style}`;
+      const title = document.createElement("strong");
+      title.textContent = result.labels[0];
+      const who = document.createElement("span");
+      who.textContent = frame.source + " · " + (frame.targets.size === 1 ? result.name : frame.targets.size + " Units");
+      notice.append(title, who);
+      (arena.closest(".sunset") || arena).append(notice);
+      markers.push(notice);
+    }
     for (const [key, result] of frame.targets) {
       const host = arena.querySelector(`[data-battle-target="${key}"]`);
       if (!host) continue;

@@ -617,3 +617,41 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 }
 @keyframes attune-arrive {from{opacity:0;transform:translateY(.75em) scale(.8)}70%{transform:scale(1.04)}}
 @keyframes attune-wave {from{opacity:1;transform:scale(.7)}to{opacity:0;transform:scale(1.95)}}
+
+.status-cleanse,.effect-cleanse {--signal:#70ffca;--deep:#06453c}
+.status-ribbon,.effect-ribbon {--signal:#96dfff;--deep:#132d76}
+.status-notice {
+  position:absolute;z-index:100;pointer-events:none;top:69.5%;left:50%;transform:translate(-50%,-50%);
+  display:grid;place-items:center;width:90%;padding:.36em .55em;
+  font:600 min(3.45vw,1.85dvh)/1.2 system-ui;text-align:center;color:white;
+  background:linear-gradient(110deg,#070e22,var(--deep),#070e22);
+  border:2px solid var(--signal);border-radius:.85em;box-shadow:0 0 1em var(--deep);
+}
+.status-notice strong {font:bold 1.6em var(--serif);color:var(--signal)}
+#battlefields :is(.effect-cleanse,.effect-ribbon) {
+  --effect-color:var(--signal);z-index:10;background:linear-gradient(transparent,var(--deep) 78%,transparent);
+}
+#battlefields :is(.effect-cleanse,.effect-ribbon) .battle-effect-label {
+  margin:0;align-self:center;padding:.24em .05em;width:100%;font:bold calc(2.55 * var(--u))/1.2 system-ui;
+  color:white;background:var(--deep);animation:none;
+}
+#battlefields :is(.effect-cleanse,.effect-ribbon) .battle-effect-shapes {
+  animation:none;box-shadow:inset 0 0 0 2px var(--signal),inset 0 0 1em var(--signal);
+}
+#battlefields :is(.effect-cleanse,.effect-ribbon) .battle-effect-shapes::before {
+  content:"✦";position:absolute;left:50%;top:29%;transform:translate(-50%,-50%);
+  font:bold calc(7 * var(--u))/1 system-ui;color:white;text-shadow:0 0 .25em var(--signal);
+}
+#battlefields .effect-ribbon .battle-effect-shapes::before {
+  content:"✓";display:grid;place-items:center;width:1.25em;height:1.4em;
+  background:linear-gradient(110deg,#c4f6ff,#1863ce 54%,#103b88);
+  clip-path:polygon(50% 0,98% 15%,91% 65%,76% 84%,50% 100%,24% 84%,9% 65%,2% 15%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  #battlefields .effect-cleanse .battle-effect-shapes::before {animation:purify .78s ease-out 2}
+  #battlefields .effect-ribbon .battle-effect-shapes::before {animation:deflect .62s ease-out}
+  .status-notice {animation:status-in .2s ease-out}
+}
+@keyframes purify {from{top:76%;opacity:0}35%{opacity:1}to{top:13%;opacity:.3}}
+@keyframes deflect {from{scale:.45;opacity:.3}45%{scale:1.2}to{scale:1}}
+@keyframes status-in {from{opacity:0;top:72%}}

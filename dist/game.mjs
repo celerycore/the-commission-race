@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.5";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.6";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -302,7 +302,7 @@ function cleanseStatus(game, side, unit, source) {
   delete unit[field];
   const label = statusLabels[field];
   log(game, `${source.name} removes ${label} from ${card(unit.id).name}.`);
-  battleEffect(game, unit, source, `${label} removed`);
+  battleEffect(game, unit, source, `${label} removed`, "cleanse");
   if (field === "frozenUntil") triggerOnThaw(game, side, unit);
 }
 
@@ -314,9 +314,22 @@ function clearOverriddenStatuses(unit) {
   delete unit.blinded;
 }
 
+const statusByEffect = {
+  burn: "Burn", sleep: "Sleep", confuse: "Confuse", stun: "Stun",
+  blind: "Blind", petrify: "Petrify", soak: "Soaked", freeze: "Freeze",
+};
+
+function ribbonPrevention(game, unit, kind) {
+  if (!statusImmune(unit)) return false;
+  const status = statusByEffect[kind];
+  log(game, `Ribbon prevents ${status} on ${card(unit.id).name}.`);
+  battleEffect(game, unit, card("ribbon"), `${status} prevented`, "ribbon");
+  return true;
+}
+
 function applyFreeze(game, side, unit, source) {
   if (!statusCanAffect("freeze", unit)) {
-    battleEffect(game, unit, source, "Status immune");
+    ribbonPrevention(game, unit, "freeze");
     return false;
   }
   clearOverriddenStatuses(unit);
@@ -346,7 +359,7 @@ function applyStatus(game, kind, unit, owner, source) {
   if (!unit) return;
   const unitName = card(unit.id).name;
   if (!statusCanAffect(kind, unit)) {
-    if (statusImmune(unit)) battleEffect(game, unit, source, "Status immune");
+    if (ribbonPrevention(game, unit, kind)) return;
     log(game, `${source.name} has no status effect on ${unitName}.`);
     return;
   }
@@ -1194,7 +1207,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
     }
     case "blindAll":
       for (const target of enemy.board) {
-        if (statusCanAffect("blind", target)) applyStatus(game, "blind", target, other(side), source);
+        if (statusImmune(target) || statusCanAffect("blind", target)) applyStatus(game, "blind", target, other(side), source);
       }
       break;
     case "confuse":
@@ -1214,7 +1227,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       for (const { board } of game.players) {
         for (const target of board) {
           if (!statusCanAffect("freeze", target)) {
-            battleEffect(game, target, source, "Status immune");
+            ribbonPrevention(game, target, "freeze");
             continue;
           }
           clearOverriddenStatuses(target);
