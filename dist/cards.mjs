@@ -604,6 +604,17 @@ const presets = [
       ["mega-tornado", 1], ["shatterstorm", 1],
     ]),
   },
+  {
+    id: "alchemist-trio", name: "Alchemist Trio", role: "Potion Control",
+    plan: "Use René to find a Recovery Potion and spend Items to power up Mira. Deploy Celia to recover the last Item you used while your status cards hold off attackers.",
+    cards: [
+      "celia-ivory-vanguard", "rene-verdant-witch", "mira-golden-howitzer",
+      "golden-recovery-potion", "verdant-recovery-potion", "crimson-recovery-potion",
+      "flash-bomb", "flash", "radiant-barrier", "blinding-radiance", "radiant-barrier-elf",
+      "petrification", "clayguard", "spellblade-barrier-elf", "automaton", "marble-golem",
+      "incendiary-flask", "runner", "duelist", "flanking-courier", "dungeon-survivor",
+    ],
+  },
 ];
 
 

@@ -31,7 +31,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     open_run()
-    assert page.locator('[data-action="gc-choose"]').count() == 3
+    assert page.locator('[data-action="gc-choose"]').count() == 4
     tap("gc-choose")
     assert page.locator('[data-action="gc-fight"]').count() == 2
     assert page.locator(".gc-track small").all_inner_texts() == ["21 max", "24 max", "27 max", "30 max", "33 max"]

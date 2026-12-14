@@ -56,7 +56,7 @@ test("only Commission duels accept 21–33 cards and exclusive recruits", () => 
 });
 
 test("all forks have real reward lists and compatible Commissioner picks", () => {
-  assert.equal(new Set(starterOffers(random)).size, 3);
+  assert.equal(new Set(starterOffers(random)).size, 4);
   const all = new Set();
   for (const id of starterIds) {
     const run = beginRun(id, random);
@@ -356,4 +356,24 @@ test("a saved over-limit reward can be reduced but never committed over the next
   assert.equal(editReward(saved, "restore", "runner"), false);
   assert.ok(commitReward(saved));
   assert.equal(saved.deck.length, 24);
+});
+
+test("Alchemist Trio is always offered alongside three rotating decks", () => {
+  const id = "alchemist-trio";
+  for (let i = 0; i < 20; i++) {
+    const offers = starterOffers(random);
+    assert.equal(new Set(offers).size, 4);
+    assert.ok(offers.includes(id));
+  }
+  const run = beginRun(id, random);
+  assert.deepEqual(run.deck, starter(id).cards);
+  assert.equal(new Set(run.deck).size, 21);
+  for (const element of ["Fire", "Light", "Earth"]) {
+    assert.equal(run.deck.filter(key => card(key).element === element).length, 6);
+    for (const source of rivalSingles.filter(key => card(key).element === element)) {
+      assert.equal(run.deck.filter(key => key === source).length, 1, source);
+    }
+  }
+  assert.equal(run.deck.filter(key => card(key).subtype === "Potion").length, 3);
+  assert.deepEqual(restoreRun(serializeRun(run)).deck, run.deck);
 });

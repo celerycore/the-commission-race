@@ -1,5 +1,5 @@
-import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.5.2";
-import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.5.2";
+import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.5.3";
+import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.5.3";
 
 export const PICK_LIMIT = 5;
 export const FINAL = 5;
@@ -10,7 +10,11 @@ export const starter = id => presets.find(deck => deck.id === id);
 
 // Fill the three opening slots after the required singles with a school's
 // extras and first picks. Support cards join as the deck limit grows.
+const TRIO = "alchemist-trio";
 export const schools = {
+  [TRIO]: { art: ["celia-ivory-vanguard", "rene-verdant-witch", "mira-golden-howitzer"],
+    extras: [], support: ["golden-recovery-potion", "verdant-recovery-potion", "crimson-recovery-potion"],
+    picks: ["celia-ivory-vanguard", "rene-verdant-witch", "mira-golden-howitzer"], facility: "research" },
   "barrier-elves": { art: "archer-barrier-elf", extras: ["brass-sentinel", "rosewood-elf"],
     support: ["ribbon", "clockwork-kestrel"],
     picks: ["radiant-barrier-elf", "photonic-lance"], facility: "barrier" },
@@ -69,15 +73,17 @@ function shuffle(entries, random) {
 
 export const starterIds = Object.keys(schools).filter(id => id !== SEMIFINAL);
 
+const rotating = starterIds.filter(id => id !== TRIO);
+
 export function starterOffers(random = Math.random) {
-  return shuffle(starterIds, random).slice(0, 3);
+  return shuffle(rotating, random).slice(0, 3).concat(TRIO);
 }
 
 export function beginRun(id, random = Math.random) {
   if (!starterIds.includes(id)) return null;
   const deck = starter(id).cards;
   const run = {
-    starter: id, route: shuffle(starterIds.filter(key => key !== id), random).slice(0, FORK_SLOTS).concat(SEMIFINAL),
+    starter: id, route: shuffle(rotating.filter(key => key !== id), random).slice(0, FORK_SLOTS).concat(SEMIFINAL),
     goals: shuffle(Object.keys(goals), random),
     deck: [...deck], history: [], config: normalizeConfig(), phase: "route",
   };

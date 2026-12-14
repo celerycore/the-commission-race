@@ -28,7 +28,10 @@
 .gc-heading > span, .gc-hint, .gc-actions small, .gc-top > button { color: var(--muted); font-size: .87rem; }
 .gc-hint { padding: .9rem 0; border-top: 1px solid #c3dfcc30; }
 .gc-choices { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; }
-.gc-start { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.gc-start { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.gc-alchemist-trio .gc-art { display: flex; }
+.gc-alchemist-trio .gc-art img { width: 33.333%; object-position: center 9%; }
+.gc-start .gc-alchemist-trio h3::after { content: "Always available"; display: block; font: 600 .8rem system-ui; color: var(--gold); }
 .gc-portrait { display: flex; flex-direction: column; border: 1px solid #506a64; border-radius: .9rem;
   overflow: hidden; background: linear-gradient(135deg, #243b39, #172829 80%); box-shadow: 0 10px 24px #07101240; }
 .gc-portrait:hover { border-color: #b69c6b; }
