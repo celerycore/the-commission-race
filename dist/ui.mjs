@@ -1,12 +1,12 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.11";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.11";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.11";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.11";
-import { rivalStep } from "./rival.mjs?v=1.5.11";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.11";
-import { mechanics } from "./glossary.mjs?v=1.5.11";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.12";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.12";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.12";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.12";
+import { rivalStep } from "./rival.mjs?v=1.5.12";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.12";
+import { mechanics } from "./glossary.mjs?v=1.5.12";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.9";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.9";
 
@@ -207,6 +207,7 @@ function fieldAbilityList(definition) {
     definition.type === "Unit" && !definition.rush && ["fresh", "New", "✨"],
     definition.rush && ["rush", "Rush", "💨"],
     definition.antiAir && ["hit", "Anti-Air", "↑"],
+    definition.fragile && ["hit", "Fragile", "🍷"],
     definition.aerial && ["hit", "Aerial", "◇"],
     definition.restless && ["hit", "Restless", "∞"],
     definition.enter && ["deploy", "On Deploy", "↓"],
@@ -244,7 +245,7 @@ function cardArt(definition, specialArt, soaked) {
   if (path) {
     const fallback = definition.soakedArt || ["velmira-vaelthorne", "petrification", "mandatory-break", "draw-bow"].includes(definition.id) ? `<span class="card-art ${definition.type === "Unit" ? "unit" : "tactic"}-art" style="--art-x: ${(ELEMENTS.indexOf(definition.element) % 4) * (100 / 3)}%; --art-y: ${ELEMENTS.indexOf(definition.element) < 4 ? 0 : 100}%"></span>` : "";
     return `<span class="card-art" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
-      ${fallback}<img src="${escape(path)}${definition.id === "draw-bow" ? "?v=portrait2" : ""}" alt="" draggable="false" onerror="${potionArtError(definition, "this.remove()")}"></span>`;
+      ${fallback}<img src="${escape(path)}${definition.id === "draw-bow" ? "?v=portrait2" : ["astraeum-spark-adept", "astraeum-stormcaller"].includes(definition.id) ? "?v=1.5.12" : ""}" alt="" draggable="false" onerror="${potionArtError(definition, "this.remove()")}"></span>`;
   }
   const index = ELEMENTS.indexOf(definition.element);
   const column = (index % 4) * (100 / 3);
@@ -321,6 +322,7 @@ document.addEventListener("click", event => {
 const ruleKeywordClass = {
   rush: "keyword-rush",
   "anti-air": "keyword-hit",
+  fragile: "keyword-hit",
   aerial: "keyword-hit",
   restless: "keyword-hit",
   "on deploy": "keyword-deploy",
@@ -338,7 +340,7 @@ const ruleKeywordClass = {
   "on hit workshop": "keyword-hit",
 };
 const formatCardRule = (rule) => rule.split("\n").map((effect) => {
-  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Anti-Air|Aerial|Rush|Restless|Regenerate|Recycle|Auto|Usable Mana|On Delete from hand|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
+  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Anti-Air|Aerial|Fragile|Rush|Restless|Regenerate|Recycle|Auto|Usable Mana|On Delete from hand|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -461,7 +463,7 @@ function cardExplanation(definition) {
 function relatedMechanics(definition) {
   const text = `${definition.rule} ${typeLabel(definition)} ${definition.subtype ?? ""}`;
   const terms = [
-    ["Anti-Air", /\banti-air\b/i], ["Aerial", /\baerial\b/i], ["Rush", /\brush\b/i], ["Restless", /\brestless\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
+    ["Fragile", /\bfragile\b/i], ["Anti-Air", /\banti-air\b/i], ["Aerial", /\baerial\b/i], ["Rush", /\brush\b/i], ["Restless", /\brestless\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
     ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["On Thaw", /\bon thaw\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
     ["Auto", /\bauto\b/i], ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i], ["Unblockable", /\bcan[’']t be blocked\b/i],
     ["Status immunity", /immunity to all statuses/i], ["Unpreventable damage", /unpreventable damage/i],
@@ -520,7 +522,7 @@ function showFullCardArt(id, specialArt, soaked) {
   const label = `${soaked ? "Soaked " : ""}${specialArt === "alternate-special" ? "Alternate Special artwork" : specialArt === "alternate" ? "Alternate artwork" : specialArt ? "Special artwork" : "Artwork"} for ${definition.name}`;
   const path = artPath(definition, specialArt, soaked);
   fullArtContent.innerHTML = path
-    ? `<img src="${escape(path)}${definition.id === "draw-bow" ? "?v=portrait2" : ""}" alt="${escape(label)}" onerror="${potionArtError(definition, "this.replaceWith(document.createTextNode('Artwork unavailable.'))")}">`
+    ? `<img src="${escape(path)}${definition.id === "draw-bow" ? "?v=portrait2" : ["astraeum-spark-adept", "astraeum-stormcaller"].includes(definition.id) ? "?v=1.5.12" : ""}" alt="${escape(label)}" onerror="${potionArtError(definition, "this.replaceWith(document.createTextNode('Artwork unavailable.'))")}">`
     : `<div role="img" aria-label="${escape(label)}" class="${elementClass(definition.element)}">${cardArt(definition)}</div>`;
   fullCardArt.showModal();
 }

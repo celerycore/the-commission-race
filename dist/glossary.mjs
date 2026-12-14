@@ -1,9 +1,10 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.11";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.12";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
 const mechanics = [
   ["Elementless", "An Elementless card costs its printed mana without any attunement. Elementless is not an affinity."],
+  ["Fragile", "🍷 When this Unit becomes the target of a card or effect, sacrifice it. Frozen and Petrified Units cannot be sacrificed. Combat and untargeted effects do not trigger Fragile."],
   ["Anti-Air", "This Unit can block Aerial Units, provided it is otherwise eligible to block."],
   ["Aerial", "An attacking Aerial Unit can be blocked only by an eligible Unit with Aerial or Anti-Air."],
   ["Affinity", `A card’s element. The affinities are ${affinities}, and a deck can mix them.`],

@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.11";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.12";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -139,7 +139,7 @@ function useFacility(game,id,target="") {
   if(side===null||!facilityOptions(game,side).some(o=>o.id===id&&o.target===target))return false;
   const p=game.players[side];p.facilitiesUsed.push(id);
   switch(id){
-    case "medical": {const u=p.board.find(u=>String(u.uid)===target);u.hp=Math.min(maxHp(u),u.hp+2);break;}
+    case "medical": {if (triggerFragile(game, unitKey(target), null)) break; const u=p.board.find(u=>String(u.uid)===target);u.hp=Math.min(maxHp(u),u.hp+2);break;}
     case "repair":p.hp=Math.min(p.maxHP,p.hp+2);break;
     case "research":draw(game,side,1);break;
     case "mana":p.mana++;p.temporaryMana=1;break;
@@ -547,12 +547,26 @@ function resumeAfterThaw(game, next) {
   else game.phase = next;
 }
 
+// Only selected targets trigger Fragile. Combat, area and random effects bypass this path.
+function triggerFragile(game, key, source) {
+  if (key?.[0] !== "u") return false;
+  const unit = findUnit(game, Number(key.slice(1)))?.unit;
+  if (!unit || !card(unit.id).fragile || isShatterable(unit)) return false;
+  log(game, "🍷 Fragile — " + card(unit.id).name + " is sacrificed.");
+  battleEffect(game, unit, source, "Fragile", "leave");
+  unit.hp = 0;
+  cleanDefeated(game);
+  return true;
+}
+
 function resolveThaw(game, target) {
   if (game.phase !== "thaw" || !thawTargets(game).includes(target)) return false;
   const { side, id } = game.thaws.shift();
   const unit = findUnit(game, Number(target.slice(1))).unit;
-  applyFreeze(game, side, unit, card(id));
-  log(game, `${card(id).name} freezes ${card(unit.id).name} and draws a card.`, "impact");
+  if (!triggerFragile(game, target, card(id))) {
+    applyFreeze(game, side, unit, card(id));
+    log(game, `${card(id).name} freezes ${card(unit.id).name} and draws a card.`, "impact");
+  }
   draw(game, side, 1);
   if (!checkWin(game)) resumeAfterThaw(game, game.thawResume);
   return true;
@@ -1484,6 +1498,7 @@ function play(game, uid, target = "", sacrifices = [], returns = [], deletions =
     if(player.deploymentDiscount&&definition.type==="Unit"&&undiscounted>0)player.deploymentDiscount=false;
   }
   player.hand = player.hand.filter((item) => item.uid !== uid);
+  for (const key of [target, ...returns]) triggerFragile(game, key, definition);
   if (game.phase === "interrupt" && targetEffect?.kind === "usableMana") {
     resolveCard(game, side, entry, definition, target);
     game.onBattleStep?.("Resolved", move);
