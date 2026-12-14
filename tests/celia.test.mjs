@@ -13,13 +13,13 @@ function duel() {
   }
   return g;
 }
-test("Celia is a collectible named Unique Light 5-cost 2/4 Unit with permanent slot 131", () => {
+test("Celia is a collectible named Unique Light 5-cost 2/4 Unit with permanent slot 132", () => {
   const c = card(id);
   assert.ok(cards.includes(c));
   assert.deepEqual([c.type, c.element, c.cost, c.attack, c.hp, c.subtype], ["Unit", "Light", 5, 2, 4, "Alchemist Paladin"]);
   assert.equal(c.characterName, "Celia");
   assert.equal(copyLimit(id), 1);
-  assert.equal(catalogEntry(id).number, 131);
+  assert.equal(catalogEntry(id).number, 132);
   assert.deepEqual(c.identities, ["Human"]);
   assert.deepEqual(c.enter, { kind: "healWorkshop", amount: 2, recoverLatest: { cardType: "Item" } });
   assert.equal(c.blockWard, 1);

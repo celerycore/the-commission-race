@@ -1,11 +1,11 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.1";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.1";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.0";
-import { deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.1";
-import { rivalStep } from "./rival.mjs?v=1.5.1";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.0";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.2";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.2";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.2";
+import { deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, BASE_MANA_CAP, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.2";
+import { rivalStep } from "./rival.mjs?v=1.5.2";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.2";
 import { mechanics } from "./glossary.mjs?v=1.2.10";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.2.7";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.2.7";
@@ -60,7 +60,7 @@ let custom = readDecks();
 let draft = { id: null, name: "Workshop brew", cards: [], source: "rush", query: "", element: "", type: "", interruptOnly: false };
 let notice = "";
 let view = "duel";
-const gallery = { layout: "grid", query: "", element: "" };
+const gallery = { layout: "grid", query: "", element: "", gcOnly: false };
 const catalogDate = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 let game;
 let mode = "solo";
@@ -538,13 +538,27 @@ const recycleSources = new Map(cards.filter(c => c.onRecycle?.kind === "tokens")
   .map(c => [c.onRecycle.token, c.name]));
 
 function galleryEntries() {
-  const query = gallery.query.trim().toLowerCase().replace(/^#/, "");
-  return cardCatalog.filter(({ definition, number }) =>
-    (!gallery.element || definition.element === gallery.element) &&
-    (!query || definition.name.toLowerCase().includes(query) ||
-      recycleSources.get(definition.id)?.toLowerCase().includes(query) ||
-      catalogNumber(number) === query || String(number) === query ||
-      `${definition.commissionOnly ? "Grand Commission " : ""}${typeLabel(definition)} ${definition.subtype ?? ""} ${definition.identities?.join(" ") ?? ""}`.toLowerCase().includes(query)));
+  const normalize = text => text.toLowerCase().replaceAll("’", "'").replace(/\s+/g, " ").trim();
+  const query = normalize(gallery.query).replace(/^#/, "");
+  // Start at a word boundary so Rush doesn't also match Brush.
+  const matches = text => {
+    const value = normalize(text);
+    const start = value.indexOf(query);
+    if (start < 0) return false;
+    for (let i = start; i >= 0; i = value.indexOf(query, i + 1)) {
+      if (!i || !/[\p{L}\p{N}]/u.test(value[i - 1])) return true;
+    }
+    return false;
+  };
+  return cardCatalog.filter(({ definition, number }) => {
+    if (gallery.gcOnly && !definition.commissionOnly) return false;
+    if (gallery.element && definition.element !== gallery.element) return false;
+    if (!query) return true;
+    if (/^\d+$/.test(query)) return catalogNumber(number) === query || String(number) === query;
+    return [definition.name, recycleSources.get(definition.id), definition.rule,
+      `${definition.commissionOnly ? "Grand Commission " : ""}${typeLabel(definition)} ${definition.subtype ?? ""} ${definition.identities?.join(" ") ?? ""}`
+    ].some(text => text && matches(text));
+  });
 }
 
 function galleryCards(entries) {
@@ -581,12 +595,15 @@ function galleryView() {
     </header>
     <div class="filters gallery-filters">
       <label>Search cards<input type="search" id="gallery-search" value="${escape(gallery.query)}"
-        placeholder="Name, number, or type" autocomplete="off" aria-controls="gallery-results"></label>
+        placeholder="Name, #, type or effect" autocomplete="off" aria-controls="gallery-results"></label>
       <label>Affinity<select id="gallery-affinity" aria-controls="gallery-results">
         ${option("", "All affinities", gallery.element)}${affinityOptions.map((element) => option(element, element, gallery.element)).join("")}
       </select></label>
     </div>
-    <p id="gallery-count" class="muted" role="status"></p>
+    <div class="section-head">
+      <label class="interrupt-filter" title="Show only Grand Commission exclusives"><input id="gallery-gc" type="checkbox" aria-controls="gallery-results" ${gallery.gcOnly ? "checked" : ""}> GC only</label>
+      <p id="gallery-count" class="muted" role="status"></p>
+    </div>
     <div id="gallery-results"></div>
   </section>`;
 }
@@ -762,6 +779,7 @@ function heading() {
   if (game.phase === "interrupt") {
     return game.window.lane === "tactic-response" && card(game.window.queue[0]?.entry.id)?.type === "Item" ? "Item Response" : INTERRUPT_TITLES[game.window.lane];
   }
+  if (game.phase === "sound-depths" && game.depths?.findPotion) return "René · Verdant Witch";
   if(game.phase==="sound-depths"&&game.depths?.searchUnit)return "Elu · Guild Registry";
   return phaseTitle[game.phase];
 }
@@ -1263,6 +1281,16 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         break;
       }
       case "sound-depths":
+        if (game.depths.findPotion) {
+          const choices = depthChoices(game);
+          prompt = choices.length ? "Choose a Potion. The rest go to the bottom." : "No Potion found.";
+          controls = game.players[actor(game)].deck.slice(0, game.depths.count).map(({ id, uid }) =>
+            button("choose-depth-card", card(id).name, { value: uid, disabled: card(id).subtype !== "Potion" }) +
+            button("card-details", "ⓘ", { value: id, accessible: `Details for ${card(id).name}` })
+          ).join("");
+          if (!choices.length) controls += button("choose-depth-card", "Put all on bottom", { value: "0" });
+          break;
+        }
         prompt = game.depths.searchUnit ? "Search your deck: choose a Unit to reveal and add to your hand." : game.depths.selected === undefined ? "Choose a card to put into your hand."
           : "Choose which card goes above the other on the bottom of your deck.";
         controls = depthChoices(game).map(({ id, uid }) =>
@@ -1988,7 +2016,7 @@ function expireDecision() {
     case "attack": advance(() => lockAttacks(game, input.attackers)); break;
     case "block": advance(() => lockBlocks(game, input.blocks)); break;
     case "interrupt": advance(() => passInterrupt(game, "Time expired")); break;
-    case "sound-depths": advance(() => chooseDepthCard(game, depthChoices(game)[0].uid)); break;
+    case "sound-depths": advance(() => chooseDepthCard(game, depthChoices(game)[0]?.uid ?? 0)); break;
     case "thaw": advance(() => resolveThaw(game, thawTargets(game)[0])); break;
   }
 }
@@ -2255,7 +2283,10 @@ battleAction.addEventListener("change", (event) => {
 
 app.addEventListener("change", (event) => {
   const { id, value, dataset } = event.target;
-  if (id === "gallery-affinity") {
+  if (id === "gallery-gc") {
+    gallery.gcOnly = event.target.checked;
+    renderGalleryResults();
+  } else if (id === "gallery-affinity") {
     gallery.element = value;
     renderGalleryResults();
   } else if (dataset.setting) {

@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.0";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.2";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -509,13 +509,26 @@ function resolveThaw(game, target) {
 function depthChoices(game) {
   if (game.phase !== "sound-depths") return [];
   const { side, count, selected, searchUnit } = game.depths;
+  if (game.depths.findPotion) return game.players[side].deck.slice(0, count).filter(entry => card(entry.id).subtype === "Potion");
   if(searchUnit)return game.players[side].deck.filter(entry=>card(entry.id).type==="Unit");
   return game.players[side].deck.slice(0, count).filter(({ uid }) => uid !== selected);
 }
 
 function chooseDepthCard(game, uid) {
-  if (!depthChoices(game).some((entry) => entry.uid === uid)) return false;
+  const choices = depthChoices(game);
+  const noPotion = game.phase === "sound-depths" && game.depths.findPotion && !choices.length;
+  if (noPotion ? uid !== 0 : !choices.some(entry => entry.uid === uid)) return false;
   const { side, count, selected, resume, searchUnit } = game.depths;
+  if (game.depths.findPotion) {
+    const player = game.players[side];
+    const top = player.deck.splice(0, count);
+    if (!noPotion) putDeckCardInHand(game, player, top.splice(top.findIndex(entry => entry.uid === uid), 1)[0]);
+    player.deck.push(...top);
+    log(game, noPotion ? "René finds no Potion." : `${player.name} puts a Potion into hand with René.`);
+    delete game.depths;
+    resumeAfterThaw(game, resume);
+    return true;
+  }
   if(searchUnit){const player=game.players[side];const entry=player.deck.splice(player.deck.findIndex(e=>e.uid===uid),1)[0];putDeckCardInHand(game,player,entry);log(game,player.name+" reveals and adds "+card(entry.id).name+" to hand with Elu.");player.deck=shuffled(player.deck,game.random);delete game.depths;resumeAfterThaw(game,resume);return true;}
   if (selected === undefined && count === 3) {
     game.depths.selected = uid;
@@ -1033,9 +1046,20 @@ function effect(game, side, instruction, key = "", source, returns = []) {
     case "randomOtherDamage":
       randomDamage(game, game.players, amount, source, unit);
       break;
-    case "randomEnemyDamage":
-      randomDamage(game, [enemy], amount, source);
+    case "findPotion": {
+      const count = Math.min(amount, player.deck.length);
+      if (count) {
+        game.depths = { side, count, findPotion: true, resume: game.phase };
+        game.phase = "sound-depths";
+      }
       break;
+    }
+    case "randomEnemyDamage": {
+      const bonus = instruction.discardedItemBonus && player.discard.some(entry => card(entry.id).type === "Item")
+        ? instruction.discardedItemBonus : 0;
+      randomDamage(game, [enemy], amount + bonus, source);
+      break;
+    }
     case "heal":
     case "healWorkshop": {
       const recipient = kind === "healWorkshop" ? player : subject;

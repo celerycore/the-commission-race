@@ -21,7 +21,7 @@ function setup() {
 
 test("Tidal Insight is a Unique GC Water Interrupt gated by attunement even when free",()=>{
   const c=card(id);
-  assert.equal(catalogEntry(id).number,132);
+  assert.equal(catalogEntry(id).number,131);
   assert.ok(c.commissionOnly && c.interrupt && c.unique);
   assert.equal(c.type,"Tactic");
   assert.equal(c.element,"Water");

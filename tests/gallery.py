@@ -1,0 +1,51 @@
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from shutil import which
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1] / "dist"
+handler = partial(SimpleHTTPRequestHandler, directory=str(root))
+with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
+    Thread(target=server.serve_forever, daemon=True).start()
+    browser = pw.chromium.launch(executable_path=which("chromium"))
+    for width in (360, 1280):
+        page = browser.new_page(viewport=dict(width=width,height=800), is_mobile=width<600, has_touch=True)
+        page.set_default_timeout(5000)
+        page.goto(f"http://127.0.0.1:{server.server_port}/")
+        page.click("nav [data-value=gallery]:visible")
+        search = page.locator("#gallery-search")
+        results = page.locator("#gallery-results button")
+        for number, card_id in [("#131", "tidal-insight"), ("#132", "celia-ivory-vanguard")]:
+            search.fill(number)
+            assert results.count() == 1 and results.get_attribute("data-value") == card_id
+        for key, name in [("celia-ivory-vanguard", "Celia, Ivory Vanguard"), ("rene-verdant-witch", "René, Verdant Witch"), ("mira-golden-howitzer", "Mira, Golden Howitzer")]:
+            search.fill(name)
+            assert results.count() == 1
+            art = page.locator(f".gallery-card[data-value={key}] img[src*='{key}']")
+            art.evaluate("img => img.decode()")
+        search.fill("rUsH")
+        assert results.count() >= 10
+        assert all("Rush" in text for text in results.all_text_contents())
+        search.fill("before combat")
+        assert page.locator(".gallery-card[data-value=brass-charger]").count()
+        search.fill("")
+        page.check("#gallery-gc")
+        assert results.count() == 12
+        assert all("· GC" in text for text in results.all_text_contents())
+        search.fill("player draws 3")
+        page.select_option("#gallery-affinity", label="Water")
+        page.click('[data-action=gallery-layout][data-value=list]')
+        assert page.is_checked("#gallery-gc")
+        assert results.count() == 1 and results.get_attribute("data-value") == "tidal-insight"
+        page.select_option("#gallery-affinity", label="Fire")
+        assert results.count() == 0
+        search.fill("Cinder Runner")
+        assert results.count() == 0
+        page.uncheck("#gallery-gc")
+        assert results.count() == 1
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.close()
+    browser.close()
+    server.shutdown()

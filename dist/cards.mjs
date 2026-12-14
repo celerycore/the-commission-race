@@ -2,7 +2,7 @@
 const characterNames = Object.freeze({
   aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",
   shiori: "Shiori", riki: "Riki", edelweiss: "Edelweiss", "number-five": "Number Five",
-  celestine: "Sister Celestine", riona: "Riona", gart: "Gart", evelyne: "Evelyne", elysra: "Elysra", celia: "Celia",
+  celestine: "Sister Celestine", riona: "Riona", gart: "Gart", evelyne: "Evelyne", elysra: "Elysra", celia: "Celia", rene: "René", mira: "Mira",
 });
 
 export function namedCharacter(characterId) {
@@ -32,6 +32,7 @@ const unitIdentities = new Map([
   ["edelweiss", ["Human"]],
   ["riona", ["Human"]],
   ["celestine", ["Human"]],
+  ["rene-verdant-witch", ["Human"]], ["mira-golden-howitzer", ["Beastkin"]],
   ["celia-ivory-vanguard", ["Human"]],
   ["theocracy-initiate", ["Human"]],
   ["evelyne", ["Human"]],
@@ -397,8 +398,17 @@ const cards = [
     { interrupt: true, enter: { kind: "ward", amount: 2, target: "ally" } }),
   unit("celia-ivory-vanguard", "Celia, Ivory Vanguard", "Light", 5, 2, 4, "Alchemist Paladin",
     "On Deploy, heal your Workshop by 2 and return your most recently discarded Item to your hand.\nWhen this Unit blocks, it gains Ward 1 this turn.",
-    { ...namedCharacter("celia"), unique: true, enter: { kind: "healWorkshop", amount: 2, recoverLatest: { cardType: "Item" } }, blockWard: 1,
+    { ...namedCharacter("celia"), art: "./art/celia-ivory-vanguard.webp", unique: true, enter: { kind: "healWorkshop", amount: 2, recoverLatest: { cardType: "Item" } }, blockWard: 1,
       flavor: "For Her Majesty, and for those who stand behind me." }),
+  unit("rene-verdant-witch", "René, Verdant Witch", "Earth", 3, 1, 3, "Alchemist Mage",
+    "On Deploy, look at the top 3 cards of your deck. Put 1 Potion from among them into your hand, if able. Put the rest on the bottom of your deck in their original order.",
+    { ...namedCharacter("rene"), unique: true, art: "./art/rene-verdant-witch.webp", enter: { kind: "findPotion", amount: 3 },
+      flavor: "Every stone remembers what lies beneath it." }),
+  unit("mira-golden-howitzer", "Mira, Golden Howitzer", "Fire", 4, 3, 2, "Alchemist Gunner",
+    "On Deploy, deal 1 damage to a random rival Unit or the rival Workshop. Deal 2 instead if there is an Item in your discard pile.",
+    { ...namedCharacter("mira"), unique: true, art: "./art/mira-golden-howitzer.webp",
+      enter: { kind: "randomEnemyDamage", amount: 1, discardedItemBonus: 1 },
+      flavor: "Empty? There's still a spark in there!" }),
   unit("gart", "Gart Bernstein, Master Alchemist", "Dark", 4, 2, 4, "Alchemist",
     "On Deploy, return your most recently discarded Item to your hand.",
     { ...namedCharacter("gart"), art: "./art/gart-regular.webp",
