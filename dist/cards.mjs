@@ -63,12 +63,13 @@ const withRecycle = (definition, recycleCost, extraRule = "") => ({
 const rushRule = "Rush. Can attack this turn if deployed before combat.";
 const restlessRule = "Restless. This Unit can’t become Exhausted or be affected by Sleep.";
 
-const guildItem = (id, name, element, cost, kind, status, interrupt = false) => ({
+const guildItem = (id, name, element, cost, kind, status, interrupt = false) => withRecycle({
   id, name, element, type: "Item", cost, interrupt,
   rule: `Apply ${status} to any Unit.`,
+  art: `./art/${id}.webp`,
   flavor: "Capital Adventurers Guild",
   effect: { kind, amount: 0, target: "anyUnit" },
-});
+}, 1);
 
 const cards = [
   withRecycle({
@@ -93,8 +94,9 @@ const cards = [
   guildItem("incendiary-flask", "Incendiary Flask", "Fire", 2, "burn", "Burn"),
   guildItem("shock-capsule", "Shock Capsule", "Lightning", 2, "stun", "Stunned", true),
   guildItem("flash-bomb", "Flash Bomb", "Light", 1, "blind", "Blind", true),
-  { ...tactic("petrification", "Petrification", "Earth", 4, "Petrify any Unit.", "petrify", 0, "anyUnit"), art: "./art/petrification-regular.webp", specialArt: { chance: 0.01, path: "./art/petrification-special.webp" }, flavor: "Please remain where you are until the cleanup personnel arrive." },
-  tactic("sleep-evocation", "Sleep Evocation", "Dark", 3, "Put any Unit to Sleep.", "sleep", 0, "anyUnit"),
+  withRecycle({ ...tactic("petrification", "Petrification", "Earth", 4, "Petrify any Unit.", "petrify", 0, "anyUnit"), art: "./art/petrification-regular.webp", specialArt: { chance: 0.01, path: "./art/petrification-special.webp" }, flavor: "Please remain where you are until the cleanup personnel arrive." }, 1),
+  withRecycle({ ...tactic("sleep-evocation", "Sleep Evocation", "Dark", 3, "Put any Unit to Sleep.", "sleep", 0, "anyUnit"),
+    art: "./art/sleep-evocation.webp" }, 1),
   {
     id: "mandatory-break", name: "Mandatory Break", element: "Dark", type: "Tactic", cost: 4, interrupt: true,
     rule: "Exhaust target Unit. If that Unit is already Exhausted, apply Sleep to it instead. You may draw a card.",
