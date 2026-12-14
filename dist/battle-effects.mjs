@@ -1,4 +1,4 @@
-import { playSound } from "./sound.mjs?v=1.2.7";
+import { playSound } from "./sound.mjs?v=1.5.5";
 
 // All cues live inside the arena. The decision clock stays paused until
 // advance() has finished this replay, including when motion is reduced.

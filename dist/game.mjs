@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.3";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.5";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -282,6 +282,28 @@ function grantWard(game, recipient, amount, source) {
   const name = recipient.uid === undefined ? recipient.name : card(recipient.id).name;
   log(game, `${source.name} gives Ward ${amount} to ${name}.`);
   battleEffect(game, recipient, source, `+${amount} Ward`);
+}
+
+const statusLabels = {
+  burnTurns: "Burn", sleepTurns: "Sleep", confusedUntil: "Confuse", stunnedUntil: "Stun",
+  blinded: "Blind", petrified: "Petrify", soaked: "Soaked", frozenUntil: "Freeze",
+};
+
+export function removableStatuses(unit) {
+  // Absolute Zero prevents thawing. A newly applied Burn or Sleep starts at zero.
+  return Object.keys(statusLabels).filter(field => unit[field] != null && unit[field] !== false &&
+    !(field === "frozenUntil" && unit.thawLocked));
+}
+
+function cleanseStatus(game, side, unit, source) {
+  const choices = removableStatuses(unit);
+  if (!choices.length) return;
+  const field = choices.length === 1 ? choices[0] : choices[Math.floor(game.random() * choices.length)];
+  delete unit[field];
+  const label = statusLabels[field];
+  log(game, `${source.name} removes ${label} from ${card(unit.id).name}.`);
+  battleEffect(game, unit, source, `${label} removed`);
+  if (field === "frozenUntil") triggerOnThaw(game, side, unit);
 }
 
 function clearOverriddenStatuses(unit) {
@@ -605,6 +627,7 @@ function gainAffinity(game, side, element) {
   const { affinities } = game.players[side];
   if (!ELEMENTS.includes(element) || affinities.includes(element)) return false;
   affinities.push(element);
+  game.battleEffects?.push({ kind: "attunement", side, element });
   log(game, `${name(game, side)} attunes ${element}.`);
   return true;
 }
@@ -631,6 +654,7 @@ function attune(game, choice) {
     const amount = manaBoostAmount(player);
     if (amount === 0) return false;
     player.manaBoosts++;
+    game.battleEffects?.push({ kind: "attunement", side: game.active, amount, capacity: player.capacity + amount });
     player.capacity += amount;
     player.mana += amount;
     log(game, `${player.name} gains ${amount} mana and raises capacity to ${player.capacity}.`);
@@ -1071,6 +1095,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       battleEffect(game, recipient, source, recipient.hp > previous ? `+${recipient.hp - previous} HP` : "Already at full HP");
       if (instruction.recoverLatest) effect(game, side, { ...instruction.recoverLatest, kind: "recoverLatest" }, "", source);
       if (instruction.afterHeal) effect(game, side, instruction.afterHeal, key, source);
+      if (instruction.cleanse && unit) cleanseStatus(game, found.side, unit, source);
       break;
     }
     case "velmiraSupport": {
@@ -1335,14 +1360,7 @@ function resolveCard(game, side, entry, definition, target, returns = [], mode) 
     const bearer = findUnit(game, Number(target.slice(1))).unit;
     bearer.items.push({ ...entry, owner: side });
     if (definition.statusImmune) {
-      const frozen = isFrozen(bearer);
-      clearOverriddenStatuses(bearer);
-      delete bearer.petrified;
-      delete bearer.sleepTurns;
-      delete bearer.frozenUntil;
-      delete bearer.thawLocked;
-      if (frozen) triggerOnThaw(game, side, bearer);
-      battleEffect(game, bearer, definition, "Status immune");
+      battleEffect(game, bearer, definition, "New statuses blocked");
     }
     if (definition.hpBonus) bearer.hp = definition.healOnAttach ? maxHp(bearer) : bearer.hp + definition.hpBonus;
     battleEffect(game, bearer, definition, definition.type === "Tactic" ? "Enchant attached" : "Item attached");

@@ -1,14 +1,14 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.3";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.3";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.3";
-import { deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.3";
-import { rivalStep } from "./rival.mjs?v=1.5.3";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.3";
-import { mechanics } from "./glossary.mjs?v=1.2.10";
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.2.7";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.2.7";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.5";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.5";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.5";
+import { deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.5";
+import { rivalStep } from "./rival.mjs?v=1.5.5";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.5";
+import { mechanics } from "./glossary.mjs?v=1.5.5";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.5";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.5";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -352,7 +352,7 @@ function cardExplanation(definition) {
   if (definition.exhaustMana) notes.push("Use Exhaust Elf in the mana panel while Rosewood Elf is ready and no longer New.");
   if (definition.auto) notes.push("Auto Ward protects this Unit at the start of your first Deployment each turn.");
   if (definition.statusImmune) {
-    notes.push("Ribbon clears existing statuses and blocks all eight statuses while attached. It grants Ward 1 at the start of your first Deployment each turn. Exhaustion and attached effects still apply.");
+    notes.push("Ribbon prevents new statuses while attached. It does not cure existing statuses. It grants Ward 1 at the start of your first Deployment each turn. Exhaustion and attached effects still apply.");
   }
   if (definition.token) {
     notes.push("This Unit is created by an effect and disappears when it leaves the field.");
@@ -1654,6 +1654,31 @@ async function replayRecycle(side, discarded, drawn, fatigue) {
 
 // The rival has no visible hand rail. Give their draw public endpoints and
 // render only card backs. The local player sees their actual draws in order.
+async function showAttunement(arena, { side, element, amount, capacity }, viewerSide) {
+  const rival = side !== viewerSide;
+  const owner = mode === "local" ? nameOf(side) : rival ? "Rival" : "You";
+  const action = element ? `${element} attuned` : `+${amount} Mana`;
+  const detail = element ? "" : `Capacity now ${capacity}`;
+  const layer = document.createElement("div");
+  layer.className = "attune-cue";
+  layer.dataset.owner = rival ? "rival" : "self";
+  layer.innerHTML = `<div class="attune-banner">
+    <div class="attune-orb affinity-state ${element ? elementClass(element) : "mana-rise"}">
+      ${element ? mark(element, { iconOnly: true }) : "+" + amount}
+    </div>
+    <div><small>${escape(owner)}</small><strong>${action}</strong>${element ? "" : `<span>${detail}</span>`}</div>
+  </div>`;
+  arena.closest(".sunset").append(layer);
+  try {
+    effectAnnouncement.textContent = `${owner}. ${action}. ${detail}.`;
+    if (rival) playSound("rivalChime");
+    playSound(element ? "attune" : "manaRise");
+    await new Promise(resolve => setTimeout(resolve, rival ? 1450 : 950));
+  } finally {
+    layer.remove();
+  }
+}
+
 async function tidalDraw(arena, step, side) {
   const { recipient, count, missed } = step.tidal;
   const mine = recipient === side;
@@ -1782,6 +1807,12 @@ function cardReveal(arena, step, side) {
   else if (kind === "windBlade") detail = "Attach to the allied Unit for +1 ATK.";
   else if (kind === "radiantBarrier") detail = "Blind the attacker. Its blocker gains Ward 1 this turn.";
   else if (kind === "soundDepths") detail = "Pick one of the top three cards. Put the rest on the bottom.";
+  else if (definition.statusImmune) detail = "Auto Ward 1 · Blocks new statuses. Existing statuses remain.";
+  else if (definition.effect?.cleanse) {
+    const { amount, afterHeal } = definition.effect;
+    const bonus = afterHeal.kind === "ward" ? "Ward 2" : afterHeal.kind === "draw" ? "Draw 1" : "+1 ATK";
+    detail = `Heal ${amount} · ${bonus} · Remove 1 random unprotected status.`;
+  }
   else if (kind === "tokens") {
     const token = card(definition.effect.token ?? "clay");
     detail = `Deploy ${definition.effect.amount} × ${token.name} (${token.attack}/${token.hp})`;
@@ -1829,7 +1860,9 @@ function advance(change, recycleUid) {
     const drawIndex = effects.findIndex(event => event.kind === "tidalDraw");
     const tidal = drawIndex < 0 ? null : effects.splice(drawIndex, 1)[0];
     if (tidal?.recipient === side && tidal.count) tidal.faces = player.hand.slice(-tidal.count);
-    steps.push({ stage, move, tidal, sides, hit, hitPreview, reveal, order, effects: effects.splice(0) });
+    const attunements = effects.filter(event => event.kind === "attunement");
+    for (const cue of attunements) effects.splice(effects.indexOf(cue), 1);
+    steps.push({ stage, move, attunements, tidal, sides, hit, hitPreview, reveal, order, effects: effects.splice(0) });
   };
   game.battleEffects = effects;
   game.onBattleStep = captureStep;
@@ -1896,6 +1929,8 @@ function advance(change, recycleUid) {
     let summary = "";
     for (const step of steps) {
       const { stage, move, hit } = step;
+      for (const cue of step.attunements) await showAttunement(arena, cue, side);
+      if (!move && !step.effects.length && !step.tidal && step.attunements.length) continue;
       if (stage === "Canceled") playSound("dispel");
       if (stage === "Interrupt queued") playSound("queue");
       const updateBoard = () => {

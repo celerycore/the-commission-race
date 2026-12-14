@@ -1,0 +1,59 @@
+"""Attunement and capacity cues for both players, with audio and reduced motion."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from shutil import which
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+
+dist = Path(__file__).resolve().parents[1] / "dist"
+handler = partial(SimpleHTTPRequestHandler, directory=str(dist))
+with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
+    Thread(target=server.serve_forever, daemon=True).start()
+    browser = pw.chromium.launch(executable_path=which("chromium"))
+    url = f"http://127.0.0.1:{server.server_port}/"
+    for mobile in (True, False):
+        page = browser.new_page(viewport=dict(width=360,height=690) if mobile else dict(width=1280,height=800),
+                                is_mobile=mobile, has_touch=True, reduced_motion="no-preference")
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.set_default_timeout(15000)
+        page.goto(url)
+        page.add_init_script("""localStorage.setItem('metarikor-sound','on');
+          window.notes=[];
+          const set=AudioParam.prototype.setValueAtTime;
+          AudioParam.prototype.setValueAtTime=function(value,time){
+            window.notes.push(value); return set.call(this,value,time);
+          };""")
+        for side, mana in [(0,False),(1,True),(0,True),(1,False)]:
+            page.evaluate("""async ([side,mana])=>{
+              const c=await import("./commission.mjs?v=1.5.5");
+              const r=c.beginRun("rush");
+              c.faceOpponent(r,c.routes(r)[0]);
+              const g=r.duel, p=g.players[side];
+              g.active=side; g.turn=3; g.phase="attune";
+              p.capacity=p.mana=3; p.manaBoosts=0; p.hand=[];
+              p.affinities=["Water","Earth","Wind","Ice","Lightning","Dark","Light"];
+              if(mana && side) p.affinities.push("Fire");
+              localStorage.setItem(c.SAVE_KEY,c.serializeRun(r));
+            }""",[side,mana])
+            page.emulate_media(reduced_motion="reduce" if not mobile else "no-preference")
+            page.reload()
+            page.tap("nav [data-value=commission]")
+            page.tap("[data-action=gc-resume]")
+            if not side:
+                page.tap('[data-action=attune][data-value='+('mana' if mana else 'Fire')+']')
+            cue=page.locator(".attune-cue")
+            cue.wait_for()
+            assert cue.get_attribute("data-owner")==("rival" if side else "self")
+            assert ("+1 Mana" if mana else "Fire attuned") in cue.text_content()
+            assert cue.evaluate("el=>el.getAnimations({subtree:true}).length>0")==mobile
+            page.wait_for_function("n=>window.notes.includes(n)",arg=1175 if mana else 1046)
+            if side:
+                assert page.evaluate("notes.includes(294)")
+            cue.wait_for(state="detached")
+            assert not errors, errors
+        page.close()
+    browser.close()
+    server.shutdown()

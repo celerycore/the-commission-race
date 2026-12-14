@@ -1,5 +1,5 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.5.3";
-import { deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.5.3";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.5.5";
+import { removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.5.5";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -93,7 +93,8 @@ function rateEffect(game, side, option, key, returns = []) {
       const extra = follow?.kind === "draw" ? (mine.deck.length ? 1.6 : -mine.fatigue - 1)
         : follow?.kind === "ward" ? follow.amount * (involved ? 0.8 : 0.4)
         : follow?.kind === "boost" ? follow.amount * (target && !target.exhausted ? 1.2 : 0.2) : 0;
-      return healValue + extra;
+      const cleanse = instruction.cleanse && target && removableStatuses(target).length ? 2 : 0;
+      return healValue + extra + cleanse;
     }
     case "protectWorkshop": {
       const lead = game.window?.queue[0];
@@ -158,9 +159,7 @@ function rateEffect(game, side, option, key, returns = []) {
     case "attach": {
       const { hpBonus, onBearerLeaveDamage, preventsCombat } = option.definition;
       if (option.definition.statusImmune) {
-        const impaired = isShatterable(target) || target.sleepTurns != null || target.burnTurns != null ||
-          target.confusedUntil != null || target.stunnedUntil != null || target.blinded;
-        return 2 + card(target.id).attack * 0.45 + target.hp * 0.2 + (impaired ? 4 : 0);
+        return 2 + card(target.id).attack * 0.45 + target.hp * 0.2;
       }
       if (preventsCombat) {
         if (mine.board.includes(target) || isBound(target)) return 0;

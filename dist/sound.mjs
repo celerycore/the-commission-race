@@ -1,6 +1,17 @@
 const preferenceKey = "metarikor-sound";
 const volume = 0.32;
 const cues = {
+  attune: [
+    { shape: "sine", from: 392, to: 523, duration: .26, level: .28 },
+    { shape: "triangle", from: 784, duration: .38, level: .18, delay: .11 },
+    { shape: "sine", from: 1046, duration: .55, level: .19, delay: .22 },
+  ],
+  manaRise: [
+    { shape: "triangle", from: 196, to: 587, duration: .29, level: .26 },
+    { shape: "sine", from: 880, duration: .28, level: .24, delay: .18 },
+    { shape: "sine", from: 1175, duration: .42, level: .19, delay: .31 },
+  ],
+  rivalChime: [{ shape: "triangle", from: 294, to: 147, duration: .38, level: .32 }],
   dice: [
     { shape: "noise", from: 3200, to: 900, duration: .055, level: .20 },
     { shape: "noise", from: 2500, to: 720, duration: .055, level: .26, delay: .13 },

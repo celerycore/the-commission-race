@@ -37,3 +37,48 @@ for(const [name,cost,heal,ward,draw,boost] of specs){
     assert.equal(unit.items.length,0);
   });
 }
+
+function treat(color, statuses, roll = 0, id = "adept") {
+  const game = newGame(presets.slice(0,2).map(p=>p.cards), { first:0, random:()=>.5 });
+  game.turn = 5;
+  game.phase = "deploy";
+  game.random = () => roll;
+  const [owner, foe] = game.players;
+  owner.mana = 6;
+  foe.hand = [];
+  const unit = { id, uid:++game.seq, hp:card(id).hp, ward:0, boost:0, items:[], exhausted:true, ...statuses };
+  owner.board = [unit];
+  owner.hand = [{ id:color+"-recovery-potion", uid:++game.seq }];
+  assert.ok(play(game, owner.hand[0].uid, unitKey(unit.uid)));
+  while (game.phase === "interrupt") passInterrupt(game);
+  assert.equal(unit.exhausted, true);
+  return { game, unit };
+}
+
+for (const [color] of specs) test(color+" removes exactly one random status even at full HP", () => {
+  const statuses = { burnTurns:0, blinded:true };
+  const first = treat(color, statuses, 0).unit;
+  const last = treat(color, statuses, .99).unit;
+  assert.equal(first.burnTurns, undefined);
+  assert.equal(first.blinded, true);
+  assert.equal(last.burnTurns, 0);
+  assert.equal(last.blinded, undefined);
+});
+
+test("Potions clear each status type, respect Absolute Zero and trigger On Thaw", () => {
+  for (const [field,value] of Object.entries({sleepTurns:0, confusedUntil:6, stunnedUntil:7, petrified:true, soaked:2, frozenUntil:7})) {
+    assert.equal(treat("golden", {[field]:value}).unit[field], undefined);
+  }
+  const locked = treat("golden", {thawLocked:true, frozenUntil:7, sleepTurns:0}).unit;
+  assert.ok(locked.thawLocked && locked.frozenUntil);
+  assert.equal(locked.sleepTurns, undefined);
+  const {game} = treat("golden", {frozenUntil:7}, 0, "number-five");
+  assert.equal(game.players[0].hand.length, 1);
+});
+
+test("a locked Freeze alone survives treatment without suppressing Ward", () => {
+  const {unit,game} = treat("golden", {thawLocked:true}, 0, "number-five");
+  assert.equal(unit.thawLocked,true);
+  assert.equal(unit.ward,2);
+  assert.equal(game.players[0].hand.length,0);
+});

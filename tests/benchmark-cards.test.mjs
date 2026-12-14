@@ -82,7 +82,7 @@ test("rivals carry recruitable cards without losing their required singles or ex
   assert.deepEqual(found,new Set(ids));
 });
 
-test("Ribbon clears all eight statuses, protects only its bearer and grants Auto Ward at first Deployment", () => {
+test("Ribbon preserves existing statuses, protects only its bearer and grants Auto Ward at first Deployment", () => {
   for (const field of fields) {
     const g = duel();
     const u = unit(g,0,"runner",{ [field]: 1, exhausted: true });
@@ -93,10 +93,10 @@ test("Ribbon clears all eight statuses, protects only its bearer and grants Auto
     assert.ok(play(g,ribbon.uid,unitKey(u.uid)));
     assert.ok(passInterrupt(g));
     assert.equal(g.players[0].mana,10);
-    assert.equal(u[field],undefined);
+    assert.equal(u[field],1);
     assert.equal(u.ward,0);
     assert.ok(u.exhausted);
-    assert.equal(power(u,g),1);
+    assert.equal(power(u,g),field === "blinded" ? 0 : 1);
     for (const status of statuses) {
       assert.equal(statusCanAffect(status,u),false,status);
       assert.equal(statusCanAffect(status,foe),true,status);
@@ -127,7 +127,7 @@ test("Ribbon resists targeted, triggered and mass statuses, including Freeze und
   assert.ok(isFrozen(neighbor));
   g.active = 0;
   cast(g,"ribbon",unitKey(neighbor.uid));
-  assert.equal(isFrozen(neighbor),false);
+  assert.equal(isFrozen(neighbor),true, "Ribbon cannot thaw an already locked Unit");
   cast(g,"runner");
   assert.equal(isFrozen(g.players[0].board.at(-1)),true);
 });
@@ -265,10 +265,10 @@ test("rivals cancel Missile with Void Screen and save ineffective Ward effects",
   }
 });
 
-test("rivals free a sleeping attacker, skip futile statuses and time Rally Horn before attacks", () => {
+test("rivals use Ribbon for prevention, skip futile statuses and time Rally Horn before attacks", () => {
   const g = duel(true);
-  const target = unit(g,0,"runner",{sleepTurns:1});
-  unit(g,0,"automaton");
+  const sleeper = unit(g,0,"runner",{sleepTurns:1});
+  const target = unit(g,0,"automaton");
   hand(g,0,"ribbon");
   assert.ok(rivalStep(g));
   assert.equal(g.window.queue[0].target,unitKey(target.uid));
@@ -276,7 +276,8 @@ test("rivals free a sleeping attacker, skip futile statuses and time Rally Horn 
   hand(g,0,"rally-horn");
   assert.ok(rivalStep(g));
   passEmptyInterrupts(g);
-  assert.equal(power(target,g),2);
+  assert.equal(power(target,g),5);
+  assert.equal(sleeper.sleepTurns,1);
   g.players[0].board = [target];
   g.active = 1;
   for (const id of ["stasis","petrification","absolute-zero","disorientation-powder","rally-horn"]) hand(g,1,id);

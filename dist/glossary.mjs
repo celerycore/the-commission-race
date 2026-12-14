@@ -68,7 +68,7 @@ const mechanics = [
   ["Sleep", "Restless Units are immune to Sleep. A Sleeping Unit cannot attack or block and can be sacrificed. At the end of its controller’s turns, the D6 results needed to wake are 6, 5–6, 4–6 and 3–6. It wakes automatically on the fifth turn. Reapplying Sleep restarts recovery. Lightning damage is prevented and wakes the Unit. Soaked also wakes it."],
   ["Soaked", "Each application adds one counter. At turn end, remove one if the Unit attacked or blocked. Soaked cannot affect Frozen Units. Soaked prevents Burn, Sleep and Petrify. On a Burning or Petrified Unit it removes that status without adding a counter."],
   ["Stunned", "The next attack or block attempt fails and clears Stunned. If unused, Stunned expires at the end of the Unit controller’s next turn. Reapplying it refreshes the duration. A Stunned Unit can be sacrificed."],
-  ["Status immunity", "Ribbon clears Blind, Burn, Confuse, Frozen, Petrify, Sleep, Soaked and Stunned when attached. Its bearer cannot gain those statuses while it is attached. Exhaustion, damage and other card effects still apply."],
+  ["Status immunity", "Ribbon prevents new applications of Blind, Burn, Confuse, Frozen, Petrify, Sleep, Soaked and Stunned. Existing statuses continue normally. Exhaustion, damage and other card effects still apply."],
   ["Subtype", "A descriptor such as Slime on a Unit, Potion on an Item, or Evocation on a Tactic. It appears beside the card type."],
   ["Supertype", "An additional classification shown before the card type, such as Token, Interrupt, or Unique."],
   ["Tactic", "A one-time effect card that goes to discard after resolving. Deploy it during either Deployment phase. If it has Interrupt, you can also queue it in an Interrupt window."],
