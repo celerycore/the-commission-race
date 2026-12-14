@@ -4,7 +4,7 @@ import { card, ELEMENTS, presets } from "../dist/cards.mjs";
 import { catalogEntry } from "../dist/card-catalog.mjs";
 import {
   attune, eligibleAttackers, eligibleBlockers, isFrozen, lockAttacks, lockBlocks, lockDeployment,
-  newGame, passInterrupt, play, playable, power, unitKey,
+  newGame, passInterrupt, play, playable, power, resolveThaw, unitKey,
 } from "../dist/game.mjs";
 import { rivalStep } from "../dist/rival.mjs";
 
@@ -266,4 +266,39 @@ test("The rival chooses Soaked to cure its Petrified Unit and catalog IDs remain
   for (const [index, id] of ids.entries()) assert.equal(catalogEntry(id).number, index + 95);
   assert.equal(card("disorientation-powder").interrupt, true);
   assert.equal(card("incendiary-flask").interrupt, false);
+});
+
+test("Burn thaws Number Five and resolves On Thaw once for its controller", () => {
+  const game = duel();
+  const slime = put(game, 1, "number-five");
+  const rival = put(game, 0, "automaton");
+  cast(game, "stasis", slime);
+  cast(game, "incendiary-flask", slime);
+  assert.equal(isFrozen(slime), false);
+  assert.equal(slime.burnTurns, undefined);
+  assert.equal(slime.hp, 5);
+  assert.equal(game.phase, "thaw");
+  assert.ok(resolveThaw(game, unitKey(rival.uid)));
+  assert.ok(isFrozen(rival));
+  assert.equal(game.players[1].hand.length, 1);
+  assert.equal(game.phase, "deploy");
+  cast(game, "incendiary-flask", slime);
+  assert.equal(slime.burnTurns, 0);
+});
+
+test("Absolute Zero and Ribbon each stop Burn from thawing Number Five", () => {
+  for (const lock of [true, false]) {
+    const game = duel();
+    const slime = put(game, 1, "number-five");
+    if (lock) cast(game, "absolute-zero", "");
+    else {
+      cast(game, "stasis", slime);
+      slime.items.push({ id: "ribbon", uid: ++game.seq });
+    }
+    cast(game, "incendiary-flask", slime);
+    assert.ok(isFrozen(slime));
+    assert.equal(slime.burnTurns, undefined);
+    assert.equal(game.players[1].hand.length, 0);
+    assert.equal(game.thaws.length, 0);
+  }
 });

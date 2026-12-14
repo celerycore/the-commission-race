@@ -1,5 +1,5 @@
 import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.5.6";
-import { removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.5.7";
+import { removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.5.8";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -210,6 +210,10 @@ function rateEffect(game, side, option, key, returns = []) {
     case "petrify":
     case "confuse":
     case "stun": {
+      if (kind === "burn" && isFrozen(target)) {
+        if (!mine.board.includes(target) || !statusCanAffect(kind, target)) return 0;
+        return card(target.id).onThaw ? 5 : isBound(target) || target.sleepTurns != null ? 0 : 1 + power(target, game) / 2;
+      }
       if (!enemy.board.includes(target) || !statusCanAffect(kind, target)) return 0;
       const attack = power(target, game);
       if (kind === "burn") return target.sleepTurns != null ? 0 : target.hp <= 1 ? 4 + attack : 1.5 + attack / 4;

@@ -345,7 +345,7 @@ function statusCanAffect(kind, unit) {
     case "freeze": return true;
     case "petrify": return !unit.petrified && !unit.soaked;
     case "soak": return !frozen;
-    case "burn": return !frozen && !unit.petrified && !unit.soaked && unit.burnTurns == null;
+    case "burn": return frozen ? !unit.thawLocked : !unit.petrified && !unit.soaked && unit.burnTurns == null;
     case "sleep": return !card(unit.id)?.restless && !unit.petrified && !unit.soaked && unit.burnTurns == null;
     case "confuse": return !frozen && !unit.petrified && unit.sleepTurns == null &&
       unit.stunnedUntil == null && unit.confusedUntil == null;
@@ -358,6 +358,13 @@ function statusCanAffect(kind, unit) {
 function applyStatus(game, kind, unit, owner, source) {
   if (!unit) return;
   const unitName = card(unit.id).name;
+  if (kind === "burn" && isFrozen(unit) && !statusImmune(unit)) {
+    const reaction = fireThawReaction(unit);
+    if (reaction === "Thawed") thawFromFire(game, unit);
+    log(game, `${unitName} · ${reaction}. Burn does not apply.`, "impact");
+    battleEffect(game, unit, source, reaction);
+    return;
+  }
   if (!statusCanAffect(kind, unit)) {
     if (ribbonPrevention(game, unit, kind)) return;
     log(game, `${source.name} has no status effect on ${unitName}.`);
@@ -416,9 +423,18 @@ function applyStatus(game, kind, unit, owner, source) {
   battleEffect(game, unit, source, label);
 }
 
+function fireThawReaction(unit) {
+  return unit.thawLocked ? "Thaw locked" : "Thawed";
+}
+
+function thawFromFire(game, unit) {
+  delete unit.frozenUntil;
+  triggerOnThaw(game, findUnit(game, unit.uid).side, unit);
+}
+
 function damageReaction(target, amount, source, strike) {
   if (amount <= 0) return;
-  if (isFrozen(target) && source?.element === "Fire") return target.thawLocked ? "Thaw locked" : "Thawed";
+  if (isFrozen(target) && source?.element === "Fire") return fireThawReaction(target);
   if (source?.element === "Lightning") {
     if (target.petrified) return "Lightning immunity";
     if (target.sleepTurns != null) return "Woke up";
@@ -447,8 +463,7 @@ function hitWithCard(game, target, amount, source, strike) {
   const reaction = !source.unpreventable && damageReaction(target, amount, source, strike);
   if (reaction) {
     if (reaction === "Thawed") {
-      delete target.frozenUntil;
-      triggerOnThaw(game, findUnit(game, target.uid).side, target);
+      thawFromFire(game, target);
     } else if (reaction === "Woke up") delete target.sleepTurns;
     else if (reaction === "Burn extinguished") delete target.burnTurns;
     log(game, `${card(target.id).name} · ${reaction}. ${source.name} deals no damage.`, "impact");
