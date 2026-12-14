@@ -493,7 +493,8 @@ const commissionCards = [
   }, 1),
   unit("rosewood-elf", "Rosewood Elf", "Earth", 2, 1, 1, "Druid",
     "During either Deployment or an Interrupt, you may Exhaust this Unit to gain 1 Usable Mana for that phase or step. You can’t use this ability while New.",
-    { unique: true, exhaustMana: 1 }),
+    { unique: true, exhaustMana: 1, art: "./art/rosewood-elf-regular.webp",
+      specialArt: { chance: 0.01, path: "./art/rosewood-elf-special.webp" } }),
   unit("elysra", "Elysra, Dungeon Guide", "Wind", 3, 2, 2, "Scout",
     "Anti-Air. Auto Ward 1. During either Deployment or an Interrupt, you may Delete this card from your hand. On Delete from hand, gain 1 Usable Mana for that phase or step.",
     { ...namedCharacter("elysra"), unique: true, interrupt: true, antiAir: true,
@@ -565,7 +566,7 @@ const presets = [
     ]),
   },
   {
-    id: "rush", name: "Cinerosa Rush", role: "Aggro",
+    id: "rush", name: "Emberwind Rush", role: "Aggro",
     plan: "Deploy cheap Rush Units and turn open lanes into damage. Use Aelune to recover a spent Tactic.",
     cards: expand([["runner",2],["duelist",2],["aelune",2],["volley",2],["snap",2],["windrunner",2],["flanking-courier",1],["dungeon-survivor",1],["last-light-courier",1],["glider",2],["strider",1],["tailwind",1],["slipstream",2]]),
   },
