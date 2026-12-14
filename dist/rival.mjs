@@ -1,5 +1,5 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.5.0";
-import { deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.5.1";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.5.2";
+import { deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.5.2";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -86,9 +86,15 @@ function rateEffect(game, side, option, key, returns = []) {
       const drawValue = mine.deck.length ? 1.6 : -mine.fatigue - 1;
       return boardLoss(enemy.board) - boardLoss(mine.board, returns) + drawValue;
     }
-    case "heal":
-      return target ? Math.min(amount, maxHp(target) - target.hp) * (involved ? 1.1 : 0.7)
+    case "heal": {
+      const healValue = target ? Math.min(amount, maxHp(target) - target.hp) * (involved ? 1.1 : 0.7)
         : Math.min(amount, 20 - mine.hp) * (mine.hp <= 8 ? 1.5 : 0.6);
+      const follow = instruction.afterHeal;
+      const extra = follow?.kind === "draw" ? (mine.deck.length ? 1.6 : -mine.fatigue - 1)
+        : follow?.kind === "ward" ? follow.amount * (involved ? 0.8 : 0.4)
+        : follow?.kind === "boost" ? follow.amount * (target && !target.exhausted ? 1.2 : 0.2) : 0;
+      return healValue + extra;
+    }
     case "protectWorkshop": {
       const lead = game.window?.queue[0];
       const direct = lead?.target === workshopKey(side) &&
