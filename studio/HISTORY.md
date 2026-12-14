@@ -102,3 +102,9 @@ Celery requested portrait slots and stable panels. [Candidate 7434a08](https://g
 ## Production release · b7880e5
 
 Celery approved updating main and publishing the mobile layout and drag controls. Main advanced from 2b14458 to b7880e5. [Release validation and deployment](https://github.com/celerycore/the-commission-race/actions/runs/49087826132) passed. Live CSS and UI JavaScript matched the release over verified HTTPS. Isolated Chromium with browser certificate checks disabled passed touch and mouse tests for valid and rejected Unit and Workshop drops. Physical phones remain untested.
+
+## 2026-12-14 — UI update
+
+Celery authorized syncing main 092d68d to public ChatGPT Sites version 69 and Vercel dpl_A8yZkMPV67MXE8Zweoip6T3xyJzD. The Vercel deployment uses static output to skip an unavailable npm build. Published https://celery.moe/changelog.html#commission-race-ui-update via dpl_CgjBsv6vtop78n61gnHLwaRehGws.
+
+184 tests passed. All 17 top-level files matched on each host over HTTPS. Mobile Chromium at 390 × 844 selected Alchemist Trio on both and found the changelog via search. Browser checks ignored local certificate errors. HTTPS file comparisons used normal certificate validation.
