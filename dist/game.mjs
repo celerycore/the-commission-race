@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.3.1";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.3.2";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -1043,6 +1043,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       if (criticalWard && previous <= criticalWard.maxHp) grantWard(game, recipient, criticalWard.amount, source);
       recipient.hp = Math.min(kind === "heal" && unit ? maxHp(unit) : (recipient.maxHP??START_HP), recipient.hp + amount);
       battleEffect(game, recipient, source, recipient.hp > previous ? `+${recipient.hp - previous} HP` : "Already at full HP");
+      if (instruction.recoverLatest) effect(game, side, { ...instruction.recoverLatest, kind: "recoverLatest" }, "", source);
       break;
     }
     case "velmiraSupport": {
