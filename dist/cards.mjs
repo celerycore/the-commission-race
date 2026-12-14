@@ -447,6 +447,21 @@ const cards = [
   },
   interruptTactic("void", "Void Screen", "Dark", 2,
     "Choose one. Cancel a pending rival Tactic or Interrupt, or Remove a random rival Unit.", "cancelOrRemove", 0, "cancelOrRemove"),
+  { id: "golden-recovery-potion", name: "Golden Recovery Potion", element: ELEMENTLESS, type: "Item", subtype: "Potion", cost: 3,
+    rule: "Heal target allied Unit by 3 and give it Ward 2 this turn. Then discard this Item.",
+    effect: { kind: "heal", amount: 3, target: "allyUnit", afterHeal: {"kind":"ward","amount":2} },
+    art: "./art/golden-recovery-potion-regular.webp", fallbackArt: "./art/golden-recovery-potion-placeholder.svg",
+    specialArt: { chance: 0.01, path: "./art/golden-recovery-potion-special.webp" }, flavor: "Recovery is only half the preparation. Surviving the next blow is the other half." },
+  { id: "verdant-recovery-potion", name: "Verdant Recovery Potion", element: ELEMENTLESS, type: "Item", subtype: "Potion", cost: 3,
+    rule: "Heal target allied Unit by 2. Draw a card. Then discard this Item.",
+    effect: { kind: "heal", amount: 2, target: "allyUnit", afterHeal: {"kind":"draw","amount":1} },
+    art: "./art/verdant-recovery-potion-regular.webp", fallbackArt: "./art/verdant-recovery-potion-placeholder.svg",
+    specialArt: { chance: 0.01, path: "./art/verdant-recovery-potion-special.webp" }, flavor: "It restores your concentration. Unfortunately, it doesn't replace sleep." },
+  { id: "crimson-recovery-potion", name: "Crimson Recovery Potion", element: ELEMENTLESS, type: "Item", subtype: "Potion", cost: 2,
+    rule: "Heal target allied Unit by 2. That Unit gains +1 ATK until the end of this turn. Then discard this Item.",
+    effect: { kind: "heal", amount: 2, target: "allyUnit", afterHeal: {"kind":"boost","amount":1} },
+    art: "./art/crimson-recovery-potion-regular.webp", fallbackArt: "./art/crimson-recovery-potion-placeholder.svg",
+    specialArt: { chance: 0.01, path: "./art/crimson-recovery-potion-special.webp" }, flavor: "See? I'm perfectly fine! Let's go another round!" },
 ];
 
 // Registered for combat, inspection and the Gallery, outside the Duel / Deck Lab pool.

@@ -1070,6 +1070,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       recipient.hp = Math.min(kind === "heal" && unit ? maxHp(unit) : (recipient.maxHP??START_HP), recipient.hp + amount);
       battleEffect(game, recipient, source, recipient.hp > previous ? `+${recipient.hp - previous} HP` : "Already at full HP");
       if (instruction.recoverLatest) effect(game, side, { ...instruction.recoverLatest, kind: "recoverLatest" }, "", source);
+      if (instruction.afterHeal) effect(game, side, instruction.afterHeal, key, source);
       break;
     }
     case "velmiraSupport": {

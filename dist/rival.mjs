@@ -86,9 +86,15 @@ function rateEffect(game, side, option, key, returns = []) {
       const drawValue = mine.deck.length ? 1.6 : -mine.fatigue - 1;
       return boardLoss(enemy.board) - boardLoss(mine.board, returns) + drawValue;
     }
-    case "heal":
-      return target ? Math.min(amount, maxHp(target) - target.hp) * (involved ? 1.1 : 0.7)
+    case "heal": {
+      const healValue = target ? Math.min(amount, maxHp(target) - target.hp) * (involved ? 1.1 : 0.7)
         : Math.min(amount, 20 - mine.hp) * (mine.hp <= 8 ? 1.5 : 0.6);
+      const follow = instruction.afterHeal;
+      const extra = follow?.kind === "draw" ? (mine.deck.length ? 1.6 : -mine.fatigue - 1)
+        : follow?.kind === "ward" ? follow.amount * (involved ? 0.8 : 0.4)
+        : follow?.kind === "boost" ? follow.amount * (target && !target.exhausted ? 1.2 : 0.2) : 0;
+      return healValue + extra;
+    }
     case "protectWorkshop": {
       const lead = game.window?.queue[0];
       const direct = lead?.target === workshopKey(side) &&

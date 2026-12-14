@@ -138,6 +138,9 @@ const slots = [
   [132, "celia-ivory-vanguard", "2026-12-14"],
   [133, "rene-verdant-witch", "2026-12-14"],
   [134, "mira-golden-howitzer", "2026-12-14"],
+  [135, "golden-recovery-potion", "2026-12-14"],
+  [136, "verdant-recovery-potion", "2026-12-14"],
+  [137, "crimson-recovery-potion", "2026-12-14"],
 ];
 
 const catalogNumber = (number) => String(number).padStart(3, "0");
