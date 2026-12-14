@@ -841,6 +841,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     const lane = lanes.find(({ attacker, blocker }) => attacker === unit || blocker === unit);
     const attacking = (liveCombat && lane?.attacker === unit) || input.attackers.includes(unit.uid);
     const blocking = lane?.blocker === unit;
+    const defending = liveCombat && blocking;
     const selectedLane = lane?.attacker.uid === input.lane;
     const action = blockers.length && lane?.attacker === unit && !unit.unblockable ? "lane" :
       blockable.includes(unit) ? "block-unit" : attackable.includes(unit) ? "attack-unit" : null;
@@ -873,11 +874,11 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
       return `<small title="${label}">${label}</small>`;
     }).join(" ");
     const attack = power(unit, game);
-    const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${attacking ? ", Attacking" : ""}${statuses.length ? ", " + statuses.join(", ") : ""}, ${player.name}, slot ${index + 1}`;
+    const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${attacking ? ", Attacking" : defending ? ", Blocking" : ""}${statuses.length ? ", " + statuses.join(", ") : ""}, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : `type="button" data-action="inspect-unit" data-value="${unit.uid}" data-key="unit-${unit.uid}"`;
     return `<div ${atTile(tiles[index])} data-uid="${unit.uid}" class="field-entry${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
-      <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls} ${canTarget ? "" : `aria-label="${escape(targetName)}"`}>
+      <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : defending ? " is-blocking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls} ${canTarget ? "" : `aria-label="${escape(targetName)}"`}>
         <span class="jewel-cost"><b>${definition.cost ?? 0}</b></span><span class="field-artwork">
           ${cardArt(definition, unit.specialArt, unit.soaked)}
           <span class="field-badges">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${identityBadges(definition)}${fieldAbilityIcons(definition)}</span>
@@ -885,6 +886,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
         <span class="field-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</span>
         ${attachments ? `<span class="field-items">${attachments}</span>` : ""}
         ${attacking || lane || statuses.length ? `<span class="field-status">
+          ${defending ? '<span class="block-badge" title="Blocking" aria-hidden="true">🛡️</span>' : ""}
           ${lane ? laneIndicator(lane, blocking, liveCombat) : attacking ? '<span class="attack-badge" title="Attacking" aria-hidden="true">⚔️</span>' : ""}
           ${statuses.length ? `<small>${statuses.join(" · ")}</small>` : ""}
         </span>` : ""}

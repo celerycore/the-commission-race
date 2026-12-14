@@ -55,6 +55,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             g = duel()
             assert g["window"]["actor"] == 0 and g["window"]["lane"] == lane
             assert g["players"][1]["mana"] == mana
+            if lane == "clash":
+                assert page.locator(".is-blocking .block-badge").first.inner_text() == "🛡️"
             assert [m["entry"]["id"] for m in g["window"]["queue"]] == pending
             tap("pass")
 

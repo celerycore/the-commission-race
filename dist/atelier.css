@@ -122,7 +122,7 @@ body:has(.sunset) {background:radial-gradient(ellipse,#523641,#160f19 82%);min-h
   border-radius:4px;border:1px solid #edc880;
 }
 #battlefields .field-status .combat-link {background:#7c201a}
-#battlefields .field-card[data-action=block-unit] .combat-link {background:#095076}
+#battlefields .field-card.is-blocking .combat-link {background:#095076}
 #battlefields .field-card .combat-role {display:none}
 #battlefields .field-entry:has(.field-items) .field-artwork:after {content:"✦";position:absolute;top:42%;right:0;color:gold;text-shadow:0 1px 2px black}
 #quick-look {
@@ -508,16 +508,29 @@ body:has(.sunset) #battle-action .popup-choices:has([data-action=attune]) button
   background: #dc1010;
   box-shadow: 0 0 5px 2px #ff251b, 0 0 15px 4px #ff001999;
 }
-#battlefields .is-attacking .field-artwork::before {
+#battlefields .field-card.is-blocking:not(.board-target) {
+  outline: 2px solid #39aaff; outline-offset: 0;
+  background: #075bdf;
+  box-shadow: 0 0 5px 2px #148dff, 0 0 15px 4px #006affcc;
+}
+#battlefields :is(.is-attacking,.is-blocking) .field-artwork::before {
   content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   box-shadow: inset 0 0 16cqw 4cqw #ff1010db;
 }
-#battlefields .field-status .attack-badge {
+#battlefields .is-blocking .field-artwork::before {
+  box-shadow: inset 0 0 16cqw 4cqw #0066ffed;
+}
+#battlefields .field-status :is(.attack-badge,.block-badge) {
   align-self: center; display: inline-flex; align-items: center; justify-content: center;
   padding: .14em .22em; border: 1px solid #ffce85; border-radius: 1em;
   background: radial-gradient(#f52222, #930308 80%); color: white;
   font: bold clamp(12px, 26cqw, 22px)/1.1 system-ui;
   box-shadow: 0 0 4px 1px red, 0 0 10px #ff0000;
+}
+#battlefields .field-status .block-badge {
+  background: radial-gradient(#168aff, #032884 80%);
+  border-color: #a4ecff;
+  box-shadow: 0 0 4px 1px #008aff, 0 0 10px #005bff;
 }
 #app .sunset .jewel-cost b {
   font-size:.88em;line-height:1;translate:0 8%;color:white;

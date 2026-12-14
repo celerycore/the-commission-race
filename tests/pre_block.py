@@ -62,17 +62,27 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.tap("#battle-action [data-action=cast]")
         page.tap("#app:not([inert]) [data-action=lane]")
         page.tap("[data-action=block-unit]")
+        blocker = page.locator(".field-card.is-blocking")
+        assert blocker.locator(".block-badge").inner_text() == "🛡️"
+        assert "Blocking" in blocker.get_attribute("aria-label")
+        assert blocker.evaluate("el => getComputedStyle(el).outlineColor === 'rgb(57, 170, 255)'")
+        assert "L1" in blocker.locator(".combat-link").inner_text()
+        blocker.tap()
+        blocker.wait_for(state="detached")
+        page.tap("[data-action=block-unit]")
         page.tap("[data-action=confirm-blocks]")
         page.tap("[data-action=blocks]:enabled")
         page.wait_for_selector("#app:not([inert]) [data-action=pass]:enabled")
         g = duel()
         assert page.inner_text("#phase-title") == "Clash Interrupt"
+        assert blocker.locator(".block-badge").is_visible()
         assert g["window"]["used"] == [False, False]
         assert g["blocks"] == [{"attack": g["attacks"][0], "block": g["players"][0]["board"][0]["uid"]}]
         assert g["players"][0]["hp"] == 2
         page.tap('[data-action=pass]')
         page.wait_for_function("JSON.parse(localStorage.getItem('cr-grand-commission-v1')).duel.lastClash.length === 1")
         assert duel()["players"][0]["hp"] == 2
+        blocker.wait_for(state="detached")
         assert not errors, errors
         page.close()
     browser.close()
