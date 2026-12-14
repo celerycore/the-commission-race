@@ -500,3 +500,21 @@ body:has(.sunset) #battle-action .popup-choices:has([data-action=attune]) button
   border:1px solid #ffdf86;border-radius:50%;box-shadow:0 1px 3px #140c21;font-size:14px;
 }
 #battlefields .fresh-tip {top:64%}
+
+/* Attack selection and declared attackers share a red edge and a compact crest. */
+#battlefields .field-card.is-attacking:not(.board-target,[data-action=lane][aria-pressed=true]) {
+  outline: 2px solid #ff3131;
+  background: #dc1010;
+  box-shadow: 0 0 5px 2px #ff251b, 0 0 15px 4px #ff001999;
+}
+#battlefields .is-attacking .field-artwork::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  box-shadow: inset 0 0 16cqw 4cqw #ff1010db;
+}
+#battlefields .field-status .attack-badge {
+  align-self: center; display: inline-flex; align-items: center; justify-content: center;
+  padding: .14em .22em; border: 1px solid #ffce85; border-radius: 1em;
+  background: radial-gradient(#f52222, #930308 80%); color: white;
+  font: bold clamp(12px, 26cqw, 22px)/1.1 system-ui;
+  box-shadow: 0 0 4px 1px red, 0 0 10px #ff0000;
+}
