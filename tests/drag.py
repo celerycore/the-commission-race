@@ -47,7 +47,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
                 page.mouse.move(end_x, end_y, steps=6)
             page.wait_for_selector('.drag-ghost')
             if destination == '.viewer-side .battlefield':
-                page.wait_for_selector('.landing .figurine')
+                page.wait_for_selector('.landing .card-art')
                 assert page.locator('.aim-line.locked').count() == 1
             if touch:
                 send('touchEnd', [])

@@ -64,8 +64,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             assert arena[3] <= mana[1] < hand[1] < mana[1] + mana[3]
             assert deck[0] + deck[2] <= tools[0] < tools[0]+tools[2] <= discard[0]
             assert deck[1] == discard[1] and deck[1] >= .89*h
-            assert abs(slot[2] * 6 - .95*arena[2]) < 2
-            assert abs(slot[3] * 6 - .6785*arena[3]) < 2
+            assert abs(slot[2] * 6 - .93*arena[2]) < 2
+            assert abs(slot[3] * 2 - .643*arena[3]) < 2
             assert page.locator('.hand-card .jewel-cost').count() == 5
             assert page.locator('.hand-card .scroll-name').count() == 5
         page.tap('[data-action=mulligan]:enabled')
@@ -111,7 +111,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         }""")
         print(w, h, "max overflow", max(metrics))
         assert max(metrics) <= 1, (w, h, metrics)
-        assert page.locator('.viewer-side .field-entry .figurine').count() == 1
+        assert page.locator('.viewer-side .field-entry .card-art').count() == 1
         page.tap('.viewer-side .field-entry .field-card')
         page.wait_for_selector('#card-details[open]')
         page.close()

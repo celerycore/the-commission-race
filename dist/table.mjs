@@ -1,27 +1,7 @@
 // Artwork coordinates only. Unit limits, order, blocking and damage belong to the game.
-const atlas = `
- spellblade-barrier-elf archer-barrier-elf radiant-barrier-elf elu-guild-assistant velmira-vaelthorne aelune
- duelist dungeon-survivor draw-bow sasha-navarro shiori-pictomancer riki
- adept edelweiss spark riona conductor celestine
- gart revenant evelyne celia-ivory-vanguard marble-golem number-five
- smith clockwork-kestrel brass-charger gloamroot-wardkeeper gloamroot-wind-scout artificer
- runner flanking-courier tidemote keeper courier sentry
- clayguard automaton windrunner glider strider last-light-courier
- familiar acolyte paladin informant foxfire-token will-o-wisp-token
- burning-shield clay earthen-rampart theocracy-initiate shade luna-slime
- sol-slime lookout terra-slime codex-slime astra-slime white-slime
- elysra black-slime prism-slime rosewood-elf brass-sentinel clockwork-swift
-`.trim().split(/\s+/);
-
-export function figure(id) {
-  const i = atlas.indexOf(id);
-  if (i < 0) return "";
-  return `<span class="figurine" aria-hidden="true" style="background-position:${i%6*20}% ${Math.floor(i/6)*10}%"></span>`;
-}
-
 // Store preferences by duel and unit UID. There is no positional combat advantage.
 const layouts = new WeakMap();
-const order = [1,7,13,5,11,17,3,9,15,2,8,14,0,6,12,4,10,16];
+const order = [0,2,4,1,3,5];
 function positions(game) {
   if (!layouts.has(game)) layouts.set(game,new Map());
   return layouts.get(game);
@@ -53,7 +33,7 @@ function landing(field, x, y) {
   const r = field.getBoundingClientRect();
   const used = new Set([...field.querySelectorAll('.field-entry')].map(el=>Number(el.dataset.tile)));
   const distance = n => Math.hypot(n%3 + .5 - 3*(x-r.left)/r.width,
-    Math.floor(n/3) + .5 - 6*(y-r.top)/r.height);
+    Math.floor(n/3) + .5 - 2*(y-r.top)/r.height);
   return order.filter(n=>!used.has(n)).sort((a,b)=>distance(a)-distance(b))[0];
 }
 
@@ -74,14 +54,14 @@ export function dragPreview(drag, hit, event) {
   ghost.style.left = bounds.x+(onBoard ? sx : gx)+'px';
   ghost.style.top = bounds.y+(onBoard ? sy : gy)+'px';
   drag.tile = null;
-  if (hit?.matches('.battlefield') && drag.figure) {
+  if (hit?.matches('.battlefield') && drag.portrait) {
     const tile = landing(hit,x,y);
     if (tile != null) {
       drag.tile = tile;
       if (!drag.landing) {
         drag.landing = document.createElement('div');
         drag.landing.className = 'landing';
-        drag.landing.innerHTML = drag.figure;
+        drag.landing.innerHTML = drag.portrait;
         hit.append(drag.landing);
       }
       drag.landing.style.setProperty('--col',tile%3);

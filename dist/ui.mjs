@@ -1,4 +1,4 @@
-import { formation, atTile, reserve, figure, cardTrim, dragPreview } from "./table.mjs?v=1.4.0";
+import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.3.2";
 import { commissionScreens } from "./commission-ui.mjs?v=1.3.2";
@@ -877,8 +877,8 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : `type="button" data-action="inspect-unit" data-value="${unit.uid}" data-key="unit-${unit.uid}"`;
     return `<div ${atTile(tiles[index])} data-uid="${unit.uid}" class="field-entry${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
       <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls} ${canTarget ? "" : `aria-label="${escape(targetName)}"`}>
-        <span class="field-artwork">
-          ${figure(unit.id) || cardArt(definition, unit.specialArt, unit.soaked)}
+        <span class="jewel-cost"><b>${definition.cost ?? 0}</b></span><span class="field-artwork">
+          ${cardArt(definition, unit.specialArt, unit.soaked)}
           <span class="field-badges">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${identityBadges(definition)}${fieldAbilityIcons(definition)}</span>
         </span>
         <span class="field-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</span>
@@ -1380,7 +1380,7 @@ document.addEventListener("pointerdown", event => {
   const choice = dragChoice(uid);
   if (!choice) return;
   handDrag = { source, uid, pointer: event.pointerId, x: event.clientX, y: event.clientY,
-    table: source.closest('.sunset'), figure: choice.definition.type === "Unit" ? figure(choice.definition.id) : "",
+    table: source.closest('.sunset'), portrait: choice.definition.type === "Unit" ? cardArt(choice.definition, choice.entry.specialArt) : "",
     zones: dropZones(choice) };
 });
 
@@ -1420,7 +1420,7 @@ document.addEventListener("pointerup", event => {
   const zone = zoneAt(event, zones);
   if (!zone) return;
   const target = zones.get(zone);
-  if (drag.figure && !target) reserve(game, drag.uid, drag.tile);
+  if (drag.portrait && !target) reserve(game, drag.uid, drag.tile);
   if (choice.modes || choice.sacrifices?.length || choice.returnTargets || choice.deleteCosts ||
       !choice.targets.includes(target) || (!target && choice.targets.length !== 1)) {
     selectHandCard(drag.uid);
