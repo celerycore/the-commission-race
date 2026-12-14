@@ -1,12 +1,12 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.6";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.6";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.7";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.7";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.6";
-import { deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.6";
-import { rivalStep } from "./rival.mjs?v=1.5.6";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.7";
+import { rivalStep } from "./rival.mjs?v=1.5.7";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.6";
-import { mechanics } from "./glossary.mjs?v=1.5.6";
+import { mechanics } from "./glossary.mjs?v=1.5.7";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.6";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.6";
 
@@ -1188,7 +1188,8 @@ function queueText(queue) {
 }
 
 function interruptNotice() {
-  const { actor: side, queue, lane, initialPass } = game.window;
+  const { actor: side, queue, lane } = game.window;
+  const closes = passClosesWindow(game.window);
   const latest = queue[queue.length - 1];
   const canCounter = latest && (lane !== "tactic-response" || queue.length > 1);
   const priority = mode === "solo" && side === 0 ? "Your priority" : `${nameOf(side)} has priority`;
@@ -1197,9 +1198,9 @@ function interruptNotice() {
     : lane === "pre-block" ? "Before blockers are declared"
     : lane === "post-deployment" ? "Before the turn ends"
     : `Before ${card(queue[0].entry.id).name} resolves`;
-  const pass = latest ? "Pass & Resolve" : initialPass ? "Pass & Continue" : "Pass Priority";
+  const pass = latest ? "Pass & Resolve" : closes ? "Pass & Continue" : "Pass Priority";
   const next = latest ? "Passing resolves the newest card first."
-    : initialPass ? "Passing closes this window."
+    : closes ? "Passing closes this window."
     : `Passing gives ${nameOf(other(side))} a chance to Interrupt.`;
   return {
     priority, timing, pass, hit: isHuman() ? incomingDamage(game, side) : null,

@@ -61,7 +61,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             tap("pass")
 
         tap("deploy")
-        check_priority("deployment", 4, [])
+        page.wait_for_selector("#app:not([inert]) [data-action=attack-unit]")
+        assert duel()["phase"] == "attack" and duel()["players"][1]["mana"] == 4
         tap("attack-unit")
         tap("attack-unit", 1)
         tap("attacks")

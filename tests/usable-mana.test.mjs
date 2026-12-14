@@ -189,8 +189,7 @@ test("an empty Interrupt step clears temporary mana without draining either Work
   assert.equal(q.usableMana,3);
   assert.equal(actor(g),1);
   assert.ok(passInterrupt(g));
-  assert.ok(useManaAction(g,uid(g,guide)));
-  assert.ok(passInterrupt(g));
+  assert.equal(p.hand[0].id,guide);
   assert.equal(g.phase,"attack");
   assert.deepEqual([p.mana,q.mana,p.usableMana,q.usableMana],[6,5,0,0]);
 });

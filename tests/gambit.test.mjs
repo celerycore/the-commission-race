@@ -84,7 +84,9 @@ test("free Interrupts obey priority and expire like other Gambit cards", () => {
   const g = setup(["elysra","automaton"]).duel;
   cast(g);
   lockDeployment(g);
-  while (g.window.actor !== 0) passInterrupt(g);
+  g.players[1].mana = 6;
+  g.players[1].hand = [{id:"luminous",uid:++g.seq}];
+  assert.ok(play(g,g.seq,"p1"));
   assert.deepEqual(playable(g).map(o=>o.entry.id), ["elysra"]);
   assert.ok(play(g,g.players[0].faceDown[0].uid));
   while (g.phase === "interrupt") passInterrupt(g);

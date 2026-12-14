@@ -115,11 +115,11 @@ test("does not tap the only blocker and expose the Workshop for an unrelated pla
   assert.equal(rose.exhausted, false);
 });
 
-test("answers a Bolt in a standalone Interrupt with mana from hand and Workshop Ward", () => {
+test("answers a Bolt in the Deployment Interrupt with mana from hand and Workshop Ward", () => {
   const g = position([guide, "luminous"], 1);
   g.players[1].hp = 2;
+  g.active = 1;
   lockDeployment(g);
-  passInterrupt(g);
   cast(g, "arc", "p1");
   assert.equal(respond(g), 2);
   assert.equal(g.players[1].hp, 2);

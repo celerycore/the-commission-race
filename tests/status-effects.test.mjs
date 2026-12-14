@@ -39,7 +39,6 @@ function endTurn(game) {
   game.phase = "post-deploy";
   assert.ok(lockDeployment(game));
   assert.ok(passInterrupt(game));
-  assert.ok(passInterrupt(game));
   if (game.phase === "attune") assert.ok(attune(game, "mana"));
 }
 

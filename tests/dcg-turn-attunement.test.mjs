@@ -9,8 +9,8 @@ function duel() {
   return g;
 }
 function finish(g) {
-  lockDeployment(g); passInterrupt(g); passInterrupt(g);
-  lockAttacks(g, []); lockDeployment(g); passInterrupt(g); passInterrupt(g);
+  lockDeployment(g); passInterrupt(g);
+  lockAttacks(g, []); lockDeployment(g); passInterrupt(g);
 }
 
 test("one mana tax per missing affinity, zero for Elementless", () => {
@@ -42,7 +42,6 @@ test("defender leads Deployment and Pre-Block windows, attacker leads Clash", ()
   const g=duel(); attune(g,"Fire");
   g.players[0].board.push({id:"runner",uid:900,hp:1,items:[],boost:0,ward:0,fresh:false,exhausted:false});
   lockDeployment(g); assert.equal(actor(g),1); passInterrupt(g);
-  assert.equal(actor(g),0); passInterrupt(g);
   assert.equal(g.phase,"attack");
   assert.ok(lockAttacks(g,[900]));
   assert.equal(g.window.lane, "pre-block");
@@ -56,7 +55,6 @@ test("defender leads Deployment and Pre-Block windows, attacker leads Clash", ()
   assert.equal(actor(g),1); passInterrupt(g);
   assert.equal(g.phase,"post-deploy");
   lockDeployment(g); assert.equal(actor(g),1); passInterrupt(g);
-  assert.equal(actor(g),0); passInterrupt(g);
   assert.equal(g.active,1);
 });
 
@@ -80,7 +78,7 @@ test("after attacker passes Clash, defender can lead and attacker can still coun
   g.players[0].hand=[{id:"void",uid:901}];
   g.players[1].hand=[{id:"luminous",uid:902}];
   g.players[0].board.push({id:"runner",uid:900,hp:1,items:[],boost:0,ward:0,fresh:false,exhausted:false});
-  lockDeployment(g); passInterrupt(g); passInterrupt(g);
+  lockDeployment(g); passInterrupt(g);
   lockAttacks(g,[900]); passInterrupt(g); passInterrupt(g);
   assert.ok(lockBlocks(g,[]));
   assert.equal(actor(g),0); assert.ok(passInterrupt(g));
@@ -100,13 +98,36 @@ test("initial defender pass in Tactic Response resolves original immediately", (
   assert.ok(g.players[0].hand.some(c=>c.uid===901));
 });
 
-test("automatic pass gives the other player a chance in a standalone window", () => {
-  const g=duel(); attune(g,"Fire");
-  g.players[0].mana=10; g.players[0].hand=[{id:"luminous",uid:901}];
-  g.players[1].hand=[];
-  lockDeployment(g); assert.equal(actor(g),1);
-  passEmptyInterrupts(g); assert.equal(actor(g),0);
-  assert.equal(g.phase,"interrupt");
-  assert.ok(play(g,901,"p0"));
-  passEmptyInterrupts(g); assert.equal(g.phase,"attack");
-});
+for (const phase of ["deploy","post-deploy"]) {
+  for (const manual of [false,true]) test(phase+" opening "+(manual?"pass":"auto-pass")+" skips the active player's Interrupt", () => {
+    const g=duel(); attune(g,"Fire");
+    g.phase=phase;
+    const [p,q]=g.players;
+    p.mana=q.mana=10;
+    p.hand=[{id:"luminous",uid:++g.seq}];
+    q.hand=manual ? [{id:"luminous",uid:++g.seq}] : [];
+    lockDeployment(g);
+    assert.equal(actor(g),1);
+    if (manual) assert.ok(passInterrupt(g));
+    else passEmptyInterrupts(g);
+    assert.equal(g.window,null);
+    assert.equal(g.phase,phase==="deploy"?"attack":"attune");
+    assert.equal(p.hand[0].id,"luminous");
+  });
+
+  test(phase+" permits one active response to the non-active player's Interrupt", () => {
+    const g=duel(); attune(g,"Fire");
+    g.phase=phase;
+    const [p,q]=g.players;
+    p.mana=q.mana=10;
+    p.hand=[{id:"luminous",uid:++g.seq}];
+    q.hand=[{id:"arc",uid:++g.seq}];
+    lockDeployment(g);
+    assert.ok(play(g,q.hand[0].uid,"p0"));
+    assert.equal(actor(g),0);
+    assert.ok(play(g,p.hand[0].uid,"p0"));
+    assert.equal(g.window,null);
+    assert.equal(g.phase,phase==="deploy"?"attack":"attune");
+    assert.equal(p.hp,20);
+  });
+}

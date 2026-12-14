@@ -1510,13 +1510,17 @@ function lockDeployment(game) {
   return true;
 }
 
+// Only combat windows let the second player lead after an opening pass.
+export function passClosesWindow(window) {
+  return window.queue.length > 0 || window.initialPass ||
+    (window.lane !== "pre-block" && window.lane !== "clash");
+}
+
 function passInterrupt(game, reason = "") {
   if (game.phase !== "interrupt") return false;
   const window = game.window;
   log(game, `${name(game, window.actor)} passes the Interrupt${reason ? ` · ${reason}` : ""}.`);
-  // A pending original card or Interrupt resolves on a pass. In a standalone
-  // window, both players get an initial opportunity before an empty window closes.
-  if (window.queue.length || window.initialPass) {
+  if (passClosesWindow(window)) {
     closeWindow(game);
   } else {
     window.initialPass = true;
