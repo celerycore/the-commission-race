@@ -162,7 +162,7 @@ body:has(.sunset) {background:radial-gradient(ellipse,#523641,#160f19 82%);min-h
 #app .sunset .hand-entry {
   flex:none;position:relative;aspect-ratio:5/7;width:var(--card-w);min-width:0;height:auto;
   padding:0;display:block;background:none;rotate:var(--tilt);
-  translate:0 calc(var(--h) * (var(--lift) + .65));
+  translate:0 calc(var(--h) * (var(--lift) - .22));
   transition:translate .15s, rotate .16s;scroll-snap-align:center;
 }
 #app .sunset .hand-entry + .hand-entry {margin-left:calc(var(--card-w) * -.15)}
@@ -476,14 +476,17 @@ body:has(.sunset) #battle-action .popup-choices:has([data-action=attune]) button
 #battlefields .viewer-side [data-tile]:is([data-tile="0"],[data-tile="3"]) .fresh-tip {translate:-35% -100%}
 #battlefields .rival-side :is([data-tile="2"],[data-tile="5"]) .fresh-tip {translate:-65% -100%}
 
-/* Use the same artwork at the same coordinates above the hand. */
-#app .sunset .pile-button {
-  z-index:3;background:url(art/sunset-table.webp) left bottom / 476.1905% 1010.101% no-repeat;
-  clip-path:polygon(0 19%,60% 0,98% 69%,100% 100%,0 100%);
+/* Trace the complete book covers in the 941 × 1672 table.
+   The artwork extends above the buttons without shrinking their hit areas. */
+#app .sunset .pile-button {z-index:3;overflow:visible}
+#app .sunset .pile-button::before {
+  content:"";position:absolute;inset:-20% 0 0;pointer-events:none;
+  background:url(art/sunset-table.webp) left bottom / 476.1905% 841.7508% no-repeat;
+  clip-path:polygon(0 31%,8% 10%,59% 4.8%,90% 60%,99% 74%,99% 100%,0 100%);
 }
-#app .sunset .pile-button[data-pile=discard] {
+#app .sunset .pile-button[data-pile=discard]::before {
   background-position:right bottom;
-  clip-path:polygon(100% 19%,40% 0,2% 69%,0 100%,100% 100%);
+  clip-path:polygon(0 74%,8% 49%,46% 9.6%,95% 17%,100% 39%,100% 100%,0 100%);
 }
 #app .sunset .six-hand .hand-scroll {--card-w:calc(17.6 * var(--u))}
 #app .sunset .six-hand .hand-entry {top:4%}
