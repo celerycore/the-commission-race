@@ -1,5 +1,5 @@
 import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.5.9";
-import { removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.5.9";
+import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.5.9";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -545,6 +545,11 @@ function combatReserve(game, side) {
   return current;
 }
 
+// Fragile attackers can threaten a much larger trade next turn.
+function fragileStriker(game, unit) {
+  return game.commission && unit.hp + unit.ward === 1 && power(unit, game) >= 3;
+}
+
 function buildBlocks(game) {
   const available = [...eligibleBlockers(game)];
   const enemies = blockableAttackers(game)
@@ -558,7 +563,18 @@ function buildBlocks(game) {
         Number(unit.confusedUntil != null) * 2 - card(unit.id).cost / 4;
     const choices = available.filter((unit) => canBlockAttacker(unit, attacker)).sort((a,b) => worth(b) - worth(a));
     if (!choices.length) continue;
-    const blocker = choices[0];
+    const blocker = choices.find(unit => {
+      if (!fragileStriker(game, unit)) return true;
+      const defender = game.players[1 - game.active];
+      const incoming = combatPreview(game, chosen).reduce((sum, lane) =>
+        sum + (lane.blocker ? 0 : lane.damageToDefender), 0);
+      if (defender.hp - incoming <= 3) return true;
+      const lane = combatPreview(game, [...chosen, { attack: attacker.uid, block: unit.uid }])
+        .find(l => l.attacker.uid === attacker.uid);
+      return lane.damageToDefender < unit.hp || (lane.damageToAttacker >= attacker.hp && power(attacker, game) > 1)
+        || power(attacker, game) >= power(unit, game);
+    });
+    if (!blocker) continue;
     available.splice(available.indexOf(blocker), 1);
     chosen.push({ attack: attacker.uid, block: blocker.uid });
   }
@@ -571,6 +587,11 @@ function attackIds(game) {
   const ready = eligibleAttackers(game).filter((unit) => power(unit, game) > 0 && unit.stunnedUntil == null);
   const rival = game.players[1 - side];
   const blocks = eligibleBlockers(game);
+  // Raw attack alone cannot finish through a blocker that survives the hit.
+  if (ready.length === 1 && fragileStriker(game, ready[0]) && !ready[0].unblockable &&
+      blocks.some(b => canBlockAttacker(b, ready[0]) && power(b, game) > 0 &&
+        b.stunnedUntil == null && (power(ready[0], game) < b.hp + wardWhenBlocking(b) ||
+        (card(b.id).blockBlind && statusCanAffect("blind", ready[0]))))) return [];
   const urgent = rival.hp <= ready.reduce((sum, unit) => sum + power(unit, game), 0) || ready.length > blocks.length;
   const army = urgent ? ready : ready.filter((unit) => unit.unblockable ||
     blocks.filter((blocker) => canBlockAttacker(blocker, unit)).every((blocker) => power(unit, game) >= blocker.hp + wardWhenBlocking(blocker) || unit.hp + unit.ward > power(blocker, game)));

@@ -377,3 +377,67 @@ test("Alchemist Trio is always offered alongside three rotating decks", () => {
   assert.equal(run.deck.filter(key => card(key).subtype === "Potion").length, 3);
   assert.deepEqual(restoreRun(serializeRun(run)).deck, run.deck);
 });
+
+const strikers = ["capital-guild-firebrand", "falkirk-gale-dancer", "astraeum-spark-adept", "astraeum-stormcaller"];
+
+test("Commission strikers fit their schools without replacing mandatory singles or starter cards", () => {
+  const run = beginRun("gart", random);
+  for (const [school, ids] of Object.entries({
+    rush: strikers.slice(0, 2), riona: strikers.slice(2),
+    "aelune-strategems": [strikers[0]], "riki-edelweiss": [strikers[1]],
+  })) {
+    for (const stage of school === "riki-edelweiss" ? [4] : [1, 2, 3]) {
+      run.history = Array.from({length: stage - 1}, () => ({gains: []}));
+      const deck = opponentDeck(run, school);
+      assert.equal(deck.length, deckLimit(stage));
+      assert.ok(validCommissionDeck(deck));
+      for (const id of rivalSingles) assert.equal(deckCounts(deck).get(id), 1);
+      assert.deepEqual(deck.filter(id => strikers.includes(id)), stage === 1 ? [] : ids);
+      assert.ok(!starter(school).cards.some(id => strikers.includes(id)));
+    }
+  }
+});
+
+function strikerDuel(id, phase, enemyId) {
+  const game = newGame([starter("rush").cards, starter("riona").cards],
+    { commission: true, first: phase === "block" ? 0 : 1, random });
+  game.phase = phase;
+  const [enemy, rival] = game.players;
+  const unit = id => ({id, uid: ++game.seq, hp: card(id).hp, ward: 0, boost: 0, items: []});
+  enemy.hand = [];
+  rival.hand = [];
+  if (enemyId) enemy.board = [unit(enemyId)];
+  if (phase === "block") game.attacks = [enemy.board[0].uid];
+  if (phase === "deploy") {
+    rival.hand = [{id, uid: ++game.seq}];
+    rival.mana = card(id).cost;
+    rival.affinities = [card(id).element];
+  } else rival.board = [unit(id)];
+  return game;
+}
+
+test("Rivals deploy all four strikers, attack open lanes and avoid false lethal into a surviving blocker", () => {
+  for (const id of strikers) {
+    const game = strikerDuel(id, "deploy");
+    assert.ok(rivalStep(game));
+    assert.equal(game.players[1].board[0]?.id, id);
+    const open = strikerDuel(id, "attack");
+    assert.ok(rivalStep(open));
+    assert.deepEqual(open.attacks, [open.players[1].board[0].uid]);
+    const blocked = strikerDuel(id, "attack", "automaton");
+    blocked.players[0].hp = 1;
+    assert.ok(rivalStep(blocked));
+    assert.deepEqual(blocked.attacks, []);
+  }
+});
+
+test("Rivals save fragile strikers against chip damage, trade up or block lethal", () => {
+  for (const id of strikers) {
+    for (const [enemy, hp, expected] of [["runner", 20, 0], ["runner", 1, 1], ["duelist", 20, 1]]) {
+      const game = strikerDuel(id, "block", enemy);
+      game.players[1].hp = hp;
+      assert.ok(rivalStep(game));
+      assert.equal(game.blocks.length, expected);
+    }
+  }
+});
