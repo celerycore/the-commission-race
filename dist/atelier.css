@@ -196,7 +196,8 @@ body:has(.sunset) {background:radial-gradient(ellipse,#523641,#160f19 82%);min-h
 #app .sunset .hand-card[data-id=draw-bow] img {object-position:var(--face-x) var(--face-y);--focus:var(--face-x) var(--face-y);--zoom:1.6}
 #app .sunset :is(.hand-card,.field-card) .jewel-cost {
   position:absolute;display:grid;place-items:center;top:-4%;left:-7%;width:35%;aspect-ratio:1;
-  background:url(art/jewel.svg) center/contain no-repeat;filter:drop-shadow(0 1px 1px #241631bb);
+  background:url(art/element-symbols.webp) var(--element-position,100% 100%) / 300% 300% no-repeat;
+  filter:drop-shadow(0 0 1px #130a1b) drop-shadow(0 0 1px #fff7c9) drop-shadow(0 1px 1px #241631);
   font:900 23.5cqw/1 var(--serif);color:white;text-shadow:0 1px 1px #000a48,1px 0 1px #051351,-1px 0 1px #051351;
 }
 #app .sunset .hand-card .scroll-name {
@@ -517,4 +518,9 @@ body:has(.sunset) #battle-action .popup-choices:has([data-action=attune]) button
   background: radial-gradient(#f52222, #930308 80%); color: white;
   font: bold clamp(12px, 26cqw, 22px)/1.1 system-ui;
   box-shadow: 0 0 4px 1px red, 0 0 10px #ff0000;
+}
+#app .sunset .jewel-cost b {
+  font-size:.88em;line-height:1;translate:0 8%;color:white;
+  -webkit-text-stroke:.14em #161125;paint-order:stroke fill;
+  text-shadow:0 1px 2px #100c1f;
 }
