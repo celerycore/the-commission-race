@@ -46,7 +46,6 @@ function clash(game, attackers, blocks = []) {
   game.phase = "attack";
   assert.ok(lockAttacks(game, attackers.map(({ uid }) => uid)));
   assert.ok(passInterrupt(game));
-  assert.ok(passInterrupt(game));
   assert.ok(lockBlocks(game, blocks.map(([attack, block]) => ({ attack: attack.uid, block: block.uid }))));
   assert.ok(passInterrupt(game));
   assert.ok(passInterrupt(game));

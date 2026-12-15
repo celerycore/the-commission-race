@@ -1,12 +1,12 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.17";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.17";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.18";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.18";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.15";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.17";
-import { rivalStep } from "./rival.mjs?v=1.5.17";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.18";
+import { rivalStep } from "./rival.mjs?v=1.5.18";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.15";
-import { mechanics } from "./glossary.mjs?v=1.5.15";
+import { mechanics } from "./glossary.mjs?v=1.5.18";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.17";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.17";
 
@@ -794,9 +794,7 @@ function nameOf(side) {
 }
 
 function heading() {
-  if (game.phase === "interrupt") {
-    return game.window.lane === "tactic-response" && card(game.window.queue[0]?.entry.id)?.type === "Item" ? "Item Response" : INTERRUPT_TITLES[game.window.lane];
-  }
+  if (game.phase === "interrupt") return interruptTitle(game.window);
   if (game.phase === "sound-depths" && game.depths?.findPotion) return "René · Verdant Witch";
   if(game.phase==="sound-depths"&&game.depths?.searchUnit)return "Elu · Guild Registry";
   return phaseTitle[game.phase];
@@ -1874,7 +1872,7 @@ function advance(change, recycleUid) {
     if (!arena) return;
     const liveCombat = combatInProgress();
     const lanes = liveCombat ? combatPreview(game) : game.lastClash;
-    const queued = stage === "Interrupt queued" || stage === "Tactic pending" || stage === "Item pending";
+    const queued = stage === "Interrupt queued" || stage.endsWith(" pending");
     const pendingTarget = queued ? move.target : "";
     const reveal = queued || (stage === "Resolved" && !game.window?.resolvingLead &&
       card(move.entry.id).effect?.kind === "usableMana");

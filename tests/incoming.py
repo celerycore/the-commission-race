@@ -1,4 +1,4 @@
-"""Real AI cast, warning, legal counter, and pass on a phone and a desktop."""
+"""Real AI deployments, responses, and incoming damage on mobile and desktop."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -64,5 +64,49 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         assert hp == (6 if spell == "fireball" else 3), hp
         assert not errors, errors
         page.close()
+
+    # An Interrupt Unit played in Post-Attack Deployment can be canceled
+    # before it enters play or performs its On Deploy effect.
+    page = browser.new_page(viewport=dict(width=360, height=690), has_touch=True,
+                            is_mobile=True, reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.set_default_timeout(10000)
+    page.goto(url)
+    page.evaluate("""async () => {
+      const c = await import("./commission.mjs");
+      const run = c.beginRun("reclaim", () => .99);
+      c.faceOpponent(run, c.routes(run)[0]);
+      const g = run.duel;
+      g.active = 1;
+      g.phase = "post-deploy";
+      g.turn = 8;
+      const [p,q] = g.players;
+      p.mana = 3;
+      p.hand = ["runner", "void"].map(id => ({id, uid: ++g.seq}));
+      q.hp = 8;
+      q.mana = 8;
+      q.affinities = ["Light"];
+      q.config = {reinforce: 0, modules: []};
+      q.hand = [{id:"celestine", uid: ++g.seq}];
+      localStorage.setItem(c.SAVE_KEY, c.serializeRun(run));
+    }""")
+    page.reload()
+    page.tap("nav [data-value=commission]")
+    page.tap("[data-action=gc-resume]")
+    page.wait_for_selector("#app:not([inert]) [data-action=pass]:enabled")
+    assert page.inner_text("#phase-title") == "Unit Response"
+    assert "Before Sister Celestine resolves" in page.inner_text(".phase-label")
+    assert page.locator(".hand-card:not(.inspect-only)").count() == 1
+    state = "JSON.parse(localStorage.getItem('cr-grand-commission-v1')).duel"
+    assert page.evaluate(f"{state}.players[1].board.length") == 0
+    assert page.evaluate(f"{state}.players[1].hp") == 8
+    page.tap('.hand-card[aria-label^="Void Screen"]')
+    page.tap("#battle-action [data-action=cast]")
+    page.wait_for_function(f"{state}.log.some(event => event.text === 'Sister Celestine is canceled.')")
+    assert page.evaluate(f"{state}.players[1].hp") == 8
+    assert page.evaluate(f"{state}.players[1].discard.some(card => card.id === 'celestine')")
+    assert not errors, errors
+    page.close()
     browser.close()
     server.shutdown()

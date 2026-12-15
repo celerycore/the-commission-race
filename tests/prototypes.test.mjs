@@ -40,7 +40,6 @@ function declareAndPass(game, attackers) {
   assert.ok(lockAttacks(game, attackers));
   assert.equal(game.window.lane, "pre-block");
   assert.ok(passInterrupt(game));
-  assert.ok(passInterrupt(game));
   assert.equal(game.phase, "block");
 }
 
@@ -381,6 +380,9 @@ test("Sister Celestine checks the Workshop's current HP before giving Ward and h
     player.hand = [entry("celestine", 100)];
     assert.ok(play(game, 100));
     assert.equal(player.mana, 0);
+    assert.equal(player.board.length, 0);
+    assert.equal(player.hp, hp);
+    assert.ok(passInterrupt(game));
     assert.equal(power(player.board[0], game), 3);
     assert.equal(player.board[0].hp, 5);
     assert.equal(player.ward, ward);

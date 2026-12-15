@@ -55,6 +55,10 @@ const AFTER_INTERRUPT = {
   clash: "combat",
   "post-deployment": "end-turn",
 };
+export function interruptTitle({ lane, queue }) {
+  return lane === "tactic-response" ? `${card(queue[0].entry.id).type} Response` : INTERRUPT_TITLES[lane];
+}
+
 export const COMMISSION_MAX = 33;
 const deckCards = ids => Array.isArray(ids) && ids.every(id => card(id) && !card(id).token);
 const hasCollectibleCards = ids => deckCards(ids) && ids.every(id => !card(id).commissionOnly);
@@ -1382,7 +1386,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
 }
 
 function openWindow(game, lane, lead = null) {
-  // A Tactic or Item pauses Deployment. Locking it ends that mana pool.
+  // A response window pauses the current Deployment's Usable Mana.
   const deploymentMana = lead ? game.players[lead.side].usableMana ?? 0 : 0;
   game.players.forEach(clearUsableMana);
   game.window = {
@@ -1395,7 +1399,7 @@ function openWindow(game, lane, lead = null) {
     resumePhase: lead ? game.phase : null,
   };
   game.phase = "interrupt";
-  log(game, `${INTERRUPT_TITLES[lane]} window opens.`);
+  log(game, `${interruptTitle(game.window)} window opens.`);
 }
 
 function resolveCard(game, side, entry, definition, target, returns = [], mode) {
@@ -1465,6 +1469,7 @@ function play(game, uid, target = "", sacrifices = [], returns = [], deletions =
   if (!(selectedMode?.targets ?? option.targets).includes(target)) return false;
   const player = game.players[side];
   const { entry, definition, cost } = option;
+  const opensResponse = definition.interrupt || definition.type === "Tactic" || definition.type === "Item";
   if (!Array.isArray(sacrifices) || !Array.isArray(returns) || !Array.isArray(deletions)) return false;
   if (new Set(returns).size !== returns.length || !returns.every((key) => option.returnTargets?.includes(key))) return false;
   const paysWithCards = deletions.length > 0;
@@ -1483,7 +1488,7 @@ function play(game, uid, target = "", sacrifices = [], returns = [], deletions =
   const targetText = `${selectedMode ? ` · ${selectedMode.label}` : ""}${targetName ? `${targetSeparator}${targetName}` : ""}`;
   const move = { side, entry, target, targetName, canceled: false, returns: [...returns],
     mode: selectedMode?.id, modeLabel: selectedMode?.label };
-  if (game.phase === "interrupt" || definition.type === "Tactic" || definition.type === "Item") {
+  if (opensResponse) {
     const targetId = Number(target.slice(1));
     const recipient = target[0] === "u" ? findUnit(game, targetId)?.unit
       : target[0] === "p" ? game.players[targetId] : null;
@@ -1516,9 +1521,9 @@ function play(game, uid, target = "", sacrifices = [], returns = [], deletions =
   } else {
     log(game, `${player.name} deploys ${definition.name}${targetText}.`,
       definition.type === "Unit" ? "unit" : "tactic");
-    if (definition.type === "Tactic" || definition.type === "Item") {
+    if (opensResponse) {
       openWindow(game, "tactic-response", move);
-      game.onBattleStep?.(definition.type === "Item" ? "Item pending" : "Tactic pending", move);
+      game.onBattleStep?.(`${definition.type} pending`, move);
     } else {
       if (paysSacrifice) {
         for (const unit of player.board) {
@@ -1546,10 +1551,17 @@ function lockDeployment(game) {
   return true;
 }
 
-// Only combat windows let the second player lead after an opening pass.
+// Only Clash transfers priority on an opening pass.
 export function passClosesWindow(window) {
-  return window.queue.length > 0 || window.initialPass ||
-    (window.lane !== "pre-block" && window.lane !== "clash");
+  return window.queue.length > 0 || window.initialPass || window.lane !== "clash";
+}
+
+// Earlier builds could save an empty window after priority had already passed.
+export function resumePassedInterrupt(game) {
+  const window = game.window;
+  if (game.phase === "interrupt" && window.initialPass && !window.queue.length && window.lane !== "clash") {
+    closeWindow(game);
+  }
 }
 
 function passInterrupt(game, reason = "") {
