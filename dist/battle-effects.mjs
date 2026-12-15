@@ -133,12 +133,14 @@ function effectFrames(effects) {
       }
     }
     const style = effect.cue?.style ?? effectStyle(effect);
-    const source = style === "clash" ? "Clash" : effect.source ?? "Battlefield";
+    const deployOrigin = effect.deployOrigin;
+    const source = deployOrigin ? `On Deploy · ${effect.source}`
+      : style === "clash" ? "Clash" : effect.source ?? "Battlefield";
     const lane = effect.strike?.lane;
     let frame = frames[frames.length - 1];
     const statusWithHit = effect.kind === "status" && frame?.style === "hit" && frame.targets.has(effect.target);
-    if (!frame || frame.source !== source || frame.lane !== lane || (frame.style !== style && !statusWithHit)) {
-      frame = { style, source, lane, cue: effect.cue, targets: new Map() };
+    if (!frame || frame.deployOrigin !== deployOrigin || frame.source !== source || frame.lane !== lane || (frame.style !== style && !statusWithHit)) {
+      frame = { style, source, deployOrigin, lane, cue: effect.cue, targets: new Map() };
       frames.push(frame);
     }
     addResult(frame, effect);
@@ -257,6 +259,22 @@ async function playBattleEffects(arena, effects, announcement, action = "") {
     banner.title = message;
     if (["lightning", "fireball", "ward"].includes(frame.style)) playSound(frame.style);
     const markers = [];
+    if (frame.deployOrigin) {
+      banner.classList.add("deploy-trigger");
+      const origin = arena.querySelector(`[data-battle-target="${frame.deployOrigin}"]`);
+      // A lethal hit replays on the previous board, before the new Unit is visible.
+      if (!reduceMotion()) {
+        for (const key of frame.targets.keys()) {
+          const host = arena.querySelector(`[data-battle-target="${key}"]`);
+          if (!host || host === origin) continue;
+          const aim = host.querySelector(".workshop-hp") || host;
+          const beam = showStrike(arena, origin || banner, aim, {}, duration);
+          beam.classList.add("deploy-bolt");
+          markers.push(beam);
+        }
+        await new Promise(resolve => setTimeout(resolve, duration * .34));
+      }
+    }
     if (statusCue) {
       playSound(frame.style);
       const result = frame.targets.values().next().value;
@@ -294,9 +312,11 @@ async function playBattleEffects(arena, effects, announcement, action = "") {
         beam.classList.add("cast-" + frame.style);
         markers.push(beam);
       }
+      if (frame.deployOrigin) seal(arena, host.querySelector(".workshop-hp") || host);
       markers.push(showMarker(host, frame, result, duration));
     }
     await new Promise((resolve) => setTimeout(resolve, duration));
+    banner.classList.remove("deploy-trigger");
     for (const marker of markers) marker.remove();
   }
   return summary;

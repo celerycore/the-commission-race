@@ -725,3 +725,12 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 .turn-track .past {background:#d6a461}
 .turn-track .current {background:#fff7c7;border-color:#ffe99e;border-radius:1px;
   transform:rotate(45deg) scale(1.35);box-shadow:0 0 .45em #ffbf44}
+
+#app .sunset .arena-message.deploy-trigger {
+  opacity:1; background:#17223df5; color:#fff4ce; border-color:#ffdc83;
+  box-shadow:0 0 8px #ffc85b99,0 2px 4px #151022; z-index:6;
+}
+.battle-strike.deploy-bolt {
+  --strike-color:#ffbf44; --strike-light:#fffde0;
+  filter:drop-shadow(0 0 3px #fda739); z-index:5;
+}

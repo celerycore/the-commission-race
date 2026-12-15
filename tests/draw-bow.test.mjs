@@ -27,7 +27,11 @@ test("On Deploy damages chosen Unit or Workshop and draws one",()=>{
     const key=which==="unit"?unitKey(victim.uid):workshopKey(which==="workshop"?1:0);
     assert.ok(playable(g)[0].targets.includes(key));
     const before=which==="unit"?victim.hp:(which==="workshop"?q:p).hp;
+    g.battleEffects=[];
     assert.ok(play(g,d.uid,key));
+    const hit=g.battleEffects.find(event=>event.kind==="hit");
+    assert.equal(hit.deployOrigin,unitKey(d.uid));
+    assert.equal(hit.target,key);
     assert.equal(which==="unit"?victim.hp:(which==="workshop"?q:p).hp,before-1);
     assert.equal(p.mana,7);assert.equal(p.hand.length,1);assert.equal(p.hand[0].uid,next.uid);
     assert.ok(p.board.some(x=>x.id==="draw-bow"));

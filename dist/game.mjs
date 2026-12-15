@@ -89,6 +89,7 @@ function battleEffect(game, target, source, label, kind = "status", strike, cue)
     name: unit ? card(target.id).name : target.name,
     source: source?.name,
     cardId: source?.id,
+    ...(source?.deployOrigin && { deployOrigin: source.deployOrigin }),
     label,
     kind,
     strike,
@@ -966,7 +967,10 @@ function summon(game, side, entry, target) {
     log(game, `${definition.name} enters Frozen under Absolute Zero.`);
     battleEffect(game, unit, card("absolute-zero"), "Enters Frozen");
   }
-  if (definition.enter) effect(game, side, definition.enter, target || unitKey(unit.uid), definition);
+  if (definition.enter) {
+    const origin = unitKey(unit.uid);
+    effect(game, side, definition.enter, target || origin, { ...definition, deployOrigin: origin });
+  }
 }
 
 function cleanDefeated(game, afterRemoval) {
