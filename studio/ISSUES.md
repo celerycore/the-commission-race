@@ -12,6 +12,12 @@ Baseline [2cb7064](https://github.com/celerycore/the-commission-race/tree/2cb706
 | RUL-02 · P2 · Tested on candidate | Rules | Flanking Courier hits the Workshop while Cinder Runner has an assigned Sentry blocker. It draws one with a successful block and zero if Sentry is Stunned. Failed attempts are removed before the trigger. **Only an actual block on another lane after Clash Interrupt counts. Removed or failed blocks do not count.** See `dist/cards.mjs:62–64`, `dist/game.mjs:1430–1432,1461–1462`, `tests/prototypes.test.mjs:259–275`. | Log the ruling and cover normal, absent, Stunned and failed Confuse blocks plus Ward preventing damage. |
 | CLK-01 · P2 · Tested on candidate | Programming + Rules | Choose a 20-second clock, then Duel menu → Card Gallery → Duel. At 375 × 667 the display went from 18s to 20s. **The decision clock continues across views without resetting.** See `dist/ui.mjs:1184–1186,1517–1519`. | Log the policy and verify Gallery, Deck Lab, repeated navigation and expiry for both timed options. |
 
+## Celery’s Interrupt timing decision · 15 December 2026
+
+| ID · priority · status | Owner | Ruling | Test evidence |
+|---|---|---|---|
+| RUL-03 · P2 · Verified on candidate | Rules + Programming + QA | An opening pass at End Deploy, Pre-Block or End Turn advances play immediately. The non-active player leads at those windows. At Clash, the attacker may pass the lead to the defender. A Tactic, Item or card with Interrupt played during either Deployment phase opens a response window before it resolves. | [PR #5](https://github.com/celerycore/the-commission-race/pull/5) covers passing, auto-passing, legal counters, simultaneous damage, saved duels and the mobile Unit Response. All 238 Node tests and 24 Chromium scripts passed locally. |
+
 ## Ready for investigation or validation
 
 | ID · priority · status | Owner | Evidence | Next step and acceptance criteria |

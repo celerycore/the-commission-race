@@ -4,6 +4,8 @@
 
 [Issue tracker](ISSUES.md) · [Implementation history](HISTORY.md) · [Studio instructions](../AGENTS.md) · [Reproducible audit](audit.mjs)
 
+The clarified Interrupt flow is verified locally in [PR #5](https://github.com/celerycore/the-commission-race/pull/5). See RUL-03 for the approved priority rules and test evidence.
+
 **Recommendation** — Review the mobile and validation [candidate](https://github.com/celerycore/the-commission-race/tree/fix/mobile-release). Celery confirmed that decks containing unknown IDs must disappear. Celery resolved the three disputed behaviors after this audit. See the [decision log](HISTORY.md#decision-log). No gameplay change or production release is part of this audit.
 
 ## Department assignments
