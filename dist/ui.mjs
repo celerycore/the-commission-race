@@ -1,12 +1,12 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.25";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.25";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.25";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.25";
-import { rivalStep } from "./rival.mjs?v=1.5.25";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.25";
-import { mechanics } from "./glossary.mjs?v=1.5.25";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.26";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.26";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.26";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.26";
+import { rivalStep } from "./rival.mjs?v=1.5.26";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.26";
+import { mechanics, relatedMechanics } from "./glossary.mjs?v=1.5.26";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.17";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.21";
 
@@ -320,6 +320,7 @@ document.addEventListener("click", event => {
 }, true);
 
 const ruleKeywordClass = {
+  "quickstrike": "keyword-hit", "light immunity": "keyword-hit",
   rush: "keyword-rush",
   "anti-air": "keyword-hit",
   fragile: "keyword-hit",
@@ -341,8 +342,16 @@ const ruleKeywordClass = {
   "on thaw": "keyword-hit",
   "on hit workshop": "keyword-hit",
 };
-const formatCardRule = (rule) => rule.split("\n").map((effect) => {
-  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Anti-Air|Aerial|Fragile|Rush|Restless|Regenerate|Recycle|Drops?|Auto|Usable Mana|On Delete from hand|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
+const formatCardRule = (definition, interactive = false) => definition.rule.split("\n").map((effect) => {
+  if (definition.requirements?.includes(effect)) {
+    const attune = effect.endsWith("Attunement");
+    const hint = attune
+      ? `You must be attuned to ${cardElements(definition).join(" and ")} to deploy this card. Paying extra mana cannot bypass this requirement.`
+      : "A Defeat on either field counts, including a token or Sacrifice. Remove, Delete and returning to hand do not count.";
+    const label = `<span class="deploy-req" title="${escape(hint)}"><span aria-hidden="true">🔒</span>${attune ? mark(definition.element, { iconOnly: true }) : ""}<span>${escape(effect)}</span></span>`;
+    return interactive ? `<details class="req-help"><summary>${label}</summary>${escape(hint)}</details>` : label;
+  }
+  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Quickstrike|Light Immunity|Anti-Air|Aerial|Fragile|Rush|Restless|Regenerate|Recycle|Drops?|Auto|Usable Mana|On Delete from hand|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -465,27 +474,6 @@ function cardExplanation(definition) {
   return notes;
 }
 
-function relatedMechanics(definition) {
-  const text = `${definition.rule} ${typeLabel(definition)} ${definition.subtype ?? ""}`;
-  const terms = [
-    ["Fragile", /\bfragile\b/i], ["Anti-Air", /\banti-air\b/i], ["Aerial", /\baerial\b/i], ["Rush", /\brush\b/i], ["Restless", /\brestless\b/i], ["Regenerate", /\bregenerate\b/i], ["On Deploy", /\bon deploy\b/i],
-    ["On Hit Workshop", /\bon hit workshop\b/i], ["On Leave", /\bon leave\b/i], ["On Thaw", /\bon thaw\b/i], ["Enchant", /\benchant\b/i], ["When Defeated", /\bwhen defeated\b/i],
-    ["Auto", /\bauto\b/i], ["Ward", /\bward\b/i], ["Exhausted", /\bexhausted\b/i], ["Unblockable", /\bcan[’']t be blocked\b/i],
-    ["Status immunity", /immunity to all statuses/i], ["Unpreventable damage", /unpreventable damage/i],
-    ["Star Unit", /\bstar unit\b/i],
-    ["Attune", /\battune\b/i],
-    ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i], ["Delete", /\bdelete\b/i],
-    ["Stun", /\bstun\b/i], ["Frozen", /\b(?:freeze|frozen)\b/i], ["Unique", /\bunique\b/i], ["Sacrifice", /\bsacrifice\b/i],
-    ["Return to Hand", /\breturn (?:a rival unit|target unit|all units on both fields) to (?:its owner|their owners)/i],
-    ["Drop", /\bdrops?\b/i],
-    ["Recycle", /\brecycle\b/i],
-    ["Token", /\btokens?\b/i],
-    ["Fatigue", /\bdraw\b/i],
-  ];
-  return terms.filter(([, pattern]) => pattern.test(text))
-    .map(([term]) => mechanics.find(([name]) => name === term)).filter(Boolean);
-}
-
 function showCardDetails(id, specialArt, soaked, source) {
   const definition = card(id);
   if (!definition) return;
@@ -507,7 +495,7 @@ function showCardDetails(id, specialArt, soaked, source) {
       ${recycleSources.has(id) ? `<p>Generated by recycling ${escape(recycleSources.get(id))}.</p>` : ""}
       ${definition.onRecycle?.kind === "tokens" ? button("card-details", "View " + card(definition.onRecycle.token).name, { value: definition.onRecycle.token }) : ""}
       <h3>Card effect</h3>
-      <p class="details-rule">${definition.rule ? formatCardRule(definition.rule) : "This Unit has no additional effect."}</p>
+      <div class="details-rule">${definition.rule ? formatCardRule(definition, true) : "This Unit has no additional effect."}</div>
       ${definition.flavor ? `<p><em>“${escape(definition.flavor)}”</em></p>` : ""}
       <h3>How to use it</h3>
       ${cardExplanation(definition).map((note) => `<p>${escape(note)}</p>`).join("")}
@@ -535,13 +523,13 @@ function showFullCardArt(id, specialArt, soaked) {
 
 function cardTop(definition) {
   const { cost, element, token } = definition;
-  return `<span class="card-top">${token ? "" : `<span class="gem" aria-label="${cost} mana">${cost}</span>`}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((affinity) => mark(affinity, { iconOnly: true })).join("")}</span>`;
+  return `<span class="card-top">${definition.requiresAttunement ? '<span class="req-lock" aria-label="Required attunement">🔒</span>' : ""}${token ? "" : `<span class="gem" aria-label="${cost} mana">${cost}</span>`}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((affinity) => mark(affinity, { iconOnly: true })).join("")}</span>`;
 }
 
 function cardText(definition) {
   return `<strong class="card-name">${cardName(definition)}</strong>
     <span class="card-type">${identityBadges(definition)}${escape(typeLine(definition))}</span>
-    ${definition.rule ? `<span class="card-rule">${formatCardRule(definition.rule)}</span>` : ""}
+    ${definition.rule ? `<span class="card-rule">${formatCardRule(definition)}</span>` : ""}
     ${definition.type === "Unit" ? `<span class="base-stats"><b>${definition.attack}</b> ATK <b>${definition.hp}</b> HP</span>` : ""}`;
 }
 
@@ -586,7 +574,7 @@ function galleryCards(entries) {
         <span class="gallery-card-header">${numberTag}${cardTop(definition)}</span>
         <span class="gallery-card-copy">${cardText(definition)}${created}</span>`
         : `${numberTag}<span class="gallery-list-label"><strong>${cardName(definition)}</strong>
-        <small>${identityBadges(definition)}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")} ${escape(typeLine(definition))}${definition.token ? "" : ` · ${definition.cost} mana`}</small></span>${created}`}
+        <small>${identityBadges(definition)}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")} ${escape(typeLine(definition))}${definition.requiresAttunement ? " 🔒" : ""}${definition.token ? "" : ` · ${definition.cost} mana`}</small></span>${created}`}
     </button></li>`;
   }).join("")}</ul>`;
 }
@@ -997,6 +985,7 @@ function hand(side, choices) {
           aria-label="${escape(accessibleCardName(definition))}, ${price} mana${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement || needsDefeat ? `, ${type}` : ""}" aria-pressed="${picked}">
           ${cardArt(definition, entry.specialArt)}
           ${cardTrim(definition,price,escape)}
+          ${definition.requiresAttunement ? `<span class="hand-req ${needsAttunement || needsDefeat ? "locked" : "met"}" aria-hidden="true">${mark(definition.element, {iconOnly:true})}${needsAttunement || needsDefeat ? "🔒" : "✓"}</span>` : ""}
           ${free ? '<span class="gambit-tag">Free this turn</span>' : ""}
         </button>${detailsButton(definition, entry.specialArt)}</div>`;
     }).join("") : '<p class="empty-hand">Your hand is empty.</p>'}</div>
@@ -1122,7 +1111,7 @@ function playPopup(chosen) {
   }).join("");
   return `<p class="popup-card"><strong>${escape(definition.name)}</strong>
       ${targets.length || chosen.modes ? `<span>${fireball ? `All mana · ${fireballDamage(mana - cost)} damage` : `${cost} mana`}</span>` : ""}</p>
-    ${definition.rule ? `<p class="popup-rule">${formatCardRule(definition.rule)}</p>` : ""}
+    ${definition.rule ? `<p class="popup-rule">${formatCardRule(definition)}</p>` : ""}
     ${chosen.modes ? `<div class="popup-choices" role="group" aria-label="Card mode">${chosen.modes.map(({ id, label, targets }) =>
       button("card-mode", escape(label), { value: id, key: `card-mode-${id}`, pressed: input.cardMode === id, disabled: !targets.length })
     ).join("")}</div>` : ""}
@@ -1841,7 +1830,7 @@ function cardReveal(arena, step, side) {
     return showFieldCue(arena, panel, 1180);
   }
   const kind = cardEffect(definition, move.mode)?.kind;
-  let detail = definition.rule.split("\n")[0].replace(/^You must be (?:Wind|Water) attuned to deploy this card\. /, "");
+  let detail = definition.rule.split("\n")[definition.requirements?.length ?? 0] ?? definition.name;
   if (kind === "drawForPlayer" && move.side !== side && move.target === workshopKey(side)) {
     detail = "Rival targets you · You draw 3 cards if this resolves.";
     panel.classList.add("tidal-warning");
@@ -2442,7 +2431,7 @@ function installInspector() {
       <strong>${escape(d.name)}</strong>
       <div>${d.token ? 'Token' : cost+' mana'} · ${escape(cardElements(d).join(' / ') || ELEMENTLESS)} · ${escape(typeLine(d))}</div>
       ${liveStats(source) || (d.type === 'Unit' ? d.attack+' ATK / '+d.hp+' HP' : '')}
-      <p>${d.rule ? formatCardRule(d.rule) : 'No additional effect.'}</p><small>Double tap for details</small>`;
+      <p>${d.rule ? formatCardRule(d) : 'No additional effect.'}</p><small>Double tap for details</small>`;
     peek.hidden = false;
     peek.scrollTop = 0;
     const art = peek.querySelector('.look-art');

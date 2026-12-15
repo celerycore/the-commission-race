@@ -17,9 +17,32 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.click("nav [data-value=gallery]:visible")
         search = page.locator("#gallery-search")
         results = page.locator("#gallery-results button")
+        if width == 360:
+            # Exercise the same detail dialog for every card, including GC and tokens.
+            checked = page.evaluate("""async () => {
+              const {cardCatalog} = await import('/card-catalog.mjs');
+              const button = document.querySelector('#gallery-results button').cloneNode(false);
+              document.querySelector('#app').append(button);
+              const dialog = document.querySelector('#card-details');
+              for (const {definition:d} of cardCatalog) {
+                button.dataset.value = d.id;
+                button.click();
+                const rules = [...dialog.querySelectorAll('.details-terms details')];
+                if (!dialog.open || !rules.length || !rules.every(el => el.lastChild.textContent.trim()) ||
+                  dialog.querySelectorAll('.req-help').length !== (d.requirements?.length ?? 0))
+                  throw Error(d.id);
+                dialog.close();
+              }
+              button.remove();
+              return cardCatalog.length;
+            }""")
+            assert checked >= 158
         search.fill("Eclipse Knight")
         assert results.count() == 1
         results.tap()
+        page.tap("#card-details .req-help summary")
+        assert "Paying extra mana" in page.inner_text("#card-details")
+        assert "Quickstrike" in page.locator(".details-terms summary").all_text_contents()
         assert "Can’t be Blinded" in page.inner_text("#card-details")
         page.locator("#card-details img[src*=eclipse-knight]").first.evaluate("img => img.decode()")
         page.tap("#card-details form button")

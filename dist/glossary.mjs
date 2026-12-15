@@ -1,8 +1,20 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.25";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.26";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
 const mechanics = [
+  ["Remove a status", "Clear one eligible status from the Unit. Protected statuses stay in place. If no status qualifies, the other effects still resolve."],
+  ["Recover from discard", "Move the indicated card from discard to hand. For the most recent card, take the last matching card added to discard."],
+  ["Look at cards", "Inspect the indicated cards privately. Take only what the effect allows and follow its instructions for the remaining cards. Looking does not trigger Fatigue."],
+  ["Face down", "These cards use no Unit slots. You can inspect and deploy them for free this turn. Deployment restrictions still apply. Remove any left face down at turn end."],
+  ["Attach", "The card stays with the chosen Unit. Its ongoing bonuses end when it detaches."],
+  ["Choose one", "Select one of the listed effects when playing the card. Only that choice resolves."],
+  ["Random", "The game selects from the eligible cards or targets. You do not choose the result."],
+  ["Required Attunement", "You must be attuned to the listed element before deploying this card. Paying extra mana cannot bypass this requirement."],
+  ["Defeat", "A Unit is Defeated when it reaches zero HP, is Sacrificed or is Defeated by an effect. Units on either field count, including tokens. Remove, Delete and returning to hand do not count."],
+  ["Damage", "Damage lowers HP after prevention and Ward. A Unit with zero HP is Defeated."],
+  ["ATK bonus", "Add the listed amount to the Unit’s ATK for the stated duration. Blind fixes ATK at zero."],
+  ["Can’t be Blinded", "Blind cannot be applied to this Unit, regardless of the source’s element."],
   ["Quickstrike", "In blocked lanes, Quickstrike Units deal damage first, simultaneously. Surviving Units without Quickstrike then strike. Each Unit strikes once. No extra Interrupt window opens."],
   ["Light Immunity", "This Unit ignores damage and effects from Light sources, including allied effects. Light cards cannot target it. It may still block and be blocked."],
   ["Elementless", "An Elementless card costs its printed mana without any attunement. Elementless is not an affinity."],
@@ -12,7 +24,7 @@ const mechanics = [
   ["Affinity", `A card’s element. The affinities are ${affinities}, and a deck can mix them.`],
   ["ATK", "Attack power. This is how much damage a Unit deals when it attacks or blocks."],
   ["Attack", "Commit ready Units to combat on your turn. The Units you declare become Exhausted unless they have Restless."],
-  ["Attune", "Choose a new affinity or a Mana Boost at the start of your turn. Some effects let you attune an additional missing affinity. Each missing affinity adds 1 mana; dual-affinity cards pay up to 2 extra mana. Fully attuned cards pay printed cost."],
+  ["Attune", "Choose a new affinity or a Mana Boost at the start of your turn. Some effects let you attune an additional missing affinity. Required attunements must be met. Otherwise each missing affinity adds 1 mana, up to 2 for dual-affinity cards. Fully attuned cards pay printed cost."],
   ["Auto", "An Auto effect triggers once on its controller’s turn, after Attune and before Deployment. If the turn skips Attune, it triggers before Deployment."],
   ["Block", "Assign a ready Unit to an attacking Unit. Each blocker covers one attacker. If the assigned blocker leaves play or its block fails, the lane opens."],
   ["Cancel", "Void Screen can cancel a pending rival Tactic or any pending rival card with Interrupt. An Item without Interrupt is ineligible. Discard the canceled card. Any costs already paid stay spent."],
@@ -94,5 +106,57 @@ const mechanics = [
   ["Workshop", `Your side starts with 20–24 HP according to its Workshop configuration. Reduce the rival Workshop to zero to win. Simultaneous Workshop defeats are a draw.`],
 ];
 
+
+const definitions = new Map(mechanics);
+const links = [
+  ["Look at cards", /look at the top/i], ["Status immunity", /cannot gain new statuses/i],
+  ["Choose one", /choose one/i], ["Random", /\brandom\b/i],
+  ["HP", /\+\d+ HP/i], ["Deck", /\bdeck\b/i],
+  ["Quickstrike", /\bquickstrike\b/i], ["Light Immunity", /light immunity/i],
+  ["Can’t be Blinded", /can[’']t be blinded/i], ["On Deploy", /on deploy/i],
+  ["On Hit Workshop", /on hit workshop/i], ["On Hit", /on hit\b(?! workshop)/i],
+  ["On Leave", /on leave/i], ["On Thaw", /on thaw/i], ["When Defeated", /when defeated/i],
+  ["On Delete from hand", /on delete from hand/i], ["Stunned", /\bstun(?:ned)?\b/i],
+  ["Frozen", /\b(?:freeze|frozen|freezes)\b/i], ["Soaked", /\bsoak(?:ed)?\b/i],
+  ["Petrify", /\bpetrif(?:y|ied)\b/i], ["Blind", /\bblind(?:ed)?\b/i],
+  ["Confuse", /\bconfuse(?:d)?\b/i], ["Burn", /\bburn(?:ed)?\b/i],
+  ["Sleep", /\b(?:sleep|asleep)\b/i], ["Exhausted", /\bexhaust(?:ed)?\b/i],
+  ["Unblockable", /can[’']t be blocked|unblockable/i], ["Can’t block", /can[’']t block/i],
+  ["Status immunity", /immunity to all statuses/i], ["Unpreventable damage", /unpreventable damage/i],
+  ["Cancel", /cancel a pending/i], ["Remove", /remove (?:the target|a random rival unit)/i],
+  ["Remove a status", /remove 1 random status/i],
+  ["Recover from discard", /return .*discard to your hand/i],
+  ["Return to Hand", /return .*owners?.*\bhands?\b/i], ["Attune", /\battun(?:e|ed|ement)\b/i],
+  ["Defeat", /\bdefeat(?:ed)?\b/i], ["Drop", /\bdrops?\b/i], ["Token", /\btokens?\b/i],
+  ["Draw", /\bdraws?\b/i], ["Heal", /\bheals?\b/i], ["ATK bonus", /\+\d+ ATK/i],
+  ...["Fragile","Anti-Air","Aerial","Rush","Restless","Regenerate","Enchant","Auto",
+    "Ward","Star Unit","Delete","Unique","Sacrifice","Recycle",
+    "Usable Mana","Potion","Damage","Discard","Target","Workshop"].map(term =>
+      [term, new RegExp("\\b" + term + "\\b", "i")]),
+];
+
+export function relatedMechanics(card) {
+  const terms = new Set();
+  if (card.requiresAttunement) terms.add("Required Attunement");
+  if (card.requiresDefeat) terms.add("Defeat");
+  const effect = card.effect ?? card.enter;
+  if (effect?.kind === "damage") terms.add("Damage");
+  if (effect?.kind === "tokens" || card.onRecycle?.kind === "tokens") terms.add("Token");
+  if (effect?.target && effect.target !== "none") terms.add("Target");
+  if (effect?.kind === "attach") terms.add("Attach");
+  if (effect?.kind === "gambit") terms.add("Face down");
+  if (card.element === "Elementless") terms.add("Elementless");
+  if (card.interrupt) terms.add("Interrupt");
+  if (card.unique) terms.add("Unique");
+  if (card.token) terms.add("Token");
+  if (card.named) terms.add("Named card");
+  for (const [term, pattern] of links) {
+    if (pattern.test(card.rule + " " + (card.subtype ?? ""))) terms.add(term);
+  }
+  if (terms.has("Draw")) terms.add("Fatigue");
+  terms.add(card.type);
+  if (card.type === "Unit") terms.add("Combat Damage");
+  return [...terms].map(term => [term, definitions.get(term)]);
+}
 
 export { mechanics };

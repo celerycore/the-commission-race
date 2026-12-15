@@ -121,7 +121,7 @@ const cards = [
     `${rushRule}\nOn Hit Workshop, if another attacker is still blocked after Clash Interrupts and status checks, draw a card.`,
     { rush: true, onHit: { against: "Workshop", kind: "draw", amount: 1, requiresOtherBlock: true } }),
   unit("dungeon-survivor", "Dungeon Survivor", "Fire", 3, 3, 1, "Berserker",
-    `You must be Fire attuned to deploy this card.\n${rushRule}`,
+    rushRule,
     { art: "./art/dungeon-survivor.webp", requiresAttunement: true, rush: true }),
   unit("aelune", "Aelune, Battle Witch", "Fire", 4, 3, 2, "Beastkin",
     `${rushRule}\nOn Deploy, return the most recent Tactic in your discard to your hand.`,
@@ -262,7 +262,7 @@ const cards = [
   },
   {
     ...interruptTactic("wind-arrow", "Wind Arrow", "Wind", 1,
-      "You must be Wind attuned to deploy this card. Deal 1 damage to a target rival Unit or Workshop.",
+      "Deal 1 damage to a target rival Unit or Workshop.",
       "damage", 1, "enemy"),
     subtype: "Evocation", art: "./art/wind-arrow.webp", requiresAttunement: true,
   },
@@ -280,7 +280,7 @@ const cards = [
   interruptTactic("slipstream", "Slipstream", "Wind", 1, "Give an allied Unit +2 ATK this turn.", "boost", 2, "allyUnit"),
   withRecycle({
     ...interruptTactic("wind-walk", "Wind Walk", "Wind", 3,
-      "You must be Wind attuned to deploy this card. Target Wind Unit can’t be blocked until end of turn. Cancel any block currently assigned to that Unit.",
+      "Target Wind Unit can’t be blocked until end of turn. Cancel any block currently assigned to that Unit.",
       "unblockable", 0, "windUnit"),
     subtype: "Technique", requiresAttunement: true,
   }, 2),
@@ -513,15 +513,15 @@ const cards = [
     { unique: true, exhaustMana: 1, art: "./art/rosewood-elf-regular.webp",
       specialArt: { chance: 0.01, path: "./art/rosewood-elf-special.webp" } }),
   unit("eclipse-knight", "Eclipse Knight", "Dark", 2, 2, 2, "Knight",
-    "Deploy only while Dark is attuned.\nLight Immunity. Quickstrike.\nCan’t be Blinded.",
+    "Light Immunity. Quickstrike.\nCan’t be Blinded.",
     { identities: ["Human"], requiresAttunement: true, immuneElement: "Light", quickstrike: true,
       blindImmune: true, art: "./art/eclipse-knight.webp" }),
   unit("death-knight", "Death Knight", "Dark", 2, 5, 3, "Knight",
-    "You may deploy this card only if you are Dark attuned and a Unit was Defeated this turn.",
+    "",
     { interrupt: true, identities: ["Undead"], requiresAttunement: true, requiresDefeat: true,
       art: "./art/death-knight.webp" }),
   unit("bellgrave-raven", "Bellgrave Raven", "Dark", 3, 2, 2, "Bird",
-    "You must be Dark attuned to deploy this card.\nAerial.\nOn Hit Workshop, your rival drops a card at random.",
+    "Aerial.\nOn Hit Workshop, your rival drops a card at random.",
     { requiresAttunement: true, aerial: true, art: "./art/bellgrave-raven.webp",
       onHit: { against: "Workshop", kind: "randomDiscard" } }),
   unit("sanctuary-fowl", "Sanctuary Fowl", "Wind", 1, 0, 1, "Bird",
@@ -557,7 +557,7 @@ const commissionCards = [
       "Gain 3 Usable Mana for this phase or step. During an Interrupt, resolve immediately and keep your regular Interrupt.",
       "usableMana", 3), ...namedCharacter("gart"), unique: true },
   { ...interruptTactic("tidal-insight", "Tidal Insight", "Water", 1,
-      "You must be Water attuned to deploy this card. Choose yourself or your rival. The chosen player draws 3 cards.",
+      "Choose yourself or your rival. The chosen player draws 3 cards.",
       "drawForPlayer", 3, "player"), unique: true, requiresAttunement: true, art: "./art/tidal-insight.webp" },
   { ...tactic("fortunes-gambit", "Fortune’s Gambit", ELEMENTLESS, 4,
       "Place the top 2 cards of your deck face down on your field, then draw 2 cards.\nYou may look at those cards at any time and deploy them without paying Mana this turn. They occupy no Unit slots and cannot be targeted or affected while face down.\nAt the end of this turn, Remove any that remain face down.",
@@ -595,6 +595,16 @@ const tokens = [
     { art: "./art/shade.webp", restless: true, token: true }),
 ];
 const registry = new Map([...cards, ...commissionCards, ...tokens].map((card) => [card.id, card]));
+// Keep searchable card text and every printed requirement in sync with deployment flags.
+for (const definition of registry.values()) {
+  if (!definition.requiresAttunement && !definition.requiresDefeat) continue;
+  const elements = definition.elements ?? [definition.element];
+  definition.requirements = [
+    ...(definition.requiresAttunement ? [`Requires ${elements.join(" and ")} Attunement`] : []),
+    ...(definition.requiresDefeat ? ["Requires a Unit to have been Defeated this turn."] : []),
+  ];
+  definition.rule = [...definition.requirements, definition.rule].filter(Boolean).join("\n");
+}
 const card = (id) => registry.get(id);
 const copyLimit = (id) => card(id)?.unique ? 1 : MAX_COPIES;
 const expand = (counts) => counts.flatMap(([id, count]) => Array(count).fill(id));

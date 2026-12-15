@@ -2275,3 +2275,28 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
 /* Keep the emblem visible in shallow card crops, including field replays. */
 .card-art img[src*="/guild-gear.svg"] { object-position: center 43%; }
 
+
+/* Deployment restrictions stay visible even when card text wraps. */
+.deploy-req {
+  display:flex; align-items:center; gap:.22em; margin:.22em 0 .35em;
+  padding:.32em .4em; border-radius:.35em; background:#eadcf9;
+  color:#482164; font:700 .95em/1.3 system-ui,sans-serif; overflow-wrap:anywhere;
+}
+.deploy-req .element-icon {width:1em;height:1em}
+.deploy-req .mark {padding:0;flex:none}
+.req-help summary {cursor:pointer;list-style:none}
+.req-help summary::-webkit-details-marker {display:none}
+.req-help summary .deploy-req::after {content:"▸";margin-left:auto}
+.req-help[open] summary .deploy-req::after {content:"▾"}
+.req-help[open] {margin-bottom:.55em}
+.req-lock {font-size:.8rem;background:#eadcf9;border-radius:50%;padding:.1em}
+#app .sunset .hand-card .hand-req {
+  position:absolute; top:3%;right:3%;z-index:3;display:flex;align-items:center;
+  border:1px solid #ffe4aa;border-radius:1em;pointer-events:none;
+  font:bold clamp(10px,14cqw,18px)/1 sans-serif;padding:.12em .2em;color:white;
+}
+.hand-req .mark {padding:0}
+.hand-req .element-icon {width:1em;height:1em}
+.hand-req.locked {background:#8c1725}
+.hand-req.met {background:#126039}
+#app .sunset .hand-card:has(.hand-req.locked) .jewel-cost {filter:brightness(.78)}
