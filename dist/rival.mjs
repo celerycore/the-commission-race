@@ -20,6 +20,47 @@ function affinityValue(player, element, mana = player.mana) {
   }, 0);
 }
 
+// Predict public combat only. Rally Horn boosts the current board without targeting.
+function hornCombat(game, side, bonus) {
+  const trial = planningCopy(game, side);
+  const mine = trial.players[side];
+  for (const unit of mine.board) unit.boost += bonus;
+  trial.phase = "attack";
+  trial.attacks = attackIds(trial);
+  trial.phase = "block";
+  const lanes = combatPreview(trial, buildBlocks(trial));
+  let damage = 0, trades = 0;
+  for (const { attacker, blocker, damageToDefender, damageToAttacker } of lanes) {
+    if (!blocker) damage += damageToDefender;
+    else if (damageToDefender >= blocker.hp) trades += 1 + card(blocker.id).cost;
+    if (damageToAttacker >= attacker.hp) trades -= 1 + card(attacker.id).cost;
+  }
+  return { damage, trades };
+}
+
+function hornValue(game, side, option) {
+  if (game.phase !== "deploy" || side !== game.active) return 0;
+  const hp = game.players[1 - side].hp;
+  const before = hornCombat(game, side, 0);
+  if (before.damage >= hp) return 0;
+  const after = hornCombat(game, side, option.definition.effect.amount);
+  if (after.damage >= hp) return 60;
+  const available = playable(game, side).filter(next =>
+    next.entry.uid !== option.entry.uid && next.cost + option.cost <= game.players[side].mana);
+  if (available.some(next => next.definition.effect?.kind === "boostAll") &&
+      hornCombat(game, side, 2 * option.definition.effect.amount).damage >= hp) return 55;
+  // A Rush Unit deployed after the Horn would miss the boost.
+  if (available.some(next => next.definition.rush && !next.definition.enter)) return 0;
+  const extra = after.damage - before.damage;
+  const trades = after.trades - before.trades;
+  if (trades > 0 && extra >= 0) return 4 + trades + extra;
+  if (extra <= 0 || trades + extra < 0) return 0;
+  // Save a lone Fragile attacker's small bonus for a wider attack or a finish.
+  if (extra === 1 && eligibleAttackers(game).some(u => card(u.id).fragile) &&
+      hp - after.damage > 2 && option.cost > 0) return 0;
+  return extra * 1.8;
+}
+
 function rateEffect(game, side, option, key, returns = []) {
   const mine = game.players[side];
   const enemy = game.players[1 - side];
@@ -140,11 +181,7 @@ function rateEffect(game, side, option, key, returns = []) {
     case "boost": {
       return involved ? 4 : 0;
     }
-    case "boostAll": {
-      if (game.phase !== "deploy") return 0;
-      const attackers = eligibleAttackers(game).filter(unit => !unit.blinded && unit.stunnedUntil == null);
-      return attackers.length * 1.8;
-    }
+    case "boostAll": return hornValue(game, side, option);
     case "unblockable": {
       if (!target || !mine.board.includes(target) || game.active !== side || target.unblockable ||
           target.stunnedUntil != null || isShatterable(target) || target.sleepTurns != null || isBound(target)) return 0;
@@ -297,6 +334,9 @@ function bestPlay(game, side, { funds, passing, reserve, forecast }, sources, ex
     ? option.modes.map(({ id, targets }) => ({ ...option, mode: id, targets })) : [option]);
   for (const option of plays) for (const target of option.targets) {
     const definition = option.definition;
+    // Targeting happens before the effect, even for friendly Ward, healing or equipment.
+    const recipient = targetUnit(game, target);
+    if (mine.board.includes(recipient) && card(recipient.id).fragile) continue;
     if (definition.effect?.kind === "usableMana") continue;
     // Fireball converts remaining mana into damage. Funding a counter with
     // Interrupt mana can also preserve the damage of our pending Fireball.
@@ -304,14 +344,14 @@ function bestPlay(game, side, { funds, passing, reserve, forecast }, sources, ex
         !(game.window?.resumePhase && game.active === side && game.window.queue[0].entry.id === "fireball")) continue;
     const returns = option.returnTargets?.filter((key) => {
       const unit = targetUnit(game, key);
-      return mine.board.includes(unit) && !card(unit.id).token &&
+      return mine.board.includes(unit) && !card(unit.id).fragile && !card(unit.id).token &&
         (isShatterable(unit) || unit.hp + unit.ward <= definition.effect.amount);
     }) ?? [];
     const impact = definition.type === "Unit"
       ? 3 + definition.attack * 0.75 + definition.hp * 0.3 + Number(Boolean(definition.rush)) / 2
       : rateEffect(game, side, option, target, returns);
     const enterKind = definition.enter?.kind;
-    const enterScore = ["damage", "attune", "bounce", "velmiraSupport", "freezeExhaustedOrDraw"].includes(enterKind) ? rateEffect(game, side, option, target) : 0;
+    const enterScore = ["damage", "attune", "bounce", "velmiraSupport", "freeze", "freezeExhaustedOrDraw"].includes(enterKind) ? rateEffect(game, side, option, target) : 0;
     let wardScore = 0;
     if (enterKind === "ward") {
       const friendlyTarget = target === workshopKey(side) || mine.board.includes(targetUnit(game, target));
@@ -631,7 +671,8 @@ function rivalStep(game) {
     case "post-deploy":
     case "interrupt": {
       if(isDeploymentPhase(game.phase)){
-        const available=facilityOptions(game,side);
+        const available = facilityOptions(game, side).filter(o =>
+          o.id !== "medical" || !card(player.board.find(u => String(u.uid) === o.target).id).fragile);
         const f=available.find(o=>o.id==="repair"||o.id==="medical"||o.id==="research"||o.id==="observe"&&o.target==="keep"||o.id==="deploy"&&player.hand.some(e=>card(e.id).type==="Unit"&&manaCost(player,card(e.id))>0&&manaCost(player,card(e.id))<=player.mana+1)||o.id==="mana"&&player.hand.some(e=>manaCost(player,card(e.id))===player.mana+1));
         if(f)return useFacility(game,f.id,f.target);
       }
