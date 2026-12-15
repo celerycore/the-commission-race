@@ -16,7 +16,7 @@ Baseline [2cb7064](https://github.com/celerycore/the-commission-race/tree/2cb706
 
 | ID · priority · status | Owner | Ruling | Test evidence |
 |---|---|---|---|
-| RUL-03 · P2 · Verified on candidate | Rules + Programming + QA | An opening pass at End Deploy, Pre-Block or End Turn advances play immediately. The non-active player leads at those windows. At Clash, the attacker may pass the lead to the defender. A Tactic, Item or card with Interrupt played during either Deployment phase opens a response window before it resolves. | [PR #5](https://github.com/celerycore/the-commission-race/pull/5) covers passing, auto-passing, legal counters, simultaneous damage, saved duels and the mobile Unit Response. All 238 Node tests and 24 Chromium scripts passed locally. |
+| RUL-03 · P2 · Integrated | Rules + Programming + QA | An opening pass at End Deploy, Pre-Block or End Turn advances play immediately. The non-active player leads at those windows. At Clash, the attacker may pass the lead to the defender. A Tactic, Item or card with Interrupt played during either Deployment phase opens a response window before it resolves. | [PR #5](https://github.com/celerycore/the-commission-race/pull/5) covers passing, auto-passing, legal counters, simultaneous damage, saved duels and the mobile Unit Response. All 238 Node tests and 24 Chromium scripts passed locally and in GitHub validation. |
 
 ## Ready for investigation or validation
 
