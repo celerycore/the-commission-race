@@ -72,7 +72,7 @@ test("all forks have real reward lists and compatible Commissioner picks", () =>
       for (const id of schools[other].extras) all.add(id);
     }
   }
-  assert.deepEqual(all, new Set(commissionCards.map(c => c.id)));
+  assert.deepEqual(all, new Set(["rosewood-elf", ...commissionCards.map(c => c.id)]));
   for (const c of commissionCards.filter(c => c.element === "Elementless")) {
     assert.ok(c.commissionOnly && catalogEntry(c.id));
     assert.deepEqual(cardElements(c), []);

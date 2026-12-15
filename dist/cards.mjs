@@ -22,7 +22,7 @@ const MAX_MANA_BOOSTS = 4;
 const FIELD_LIMIT = 6;
 
 // Display metadata only. Never infer ancestry from a job, name or portrait.
-export const unitTypes = ["Human", "Elf", "Demon", "Slime", "Beastkin", "Undead", "Homunculus", "Construct"];
+export const unitTypes = ["Human", "Elf", "Demon", "Slime", "Beastkin", "Undead", "Homunculus", "Construct", "Bird"];
 const unitIdentities = new Map([
   ["rosewood-elf", ["Elf"]],
   ["elysra", ["Human"]],
@@ -71,6 +71,8 @@ const guildItem = (id, name, element, cost, kind, status, interrupt = false) => 
   flavor: "Capital Adventurers Guild",
   effect: { kind, amount: 0, target: "anyUnit" },
 }, 1);
+
+const exhaustManaRule = "During either Deployment or an Interrupt, you may Exhaust this Unit to gain 1 Usable Mana for that phase or step. You can’t use this ability while New.";
 
 const cards = [
   withRecycle({
@@ -506,6 +508,13 @@ const cards = [
   unit("stormfront-wyvern", "Stormfront Wyvern", "Lightning", 7, 8, 5, "Wyvern",
     "Aerial. Rush. 🍷 Fragile. When this Unit becomes the target of a card or effect, sacrifice it.",
     { fragile: true, aerial: true, rush: true }),
+  unit("rosewood-elf", "Rosewood Elf", "Earth", 2, 1, 1, "Druid",
+    exhaustManaRule,
+    { unique: true, exhaustMana: 1, art: "./art/rosewood-elf-regular.webp",
+      specialArt: { chance: 0.01, path: "./art/rosewood-elf-special.webp" } }),
+  unit("sanctuary-fowl", "Sanctuary Fowl", "Wind", 1, 0, 1, "Bird",
+    "Aerial. " + exhaustManaRule,
+    { unique: true, aerial: true, exhaustMana: 1, art: "./art/sanctuary-fowl.webp" }),
 ];
 
 // Registered for combat, inspection and the Gallery, outside the Duel / Deck Lab pool.
@@ -527,10 +536,6 @@ const commissionCards = [
     ...item("guild-pennant", "Guild Pennant", ELEMENTLESS, 2, 1), hpBonus: 1,
     rule: "Attach to an allied Unit. It has +1 ATK and +1 HP while this Item is attached.",
   }, 1),
-  unit("rosewood-elf", "Rosewood Elf", "Earth", 2, 1, 1, "Druid",
-    "During either Deployment or an Interrupt, you may Exhaust this Unit to gain 1 Usable Mana for that phase or step. You can’t use this ability while New.",
-    { unique: true, exhaustMana: 1, art: "./art/rosewood-elf-regular.webp",
-      specialArt: { chance: 0.01, path: "./art/rosewood-elf-special.webp" } }),
   unit("elysra", "Elysra, Dungeon Guide", "Wind", 3, 2, 2, "Scout",
     "Anti-Air. Auto Ward 1. During either Deployment or an Interrupt, you may Delete this card from your hand. On Delete from hand, gain 1 Usable Mana for that phase or step.",
     { ...namedCharacter("elysra"), unique: true, interrupt: true, antiAir: true,
@@ -557,6 +562,8 @@ const commissionCards = [
 }));
 
 const tokens = [
+  unit("marionette-prototype", "Marionette Prototype", ELEMENTLESS, 0, 1, 1, "Construct",
+    "On Leave, Delete this Unit.", { token: true, art: "./art/marionette-prototype.webp" }),
   unit("foxfire-token", "Foxfire", "Fire", 0, 1, 3, "Elemental",
     "On Deploy, deal 1 damage to a random rival Unit or the rival Workshop.\nRegenerate. Heal all damage at the end of each turn if this Unit is still on the field.",
     { token: true, regenerate: true, enter: { kind: "randomEnemyDamage", amount: 1 } }),

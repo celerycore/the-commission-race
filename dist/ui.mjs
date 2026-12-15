@@ -1,12 +1,12 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.12";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.12";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.12";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.12";
-import { rivalStep } from "./rival.mjs?v=1.5.12";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.12";
-import { mechanics } from "./glossary.mjs?v=1.5.12";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.14";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.14";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.14";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.14";
+import { rivalStep } from "./rival.mjs?v=1.5.14";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.14";
+import { mechanics } from "./glossary.mjs?v=1.5.14";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.9";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.9";
 
@@ -351,7 +351,7 @@ function cardExplanation(definition) {
   if (definition.exhaustMana || definition.deleteFromHand || definition.effect?.kind === "usableMana") {
     notes.push("Spend Usable Mana first. It expires at the end of this Deployment or Interrupt window. It never raises your Workshop capacity or uses your regular Interrupt.");
   }
-  if (definition.exhaustMana) notes.push("Use Exhaust Elf in the mana panel while Rosewood Elf is ready and no longer New.");
+  if (definition.exhaustMana) notes.push(`Use the mana panel to Exhaust ${definition.name} while it is ready and no longer New.`);
   if (definition.auto) notes.push("Auto Ward protects this Unit at the start of your first Deployment each turn.");
   if (definition.statusImmune) {
     notes.push("Ribbon prevents new statuses while attached. It does not cure existing statuses. It grants Ward 1 at the start of your first Deployment each turn. Exhaustion and attached effects still apply.");
@@ -642,8 +642,8 @@ function renderFacilityMenu(){
   const side=viewer(),p=game.players[side],allowed=isHuman()&&cover===null?facilityOptions(game,side):[];
   el.innerHTML='<h3>Workshop facilities</h3><p>Both configurations · '+game.players.map(x=>escape(x.name)+": "+x.maxHP+" HP · "+(x.config.modules.map(id=>FACILITIES[id].name).join(", ")||"No facilities")).join(" / ")+'</p>'+p.config.modules.map(id=>{
     const f=FACILITIES[id],choices=allowed.filter(o=>o.id===id);
-    return '<div class="config-module"><strong>'+f.name+(facilityReady(p,id)?" · Ready":" · Used")+'</strong><small>'+f.text+'</small>'+ (id==="observe"&&choices.length?'<p>Top: '+escape(card(p.deck[0].id).name)+' → '+escape(card(p.deck[1].id).name)+'</p>':"")+choices.map(o=>button("facility-use",id==="medical"?"Heal "+escape(card(p.board.find(u=>String(u.uid)===o.target).id).name):id==="observe"?(o.target==="swap"?"Reverse order":"Keep order"):"Activate",{value:id+":"+o.target})).join("")+'</div>';
-  }).join("")+'<small>Active facilities can be used once per match during your own Deployment or Post-Attack Deployment. Emergency Barrier activates automatically.</small>';
+    return '<div class="config-module"><strong>'+f.name+(id==="marionette"?" · Automatic":facilityReady(p,id)?" · Ready":" · Used")+'</strong><small>'+f.text+'</small>'+ (id==="observe"&&choices.length?'<p>Top: '+escape(card(p.deck[0].id).name)+' → '+escape(card(p.deck[1].id).name)+'</p>':"")+choices.map(o=>button("facility-use",id==="medical"?"Heal "+escape(card(p.board.find(u=>String(u.uid)===o.target).id).name):id==="observe"?(o.target==="swap"?"Reverse order":"Keep order"):"Activate",{value:id+":"+o.target})).join("")+'</div>';
+  }).join("")+'<small>Active facilities can be used once per match during your own Deployment or Post-Attack Deployment. Emergency Barrier and Marionette Workshop trigger automatically.</small>';
 }
 function setupDeck(side, label, lists) {
   const deck = lists.find(d => d.id === options[side]) ?? lists[0];
@@ -989,14 +989,26 @@ function recycleButton(chosen) {
 
 function resources(side) {
   const player = game.players[side];
-  const elf = isHuman() && manaActions(game, side).find(a => a.kind === "exhaust");
+  const sources = isHuman() ? manaActions(game, side).filter(a => a.kind === "exhaust") : [];
+  const facilities = isHuman() && cover === null ? facilityOptions(game, side) : [];
+  const capacitor = facilities.some(f => f.id === "mana");
   const usable = player.usableMana ?? 0;
+  const temporary = player.temporaryMana ?? 0;
   const attune = isHuman() && cover === null && game.phase === "attune";
   return `<section class="duel-resources" aria-label="${escape(player.name)} resources">
-    <div class="mana-panel" title="${player.mana} available, including ${usable} Usable Mana">
+    <div class="mana-panel" title="${player.mana} available, including ${usable} Usable Mana and ${temporary} Capacitor mana">
       <strong>${player.mana}<small>/${player.capacity}</small></strong>
-      ${usable ? `<span class="temporary">+${usable} temp</span>` : ""}
-      ${elf ? button("mana-action", "Elf +1", {value: elf.uid, key: "elf-mana", accessible: "Exhaust Rosewood Elf for 1 Usable Mana"}) : ""}
+      ${usable || temporary ? `<span class="temporary">${[usable && "+" + usable + " temp", temporary && "+1 turn"].filter(Boolean).join(" · ")}</span>` : ""}
+      <div class="mana-actions">
+      ${sources.map(({uid, amount}) => {
+        const source = card(player.board.find(unit => unit.uid === uid).id);
+        return button("mana-action", `${source.name.split(" ").at(-1)} +${amount}`, {
+          value: uid, key: `mana-${uid}`, accessible: `Exhaust ${source.name} for ${amount} Usable Mana`
+        });
+      }).join("")}
+      ${capacitor ? button("facility-use", "Capacitor +1", {value:"mana:", accessible:"Activate Mana Capacitor +1 mana"})
+        : facilities.length ? button("duel-menu", "Facilities") : ""}
+      </div>
     </div>
     <div class="affinity-rail" aria-label="Element attunement">${ELEMENTS.map(element=>{
       const ready = player.affinities.includes(element);
@@ -1261,7 +1273,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
       case "post-deploy":
         prompt = chosen?.returnTargets?.length ? `${input.returns.length} to return · Select Deploy to confirm.`
           : chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
-          : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Tap or drag a card to deploy." : manaActions(game).length ? "Exhaust Rosewood Elf to gain mana." : "No cards can be deployed.";
+          : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Tap or drag a card to deploy." : manaActions(game).length ? "Use a mana action to gain Usable Mana." : "No cards can be deployed.";
         controls = button("choose-playable", "Deploy", { disabled: !choices.length, primary: Boolean(chosen), accessible: chosen ? "Deploy" : "Show playable cards", key: "choose-playable" }) +
           button("deploy", phase === "post-deploy" ? "End Turn" : "End Deploy", { primary: !chosen });
         break;
@@ -2196,7 +2208,8 @@ document.addEventListener("click", (event) => {
     case "facility-use": {
       if(!game||!isHuman()||cover!==null||deadline!==null&&Date.now()>=deadline)return;
       const [id,target]=value.split(":");
-      duelMenu.close();advance(()=>useFacility(game,id,target));return;
+      if(duelMenu.open) duelMenu.close();
+      advance(()=>useFacility(game,id,target));return;
     }
     case "scroll-hand": {
       const rail = app.querySelector(".hand-scroll");

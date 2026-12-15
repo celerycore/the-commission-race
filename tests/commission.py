@@ -122,7 +122,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     assert not page.locator('#catalog [data-value="prism-slime"]').count()
     page.tap('.masthead [data-value="gallery"]')
     page.fill("#gallery-search", "Grand Commission")
-    assert page.locator(".gallery-card").count() == 12
+    assert page.locator(".gallery-card").count() == 11
     page.tap('.masthead [data-value="duel"]')
     assert "20 HP" in page.inner_text(".config-card:first-child")
     tap("start")

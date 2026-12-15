@@ -22,15 +22,15 @@ function setup(hand, rival = [], phase = "deploy") {
 const uid = (g,id,side = actor(g)) => g.players[side].hand.find(c => c.id === id).uid;
 const cast = (g, id, target) => assert.ok(play(g, uid(g,id), target), id);
 
-test("new Unique cards are only in Commission, with correct identities and permanent gallery slots", () => {
+test("mana cards retain their identities, format eligibility and gallery slots", () => {
   const run = beginRun("rush");
   for (const [i,id] of [elf,guide,ritual].entries()) {
     assert.equal(catalogEntry(id).number, 122 + i);
     assert.equal(copyLimit(id), 1);
-    assert.ok(card(id).commissionOnly);
-    assert.ok(!cards.includes(card(id)));
+    assert.equal(!!card(id).commissionOnly, id !== elf);
+    assert.equal(cards.includes(card(id)), id === elf);
     const deck = [id, ...run.deck.slice(1)];
-    assert.equal(validDeck(deck), false);
+    assert.equal(validDeck(deck), id === elf);
     assert.ok(validCommissionDeck(deck));
     assert.equal(validCommissionDeck([id,...deck]), false);
     const sources = Object.keys(schools).filter(key => opponentDeck(run,key).includes(id));
@@ -205,4 +205,32 @@ test("phase mana is spent before the Mana Capacitor and may exceed 12", () => {
   assert.deepEqual([p.mana,p.capacity,p.temporaryMana,p.usableMana],[13,12,1,1]);
   cast(g,"runner");
   assert.deepEqual([p.mana,p.capacity,p.temporaryMana,p.usableMana],[12,12,1,0]);
+});
+
+test("Sanctuary Fowl and Rosewood Elf are independent Unique mana sources in regular duels", () => {
+  const bird = "sanctuary-fowl", c = card(bird);
+  assert.deepEqual([catalogEntry(bird).number,c.element,c.cost,c.subtype,c.attack,c.hp,c.aerial], [154,"Wind",1,"Bird",0,1,true]);
+  const deck = [bird, elf, ...presets[0].cards.slice(2)];
+  for (const id of [bird, elf]) {
+    assert.equal(copyLimit(id), 1);
+    assert.ok(!validDeck([id, ...deck.slice(0,-1)]));
+  }
+  const g = newGame([deck, deck], { first: 0 });
+  const p = g.players[0];
+  g.phase = "deploy";
+  p.affinities = ["Earth","Wind"];
+  p.capacity = p.mana = 3;
+  p.hand = [bird, elf].map(id => ({id,uid: ++g.seq}));
+  for (const id of [bird, elf]) cast(g,id);
+  assert.equal(manaActions(g).length,0);
+  const [fowl,rose] = p.board;
+  assert.ok(!canBlockAttacker(rose,fowl));
+  assert.ok(canBlockAttacker(fowl,fowl));
+  for (const u of p.board) u.fresh = false;
+  assert.ok(useManaAction(g,rose.uid));
+  assert.ok(!fowl.exhausted);
+  assert.ok(useManaAction(g,fowl.uid));
+  assert.deepEqual([p.usableMana,p.mana,p.capacity],[2,2,3]);
+  lockDeployment(g);
+  assert.deepEqual([p.usableMana,p.mana,p.capacity],[0,0,3]);
 });

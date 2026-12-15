@@ -328,7 +328,10 @@ body:has(.sunset) {background:radial-gradient(ellipse,#523641,#160f19 82%);min-h
   position:absolute;bottom:92%;width:110%;height:50%;pointer-events:auto;white-space:nowrap;
   background:#321d26;border:1px solid #ffd77e;border-radius:20px;font:bold calc(2.7 * var(--u)) var(--serif);
 }
-#app .sunset .mana-panel button {height:54%;bottom:110%}
+#app .sunset .mana-actions {position:absolute;left:118%;bottom:79%;height:50%;display:flex;gap:4%}
+#app .sunset .mana-actions button {position:static;flex:none;height:100%;width:auto;min-width:calc(17 * var(--u));padding-inline:calc(1.6 * var(--u))}
+#app .sunset .mana-actions button[data-action="facility-use"] {background:linear-gradient(#276aa2,#0b2454);border-color:#a1efff}
+#app .sunset .mana-panel .temporary {bottom:auto;top:72%;width:max-content;min-width:110%;padding-inline:.2em}
 #app .sunset .temporary {top:76%;height:auto;text-align:center}
 #app .sunset .affinity-rail {pointer-events:none}
 #app .sunset[data-phase=attune][data-priority=self] .affinity-rail:has(button:enabled) {

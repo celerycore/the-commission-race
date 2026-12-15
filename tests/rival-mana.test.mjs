@@ -286,3 +286,15 @@ test("protects its own lethal Fireball from a Ward counter using Interrupt mana"
   assert.equal(g.winner,1);
   assert.equal(q.usableMana,0);
 });
+
+test("regular rivals can fund a lethal Fireball response with either mana Unit", () => {
+  for (const id of [elf,"sanctuary-fowl"]) {
+    const g = incoming(["void"], 1);
+    g.commission = false;
+    const source = unit(g,1,id);
+    assert.equal(respond(g),2);
+    assert.ok(source.exhausted);
+    assert.equal(g.players[1].hp,4);
+    assert.equal(g.players[1].usableMana,0);
+  }
+});

@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.12";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.14";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -110,11 +110,12 @@ function randomDuelDeck(random = Math.random) {
 
 
 const FACILITIES = {
-  barrier: {name:"Emergency Barrier", cp:2, text:"Automatically prevents up to 2 HP damage from the first hit that would damage your Workshop after Ward."},
+  marionette: {name:"Marionette Workshop", cp:2, passive:true, text:"At the end of each of your turns, if you control no Units, deploy a Marionette Prototype (1/1 Construct token). On Leave, Delete it."},
+  barrier: {passive:true, name:"Emergency Barrier", cp:2, text:"Automatically prevents up to 2 HP damage from the first hit that would damage your Workshop after Ward."},
   medical: {name:"Medical Station", cp:2, text:"Restore 2 HP to one allied Unit."},
   repair: {name:"Repair Station", cp:2, text:"Restore 2 Workshop HP."},
   research: {name:"Research Laboratory", cp:4, text:"Draw 1 additional card."},
-  mana: {name:"Mana Capacitor", cp:4, text:"Gain 1 temporary mana, up to 12; expires at the end of your turn if unused."},
+  mana: {name:"Mana Capacitor", cp:4, text:"Once per match during either Deployment, tap Capacitor +1 to gain 1 temporary mana (up to 12). Unspent mana from it expires at turn end."},
   observe: {name:"Elemental Observatory", cp:2, text:"Inspect your top 2 cards and keep or reverse their order."},
   deploy: {name:"Deployment Facility", cp:4, text:"Reduce the cost of your next mana-paid Unit deployment by 1."}
 };
@@ -128,7 +129,7 @@ function facilityReady(p,id){return p.config?.modules.includes(id)&&!p.facilitie
 function facilityOptions(game,side) {
   const p=game.players[side];
   if(game.active!==side||actor(game)!==side||!isDeploymentPhase(game.phase))return [];
-  return p.config.modules.filter(id=>id!=="barrier"&&facilityReady(p,id)).flatMap(id=>{
+  return p.config.modules.filter(id=>!FACILITIES[id].passive&&facilityReady(p,id)).flatMap(id=>{
     if(id==="medical")return p.board.filter(u=>u.hp>0&&u.hp<maxHp(u)).map(u=>({id,target:String(u.uid)}));
     if(id==="repair"&&p.hp>=p.maxHP||id==="research"&&!p.deck.length||id==="mana"&&p.mana>=MAX_MANA||id==="observe"&&p.deck.length<2)return [];
     return id==="observe"?[{id,target:"keep"},{id,target:"swap"}]:[{id,target:""}];
@@ -1633,6 +1634,10 @@ function endTurn(game) {
       unit.cannotBlock = false;
       unit.unblockable = false;
     }
+  }
+  if (facilityReady(activePlayer, "marionette") && !activePlayer.board.length) {
+    log(game, `${activePlayer.name}’s Marionette Workshop deploys Marionette Prototype.`, "deploy");
+    summon(game, game.active, {id: "marionette-prototype", uid: ++game.seq});
   }
   startTurn(game, other(game.active));
 }

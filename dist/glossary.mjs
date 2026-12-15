@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.12";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.14";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -37,7 +37,7 @@ const mechanics = [
   ["Interrupt Window", "The defender leads the Deployment, Pre-Block and Post-Attack Interrupts. The attacker leads the Clash Interrupt. If the first player passes, the other may lead. If both pass without playing, the window closes. If either leads with an Interrupt, the other may answer once, even after an initial pass."],
   ["Item", "An equipment or consumable card. Equipment attaches to an allied Unit and goes to discard if that Unit leaves the field. A Potion applies its effect once and then goes to discard."],
   ["Mana", `Your base capacity increases by 1 each turn up to 8. Add up to four permanent bonuses for a total of at most ${MAX_MANA}; your mana refills to that capacity. Unspent mana is available during your rival’s turn.`],
-  ["Usable Mana", "In The Grand Commission, spend this mana first. It never increases Workshop capacity. Unspent mana expires when its Deployment ends or its Interrupt window closes. A response window pauses Deployment mana until the original card resolves. Mana actions during an Interrupt let you keep priority for a regular Interrupt."],
+  ["Usable Mana", "Spend this mana first. It never increases Workshop capacity. Unspent mana expires when its Deployment ends or its Interrupt window closes. A response window pauses Deployment mana until the original card resolves. Mana actions during an Interrupt let you keep priority for a regular Interrupt."],
   ["On Delete from hand", "Triggers when this card is Deleted directly from your hand. Deploying it, discarding it, or Deleting it from the field does not trigger this effect."],
   ["Mana Boost", `An Attune option that permanently raises your capacity by ${MANA_BOOST} and adds that much spendable mana immediately. Each player can use this option ${MAX_MANA_BOOSTS} times per duel, up to the ${MAX_MANA} Mana cap.`],
   ["Mulligan", "Once before the duel, choose any of your five opening cards to replace. Draw the replacements, then put the selected cards on the bottom of your deck."],

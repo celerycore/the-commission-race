@@ -1995,8 +1995,8 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
   width: var(--seal, 1.35rem);
   height: var(--seal, 1.35rem);
   border-radius: 50%;
-  background: url("./art/unit-types.svg") no-repeat;
-  background-size: 800% 100%;
+  background: url("./art/unit-types.svg?v=1.5.14") no-repeat;
+  background-size: 900% 100%;
   box-shadow: 0 1px 2px #0006;
 }
 .card-type .unit-identities, .gallery-row .unit-identities { margin-right: .3rem; }

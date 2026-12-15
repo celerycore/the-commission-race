@@ -32,7 +32,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         assert page.locator(".gallery-card[data-value=brass-charger]").count()
         search.fill("")
         page.check("#gallery-gc")
-        assert results.count() == 12
+        assert results.count() == 11
         assert all("· GC" in text for text in results.all_text_contents())
         search.fill("player draws 3")
         page.select_option("#gallery-affinity", label="Water")

@@ -1,5 +1,5 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.5.12";
-import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.5.12";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.5.14";
+import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.5.14";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -454,7 +454,6 @@ function findPlay(game, side, reserve = null, forecast = false) {
       chosen = { steps, score: move.score - expense, mana, discount: p.deploymentDiscount && move.unit && !p.faceDown?.some(entry => entry.uid === move.uid),
         ids: new Set(steps.map(step => step.uid)) };
     }
-    if (!game.commission) return;
     for (const action of manaOptions(state, side)) {
       const trial = planningCopy(state, side);
       if (!executePlay(trial, action)) continue;
@@ -598,7 +597,7 @@ function attackIds(game) {
   // Keep a mana producer ready for a response if we are one mana short.
   // Still attack with it when its damage could finish the Workshop.
   const canFinish = army.reduce((sum, unit) => sum + power(unit, game), 0) >= rival.hp + rival.ward;
-  const keepReady = game.commission && !canFinish && player.hand.some(({ id }) => {
+  const keepReady = !canFinish && player.hand.some(({ id }) => {
     const c = card(id);
     return c.interrupt && c.effect?.kind !== "usableMana" && manaCost(player, c) === player.mana + 1;
   });
