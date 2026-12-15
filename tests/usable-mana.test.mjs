@@ -45,7 +45,7 @@ test("mana cards retain their identities, format eligibility and gallery slots",
     const c = card(id);
     return [c.element, c.cost, c.attack, c.hp, c.subtype, c.identities, !!c.interrupt, c.characterId];
   }), [
-    ["Earth",2,1,1,"Druid",["Elf"],false,undefined],
+    ["Earth",1,1,1,"Druid",["Elf"],false,undefined],
     ["Wind",3,2,2,"Scout",["Human"],true,"elysra"],
     ["Dark",1,undefined,undefined,undefined,undefined,true,"gart"],
   ]);
@@ -64,9 +64,9 @@ test("Rosewood must be ready, no longer New and controlled by the player with pr
   assert.ok(useManaAction(g,unit.uid));
   assert.ok(unit.exhausted);
   assert.equal(useManaAction(g,unit.uid),false);
-  assert.deepEqual([p.mana,p.usableMana,p.capacity,p.manaBoosts],[5,1,6,0]);
+  assert.deepEqual([p.mana,p.usableMana,p.capacity,p.manaBoosts],[6,1,6,0]);
   assert.ok(lockDeployment(g));
-  assert.deepEqual([p.mana,p.usableMana],[4,0]);
+  assert.deepEqual([p.mana,p.usableMana],[5,0]);
 });
 
 test("Elysra deploys as an Interrupt, blocks Aerial, and gets Auto Ward only at the owner's Deployment", () => {
@@ -230,7 +230,7 @@ test("Sanctuary Fowl and Rosewood Elf are independent Unique mana sources in reg
   assert.ok(useManaAction(g,rose.uid));
   assert.ok(!fowl.exhausted);
   assert.ok(useManaAction(g,fowl.uid));
-  assert.deepEqual([p.usableMana,p.mana,p.capacity],[2,2,3]);
+  assert.deepEqual([p.usableMana,p.mana,p.capacity],[2,3,3]);
   lockDeployment(g);
-  assert.deepEqual([p.usableMana,p.mana,p.capacity],[0,0,3]);
+  assert.deepEqual([p.usableMana,p.mana,p.capacity],[0,1,3]);
 });

@@ -508,7 +508,7 @@ const cards = [
   unit("stormfront-wyvern", "Stormfront Wyvern", "Lightning", 7, 8, 5, "Wyvern",
     "Aerial. Rush. 🍷 Fragile. When this Unit becomes the target of a card or effect, sacrifice it.",
     { fragile: true, aerial: true, rush: true }),
-  unit("rosewood-elf", "Rosewood Elf", "Earth", 2, 1, 1, "Druid",
+  unit("rosewood-elf", "Rosewood Elf", "Earth", 1, 1, 1, "Druid",
     exhaustManaRule,
     { unique: true, exhaustMana: 1, art: "./art/rosewood-elf-regular.webp",
       specialArt: { chance: 0.01, path: "./art/rosewood-elf-special.webp" } }),
