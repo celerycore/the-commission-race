@@ -40,16 +40,16 @@ jobs:
         run: |
           for file in tests/*.py; do python "$file"; done
 
-  # To release, Celery must start a fresh dispatch on main with its full SHA.
-  # Pushes, pull requests and reruns can only validate.
+  # Publish validated main pushes and retain the owner-approved manual release.
   deploy:
     needs: validate
     if: >-
-      github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/main' &&
-      github.actor == 'celerycore' &&
       github.run_attempt == '1' &&
-      inputs.approved_sha == github.sha
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' &&
+        github.actor == 'celerycore' &&
+        inputs.approved_sha == github.sha))
     permissions:
       contents: read
       pages: write
