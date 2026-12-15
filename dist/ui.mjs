@@ -1,12 +1,12 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.14";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.14";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.14";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.14";
-import { rivalStep } from "./rival.mjs?v=1.5.14";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.14";
-import { mechanics } from "./glossary.mjs?v=1.5.14";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.15";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.15";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.15";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, INTERRUPT_TITLES, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.15";
+import { rivalStep } from "./rival.mjs?v=1.5.15";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.15";
+import { mechanics } from "./glossary.mjs?v=1.5.15";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.9";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.9";
 
@@ -60,7 +60,7 @@ let custom = readDecks();
 let draft = { id: null, name: "Workshop brew", cards: [], source: "rush", query: "", element: "", type: "", interruptOnly: false };
 let notice = "";
 let view = "duel";
-const gallery = { layout: "grid", query: "", element: "", gcOnly: false };
+const gallery = { layout: "grid", query: "", element: "", gcOnly: false, tokensOnly: false };
 const catalogDate = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 let game;
 let mode = "solo";
@@ -557,6 +557,7 @@ function galleryEntries() {
     return false;
   };
   return cardCatalog.filter(({ definition, number }) => {
+    if (gallery.tokensOnly && !definition.token) return false;
     if (gallery.gcOnly && !definition.commissionOnly) return false;
     if (gallery.element && definition.element !== gallery.element) return false;
     if (!query) return true;
@@ -608,6 +609,7 @@ function galleryView() {
     </div>
     <div class="section-head">
       <label class="interrupt-filter" title="Show only Grand Commission exclusives"><input id="gallery-gc" type="checkbox" aria-controls="gallery-results" ${gallery.gcOnly ? "checked" : ""}> GC only</label>
+      <label class="interrupt-filter"><input id="gallery-tokens" type="checkbox" aria-controls="gallery-results" ${gallery.tokensOnly ? "checked" : ""}> Tokens only</label>
       <p id="gallery-count" class="muted" role="status"></p>
     </div>
     <div id="gallery-results"></div>
@@ -2349,8 +2351,11 @@ battleAction.addEventListener("change", (event) => {
 
 app.addEventListener("change", (event) => {
   const { id, value, dataset } = event.target;
-  if (id === "gallery-gc") {
-    gallery.gcOnly = event.target.checked;
+  if (id === "gallery-gc" || id === "gallery-tokens") {
+    gallery.gcOnly = id === "gallery-gc" && event.target.checked;
+    gallery.tokensOnly = id === "gallery-tokens" && event.target.checked;
+    app.querySelector("#gallery-gc").checked = gallery.gcOnly;
+    app.querySelector("#gallery-tokens").checked = gallery.tokensOnly;
     renderGalleryResults();
   } else if (id === "gallery-affinity") {
     gallery.element = value;

@@ -407,8 +407,8 @@ const cards = [
     { ...namedCharacter("rene"), unique: true, art: "./art/rene-verdant-witch.webp", enter: { kind: "findPotion", amount: 3 },
       flavor: "Every stone remembers what lies beneath it." }),
   unit("mira-golden-howitzer", "Mira, Golden Howitzer", "Fire", 4, 3, 2, "Alchemist Gunner",
-    "On Deploy, deal 1 damage to a random rival Unit or the rival Workshop. Deal 2 instead if there is an Item in your discard pile.",
-    { ...namedCharacter("mira"), unique: true, art: "./art/mira-golden-howitzer.webp",
+    "Anti-Air. On Deploy, deal 1 damage to a random rival Unit or the rival Workshop. Deal 2 instead if there is an Item in your discard pile.",
+    { ...namedCharacter("mira"), unique: true, antiAir: true, art: "./art/mira-golden-howitzer.webp",
       enter: { kind: "randomEnemyDamage", amount: 1, discardedItemBonus: 1 },
       flavor: "Empty? There's still a spark in there!" }),
   unit("gart", "Gart Bernstein, Master Alchemist", "Dark", 4, 2, 4, "Alchemist",
@@ -670,4 +670,4 @@ const presets = [
 ];
 
 
-export { ELEMENTS, ELEMENTLESS, CARD_TYPES, DECK_SIZE, MAX_COPIES, START_HP, MAX_MANA, MANA_BOOST, MAX_MANA_BOOSTS, FIELD_LIMIT, cards, commissionCards, card, copyLimit, presets };
+export { tokens, ELEMENTS, ELEMENTLESS, CARD_TYPES, DECK_SIZE, MAX_COPIES, START_HP, MAX_MANA, MANA_BOOST, MAX_MANA_BOOSTS, FIELD_LIMIT, cards, commissionCards, card, copyLimit, presets };

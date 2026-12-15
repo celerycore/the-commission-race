@@ -57,7 +57,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.tap("nav [data-value=commission]")
         portrait = page.locator(f".gc-{duo}")
         assert portrait.locator("h3").inner_text() == "Riki & Edelweiss"
-        assert page.locator("[data-action=gc-fight]").count() == 1
+        assert page.locator("[data-action=gc-fight]").count() == 2
+        alt = page.locator(".gc-stormglass-stampede")
+        alt.locator(".gc-art img").evaluate("img=>img.decode()")
+        alt.locator("[data-action=gc-inspect]").tap()
+        assert "Rally Horn" in page.inner_text("#gc-deck")
+        page.tap("#gc-deck form button")
         images = portrait.locator(".gc-art img")
         assert images.count() == 2
         images.evaluate_all("images => Promise.all(images.map(img => img.decode()))")
@@ -67,7 +72,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         assert "Grand Commission only" in page.inner_text("#card-details")
         page.tap("#card-details form button")
         page.tap("#gc-deck form button")
-        page.tap("[data-action=gc-fight]")
+        portrait.locator("[data-action=gc-fight]").tap()
         page.wait_for_selector("[data-action=mulligan]")
         run = page.evaluate("JSON.parse(localStorage.getItem('cr-grand-commission-v1'))")
         assert run["opponent"] == duo

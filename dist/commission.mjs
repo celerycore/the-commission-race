@@ -1,9 +1,10 @@
-import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.5.14";
-import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.5.14";
+import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.5.15";
+import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.5.15";
 
 export const PICK_LIMIT = 5;
 export const FINAL = 5;
 export const SEMIFINAL = "riki-edelweiss";
+const STAMPEDE = "stormglass-stampede";
 const FORK_SLOTS = 2 * (FINAL - 2);
 export const SAVE_KEY = "cr-grand-commission-v1";
 export const starter = id => presets.find(deck => deck.id === id);
@@ -42,6 +43,13 @@ export const schools = {
   gart: { art: "gart", extras: ["bottled-starlight", "garts-dank-ritual"],
     support: ["ribbon", "fortunes-gambit"],
     picks: ["gart", "defense-potion"], facility: "barrier" },
+  [STAMPEDE]: {
+    name: "Stormglass Stampede", role: "Fragile attackers", art: "astraeum-stormcaller",
+    extras: [], picks: ["icicle-lancer", "rally-horn", "open-contract"], facility: "research",
+    lineup: ["icicle-lancer", "rally-horn", "open-contract", "glacial-wolf", "crystal-sabertooth",
+      "astraeum-stormcaller", "thunderclap-behemoth", "frozen-executioner", "permafrost-dragon",
+      "glacier-colossus", "rally-horn", "open-contract"],
+  },
   [SEMIFINAL]: { art: ["riki", "edelweiss"], extras: ["tidal-insight"],
     support: ["wind-blade", "mega-tornado", "shatterstorm", "shatter", "falkirk-gale-dancer"],
     picks: ["riki", "edelweiss", "elu-guild-assistant"], facility: "deploy" },
@@ -71,7 +79,7 @@ function shuffle(entries, random) {
   return result;
 }
 
-export const starterIds = Object.keys(schools).filter(id => id !== SEMIFINAL);
+export const starterIds = Object.keys(schools).filter(id => id !== SEMIFINAL && id !== STAMPEDE);
 
 const rotating = starterIds.filter(id => id !== TRIO);
 
@@ -83,7 +91,7 @@ export function beginRun(id, random = Math.random) {
   if (!starterIds.includes(id)) return null;
   const deck = starter(id).cards;
   const run = {
-    starter: id, route: shuffle(rotating.filter(key => key !== id), random).slice(0, FORK_SLOTS).concat(SEMIFINAL),
+    starter: id, route: shuffle(rotating.filter(key => key !== id), random).slice(0, FORK_SLOTS).concat(SEMIFINAL, STAMPEDE),
     goals: shuffle(Object.keys(goals), random),
     deck: [...deck], history: [], config: normalizeConfig(), phase: "route",
   };
@@ -98,7 +106,7 @@ export const editLimit = run => deckLimit(round(run) + (run.phase === "reward" ?
 export const budget = run => Math.min(4, run.history.length * 2);
 export const routes = run => round(run) === FINAL ? ["final"] :
   run.route.slice(run.history.length * 2, run.history.length * 2 + 2);
-export const opponentName = id => id === "final" ? "Rival Commissioner" : starter(id).name;
+export const opponentName = id => id === "final" ? "Rival Commissioner" : schools[id].name ?? starter(id).name;
 // All eight statuses, including cards that apply one via a mode, trigger or block.
 // Cards which only benefit from, cure, or resist a status are not status sources.
 export const rivalSingles = Object.freeze([
@@ -122,6 +130,10 @@ export function opponentDeck(run, id) {
   const add = key => {
     if (deck.length < limit && deck.filter(c => c === key).length < recruitLimit(key)) deck.push(key);
   };
+  if (school.lineup) {
+    school.lineup.forEach(add);
+    return deck;
+  }
   const cards = starter(base).cards;
   const recruits = final ? run.history.flatMap(entry => entry.gains) : school.extras;
   recruits.forEach(add);
@@ -299,13 +311,20 @@ export function restoreRun(json) {
           Array.isArray(entry.added) && entry.added.length <= PICK_LIMIT && entry.added.every(id => card(id)) &&
           Array.isArray(entry.removed) && entry.removed.every(id => card(id)))) return null;
     // Upgrade old forks without changing a completed encounter or replacing an active duel.
-    if (run.route.length === FORK_SLOTS + 2 && run.starter !== SEMIFINAL &&
+    if (run.route.includes(STAMPEDE) &&
+        (run.route[FORK_SLOTS] !== SEMIFINAL || run.route[FORK_SLOTS + 1] !== STAMPEDE)) return null;
+    if (!run.route.includes(STAMPEDE) && run.route.length === FORK_SLOTS + 2 && run.starter !== SEMIFINAL &&
         run.history.length < FINAL - 1 && !(round(run) === FINAL - 1 && run.opponent) &&
         run.opponent !== SEMIFINAL && !run.history.some(entry => entry.id === SEMIFINAL)) {
       const early = run.route.slice(0, FORK_SLOTS);
       const slot = early.indexOf(SEMIFINAL);
       if (slot !== -1) early[slot] = run.route[FORK_SLOTS];
       run.route = early.concat(SEMIFINAL);
+    }
+    // Keep the original rewards for players already fighting the old single semifinal.
+    if (run.route.length === FORK_SLOTS + 1 &&
+        (round(run) < FINAL - 1 || (round(run) === FINAL - 1 && !run.opponent))) {
+      run.route.push(STAMPEDE);
     }
     run.config = normalizeConfig(run.config);
     if (configCost(run.config) > budget(run)) return null;
@@ -315,7 +334,7 @@ export function restoreRun(json) {
     if ((rematch || ["duel", "reward", "lost"].includes(run.phase)) && !routes(run).includes(run.opponent)) return null;
     if (rematch || ["duel", "reward"].includes(run.phase)) {
       // Preserve the original pool of a duel saved before encounter snapshots.
-      run.encounter ??= run.opponent === "final" ? run.rival :
+      run.encounter ??= run.opponent === "final" ? run.rival : schools[run.opponent].lineup ? opponentDeck(run, run.opponent) :
         [...starter(run.opponent).cards, ...schools[run.opponent].extras];
       if (!validCommissionDeck(run.encounter)) return null;
     } else delete run.encounter;

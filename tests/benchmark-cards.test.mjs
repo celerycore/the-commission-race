@@ -62,7 +62,7 @@ test("the five Elementless cards use permanent slots and respect mode and copy l
 
 test("rivals carry recruitable cards without losing their required singles or exceeding the growing cap", () => {
   const r = beginRun("rush", () => .99);
-  r.route = ["toolbox", ...r.route.filter(id => id !== "toolbox")];
+  r.route = ["toolbox", ...r.route.slice(0,6).filter(id => id !== "toolbox").slice(0,5), ...r.route.slice(6)];
   assert.ok(faceOpponent(r, "toolbox"));
   assert.ok(r.encounter.includes("magic-missile"));
   r.duel.phase = "over";

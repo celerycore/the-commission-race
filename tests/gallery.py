@@ -17,6 +17,16 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.click("nav [data-value=gallery]:visible")
         search = page.locator("#gallery-search")
         results = page.locator("#gallery-results button")
+        page.check("#gallery-tokens")
+        assert results.count() == 8
+        search.fill("#155")
+        assert results.count() == 1 and results.get_attribute("data-value") == "marionette-prototype"
+        results.tap()
+        assert "Marionette Prototype" in page.inner_text("#card-details")
+        page.tap("#card-details form button")
+        page.uncheck("#gallery-tokens")
+        search.fill("Anti-Air")
+        assert page.locator('.gallery-card[data-value="mira-golden-howitzer"]').count() == 1
         for number, card_id in [("#131", "tidal-insight"), ("#132", "celia-ivory-vanguard")]:
             search.fill(number)
             assert results.count() == 1 and results.get_attribute("data-value") == card_id

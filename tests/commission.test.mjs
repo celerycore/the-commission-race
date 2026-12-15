@@ -62,7 +62,7 @@ test("all forks have real reward lists and compatible Commissioner picks", () =>
     const run = beginRun(id, random);
     assert.deepEqual(run.rival, opponentDeck(run, "final"));
     assert.notEqual(run.deck, run.rival);
-    assert.equal(new Set([id, ...run.route]).size, 8);
+    assert.equal(new Set([id, ...run.route]).size, 9);
     for (const other of Object.keys(schools)) {
       const deck = opponentDeck(run, other);
       assert.ok(validCommissionDeck(deck));

@@ -1,7 +1,7 @@
-import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.5.14";
-import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.5.14";
+import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.5.15";
+import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.5.15";
 import { rivalSingles, budget, deckLimit, editLimit, editedDeck, FINAL, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
-  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.5.14";
+  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.5.15";
 
 const workshops = config => [`${20 + config.reinforce} HP`, ...config.modules.map(id => FACILITIES[id].name)].join(" · ");
 const cardNames = ids => [...deckCounts(ids)].map(([id, n]) =>
@@ -48,7 +48,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     const school = schools[id];
     const art = id === "final" ? "velmira-vaelthorne" : school.art;
     const images = [art].flat().map(key => `<img src="${card(key).art}" alt="">`).join("");
-    const role = id === "final" ? "Final duel" : starter(id).role;
+    const role = id === "final" ? "Final duel" : school.role ?? starter(id).role;
     return `<article class="gc-portrait gc-${id}">
       <div class="gc-art">${images}<span>${role}</span></div>
       <div class="gc-copy"><h3>${opponentName(id)}</h3>${info}${extra}
@@ -59,7 +59,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     return `<header class="gc-banner">
       <p class="eyebrow">Solo roguelike &nbsp; / &nbsp; Five duels</p>
       <h2>The Grand Commission</h2>
-      <p>Choose a rival at each of three forks. Defeat Riki &amp; Edelweiss in Duel 4 to face the Commissioner in the final.</p>
+      <p>Choose a rival at each fork. In Duel 4, face Riki &amp; Edelweiss or Stormglass Stampede before the Commissioner.</p>
     </header>
     <div class="gc-heading"><h3>Choose your starting deck</h3><span>21 cards · One defeat ends your run</span></div>
     <div class="gc-choices gc-start">${offers.map(id =>
@@ -90,7 +90,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     const ids = routes(run);
     const last = round(run) === FINAL;
     const single = ids.length === 1;
-    return `<div class="gc-heading"><h2>${last ? "Face the Commissioner" : single ? "Duel 4 · Riki &amp; Edelweiss" : "Choose your commission"}</h2>
+    return `<div class="gc-heading"><h2>${last ? "Face the Commissioner" : round(run) === 4 ? "Duel 4 · Choose your rival" : "Choose your commission"}</h2>
       <div class="gc-actions">${action("inspect", `Your deck · ${run.deck.length}/${deckLimit(round(run))}`, "mine")}
       ${action("inspect", `Commissioner · ${opponentDeck(run, "final").length}`, "rival")}</div></div>
       <p class="gc-goal">✧ Optional honor · <b>${objective(run).name}</b> · ${objective(run).text}</p>
@@ -103,7 +103,7 @@ export function commissionScreens({ button, mark, cardArt }) {
           ? `<p>Your rival started with ${starter(run.starter).name} and recruited from the paths you passed up.</p>`
           : single ? `<p><b>Required duel</b>Win this duel to face the Commissioner.</p>
             <p><b>Signature cards</b> ${cardNames([...schools[id].picks, ...schools[id].extras])}</p>`
-          : `<p><b>Signature cards</b> ${cardNames(schools[id].extras.length ? schools[id].extras : schools[id].picks)}</p>
+          : `${schools[id].lineup ? "<p>Open Contract draws two cards. Rally Horn boosts the whole field. Target Fragile Units to break up the attack.</p>" : ""}<p><b>Signature cards</b> ${cardNames(schools[id].extras.length ? schools[id].extras : schools[id].picks)}</p>
             <p class="gc-forecast"><b>If you fight here, the Commissioner gets</b>${cardNames(rivalPicks(run, passed))}</p>`;
         return portrait(id, info, action("inspect", `View ${opponentDeck(run, id).length} cards`, id) +
           action("fight", last ? "Start final" : "Start duel", id, { primary: true, accessible: "Fight " + opponentName(id) }), extras);
