@@ -1,5 +1,5 @@
 import { card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=1.5.15";
-import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, validCommissionDeck } from "./game.mjs?v=1.5.17";
+import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, resumePassedInterrupt, validCommissionDeck } from "./game.mjs?v=1.5.18";
 
 export const PICK_LIMIT = 5;
 export const FINAL = 5;
@@ -349,6 +349,7 @@ export function restoreRun(json) {
       duel.players[1].name = opponentName(run.opponent);
       duel.absoluteZeroSources = new Set(duel.absoluteZeroSources);
       duel.random = Math.random;
+      resumePassedInterrupt(duel);
     }
     return run;
   } catch {

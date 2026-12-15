@@ -88,17 +88,50 @@ test("a new Rampart can block and each player has a fresh Interrupt in Clash", (
   assert.equal(rampart.ward, 1);
 });
 
-test("after passing, the defender can still counter an Interrupt aimed at a potential blocker", () => {
+for (const manual of [false, true]) test(`Pre-Block ${manual ? "pass" : "auto-pass"} protects the blocker from an unprompted Stasis`, () => {
   const g = duel();
   const a = put(g, 0, "duelist"), b = put(g, 1, "sentry");
-  const freeze = give(g, 0, "stasis"), counter = give(g, 1, "void");
+  const freeze = give(g, 0, "stasis");
+  if (manual) give(g, 1, "void");
   assert.ok(lockAttacks(g, [a.uid]));
-  assert.ok(passInterrupt(g));
-  assert.ok(play(g, freeze, unitKey(b.uid)));
   assert.equal(actor(g), 1);
+  if (manual) assert.ok(passInterrupt(g));
+  else passEmptyInterrupts(g);
+  assert.equal(g.window, null);
+  assert.equal(g.phase, "block");
+  assert.equal(play(g, freeze, unitKey(b.uid)), false);
+  assert.ok(lockBlocks(g, [{attack: a.uid, block: b.uid}]));
+  assert.equal(g.window.lane, "clash");
+  assert.ok(play(g, freeze, unitKey(b.uid)));
+  if (manual) {
+    const counter = g.players[1].hand[0].uid;
+    assert.ok(play(g, counter, "i" + freeze));
+    assert.equal(g.players[1].hp, 20);
+    assert.equal(b.hp, 1);
+  } else {
+    passEmptyInterrupts(g);
+    assert.equal(g.players[1].hp, 18);
+  }
+  assert.equal(g.phase, "post-deploy");
+});
+
+test("Pre-Block lets the attacker counter a defender's Stasis once, then blocks lock before simultaneous damage", () => {
+  const g = duel();
+  const a = put(g, 0, "duelist"), b = put(g, 1, "duelist");
+  const freeze = give(g, 1, "stasis"), counter = give(g, 0, "void");
+  give(g, 1, "void");
+  assert.ok(lockAttacks(g, [a.uid]));
+  assert.ok(play(g, freeze, unitKey(a.uid)));
+  assert.equal(actor(g), 0);
   assert.ok(play(g, counter, "i" + freeze));
   assert.equal(g.phase, "block");
+  assert.equal(g.players[1].hand[0].id, "void");
   assert.ok(lockBlocks(g, [{attack: a.uid, block: b.uid}]));
+  assert.deepEqual([a.hp, b.hp], [1, 1]);
+  assert.ok(passInterrupt(g));
+  assert.ok(passInterrupt(g));
+  assert.equal(g.phase, "post-deploy");
+  assert.deepEqual(g.players.map(p => p.board.length), [0, 0]);
 });
 
 test("removed and frozen attackers lose their lanes before blocks, without admitting new attackers", () => {

@@ -207,6 +207,33 @@ test("a draw rematches the same opponent, a loss ends play and a saved duel resu
   assert.equal(commitReward(invalid), false);
 });
 
+test("saved empty Interrupt windows follow the current opening-pass rules", () => {
+  for (const [lane, nextPhase] of [
+    ["deployment", "attack"],
+    ["pre-block", "block"],
+    ["post-deployment", "attune"],
+    ["clash", "interrupt"],
+  ]) {
+    const run = beginRun("rush", random);
+    assert.ok(faceOpponent(run, "barrier-elves", random));
+    const duel = run.duel;
+    duel.active = 0;
+    duel.turn = 3;
+    duel.phase = "interrupt";
+    const runner = { id: "runner", uid: ++duel.seq, hp: 1, items: [], exhausted: true };
+    duel.players[0].board.push(runner);
+    duel.attacks = [runner.uid];
+    duel.window = {
+      lane, actor: lane === "clash" ? 1 : 0, initialPass: true,
+      used: [false, false], queue: [],
+    };
+    const saved = resume(run).duel;
+    assert.equal(saved.phase, nextPhase, lane);
+    assert.deepEqual(saved.window, lane === "clash" ? duel.window : null, lane);
+    assert.equal(saved.active, lane === "post-deployment" ? 1 : 0, lane);
+  }
+});
+
 test("each new Elementless card uses existing combat and response mechanics", () => {
   const base = starter("rush").cards;
   const g = newGame([[...commissionCards.map(c => c.id), ...base], base], { commission: true, random });
