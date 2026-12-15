@@ -631,17 +631,17 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
   border:2px solid var(--signal);border-radius:.85em;box-shadow:0 0 1em var(--deep);
 }
 .status-notice strong {font:bold 1.6em var(--serif);color:var(--signal)}
-#battlefields :is(.effect-cleanse,.effect-ribbon,.effect-thaw,.effect-on-thaw) {
+#battlefields :is(.effect-cleanse,.effect-ribbon,.effect-thaw,.effect-on-thaw,.effect-rally,.effect-fragile) {
   --effect-color:var(--signal);z-index:10;background:linear-gradient(transparent,var(--deep) 78%,transparent);
 }
-#battlefields :is(.effect-cleanse,.effect-ribbon,.effect-thaw,.effect-on-thaw) .battle-effect-label {
+#battlefields :is(.effect-cleanse,.effect-ribbon,.effect-thaw,.effect-on-thaw,.effect-rally,.effect-fragile) .battle-effect-label {
   margin:0;align-self:center;padding:.24em .05em;width:100%;font:bold calc(2.55 * var(--u))/1.2 system-ui;
   color:white;background:var(--deep);animation:none;
 }
-#battlefields :is(.effect-cleanse,.effect-ribbon,.effect-thaw,.effect-on-thaw) .battle-effect-shapes {
+#battlefields :is(.effect-cleanse,.effect-ribbon,.effect-thaw,.effect-on-thaw,.effect-rally,.effect-fragile) .battle-effect-shapes {
   animation:none;box-shadow:inset 0 0 0 2px var(--signal),inset 0 0 1em var(--signal);
 }
-#battlefields :is(.effect-cleanse,.effect-ribbon,.effect-thaw,.effect-on-thaw) .battle-effect-shapes::before {
+#battlefields :is(.effect-cleanse,.effect-ribbon,.effect-thaw,.effect-on-thaw,.effect-rally,.effect-fragile) .battle-effect-shapes::before {
   content:"✦";position:absolute;left:50%;top:29%;transform:translate(-50%,-50%);
   font:bold calc(7 * var(--u))/1 system-ui;color:white;text-shadow:0 0 .25em var(--signal);
 }
@@ -662,7 +662,7 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 .status-thaw,.effect-thaw {--signal:#89efff;--deep:#113a69}
 .status-on-thaw,.effect-on-thaw {--signal:#ffe88a;--deep:#51227c}
 #battlefields .effect-thaw .battle-effect-shapes::before {content:"❄"}
-#battlefields .effect-thaw .battle-effect-shapes i {
+#battlefields :is(.effect-thaw,.effect-fragile) .battle-effect-shapes i {
   position:absolute;left:45%;top:24%;width:10%;height:12%;opacity:0;
   background:linear-gradient(120deg,white 35%,#60dbff 60%,#e7ffff);
   clip-path:polygon(0 0,100% 28%,40% 100%);
@@ -684,3 +684,25 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
   50% {transform:translate(-50%,-50%) rotate(90deg) scale(1.45);text-shadow:0 0 .3em gold,0 0 .55em gold}
 }
 
+
+.status-fragile,.effect-fragile {--signal:#ff98b9;--deep:#780e36}
+.status-rally,.effect-rally {--signal:#ffdf77;--deep:#83400b}
+#battlefields .effect-fragile .battle-effect-shapes::before {content:"♦"}
+#battlefields .effect-fragile .battle-effect-shapes i {
+  background:linear-gradient(135deg,white 20%,#ff3170 64%,#ffd3e6);
+}
+#battlefields .effect-rally .battle-effect-shapes::before {content:"⇈"}
+@media (prefers-reduced-motion:no-preference) {
+  #battlefields .effect-fragile .battle-effect-shapes::before {animation:ice-break .55s ease-out forwards}
+  #battlefields .effect-rally .battle-effect-shapes::before {animation:rally-rise .7s ease-out 2}
+  .status-rally {animation:status-in .2s ease-out,horn-wave .65s ease-out 2}
+  .status-fragile {animation:status-in .2s ease-out,horn-wave .4s ease-out}
+}
+@keyframes rally-rise {
+  from {transform:translate(-50%,0) scale(.7)}
+  to {transform:translate(-50%,-105%) scale(1.3)}
+}
+@keyframes horn-wave {
+  from {box-shadow:0 0 .5em .1em var(--signal)}
+  to {box-shadow:0 0 1em 1.4em transparent}
+}

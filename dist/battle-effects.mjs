@@ -1,4 +1,4 @@
-import { playSound } from "./sound.mjs?v=1.5.9";
+import { playSound } from "./sound.mjs?v=1.5.17";
 
 // All cues live inside the arena. The decision clock stays paused until
 // advance() has finished this replay, including when motion is reduced.
@@ -85,7 +85,7 @@ async function showCheck(arena, check, multiple) {
   }
 }
 
-const statusCues = ["cleanse", "ribbon", "thaw", "on-thaw"];
+const statusCues = ["cleanse", "ribbon", "thaw", "on-thaw", "fragile", "rally"];
 function effectStyle(effect) {
   if (["targeted", "deploy", ...statusCues].includes(effect.kind)) return effect.kind;
   if (effect.kind === "clash") return "clash";
@@ -132,13 +132,13 @@ function effectFrames(effects) {
         continue;
       }
     }
-    const style = effectStyle(effect);
+    const style = effect.cue?.style ?? effectStyle(effect);
     const source = style === "clash" ? "Clash" : effect.source ?? "Battlefield";
     const lane = effect.strike?.lane;
     let frame = frames[frames.length - 1];
     const statusWithHit = effect.kind === "status" && frame?.style === "hit" && frame.targets.has(effect.target);
     if (!frame || frame.source !== source || frame.lane !== lane || (frame.style !== style && !statusWithHit)) {
-      frame = { style, source, lane, targets: new Map() };
+      frame = { style, source, lane, cue: effect.cue, targets: new Map() };
       frames.push(frame);
     }
     addResult(frame, effect);
@@ -174,7 +174,7 @@ function showMarker(host, frame, result, duration) {
 
   const shapes = document.createElement("span");
   shapes.className = "battle-effect-shapes";
-  if (frame.style === "thaw" && !reduceMotion()) {
+  if (["thaw", "fragile"].includes(frame.style) && !reduceMotion()) {
     for (let i = 0; i < 10; i++) {
       const shard = document.createElement("i");
       shard.style.setProperty("--angle", i * 36 + "deg");
@@ -267,13 +267,22 @@ async function playBattleEffects(arena, effects, announcement, action = "") {
       notice.setAttribute("role", "status");
       const who = document.createElement("span");
       who.textContent = frame.source + " · " + (frame.targets.size === 1 ? result.name : frame.targets.size + " Units");
+      if (frame.style === "fragile") {
+        title.textContent = "Fragile · Sacrificed";
+        who.textContent = frame.cue.actor + " · " + frame.source + " → " +
+          [...frame.targets.values()].map(target => target.name).join(", ");
+      } else if (frame.style === "rally") {
+        title.textContent = frame.cue.actor + " · Rally Horn";
+        who.textContent = frame.cue.empty ? "No Units to boost" :
+          result.labels[0] + " this turn · " + frame.targets.size + (frame.targets.size === 1 ? " Unit" : " Units");
+      }
       notice.append(title, who);
       (arena.closest(".sunset") || arena).append(notice);
       markers.push(notice);
     }
     for (const [key, result] of frame.targets) {
       const host = arena.querySelector(`[data-battle-target="${key}"]`);
-      if (!host) continue;
+      if (!host || frame.cue?.empty) continue;
       if (result.strike) {
         const origin = arena.querySelector(`[data-battle-target="${result.strike.origin}"]`);
         if (origin) markers.push(showStrike(arena, origin, host, result.strike, duration));
