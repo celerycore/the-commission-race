@@ -1,8 +1,10 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.24";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.25";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
 const mechanics = [
+  ["Quickstrike", "In blocked lanes, Quickstrike Units deal damage first, simultaneously. Surviving Units without Quickstrike then strike. Each Unit strikes once. No extra Interrupt window opens."],
+  ["Light Immunity", "This Unit ignores damage and effects from Light sources, including allied effects. Light cards cannot target it. It may still block and be blocked."],
   ["Elementless", "An Elementless card costs its printed mana without any attunement. Elementless is not an affinity."],
   ["Fragile", "🍷 When this Unit becomes the target of a card or effect, sacrifice it. Frozen and Petrified Units cannot be sacrificed. Combat and untargeted effects do not trigger Fragile."],
   ["Anti-Air", "This Unit can block Aerial Units, provided it is otherwise eligible to block."],
@@ -16,8 +18,8 @@ const mechanics = [
   ["Cancel", "Void Screen can cancel a pending rival Tactic or any pending rival card with Interrupt. An Item without Interrupt is ineligible. Discard the canceled card. Any costs already paid stay spent."],
   ["Can’t block", "The Unit cannot block for the rest of the turn. It can still attack if otherwise eligible."],
   ["Enchant", "An attached Tactic grants its stated effect while its bearer remains on the field. When the bearer leaves, the Tactic goes to its owner’s discard."],
-  ["Clash Interrupt", "Once blocks are locked, the attacker may lead or pass to the defender. Either player may answer the other’s lead once, even after passing. Two passes close the empty window. Units entering now cannot block. After the queue resolves, check statuses and deal combat damage simultaneously."],
-  ["Combat Damage", "A blocked attacker and its blocker deal their ATK to each other simultaneously. An unblocked attacker hits the defending Workshop."],
+  ["Clash Interrupt", "Once blocks are locked, the attacker may lead or pass to the defender. Either player may answer the other’s lead once, even after passing. Two passes close the empty window. Units entering now cannot block. After the queue resolves, check statuses and resolve Quickstrike before normal combat damage."],
+  ["Combat Damage", "Unless Quickstrike applies, a blocked attacker and its blocker deal their ATK to each other simultaneously. An unblocked attacker hits the defending Workshop."],
   ["Combat Lane", "A numbered pairing between an attacker and its blocker. Matching lane labels show which Units will fight each other."],
   ["Copy Limit", `You can include up to ${MAX_COPIES} copies of the same card in a deck. Unique cards are limited to one copy.`],
   ["Deck", `The cards you bring to the duel become your draw pile. A standard deck contains exactly ${DECK_SIZE} cards. Grand Commission decks hold 21–33.`],

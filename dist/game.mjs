@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.24";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.25";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -23,6 +23,10 @@ function bearerAutoEffect(attachment, unit) {
   if (!attachment.bearerAuto || !unit) return undefined;
   const { bearerId } = attachment.bearerAuto;
   if (!bearerId || card(unit.id).characterId === bearerId) return attachment.bearerAuto;
+}
+function immuneTo(target, source) {
+  const element = card(target?.id)?.immuneElement;
+  return Boolean(element && source && cardElements(source).includes(element));
 }
 const statusImmune = unit => unit.items?.some(({ id }) => card(id).statusImmune);
 const isBound = (unit) => unit.items.some(({ id }) => card(id).preventsCombat);
@@ -290,6 +294,7 @@ function hurt(target, amount, barrierAllowed=false) {
 }
 
 function grantWard(game, recipient, amount, source) {
+  if (immuneTo(recipient, source)) return;
   recipient.ward += amount;
   const name = recipient.uid === undefined ? recipient.name : card(recipient.id).name;
   log(game, `${source.name} gives Ward ${amount} to ${name}.`);
@@ -362,13 +367,13 @@ function statusCanAffect(kind, unit) {
     case "confuse": return !frozen && !unit.petrified && unit.sleepTurns == null &&
       unit.stunnedUntil == null && unit.confusedUntil == null;
     case "stun": return !frozen && !unit.petrified;
-    case "blind": return !frozen && !unit.petrified && unit.sleepTurns == null && !unit.blinded;
+    case "blind": return !card(unit.id)?.blindImmune && !frozen && !unit.petrified && unit.sleepTurns == null && !unit.blinded;
     default: return false;
   }
 }
 
 function applyStatus(game, kind, unit, owner, source) {
-  if (!unit) return;
+  if (!unit || immuneTo(unit, source)) return;
   const unitName = card(unit.id).name;
   if (kind === "burn" && isFrozen(unit) && !statusImmune(unit)) {
     const reaction = fireThawReaction(unit);
@@ -447,6 +452,7 @@ function thawFromFire(game, unit, source, strike) {
 
 function damageReaction(target, amount, source, strike) {
   if (amount <= 0) return;
+  if (immuneTo(target, source)) return "Light Immunity";
   if (isFrozen(target) && source?.element === "Fire") return fireThawReaction(target);
   if (source?.element === "Lightning") {
     if (target.petrified) return "Lightning immunity";
@@ -557,7 +563,7 @@ function resumeAfterThaw(game, next) {
   else if (next === "after-damage") {
     const defender = game.players[other(game.active)];
     const available = availableManaActions(defender).reduce((mana, action) => mana + action.amount, defender.mana);
-    if (game.lastClash.length && game.players[game.active].board.length && deployableCards(defender).some(entry =>
+    if (game.lastClash.length && game.players[game.active].board.some(unit => !immuneTo(unit, card("radiant-barrier"))) && deployableCards(defender).some(entry =>
         entry.id === "radiant-barrier" && (defender.faceDown?.includes(entry) ||
         available >= manaCost(defender, card(entry.id))))) {
       openWindow(game, "after-damage");
@@ -882,7 +888,8 @@ function cardTargets(game, side, definition, mode) {
   if (definition.requiresDefeat && game.lastDefeatTurn !== game.turn) return [];
   if (definition.requiresAttunement && cardElements(definition).some((element) => !player.affinities.includes(element))) return [];
   if (definition.type === "Unit" && player.board.length >= FIELD_LIMIT) return [];
-  return targets(game, side, cardEffect(definition, mode));
+  return targets(game, side, cardEffect(definition, mode)).filter(key =>
+    key[0] !== "u" || !immuneTo(findUnit(game, Number(key.slice(1)))?.unit, definition));
 }
 
 function deployDeleteChoices(player, cardIds) {
@@ -1069,6 +1076,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
   const id = Number(key.slice(1));
   const found = key[0] === "u" ? findUnit(game, id) : null;
   const unit = found?.unit;
+  if (immuneTo(unit, source)) return;
   const subject = key[0] === "p" ? game.players[id] : unit;
   const { kind, amount } = instruction;
   switch (kind) {
@@ -1771,8 +1779,12 @@ function combatPreview(game, blocks = game.blocks) {
     const ward = blocker && game.phase === "block" ? wardWhenBlocking(blocker) : blocker?.ward ?? workshopWard;
     let damageToDefender = !blocker && defender.protectedThroughTurn != null
       ? 0 : damageAfterWard(damageBeforeWard(blocker ?? defender, strike, card(attacker.id), true), ward);
-    const damageToAttacker = blocker
+    let damageToAttacker = blocker
       ? damageAfterWard(damageBeforeWard(attacker, power(blocker, game), card(blocker.id), true), attacker.ward) : 0;
+    if (blocker && Boolean(card(attacker.id).quickstrike) !== Boolean(card(blocker.id).quickstrike)) {
+      if (card(attacker.id).quickstrike && damageToDefender >= blocker.hp) damageToAttacker = 0;
+      if (card(blocker.id).quickstrike && damageToAttacker >= attacker.hp) damageToDefender = 0;
+    }
     if(!blocker&&defender.protectedThroughTurn==null){workshopWard=Math.max(0,workshopWard-(strike-damageToDefender));if(emergency&&damageToDefender>0){emergency=false;damageToDefender=Math.max(0,damageToDefender-2);}}
     return { ...lane, damageToDefender, damageToAttacker };
   });
@@ -1803,19 +1815,26 @@ function combat(game) {
       log(game, `Lane ${number} opens.`);
     }
     hits.push({
+      dealer: attacker, early: Boolean(blocker && card(attacker.id).quickstrike),
       target: blocker ?? enemy, amount: power(attacker, game), source: card(attacker.id),
       strike: { origin: unitKey(attacker.uid), lane: number, blocked: Boolean(blocker), counter: false },
     });
     if (blocker) {
       hits.push({
+        dealer: blocker, early: Boolean(card(blocker.id).quickstrike),
         target: attacker, amount: power(blocker, game), source: card(blocker.id),
         strike: { origin: unitKey(blocker.uid), lane: number, blocked: false, counter: true },
       });
     }
   }
   const onHitEffects = [];
-  for (const { target, amount, source, strike } of hits) {
+  // Keep the locked lanes for Workshop triggers. Only early casualties lose their strike.
+  const earlyCasualties = new Set();
+  hits.sort((a, b) => Number(b.early) - Number(a.early));
+  for (const { dealer, early, target, amount, source, strike } of hits) {
+    if (!early && earlyCasualties.has(dealer)) continue;
     const damage = hitWithCard(game, target, amount, source, strike);
+    if (early && target.hp <= 0) earlyCasualties.add(target);
     if (strike.counter) continue;
     const hitWorkshop = target === enemy;
     log(game, hitWorkshop

@@ -17,6 +17,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.click("nav [data-value=gallery]:visible")
         search = page.locator("#gallery-search")
         results = page.locator("#gallery-results button")
+        search.fill("Eclipse Knight")
+        assert results.count() == 1
+        results.tap()
+        assert "Can’t be Blinded" in page.inner_text("#card-details")
+        page.locator("#card-details img[src*=eclipse-knight]").first.evaluate("img => img.decode()")
+        page.tap("#card-details form button")
+        search.fill("")
         page.check("#gallery-tokens")
         assert results.count() == 8
         search.fill("#155")
