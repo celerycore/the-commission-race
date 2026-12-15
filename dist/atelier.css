@@ -706,3 +706,22 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
   from {box-shadow:0 0 .5em .1em var(--signal)}
   to {box-shadow:0 0 1em 1.4em transparent}
 }
+
+/* Use the seam below Workshop health without moving any target. */
+.sunset .turn-progress {
+  position:absolute; top:32.25%; left:4%; width:92%; height:4.1%; z-index:2;
+  pointer-events:none; display:flex; align-items:center; gap:.75em; padding:0 .9em;
+  background:linear-gradient(90deg,#162339,#21182c 65%,#291a26);
+  border-block:1px solid #c9995d; border-radius:1em; box-shadow:0 1px 3px #170d1e99;
+  font:650 min(calc(var(--u)*3.05),1.78dvh)/1 system-ui; color:#fff2d5; white-space:nowrap;
+}
+.turn-progress strong {color:#9af6e3}
+.turn-progress[data-own=false] strong {color:#ffb6ae}
+.turn-progress strong {min-width:6.4em}
+.turn-progress > span:last-child {margin-left:auto}
+.turn-track {flex:0 1 26%;display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(#907959,#907959) center/100% 1px no-repeat}
+.turn-track i {width:.55em;height:.55em;border:1px solid #b39b79;background:#241c30;border-radius:50%}
+.turn-track .past {background:#d6a461}
+.turn-track .current {background:#fff7c7;border-color:#ffe99e;border-radius:1px;
+  transform:rotate(45deg) scale(1.35);box-shadow:0 0 .45em #ffbf44}

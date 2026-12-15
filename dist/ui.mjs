@@ -800,6 +800,30 @@ function heading() {
   return phaseTitle[game.phase];
 }
 
+function turnProgress() {
+  const stages = ["attune", "deploy", "attack", "block", "post-deploy"];
+  const lane = game.window?.lane;
+  const step = {
+    deployment: "deploy", "pre-block": "attack", clash: "block",
+    "after-damage": "block", "post-deployment": "post-deploy",
+    "tactic-response": game.window?.resumePhase,
+  }[lane] ?? game.depths?.resume ?? game.thawResume ?? game.phase;
+  const stage = {combat:"block", "after-damage":"block", "finish-combat":"block",
+    "start-deployment":"deploy", "end-turn":"post-deploy"}[step] ?? step;
+  const index = game.phase === "over" ? stages.length : stages.indexOf(stage);
+  const owner = mode === "local" ? (game.active ? "B · Turn" : "A · Turn")
+    : game.active === viewer() ? "Your turn" : "Rival turn";
+  const label = game.turn ? `${owner} ${game.turn}` : "Setup";
+  const phase = game.phase === "interrupt" && lane === "tactic-response"
+    ? `${phaseTitle[stage]} · Response` : heading();
+  return `<div class="turn-progress" role="status" aria-atomic="true" data-own="${game.active === viewer()}">
+    <strong>${label}</strong>
+    <span class="turn-track" aria-hidden="true">${stages.map((key,i) =>
+      `<i class="${i === index ? "current" : i < index ? "past" : ""}"></i>`).join("")}</span>
+    <span>${escape(phase)}</span>
+  </div>`;
+}
+
 function boardTargetAttrs(key) {
   return `type="button" data-action="target" data-value="${key}" data-key="target-${key}" aria-pressed="${input.target === key || input.sacrifices.includes(key) || input.returns.includes(key)}"`;
 }
@@ -1368,12 +1392,9 @@ function matchView() {
   return `<div class="duel-layout battlefield-screen sunset${hit ? " incoming-hit" : ""}" data-phase="${game.phase}" data-turn="${game.turn}" data-priority="${isHuman()?"self":"rival"}" data-chosen="${Boolean(chosen)}" data-recycle="${Boolean(chosen?.canRecycle)}" data-targeting="${boardTargets.size>0}">
     ${recycleButton(chosen)}
     <section class="arena battlefield-frame" id="battlefields" aria-label="Battlefield">
+      ${turnProgress()}
       <p class="arena-message" ${hit ? 'role="alert"' : ""} title="${escape(message)}">${escape(message)}</p>
       ${battlefield(side, lanes, boardTargets, { liveCombat })}
-      <div class="arena-center"><div class="alchemy-sigil" aria-hidden="true"></div>
-        <div class="turn-medallion" title="${game.turn ? escape(nameOf(game.active)) : "Opening hand"}">
-          <b>${String(game.turn).padStart(2, "0")}</b><small>Turn</small></div>
-      </div>
       ${battlefield(other(side), lanes, boardTargets, { liveCombat, opposing: true })}
     </section>
     ${actionPanel(chosen, boardTargets, lanes, choices)}
