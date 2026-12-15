@@ -112,7 +112,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     tap("gc-commit")
     assert len(run()["deck"]) == 24
     assert len(run()["history"]) == 1
-    tap("gc-facility")
+    page.tap('[data-action="gc-facility"][data-value="barrier"]')
     tap("gc-fight")
     assert run()["duel"]["players"][0]["config"]["modules"] == ["barrier"]
     assert len(run()["encounter"]) == 24
