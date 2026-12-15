@@ -1,7 +1,7 @@
-import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.5.22";
-import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.5.22";
+import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.5.23";
+import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.5.23";
 import { rivalSingles, budget, deckLimit, editLimit, editedDeck, FINAL, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
-  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.5.22";
+  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.5.23";
 
 const workshops = config => [`${20 + config.reinforce} HP`, ...config.modules.map(id => FACILITIES[id].name)].join(" · ");
 const cardNames = ids => [...deckCounts(ids)].map(([id, n]) =>

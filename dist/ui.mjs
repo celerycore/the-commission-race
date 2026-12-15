@@ -1,12 +1,12 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.22";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.22";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.22";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.22";
-import { rivalStep } from "./rival.mjs?v=1.5.22";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.22";
-import { mechanics } from "./glossary.mjs?v=1.5.22";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.23";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.23";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.23";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.23";
+import { rivalStep } from "./rival.mjs?v=1.5.23";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.23";
+import { mechanics } from "./glossary.mjs?v=1.5.23";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.17";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.21";
 
@@ -328,6 +328,8 @@ const ruleKeywordClass = {
   "on deploy": "keyword-deploy",
   regenerate: "keyword-deploy",
   recycle: "keyword-deploy",
+  drop: "keyword-deploy",
+  drops: "keyword-deploy",
   auto: "keyword-deploy",
   "usable mana": "keyword-deploy",
   "on delete from hand": "keyword-hit",
@@ -340,7 +342,7 @@ const ruleKeywordClass = {
   "on hit workshop": "keyword-hit",
 };
 const formatCardRule = (rule) => rule.split("\n").map((effect) => {
-  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Anti-Air|Aerial|Fragile|Rush|Restless|Regenerate|Recycle|Auto|Usable Mana|On Delete from hand|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
+  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Anti-Air|Aerial|Fragile|Rush|Restless|Regenerate|Recycle|Drops?|Auto|Usable Mana|On Delete from hand|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -472,6 +474,7 @@ function relatedMechanics(definition) {
     ["Remove", /\bremove\b/i], ["Cancel", /\bcancel\b/i], ["Delete", /\bdelete\b/i],
     ["Stun", /\bstun\b/i], ["Frozen", /\b(?:freeze|frozen)\b/i], ["Unique", /\bunique\b/i], ["Sacrifice", /\bsacrifice\b/i],
     ["Return to Hand", /\breturn (?:a rival unit|target unit|all units on both fields) to (?:its owner|their owners)/i],
+    ["Drop", /\bdrops?\b/i],
     ["Recycle", /\brecycle\b/i],
     ["Token", /\btokens?\b/i],
     ["Fatigue", /\bdraw\b/i],
@@ -1674,7 +1677,7 @@ async function replayRecycle(side, discarded, drawn, fatigue) {
   const visible = handBounds && rail && handBounds.right > rail.left && handBounds.left < rail.right;
   const origin = visible ? handBounds : rail;
   const discard = pile("discard");
-  const discardMessage = `Discarded ${card(discarded.id).name}`;
+  const discardMessage = `Dropped ${card(discarded.id).name}`;
   recycleNotice(`Recycling ${card(discarded.id).name}`);
   outgoing?.closest(".hand-entry")?.classList.add("recycle-in-transit");
   await moveRecycleCard(discarded, origin, discard?.getBoundingClientRect(), discard, "discard");

@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.22";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.23";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -1209,8 +1209,8 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       const index = Math.floor(game.random() * enemy.hand.length);
       const [discarded] = enemy.hand.splice(index, 1);
       enemy.discard.push(discarded);
-      const label = `Discarded ${card(discarded.id).name}`;
-      log(game, `${source.name} · On Hit Workshop · ${enemy.name} discards ${card(discarded.id).name} at random.`);
+      const label = `Dropped ${card(discarded.id).name}`;
+      log(game, `${source.name} · On Hit Workshop · ${enemy.name} drops ${card(discarded.id).name} at random.`);
       battleEffect(game, enemy, source, label);
       break;
     }

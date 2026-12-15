@@ -11,7 +11,7 @@ for (const [index, id] of ["disorientation-powder", "petrification", "incendiary
     const {definition} = cardCatalog.find(c => c.number === index + 95);
     assert.equal(definition.id, id);
     assert.equal(definition.recycleCost, 1);
-    assert.match(definition.rule, /Recycle 1:/);
+    assert.ok(definition.rule.includes("Recycle (1), Drop this card to Draw a card."));
     assert.ok(existsSync(new URL("../dist/" + definition.art, import.meta.url)));
     for (const phase of ["deploy","post-deploy"]) {
       const g = newGame([presets[0].cards, presets[1].cards]);
@@ -29,3 +29,12 @@ for (const [index, id] of ["disorientation-powder", "petrification", "incendiary
     }
   });
 }
+
+test("Card rules use Drop for the action and discard for the pile", () => {
+  for (const {definition: d} of cardCatalog) {
+    assert.doesNotMatch(d.rule, /\bdiscard(?:s|ed|ing| this| a card)\b/i, d.name);
+    if (d.recycleCost !== undefined) {
+      assert.ok(d.rule.includes(`Recycle (${d.recycleCost}), Drop this card to Draw a card.`), d.name);
+    }
+  }
+});

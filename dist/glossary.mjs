@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.22";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.23";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -25,7 +25,8 @@ const mechanics = [
   ["Deploy", "Commit a card from your hand by paying its cost and choosing any required targets. During an Interrupt window, queue the Interrupt. Some effects can also deploy Units or tokens directly onto the field."],
   ["Deployment", "The pre-combat phase when you deploy Units, Tactics, and Items. Lock Deployment to open the Deployment Interrupt window."],
   ["Deployment Interrupt", "At End Deploy, the non-active player may queue an Interrupt. If they do, the active player may answer once. An opening pass goes straight to attacks."],
-  ["Discard", "The pile for resolved Tactics, canceled cards, removed or defeated Units, and attachments whose bearer left the field. Grave Recall can return a Unit from your discard to your hand."],
+  ["Drop", "Move the indicated card to its owner’s discard pile. If you drop a card at random, the game chooses one from your hand. An empty hand loses nothing."],
+  ["Discard", "The pile for dropped cards, resolved Tactics, canceled cards, removed or defeated Units, and attachments whose bearer left the field. Grave Recall can return a Unit from your discard to your hand."],
   ["Draw", "Move the top card of your deck into your hand. You draw one at the start of your turn. The starting player skips their first draw."],
   ["Exhausted", "Attacking exhausts a Unit unless it has Restless. An Exhausted Unit waits until its controller’s next turn to ready and take part in combat again."],
   ["Fatigue", "Drawing from an empty deck deals damage to your Workshop. The damage starts at 1 and increases by 1 with each failed draw."],
@@ -39,7 +40,7 @@ const mechanics = [
   ["Item Response", "Playing any Item during either Deployment phase opens one window before it resolves. The opponent may queue one Interrupt. If they do, the active player may counter once. An Item needs Interrupt to be a legal target for Void Screen."],
   ["Mana", `Your base capacity increases by 1 each turn up to 8. Add up to four permanent bonuses for a total of at most ${MAX_MANA}; your mana refills to that capacity. Unspent mana is available during your rival’s turn.`],
   ["Usable Mana", "Spend this mana first. It never increases Workshop capacity. Unspent mana expires when its Deployment ends or its Interrupt window closes. A response window pauses Deployment mana until the original card resolves. Mana actions during an Interrupt let you keep priority for a regular Interrupt."],
-  ["On Delete from hand", "Triggers when this card is Deleted directly from your hand. Deploying it, discarding it, or Deleting it from the field does not trigger this effect."],
+  ["On Delete from hand", "Triggers when this card is Deleted directly from your hand. Deploying it, dropping it, or Deleting it from the field does not trigger this effect."],
   ["Mana Boost", `An Attune option that permanently raises your capacity by ${MANA_BOOST} and adds that much spendable mana immediately. Each player can use this option ${MAX_MANA_BOOSTS} times per duel, up to the ${MAX_MANA} Mana cap.`],
   ["Mulligan", "Once before the duel, choose any of your five opening cards to replace. Draw the replacements, then put the selected cards on the bottom of your deck."],
   ["New Unit", "A newly deployed Unit can block while ready. It normally waits until your next turn to attack. A Unit with Rush can attack sooner if deployed before combat."],
@@ -54,7 +55,7 @@ const mechanics = [
   ["Priority", "The player with priority may act or pass. On your turn, your opponent goes first at End Deploy, Pre-Block, End Turn and in response windows. You go first in Clash. Only in Clash can an opening pass let the other player lead. Mana actions keep priority."],
   ["Queue", "Commit an Interrupt and pay its mana. The lead Interrupt waits for the rival’s answer or pass."],
   ["Ready", "Your Units ready at the start of your turn. Ready Units can block and can attack once eligible."],
-  ["Recycle", "During either of your Deployment phases, pay the listed Recycle cost, discard that card from your hand, and draw a card. The cost is the same regardless of attunement. Recycle resolves immediately."],
+  ["Recycle", "During either of your Deployment phases, pay the listed Recycle cost. Drop that card to Draw a card. The cost is the same regardless of attunement. Recycle resolves immediately."],
   ["Remove", "Move a Unit from the field to its owner’s discard. Its attached Items also go to discard. A removed token leaves play."],
   ["Resolve", "Carry out each legal card’s effect, newest first. In a response window, resolve the counter, then the response, then the original card if still legal. Resume the same Deployment phase. Units enter the field, attachments stay on their bearers, and one-time Tactics and Potions go to discard after taking effect."],
   ["Regenerate", "At the end of each turn, heal all damage on this Unit if it is still on the field. A Unit that leaves the field before then cannot regenerate."],
