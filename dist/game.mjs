@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.15";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.19";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -46,6 +46,7 @@ const INTERRUPT_TITLES = {
   deployment: "Deployment Interrupt",
   "pre-block": "Pre-Block Interrupt",
   clash: "Clash Interrupt",
+  "after-damage": "After Damage Interrupt",
   "post-deployment": "Post-Attack Interrupt",
   "tactic-response": "Tactic Response",
 };
@@ -53,6 +54,7 @@ const AFTER_INTERRUPT = {
   deployment: "attack",
   "pre-block": "block",
   clash: "combat",
+  "after-damage": "finish-combat",
   "post-deployment": "end-turn",
 };
 export function interruptTitle({ lane, queue }) {
@@ -181,7 +183,10 @@ function gainUsableMana(game, side, amount, source) {
 export function manaActions(game, side = actor(game)) {
   if (side === null || side !== actor(game) || game.window?.used[side] ||
       !(isDeploymentPhase(game.phase) || game.phase === "interrupt")) return [];
-  const { board, hand } = game.players[side];
+  return availableManaActions(game.players[side]);
+}
+
+function availableManaActions({ board, hand }) {
   const actions = [];
   for (const unit of board) {
     const amount = card(unit.id).exhaustMana;
@@ -548,6 +553,16 @@ function resumeAfterThaw(game, next) {
   game.thawResume = null;
   if (next === "block") beginBlocking(game);
   else if (next === "combat") combat(game);
+  else if (next === "after-damage") {
+    const defender = game.players[other(game.active)];
+    const available = availableManaActions(defender).reduce((mana, action) => mana + action.amount, defender.mana);
+    if (game.lastClash.length && game.players[game.active].board.length && deployableCards(defender).some(entry =>
+        entry.id === "radiant-barrier" && (defender.faceDown?.includes(entry) ||
+        available >= manaCost(defender, card(entry.id))))) {
+      openWindow(game, "after-damage");
+    } else beginPostAttackDeployment(game);
+  }
+  else if (next === "finish-combat") beginPostAttackDeployment(game);
   else if (next === "end-turn") endTurn(game);
   else if (next === "start-deployment") beginDeployment(game);
   else game.phase = next;
@@ -837,8 +852,7 @@ function targets(game, side, effect) {
     }
     case "exhaustedUnitOrDraw": return [DRAW_CARD, ...game.players.flatMap((player) =>
       player.board.filter((unit) => unit.exhausted).map((unit) => unitKey(unit.uid)))];
-    case "radiantAttacker": return game.phase === "interrupt" && game.window?.lane === "clash" && game.active !== side
-      ? combatLanes(game).map(({ attacker }) => unitKey(attacker.uid)) : [];
+    case "radiantResponse": return game.phase === "interrupt" ? foe : [];
     case "enemyCombatUnit": return combatLanes(game).flatMap(({ attacker, blocker }) => {
       const target = game.active === side ? blocker : attacker;
       return target ? [unitKey(target.uid)] : [];
@@ -887,6 +901,8 @@ function playable(game, side = actor(game)) {
   return deployableCards(player).flatMap((entry) => {
     const definition = card(entry.id);
     if (game.phase === "interrupt" && !definition.interrupt) return [];
+    // Only Barrier opens this final response. Normal counters may follow.
+    if (game.window?.lane === "after-damage" && !game.window.queue.length && entry.id !== "radiant-barrier") return [];
     const free = player.faceDown?.includes(entry);
     const cost = free ? 0 : manaCost(player, definition);
     const deleteCosts = !free && definition.deployDelete && isDeploymentPhase(game.phase)
@@ -1799,8 +1815,7 @@ function combat(game) {
   cleanDefeated(game);
   for (const { trigger, source } of onHitEffects) effect(game, side, trigger, "", source);
   if (checkWin(game)) return;
-  beginPostAttackDeployment(game);
-  if (game.thaws.length) resumeAfterThaw(game, game.phase);
+  resumeAfterThaw(game, "after-damage");
 }
 
 

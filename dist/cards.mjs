@@ -379,7 +379,7 @@ const cards = [
     { blockBlind: true, art: "./art/radiant-barrier-elf.webp" }),
   { ...interruptTactic("flash", "Flash", "Light", 1, "Apply Blind to target rival Unit.", "blind", 0, "enemyUnit"), subtype: "Evocation" },
   { ...interruptTactic("radiant-barrier", "Radiant Barrier", "Light", 2,
-    "During the clash Interrupt window, apply Blind to target attacking rival Unit. Its assigned allied blocker gains Ward 1 this turn, if still present.", "radiantBarrier", 1, "radiantAttacker"), subtype: "Evocation" },
+    "Respond in any Interrupt window, including before blocks, at Clash, or just after combat damage. Blind target rival Unit. If an allied Unit is blocking it, that blocker gains Ward 1 this turn.", "radiantBarrier", 1, "radiantResponse"), subtype: "Evocation" },
   { ...interruptTactic("blinding-radiance", "Blinding Radiance", "Light", 4,
     "Apply Blind to all eligible rival Units.", "blindAll", 0), subtype: "Evocation" },
   { ...tactic("photonic-lance", "Photonic Lance", "Light", 2,

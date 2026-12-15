@@ -1,12 +1,12 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.18";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.18";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.15";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.18";
-import { rivalStep } from "./rival.mjs?v=1.5.18";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.15";
-import { mechanics } from "./glossary.mjs?v=1.5.18";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.19";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.19";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.19";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.19";
+import { rivalStep } from "./rival.mjs?v=1.5.19";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.19";
+import { mechanics } from "./glossary.mjs?v=1.5.19";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.17";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.17";
 
@@ -1218,6 +1218,7 @@ function interruptNotice() {
   const canCounter = latest && (lane !== "tactic-response" || queue.length > 1);
   const priority = mode === "solo" && side === 0 ? "Your priority" : `${nameOf(side)} has priority`;
   const timing = lane === "clash" ? "Before combat damage"
+    : lane === "after-damage" ? "After combat damage · Damage has resolved"
     : lane === "deployment" ? "Before attackers are declared"
     : lane === "pre-block" ? "Before blockers are declared"
     : lane === "post-deployment" ? "Before the turn ends"
@@ -1830,7 +1831,7 @@ function cardReveal(arena, step, side) {
   else if (kind === "shatter") detail = "Delete a Frozen or Petrified Unit, otherwise deal 1 damage. Draw a card.";
   else if (kind === "shatterstorm") detail = "Delete Frozen and Petrified Units. Deal 1 to all others. Draw a card.";
   else if (kind === "windBlade") detail = "Attach to the allied Unit for +1 ATK.";
-  else if (kind === "radiantBarrier") detail = "Blind the attacker. Its blocker gains Ward 1 this turn.";
+  else if (kind === "radiantBarrier") detail = "Blind a rival Unit. Its allied blocker, if any, gains Ward 1 this turn.";
   else if (kind === "soundDepths") detail = "Pick one of the top three cards. Put the rest on the bottom.";
   else if (definition.statusImmune) detail = "Auto Ward 1 · Blocks new statuses. Existing statuses remain.";
   else if (definition.effect?.cleanse) {

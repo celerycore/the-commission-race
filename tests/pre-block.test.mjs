@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { card, ELEMENTS, presets } from "../dist/cards.mjs";
 import {
-  actor, blockableAttackers, combatLanes, eligibleBlockers, lockAttacks, lockBlocks,
+  actor, blockableAttackers, combatLanes, eligibleBlockers, lockDeployment, lockAttacks, lockBlocks,
   newGame, passEmptyInterrupts, passInterrupt, play, playable, unitKey, useManaAction,
 } from "../dist/game.mjs";
 import { rivalStep } from "../dist/rival.mjs";
@@ -71,7 +71,7 @@ test("a new Rampart can block and each player has a fresh Interrupt in Clash", (
   const barrier = give(g, 1, "radiant-barrier");
   const boost = give(g, 0, "slipstream");
   assert.ok(lockAttacks(g, [a.uid]));
-  assert.deepEqual(playable(g).map(o => o.entry.uid), [wall]);
+  assert.deepEqual(playable(g).map(o => o.entry.uid), [wall, barrier]);
   assert.ok(play(g, wall));
   assert.equal(g.players[1].board.length, 0);
   assert.ok(play(g, boost, unitKey(a.uid)));
@@ -237,4 +237,43 @@ test("the rival keeps its sole blocker ready instead of exhausting it for insuff
   passEmptyInterrupts(g);
   assert.ok(rivalStep(g));
   assert.equal(combatLanes(g)[0].blocker, elf);
+});
+
+test("Radiant Barrier responds before combat but cannot lead a regular Deployment", () => {
+  const g = duel();
+  g.phase = "deploy";
+  const rival = put(g, 1, "duelist");
+  const barrier = give(g, 0, "radiant-barrier");
+  assert.equal(play(g, barrier, unitKey(rival.uid)), false);
+  const boost = give(g, 1, "slipstream");
+  lockDeployment(g);
+  assert.ok(play(g, boost, unitKey(rival.uid)));
+  assert.ok(play(g, barrier, unitKey(rival.uid)));
+  assert.ok(rival.blinded);
+  assert.equal(g.phase, "attack");
+});
+
+test("Radiant Barrier can resolve before blockers or after damage without replaying combat", () => {
+  for (const early of [true, false]) {
+    const g = duel();
+    const a = put(g, 0, "duelist"), b = put(g, 1, "sentry");
+    const barrier = give(g, 1, "radiant-barrier");
+    lockAttacks(g, [a.uid]);
+    if (early) assert.ok(play(g, barrier, unitKey(a.uid)));
+    passInterrupt(g);
+    assert.ok(lockBlocks(g, [{ attack: a.uid, block: b.uid }]));
+    passInterrupt(g);
+    passInterrupt(g);
+    if (!early) {
+      assert.equal(g.window.lane, "after-damage");
+      assert.equal(b.hp, 1);
+      assert.ok(play(g, barrier, unitKey(a.uid)));
+      passInterrupt(g);
+    }
+    assert.ok(a.blinded);
+    assert.equal(g.phase, "post-deploy");
+    assert.equal(b.hp, early ? 3 : 1);
+    assert.equal(b.ward, early ? 0 : 1);
+    assert.deepEqual(g.blocks, []);
+  }
 });
