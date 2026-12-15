@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.23";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.24";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -879,6 +879,7 @@ const cardEffect = (definition, mode) => definition.modes
 
 function cardTargets(game, side, definition, mode) {
   const player = game.players[side];
+  if (definition.requiresDefeat && game.lastDefeatTurn !== game.turn) return [];
   if (definition.requiresAttunement && cardElements(definition).some((element) => !player.affinities.includes(element))) return [];
   if (definition.type === "Unit" && player.board.length >= FIELD_LIMIT) return [];
   return targets(game, side, cardEffect(definition, mode));
@@ -978,6 +979,7 @@ function cleanDefeated(game, afterRemoval) {
   for (const [side, player] of game.players.entries()) {
     const defeated = player.board.filter((entry) => entry.hp <= 0);
     player.board = player.board.filter((entry) => entry.hp > 0);
+    if (defeated.length) game.lastDefeatTurn = game.turn;
     for (const unit of defeated) {
       const definition = card(unit.id);
       if (!definition.token) player.discard.push(bare(unit));

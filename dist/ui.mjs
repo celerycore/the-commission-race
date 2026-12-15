@@ -1,12 +1,12 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.23";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.23";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.23";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.23";
-import { rivalStep } from "./rival.mjs?v=1.5.23";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.23";
-import { mechanics } from "./glossary.mjs?v=1.5.23";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.24";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.24";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.24";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.24";
+import { rivalStep } from "./rival.mjs?v=1.5.24";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.24";
+import { mechanics } from "./glossary.mjs?v=1.5.24";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.17";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.21";
 
@@ -381,6 +381,9 @@ function cardExplanation(definition) {
   }
   if (definition.hpBonus && !definition.healOnAttach) {
     notes.push(`The bearer’s current and maximum HP both increase by ${definition.hpBonus}. It keeps any damage it has already taken.`);
+  }
+  if (definition.requiresDefeat) {
+    notes.push("A Defeat on either field counts, including a token or a Sacrificed Unit. Remove, Delete and returning a Unit to hand do not count.");
   }
   if (definition.requiresAttunement) {
     notes.push(`You must attune ${cardElements(definition).join(" and ")} before you can deploy this card.`);
@@ -983,14 +986,15 @@ function hand(side, choices) {
       const active = isHuman() && (opening || Boolean(choice));
       const picked = opening ? input.mulligan.includes(entry.uid) : input.card === entry.uid;
       const price = free ? 0 : opening ? definition.cost : manaCost(player, definition);
+      const needsDefeat = definition.requiresDefeat && game.lastDefeatTurn !== game.turn;
       const needsAttunement = definition.requiresAttunement && cardElements(definition).some((element) => !player.affinities.includes(element));
       const recycleLabel = choice?.canRecycle ? `Recycle for ${definition.recycleCost} mana` : "";
       const type = recycleLabel && !choice.targets.length ? recycleLabel
-        : needsAttunement ? `Attune ${cardElements(definition).filter((element) => !player.affinities.includes(element)).join(" / ")} first` : typeLabel(definition);
+        : needsAttunement ? `Attune ${cardElements(definition).filter((element) => !player.affinities.includes(element)).join(" / ")} first` : needsDefeat ? "Needs a Defeat this turn" : typeLabel(definition);
       return `<div style="--tilt:${fan*4}deg;--lift:${fan*fan*.56}" data-uid="${entry.uid}" class="hand-entry${free ? " gambit-card" : ""}${input.preview === entry.uid ? " is-inspected" : ""}">
         <button type="button" data-id="${escape(entry.id)}" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
           data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
-          aria-label="${escape(accessibleCardName(definition))}, ${price} mana${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement ? `, ${type}` : ""}" aria-pressed="${picked}">
+          aria-label="${escape(accessibleCardName(definition))}, ${price} mana${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement || needsDefeat ? `, ${type}` : ""}" aria-pressed="${picked}">
           ${cardArt(definition, entry.specialArt)}
           ${cardTrim(definition,price,escape)}
           ${free ? '<span class="gambit-tag">Free this turn</span>' : ""}
