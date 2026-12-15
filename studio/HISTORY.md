@@ -122,3 +122,7 @@ The candidate updated Duel Rules and the Glossary and reconciled older Grand Com
 Celery approved production deployment of [31369fc](https://github.com/celerycore/the-commission-race/commit/31369fc346c415a5c5fddd84e1d2efd854580744). GitHub Pages passed validation and publication in [run 49486242490](https://github.com/celerycore/the-commission-race/actions/runs/49486242490). ChatGPT Sites published version 70 as `appgdep_6b20eb1750688191972d11a182a5472d`. Vercel assigned the production alias to `dpl_nbxE73q4Gra6Si9TKrwWLJw28QuF`.
 
 The root page and all 131 static files matched the approved Git tree byte for byte over certificate-verified HTTPS on GitHub Pages, ChatGPT Sites and Vercel. The preceding releases were GitHub Pages `4a7d24c`, ChatGPT Sites version 69 and Vercel `dpl_A8yZkMPV67MXE8Zweoip6T3xyJzD`.
+
+## Eclipse Knight · v1.5.25 · be1307b
+
+[Main release](https://github.com/celerycore/the-commission-race/actions/runs/49663042443) passed 252 Node tests and 24 Chromium scripts. Gallery checked at 360 and 1280 pixels. The 1024 × 1536 WebP adapts the supplied portrait because the original file was unavailable. Combat preview and resolution account for early casualties, simultaneous Quickstrike and surviving blockers. GitHub Pages, ChatGPT version 71 and Vercel dpl_519fZqkU9qSW4eQAymUWFVmXRSAB each matched the homepage and all 134 dist files over HTTPS.

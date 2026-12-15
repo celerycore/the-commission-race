@@ -4,6 +4,8 @@
 
 [Issue tracker](ISSUES.md) · [Implementation history](HISTORY.md) · [Studio instructions](../AGENTS.md) · [Reproducible audit](audit.mjs)
 
+Eclipse Knight (#158) shipped in v1.5.25. Monitor Quickstrike matchups against Light decks before considering balance changes. See UNIT-158.
+
 The clarified Interrupt flow is live on all three game hosts at [31369fc](https://github.com/celerycore/the-commission-race/commit/31369fc346c415a5c5fddd84e1d2efd854580744). See RUL-03 for the approved priority rules and test evidence.
 
 **Recommendation** — Review the mobile and validation [candidate](https://github.com/celerycore/the-commission-race/tree/fix/mobile-release). Celery confirmed that decks containing unknown IDs must disappear. Celery resolved the three disputed behaviors after this audit. See the [decision log](HISTORY.md#decision-log). No gameplay change or production release is part of this audit.
