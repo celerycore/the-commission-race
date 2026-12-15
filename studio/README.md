@@ -4,7 +4,7 @@
 
 [Issue tracker](ISSUES.md) · [Implementation history](HISTORY.md) · [Studio instructions](../AGENTS.md) · [Reproducible audit](audit.mjs)
 
-The clarified Interrupt flow is integrated in `main` through [PR #5](https://github.com/celerycore/the-commission-race/pull/5). See RUL-03 for the approved priority rules and test evidence.
+The clarified Interrupt flow is live on all three game hosts at [31369fc](https://github.com/celerycore/the-commission-race/commit/31369fc346c415a5c5fddd84e1d2efd854580744). See RUL-03 for the approved priority rules and test evidence.
 
 **Recommendation** — Review the mobile and validation [candidate](https://github.com/celerycore/the-commission-race/tree/fix/mobile-release). Celery confirmed that decks containing unknown IDs must disappear. Celery resolved the three disputed behaviors after this audit. See the [decision log](HISTORY.md#decision-log). No gameplay change or production release is part of this audit.
 

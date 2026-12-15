@@ -116,3 +116,9 @@ Celery approved RUL-03. The non-active player’s opening pass now advances play
 The candidate updated Duel Rules and the Glossary and reconciled older Grand Commission saves with an empty window after a pass. All 238 Node tests and 24 Chromium scripts passed locally. The mobile browser check canceled Sister Celestine before her On Deploy effect resolved. The studio audit completed all 110 seeded duels and validated 1,000 random decks. Production publication requires separate approval.
 
 [GitHub validation](https://github.com/celerycore/the-commission-race/actions/runs/49480491093) passed. The validated tree is identical to the files merged into `main` at [31369fc](https://github.com/celerycore/the-commission-race/commit/31369fc346c415a5c5fddd84e1d2efd854580744).
+
+## 2026-12-15 — Interrupt ruling release
+
+Celery approved production deployment of [31369fc](https://github.com/celerycore/the-commission-race/commit/31369fc346c415a5c5fddd84e1d2efd854580744). GitHub Pages passed validation and publication in [run 49486242490](https://github.com/celerycore/the-commission-race/actions/runs/49486242490). ChatGPT Sites published version 70 as `appgdep_6b20eb1750688191972d11a182a5472d`. Vercel assigned the production alias to `dpl_nbxE73q4Gra6Si9TKrwWLJw28QuF`.
+
+The root page and all 131 static files matched the approved Git tree byte for byte over certificate-verified HTTPS on GitHub Pages, ChatGPT Sites and Vercel. The preceding releases were GitHub Pages `4a7d24c`, ChatGPT Sites version 69 and Vercel `dpl_A8yZkMPV67MXE8Zweoip6T3xyJzD`.
