@@ -45,3 +45,7 @@ The owner supplies reproduction steps, dependency changes, test results and the 
 ## UNIT-158 · Live · be1307b
 
 Eclipse Knight is a Human Dark Knight, 2 mana, 2/2, requiring Dark attunement. Quickstrike applies on attack and defense. Light Immunity excludes allied effects too. Blind immunity works independently. Celery approved implementation and release.
+
+## UI-158 · Live · f41b150
+
+Seven restricted cards display mandatory attunement. All 158 card dialogs link to expandable glossary definitions. No gameplay rules changed.

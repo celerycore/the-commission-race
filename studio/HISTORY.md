@@ -126,3 +126,7 @@ The root page and all 131 static files matched the approved Git tree byte for by
 ## Eclipse Knight · v1.5.25 · be1307b
 
 [Main release](https://github.com/celerycore/the-commission-race/actions/runs/49663042443) passed 252 Node tests and 24 Chromium scripts. Gallery checked at 360 and 1280 pixels. The 1024 × 1536 WebP adapts the supplied portrait because the original file was unavailable. Combat preview and resolution account for early casualties, simultaneous Quickstrike and surviving blockers. GitHub Pages, ChatGPT version 71 and Vercel dpl_519fZqkU9qSW4eQAymUWFVmXRSAB each matched the homepage and all 134 dist files over HTTPS.
+
+## Card requirements · v1.5.26 · f41b150
+
+[Release checks](https://github.com/celerycore/the-commission-race/actions/runs/49670566594) passed 261 Node tests and 24 browser scripts, including all card dialogs at 360px. GitHub Pages, ChatGPT version 72 and Vercel dpl_Gsi37XM23PDQ2UE9jUqq3xdWZEtE each matched the homepage and 134 dist files.
