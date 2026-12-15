@@ -645,6 +645,18 @@ function renderFacilityMenu(){
     return '<div class="config-module"><strong>'+f.name+(facilityReady(p,id)?" · Ready":" · Used")+'</strong><small>'+f.text+'</small>'+ (id==="observe"&&choices.length?'<p>Top: '+escape(card(p.deck[0].id).name)+' → '+escape(card(p.deck[1].id).name)+'</p>':"")+choices.map(o=>button("facility-use",id==="medical"?"Heal "+escape(card(p.board.find(u=>String(u.uid)===o.target).id).name):id==="observe"?(o.target==="swap"?"Reverse order":"Keep order"):"Activate",{value:id+":"+o.target})).join("")+'</div>';
   }).join("")+'<small>Active facilities can be used once per match during your own Deployment or Post-Attack Deployment. Emergency Barrier activates automatically.</small>';
 }
+function setupDeck(side, label, lists) {
+  const deck = lists.find(d => d.id === options[side]) ?? lists[0];
+  return `<section>
+    <div class="section-head">
+      <label for="${side}">${label}</label>
+      ${button("view-deck", "View Deck", { value: deck.id, accessible: `View Deck for ${label} · ${deck.name}` })}
+    </div>
+    <select id="${side}" data-setting="${side}">${deckOptions(deck.id, lists)}</select>
+    ${deckInfo(deck)}
+  </section>`;
+}
+
 function setup() {
   const lists = decks().filter((deck) => validDeck(deck.cards));
   const needsEdits = custom.some((deck) => !validDeck(deck.cards));
@@ -652,10 +664,8 @@ function setup() {
     <header class="section-head"><div><p class="eyebrow">Metarikor deck duel</p><h2>Set up a match</h2></div>
       ${button("view", "Build a deck", { value: "builder" })}</header>
     <div class="setup-grid">
-      <section><label for="yours">${options.mode === "local" ? "Workshop A deck" : "Your deck"}</label>
-        <select id="yours" data-setting="yours">${deckOptions(options.yours, lists)}</select>${deckInfo(getDeck(options.yours))}</section>
-      <section><label for="rival">${options.mode === "local" ? "Workshop B deck" : "Rival deck"}</label>
-        <select id="rival" data-setting="rival">${deckOptions(options.rival, lists)}</select>${deckInfo(getDeck(options.rival))}</section>
+      ${setupDeck("yours", options.mode === "local" ? "Workshop A deck" : "Your deck", lists)}
+      ${setupDeck("rival", options.mode === "local" ? "Workshop B deck" : "Rival deck", lists)}
     </div>
     ${needsEdits ? '<p class="deck-warning">Some saved decks need edits before a duel. Open Deck Lab to repair them.</p>' : ""}
     <details class="workshop-config" open><summary><strong>Workshop Configuration</strong> · separate from your 21 cards</summary><label>Ruleset<select data-setting="format">${option("casual","Casual · any configuration",options.format)}${option("competitive","Competitive · spend all 4 CP",options.format)}</select></label><div class="config-grid">${configurationPanel(0)}${configurationPanel(1)}</div>${configValid()?"":'<p class="deck-warning">Both Workshops must allocate all 4 CP for competitive play.</p>'}</details>
@@ -2148,6 +2158,11 @@ document.addEventListener("click", (event) => {
     case "use": {
       const id = saveDeck();
       if (id) { options.yours = id; view = "duel"; restartSetup(); }
+      return;
+    }
+    case "view-deck": {
+      const deck = getDeck(value);
+      if (deck) commission.inspect(deck.cards, deck.name);
       return;
     }
     case "start": start(); return;
