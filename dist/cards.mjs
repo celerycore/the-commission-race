@@ -2,7 +2,7 @@
 const characterNames = Object.freeze({
   aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",
   shiori: "Shiori", riki: "Riki", edelweiss: "Edelweiss", "number-five": "Number Five",
-  celestine: "Sister Celestine", riona: "Riona", gart: "Gart", evelyne: "Evelyne", elysra: "Elysra", celia: "Celia", rene: "René", mira: "Mira",
+  celestine: "Sister Celestine", riona: "Riona", gart: "Gart", evelyne: "Evelyne", elysra: "Elysra", celia: "Celia", rene: "René", mira: "Mira", chitose: "Chitose",
 });
 
 export function namedCharacter(characterId) {
@@ -432,6 +432,21 @@ const cards = [
   },
   interruptTactic("luminous", "Luminous Ward", "Light", 2, "Give an allied Unit or your Workshop Ward 3 this turn.", "ward", 3, "ally"),
 
+  unit("chitose-ishioka", "Chitose Ishioka, the Returned", "Dark", 2, 1, 1, "Outlander",
+    "When defeated, return this Unit to your hand.",
+    { ...namedCharacter("chitose"), unique: true, identities: ["Human"], fallen: "returnSelfToHand",
+      art: "./art/chitose-regular.webp",
+      artVariants: [
+        { id: "regular", label: "Regular", path: "./art/chitose-regular.webp", weight: 99 },
+        { id: "alternate", label: "Alternate", path: "./art/chitose-alternate.webp", weight: 99 },
+        { id: "spectral", label: "Spectral Encounter", path: "./art/chitose-spectral.webp", weight: 99 },
+        { id: "spectral-prayer", label: "Spectral Prayer", path: "./art/chitose-spectral-prayer.webp", weight: 99 },
+        { id: "special", label: "Special", path: "./art/chitose-special.webp", weight: 1 },
+        { id: "alternate-special", label: "Alternate Special", path: "./art/chitose-alternate-special.webp", weight: 1 },
+        { id: "spectral-special", label: "Spectral Special", path: "./art/chitose-spectral-special.webp", weight: 1 },
+        { id: "prayer-special", label: "Prayer Special", path: "./art/chitose-prayer-special.webp", weight: 1 },
+      ],
+      flavor: "I remember dying. So why am I still here?" }),
   unit("informant", "Inkspire Informant", "Dark", 1, 1, 1, "Assassin", "When defeated, draw a card.", { fallen: "draw" }),
   unit("black-slime", "Black Alchemy Slime", "Dark", 2, 1, 2, "Slime", "When defeated, draw a card.",
     { art: "./art/black-alchemy-slime.webp", fallen: "draw" }),

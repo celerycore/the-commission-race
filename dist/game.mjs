@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.27";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.28";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -505,6 +505,16 @@ function hitWithCard(game, target, amount, source, strike) {
 }
 
 function rollArtwork(definition, random) {
+  if (definition.artVariants?.length) {
+    const variants = definition.artVariants;
+    const total = variants.reduce((sum, variant) => sum + variant.weight, 0);
+    let ticket = Math.floor(random() * total);
+    for (const variant of variants) {
+      if (ticket < variant.weight) return variant.id;
+      ticket -= variant.weight;
+    }
+    return variants.at(-1).id;
+  }
   if (!definition.specialArt && !definition.alternateArt) return false;
   const roll = random(), special = definition.specialArt?.chance ?? 0;
   if (roll < special) return true;
@@ -515,7 +525,7 @@ function rollArtwork(definition, random) {
 }
 function putDeckCardInHand(game, player, entry) {
   const definition = card(entry.id);
-  if (definition.specialArt || definition.alternateArt) entry.specialArt = rollArtwork(definition, game.random);
+  if (definition.artVariants?.length || definition.specialArt || definition.alternateArt) entry.specialArt = rollArtwork(definition, game.random);
   player.hand.push(entry);
 }
 
@@ -997,7 +1007,13 @@ function cleanDefeated(game, afterRemoval) {
     }
   }
   afterRemoval?.();
-  for (const { definition, side } of fallen) {
+  for (const { unit, definition, side } of fallen) {
+    if (definition.fallen === "returnSelfToHand") {
+      const owner = game.players[side];
+      recover(owner, unit.uid);
+      if (owner.hand.some(entry => entry.uid === unit.uid))
+        log(game, `${definition.name} returns to ${owner.name}’s hand.`);
+    }
     if (definition.fallen === "draw") draw(game, side, 1);
     if (definition.fallen === "shade") summon(game, side, { id: "shade", uid: ++game.seq });
     if (definition.fallen?.kind === "randomEnemyDamage") {

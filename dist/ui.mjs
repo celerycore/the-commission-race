@@ -1,12 +1,12 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.27";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.27";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.27";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.27";
-import { rivalStep } from "./rival.mjs?v=1.5.27";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.27";
-import { mechanics, relatedMechanics } from "./glossary.mjs?v=1.5.27";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.28";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.28";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.28";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.28";
+import { rivalStep } from "./rival.mjs?v=1.5.28";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.28";
+import { mechanics, relatedMechanics } from "./glossary.mjs?v=1.5.28";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.17";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.21";
 
@@ -170,9 +170,13 @@ const phaseTitle = {
   "sound-depths": "Sound the Depths", thaw: "On Thaw", over: "Duel result",
 };
 
+function artworkAttribute(variant) {
+  return typeof variant === "string" ? `data-special-art="${escape(variant)}"` : variant ? "data-special-art" : "";
+}
+
 function button(action, label, { value, disabled = false, primary = false, pressed, key, accessible, specialArt, soaked } = {}) {
   return `<button type="button" data-action="${action}" ${value === undefined ? "" : `data-value="${escape(value)}"`}
-    ${specialArt === "alternate-special" ? 'data-special-art="alternate-special"' : specialArt === "alternate" ? 'data-special-art="alternate"' : specialArt ? "data-special-art" : ""}
+    ${artworkAttribute(specialArt)}
     ${soaked ? "data-soaked" : ""}
     ${key ? `data-key="${escape(key)}"` : ""} ${primary ? 'class="primary"' : ""} ${disabled ? "disabled" : ""}
     ${accessible ? `aria-label="${escape(accessible)}"` : ""}
@@ -197,7 +201,7 @@ function mark(element, { iconOnly = false } = {}) {
 
 function detailsButton(definition, specialArt, soaked) {
   return `<button type="button" class="card-info-button" data-action="card-details"
-    ${specialArt === "alternate-special" ? 'data-special-art="alternate-special"' : specialArt === "alternate" ? 'data-special-art="alternate"' : specialArt ? "data-special-art" : ""}
+    ${artworkAttribute(specialArt)}
     ${soaked ? "data-soaked" : ""}
     data-value="${escape(definition.id)}" aria-label="Details for ${escape(definition.name)}"><span class="info-icon" aria-hidden="true">ⓘ</span> <span class="info-label">Details</span></button>`;
 }
@@ -229,6 +233,8 @@ function fieldAbilityIcons(definition, showLabels = false) {
 }
 
 function artPath(definition, specialArt, soaked) {
+  const weightedVariant = definition.artVariants?.find(variant => variant.id === specialArt);
+  if (weightedVariant) return weightedVariant.path;
   const variant = (specialArt === "alternate-special" && definition.alternateSpecialArt)
     || (specialArt === "alternate" && definition.alternateArt)
     || (specialArt && definition.specialArt);
@@ -467,6 +473,8 @@ function cardExplanation(definition) {
     notes.push("Choose any Unit or either Workshop, including your own.");
   } else if (definition.enter?.kind === "velmiraSupport") {
     notes.push("Choose exactly one outcome on deployment: return one Unit from your discard, draw a card, or heal your Workshop by 1. Recovery is optional even if an eligible Unit exists.");
+  } else if (definition.fallen === "returnSelfToHand") {
+    notes.push("Return this card to your hand when it is Defeated by damage, a defeat effect or Sacrifice. You can deploy it again by paying its cost. Remove and Delete do not trigger this ability.");
   } else if (definition.onLeave?.kind === "returnSelfToDeck") {
     notes.push("Search your deck for any Unit on deployment. When Elu leaves the field, her own On Leave overrides the usual destination and shuffles her back into your deck.");
   } else if (definition.effect?.kind === "recover") {
@@ -516,7 +524,8 @@ function showFullCardArt(id, specialArt, soaked) {
   const definition = card(id);
   if (!definition || !cardDetails.open || fullCardArt.open) return;
   fullArtTitle.textContent = definition.name;
-  const label = `${soaked ? "Soaked " : ""}${specialArt === "alternate-special" ? "Alternate Special artwork" : specialArt === "alternate" ? "Alternate artwork" : specialArt ? "Special artwork" : "Artwork"} for ${definition.name}`;
+  const weightedLabel = definition.artVariants?.find(variant => variant.id === specialArt)?.label;
+  const label = `${soaked ? "Soaked " : ""}${weightedLabel ? weightedLabel + " artwork" : specialArt === "alternate-special" ? "Alternate Special artwork" : specialArt === "alternate" ? "Alternate artwork" : specialArt ? "Special artwork" : "Artwork"} for ${definition.name}`;
   const path = artPath(definition, specialArt, soaked);
   fullArtContent.innerHTML = path
     ? `<img src="${escape(path)}${definition.id === "draw-bow" ? "?v=portrait2" : ["astraeum-spark-adept", "astraeum-stormcaller"].includes(definition.id) ? "?v=1.5.12" : ""}" alt="${escape(label)}" onerror="${potionArtError(definition, "this.replaceWith(document.createTextNode('Artwork unavailable.'))")}">`
