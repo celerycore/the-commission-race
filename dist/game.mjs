@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.29";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.30";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -110,8 +110,8 @@ function shuffled(entries, random) {
   return result;
 }
 
-function randomDuelDeck(random = Math.random) {
-  const pool = shuffled(cards.flatMap(({ id, type, cost }) =>
+function randomDuelDeck(random = Math.random, source = cards) {
+  const pool = shuffled(source.flatMap(({ id, type, cost }) =>
     Array.from({ length: copyLimit(id) }, () => ({ id, type, cost }))), random);
   const units = pool.filter(({ type }) => type === "Unit");
   const earlyUnits = new Set(units.filter(({ cost }) => cost <= 2).slice(0, 4));

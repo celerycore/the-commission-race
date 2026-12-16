@@ -1,12 +1,13 @@
+import { buildCommission } from "./builder.mjs?v=1.5.30";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.29";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.29";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.29";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.29";
-import { rivalStep } from "./rival.mjs?v=1.5.29";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.29";
-import { mechanics, relatedMechanics } from "./glossary.mjs?v=1.5.29";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.30";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.30";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.30";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.30";
+import { rivalStep } from "./rival.mjs?v=1.5.30";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.30";
+import { mechanics, relatedMechanics } from "./glossary.mjs?v=1.5.30";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.17";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.21";
 
@@ -111,6 +112,17 @@ function commissionAction(action, value) {
   }
   if (view !== "commission") return;
   switch (action) {
+    case "build": case "random":
+      if (run) return;
+      return buildCommission(action === "random", custom, deck => {
+        // Keep an offered school as the final rival's base and route exclusion.
+        run = beginRun(offers[Math.floor(Math.random() * offers.length)]);
+        run.deck = deck;
+        run.customStart = true;
+        saveRun();
+        render();
+        window.scrollTo(0, 0);
+      }, escape);
     case "choose":
       if (run || !offers.includes(value)) return;
       run = beginRun(value);

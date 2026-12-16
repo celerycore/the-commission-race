@@ -1,7 +1,7 @@
-import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.5.29";
-import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.5.29";
+import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.5.30";
+import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.5.30";
 import { rivalSingles, budget, deckLimit, editLimit, editedDeck, FINAL, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
-  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.5.29";
+  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.5.30";
 
 const workshops = config => [`${20 + config.reinforce} HP`, ...config.modules.map(id => FACILITIES[id].name)].join(" · ");
 const cardNames = ids => [...deckCounts(ids)].map(([id, n]) =>
@@ -62,6 +62,7 @@ export function commissionScreens({ button, mark, cardArt }) {
       <p>Choose a rival at each fork. In Duel 4, face Riki &amp; Edelweiss or Stormglass Stampede before the Commissioner.</p>
     </header>
     <div class="gc-heading"><h3>Choose your starting deck</h3><span>21 cards · One defeat ends your run</span></div>
+    <div class="gc-actions">${action("build", "Build deck", "manual")}${action("random", "Random deck", "random")}</div>
     <div class="gc-choices gc-start">${offers.map(id =>
       portrait(id, `<p>${starter(id).plan.split(/(?<=\.) /).slice(0, 2).join(" ")}</p>`,
         action("inspect", "View deck", id) + action("choose", "Choose deck", id, { primary: true, accessible: "Choose " + starter(id).name }))).join("")}
@@ -175,7 +176,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     return `<header class="gc-banner"><p class="eyebrow">${run.history.length} / 5 victories · ${honors} ${honors === 1 ? "honor" : "honors"}</p>
       <h2>${won ? "Grand Commission won" : "Run ended"}</h2>
       <p>${won ? "You defeated the Rival Commissioner." : `${opponentName(run.opponent)} defeated your Workshop.`}
-      You started with ${starter(run.starter).name} and finished with ${run.deck.length} cards.</p>
+      You started with ${run.customStart ? "Custom deck" : starter(run.starter).name} and finished with ${run.deck.length} cards.</p>
       <div class="gc-actions">${action("inspect", "Final deck", "mine")}
       ${action("new", "New run", "", { primary: true })}</div></header>
       ${run.history.map((entry, i) => `<p class="gc-history"><b>${i+1} · ${opponentName(entry.id)}${entry.honor ? " · ✦ " + objective(run, i).name : ""}</b>
@@ -196,7 +197,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     const active = run && !["won","lost"].includes(run.phase);
     return `<section class="gc" aria-label="The Grand Commission">
       ${run ? `<header class="gc-top"><div><p class="eyebrow">The Grand Commission</p>
-        <strong>${starter(run.starter).name}</strong></div>${progress(run)}
+        <strong>${run.customStart ? "Custom deck" : starter(run.starter).name}</strong></div>${progress(run)}
         ${active ? action("abandon", "Abandon run") : ""}</header>` : ""}
       ${unsaved ? '<p role="alert">Local saving is unavailable. Keep this tab open to continue your run.</p>' : ""}
       ${screen}</section>`;
