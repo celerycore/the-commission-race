@@ -4,6 +4,8 @@
 
 [Issue tracker](ISSUES.md) · [Implementation history](HISTORY.md) · [Studio instructions](../AGENTS.md) · [Reproducible audit](audit.mjs)
 
+Midnight Elixir (#159) shipped in v1.5.27. Keep independent healing tests when adding new immunity sources. See ITEM-159.
+
 Card requirements and Related Rules shipped in v1.5.26. Keep glossary coverage tests current as the catalog expands. See UI-158.
 
 Eclipse Knight (#158) shipped in v1.5.25. Monitor Quickstrike matchups against Light decks before considering balance changes. See UNIT-158.

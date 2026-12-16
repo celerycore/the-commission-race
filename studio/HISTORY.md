@@ -130,3 +130,7 @@ The root page and all 131 static files matched the approved Git tree byte for by
 ## Card requirements · v1.5.26 · f41b150
 
 [Release checks](https://github.com/celerycore/the-commission-race/actions/runs/49670566594) passed 261 Node tests and 24 browser scripts, including all card dialogs at 360px. GitHub Pages, ChatGPT version 72 and Vercel dpl_Gsi37XM23PDQ2UE9jUqq3xdWZEtE each matched the homepage and 134 dist files.
+
+## Midnight Elixir · v1.5.27 · 9476b28
+
+[Release checks](https://github.com/celerycore/the-commission-race/actions/runs/49692437988) passed 270 Node tests and 25 browser scripts. All three choices tested on mobile and desktop. GitHub Pages, ChatGPT version 73 and Vercel dpl_D33i9zPPESTjX51jgt9PNqLSRXcq each matched the homepage and 135 dist files.

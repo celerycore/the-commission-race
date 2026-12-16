@@ -49,3 +49,7 @@ Eclipse Knight is a Human Dark Knight, 2 mana, 2/2, requiring Dark attunement. Q
 ## UI-158 · Live · f41b150
 
 Seven restricted cards display mandatory attunement. All 158 card dialogs link to expandable glossary definitions. No gameplay rules changed.
+
+## ITEM-159 · Live · 9476b28
+
+Midnight Elixir requires Dark attunement and a legal Unit target. The damage mode heals even after target loss, prevention or newly acquired Dark Immunity. Cancellation stops both effects. Other choices grant temporary Quickstrike or Exhaust.
