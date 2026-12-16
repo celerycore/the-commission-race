@@ -1,4 +1,4 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.26";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.27";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
@@ -10,6 +10,7 @@ const mechanics = [
   ["Attach", "The card stays with the chosen Unit. Its ongoing bonuses end when it detaches."],
   ["Choose one", "Select one of the listed effects when playing the card. Only that choice resolves."],
   ["Random", "The game selects from the eligible cards or targets. You do not choose the result."],
+  ["Independent healing", "Midnight Elixir needs a legal Unit target when played. Its first mode still heals your Workshop if damage is prevented or the target becomes invalid. Canceling the Item stops the heal."],
   ["Required Attunement", "You must be attuned to the listed element before deploying this card. Paying extra mana cannot bypass this requirement."],
   ["Defeat", "A Unit is Defeated when it reaches zero HP, is Sacrificed or is Defeated by an effect. Units on either field count, including tokens. Remove, Delete and returning to hand do not count."],
   ["Damage", "Damage lowers HP after prevention and Ward. A Unit with zero HP is Defeated."],
@@ -138,6 +139,10 @@ const links = [
 export function relatedMechanics(card) {
   const terms = new Set();
   if (card.requiresAttunement) terms.add("Required Attunement");
+  if (card.modes?.some(mode => mode.effect.independentHeal)) {
+    terms.add("Independent healing");
+    terms.add("Restless");
+  }
   if (card.requiresDefeat) terms.add("Defeat");
   const effect = card.effect ?? card.enter;
   if (effect?.kind === "damage") terms.add("Damage");

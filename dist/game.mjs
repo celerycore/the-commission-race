@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.26";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.27";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -25,7 +25,7 @@ function bearerAutoEffect(attachment, unit) {
   if (!bearerId || card(unit.id).characterId === bearerId) return attachment.bearerAuto;
 }
 function immuneTo(target, source) {
-  const element = card(target?.id)?.immuneElement;
+  const element = target?.immuneElement ?? card(target?.id)?.immuneElement;
   return Boolean(element && source && cardElements(source).includes(element));
 }
 const statusImmune = unit => unit.items?.some(({ id }) => card(id).statusImmune);
@@ -1268,9 +1268,18 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       if (blocker?.side === side) grantWard(game, blocker.unit, amount, source);
       break;
     }
+    case "quickstrike":
+      if (unit) {
+        unit.quickstrikeThisTurn = true;
+        battleEffect(game, unit, source, "Quickstrike");
+        log(game, `${card(unit.id).name} gains Quickstrike until end of turn.`);
+      }
+      break;
+    case "exhaust":
     case "mandatoryBreak": {
       if (!unit) break;
       if (unit.exhausted) {
+        if (kind === "exhaust") break;
         applyStatus(game, "sleep", unit, found.side, source);
       } else if (!card(unit.id).restless) {
         unit.exhausted = true;
@@ -1473,6 +1482,7 @@ function closeWindow(game) {
       player.mana += player.usableMana;
     }
     const definition = card(move.entry.id);
+    const independentHeal = cardEffect(definition, move.mode)?.independentHeal;
     // The Brush's affinity choice is conditional. Losing Shiori leaves its Ward intact.
     if (!move.canceled && (definition.effect?.kind === "protectWorkshop" ||
         cardTargets(game, move.side, definition, move.mode).includes(move.target))) {
@@ -1486,6 +1496,11 @@ function closeWindow(game) {
       if (!move.canceled) {
         log(game, fieldFull ? `${definition.name} has no space to deploy.` : `${definition.name} loses its target.`);
       }
+    }
+    // Only cancellation stops a separately resolving Workshop heal.
+    if (!move.canceled && independentHeal) {
+      effect(game, move.side, { kind: "healWorkshop", amount: independentHeal }, "", definition);
+      log(game, `${definition.name} resolves its Workshop heal.`);
     }
   }
   if (!window.resumePhase) game.players.forEach(clearUsableMana);
@@ -1685,6 +1700,7 @@ function endTurn(game) {
       }
       if (unit.soaked && unit.foughtThisTurn && --unit.soaked === 0) delete unit.soaked;
       delete unit.foughtThisTurn;
+      delete unit.quickstrikeThisTurn;
       delete unit.blinded;
       unit.cannotBlock = false;
       unit.unblockable = false;
@@ -1768,6 +1784,8 @@ function combatLanes(game, blocks = game.blocks) {
   });
 }
 
+const hasQuickstrike = unit => Boolean(unit.quickstrikeThisTurn || card(unit.id).quickstrike);
+
 function combatPreview(game, blocks = game.blocks) {
   const defender = game.players[other(game.active)];
   let workshopWard = defender.ward;
@@ -1781,9 +1799,9 @@ function combatPreview(game, blocks = game.blocks) {
       ? 0 : damageAfterWard(damageBeforeWard(blocker ?? defender, strike, card(attacker.id), true), ward);
     let damageToAttacker = blocker
       ? damageAfterWard(damageBeforeWard(attacker, power(blocker, game), card(blocker.id), true), attacker.ward) : 0;
-    if (blocker && Boolean(card(attacker.id).quickstrike) !== Boolean(card(blocker.id).quickstrike)) {
-      if (card(attacker.id).quickstrike && damageToDefender >= blocker.hp) damageToAttacker = 0;
-      if (card(blocker.id).quickstrike && damageToAttacker >= attacker.hp) damageToDefender = 0;
+    if (blocker && hasQuickstrike(attacker) !== hasQuickstrike(blocker)) {
+      if (hasQuickstrike(attacker) && damageToDefender >= blocker.hp) damageToAttacker = 0;
+      if (hasQuickstrike(blocker) && damageToAttacker >= attacker.hp) damageToDefender = 0;
     }
     if(!blocker&&defender.protectedThroughTurn==null){workshopWard=Math.max(0,workshopWard-(strike-damageToDefender));if(emergency&&damageToDefender>0){emergency=false;damageToDefender=Math.max(0,damageToDefender-2);}}
     return { ...lane, damageToDefender, damageToAttacker };
@@ -1815,13 +1833,13 @@ function combat(game) {
       log(game, `Lane ${number} opens.`);
     }
     hits.push({
-      dealer: attacker, early: Boolean(blocker && card(attacker.id).quickstrike),
+      dealer: attacker, early: Boolean(blocker && hasQuickstrike(attacker)),
       target: blocker ?? enemy, amount: power(attacker, game), source: card(attacker.id),
       strike: { origin: unitKey(attacker.uid), lane: number, blocked: Boolean(blocker), counter: false },
     });
     if (blocker) {
       hits.push({
-        dealer: blocker, early: Boolean(card(blocker.id).quickstrike),
+        dealer: blocker, early: hasQuickstrike(blocker),
         target: attacker, amount: power(blocker, game), source: card(blocker.id),
         strike: { origin: unitKey(blocker.uid), lane: number, blocked: false, counter: true },
       });

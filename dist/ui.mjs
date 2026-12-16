@@ -1,12 +1,12 @@
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.26";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.26";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.26";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.26";
-import { rivalStep } from "./rival.mjs?v=1.5.26";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.26";
-import { mechanics, relatedMechanics } from "./glossary.mjs?v=1.5.26";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.27";
+import { commissionScreens } from "./commission-ui.mjs?v=1.5.27";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.27";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.27";
+import { rivalStep } from "./rival.mjs?v=1.5.27";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.27";
+import { mechanics, relatedMechanics } from "./glossary.mjs?v=1.5.27";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.17";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.21";
 
@@ -458,6 +458,9 @@ function cardExplanation(definition) {
     notes.push("Only Units on your field when the Item resolves get the bonus. It stacks with other ATK bonuses.");
   } else if (definition.id === "mandatory-break") {
     notes.push("Choose whether to draw a card and select any Unit. Its Exhausted condition is checked when this Interrupt resolves. Restless prevents both Exhaustion and Sleep; the chosen draw still resolves when the target is legal.");
+  } else if (definition.id === "midnight-elixir") {
+    notes.push("Choose a mode and an allied or rival Unit without Dark Immunity. The first mode heals your Workshop even if damage is prevented, the target leaves play or gains Dark Immunity. Canceling the Item stops both effects.");
+    notes.push("Quickstrike lasts through this turn and does not stack. Restless prevents Exhaustion. Exhausting an already Exhausted Unit does not put it to Sleep.");
   } else if (definition.modes) {
     notes.push("Choose a mode before choosing a target. Damage can hit either Workshop or any Unit. Apply Soaked can only target a Unit.");
   } else if ((definition.effect ?? definition.enter)?.target === "any") {
@@ -902,6 +905,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     const fresh = unit.fresh && !definition.rush && (!unit.exhausted || attacking);
     const badge = definition.rush ? ["💨", "Rush"] : fresh ? ["✨", "This is new"] : null;
     const statuses = [
+      unit.quickstrikeThisTurn || definition.quickstrike ? "Quickstrike" : "",
       unit.unblockable ? "Unblockable" : "",
       unit.thawLocked ? "Frozen · Thaw locked" : isFrozen(unit) ? "Frozen" : "",
       unit.petrified ? "Petrified" : "",

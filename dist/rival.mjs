@@ -1,5 +1,5 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.5.26";
-import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.5.26";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.5.27";
+import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.5.27";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -232,6 +232,17 @@ function rateEffect(game, side, option, key, returns = []) {
       const wardValue = pair && mine.board.some(unit => unit.uid === pair.block) ? 1 : 0;
       return (statusCanAffect("blind", target) ? power(target, game) + involved : 0) + wardValue;
     }
+    case "quickstrike": {
+      if (!target || !mine.board.includes(target) || target.quickstrikeThisTurn || card(target.id).quickstrike) return 0;
+      const lane = combatPreview(game).find(l => l.blocker && (l.attacker === target || l.blocker === target));
+      if (!lane) return 0;
+      const foe = lane.attacker === target ? lane.blocker : lane.attacker;
+      const damage = lane.attacker === target ? lane.damageToDefender : lane.damageToAttacker;
+      return !foe.quickstrikeThisTurn && !card(foe.id).quickstrike && damage >= foe.hp ? 4 + power(foe, game) : 0;
+    }
+    case "exhaust":
+      return target && enemy.board.includes(target) && !target.exhausted && !card(target.id).restless
+        ? 1 + power(target, game) * 0.5 + involved : 0;
     case "mandatoryBreak": {
       const drawValue = instruction.draw ? (mine.deck.length ? (mine.hand.length < 4 ? 3 : 1.8) : -mine.fatigue - 2) : 0;
       if (!target || card(target.id).restless) return drawValue;

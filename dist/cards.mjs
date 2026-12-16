@@ -512,6 +512,17 @@ const cards = [
     exhaustManaRule,
     { unique: true, exhaustMana: 1, art: "./art/rosewood-elf-regular.webp",
       specialArt: { chance: 0.01, path: "./art/rosewood-elf-special.webp" } }),
+  {
+    id: "midnight-elixir", name: "Midnight Elixir", element: "Dark", cost: 1,
+    type: "Item", subtype: "Potion", interrupt: true, requiresAttunement: true,
+    art: "./art/midnight-elixir.webp",
+    rule: "Choose one.\n• Deal 1 damage to target Unit. Heal your Workshop by 1 HP.\n• Target Unit gains Quickstrike until end of turn.\n• Exhaust target Unit.\nThen Drop this Item.",
+    modes: [
+      { id: "drain", label: "1 damage + heal 1 HP", effect: { kind: "damage", amount: 1, target: "anyUnit", independentHeal: 1 } },
+      { id: "quickstrike", label: "Grant Quickstrike", effect: { kind: "quickstrike", target: "anyUnit" } },
+      { id: "exhaust", label: "Exhaust", effect: { kind: "exhaust", target: "anyUnit" } },
+    ],
+  },
   unit("eclipse-knight", "Eclipse Knight", "Dark", 2, 2, 2, "Knight",
     "Light Immunity. Quickstrike.\nCan’t be Blinded.",
     { identities: ["Human"], requiresAttunement: true, immuneElement: "Light", quickstrike: true,
