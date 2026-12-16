@@ -665,8 +665,49 @@ function renderFacilityMenu(){
     return '<div class="config-module"><strong>'+f.name+(id==="marionette"?" · Automatic":facilityReady(p,id)?" · Ready":" · Used")+'</strong><small>'+f.text+'</small>'+ (id==="observe"&&choices.length?'<p>Top: '+escape(card(p.deck[0].id).name)+' → '+escape(card(p.deck[1].id).name)+'</p>':"")+choices.map(o=>button("facility-use",id==="medical"?"Heal "+escape(card(p.board.find(u=>String(u.uid)===o.target).id).name):id==="observe"?(o.target==="swap"?"Reverse order":"Keep order"):"Activate",{value:id+":"+o.target})).join("")+'</div>';
   }).join("")+'<small>Active facilities can be used once per match during your own Deployment or Post-Attack Deployment. Emergency Barrier and Marionette Workshop trigger automatically.</small>';
 }
+const portraitSetup = matchMedia("(max-width: 760px) and (orientation: portrait)");
+portraitSetup.addEventListener("change", () => {
+  if (app.querySelector(".setup") && !game && view === "duel") render();
+});
+let workshopSide = 0;
+function duelPortrait(deck) {
+  const featured = {rush:"aelune", control:"edelweiss", reclaim:"evelyne", "all-element":"astra-slime"};
+  const art = deck.cards.map(card).filter(c => c.type === "Unit" && c.art);
+  const hero = art.find(c => c.id === featured[deck.id]) ?? art.find(c => c.art.endsWith(".webp")) ?? art[0];
+  return hero ? `<img alt="" src="${escape(hero.art)}">` : "";
+}
+
+function workshopSheet() {
+  const local = options.mode === "local";
+  return `<dialog id="workshop-sheet" aria-labelledby="workshop-title">
+    <header class="section-head"><h2 id="workshop-title">Workshop Configuration</h2>
+      <form method="dialog"><button>Done</button></form></header>
+    <label>Ruleset<select data-setting="format">${option("casual","Casual · any configuration",options.format)}${option("competitive","Competitive · spend all 4 CP",options.format)}</select></label>
+    <div class="workshop-tabs">${configs.map((c,i) => button("workshop-tab",
+      (local ? ["Workshop A","Workshop B"] : ["Yours","Rival"])[i]+" · "+configCost(c)+"/4 CP", {value:i,pressed:workshopSide===i})).join("")}</div>
+    <div class="config-grid">${configurationPanel(workshopSide)}</div>
+    ${configValid() ? "" : '<p class="deck-warning">Spend all 4 CP on each side to start.</p>'}
+  </dialog>`;
+}
+
 function setupDeck(side, label, lists) {
   const deck = lists.find(d => d.id === options[side]) ?? lists[0];
+  if (portraitSetup.matches) {
+    const config = configs[side === "yours" ? 0 : 1];
+    const elements = overview(deck.cards).byElement.filter(([,n]) => n);
+    return `<section class="challenger ${side}">
+      <label for="${side}">${label}</label>
+      <div class="champion">${duelPortrait(deck)}
+        <strong><span>♥</span> ${20 + config.reinforce} HP</strong>
+      </div>
+      <div class="deck-picker"><span>${escape(deck.name)}</span>
+        <select id="${side}" data-setting="${side}">${deckOptions(deck.id, lists)}</select>
+      </div>
+      <div class="affinities">${elements.map(([el]) => mark(el,{iconOnly:true})).join("")}</div>
+      <small>${escape(deck.role ?? "Custom")} · ${deck.cards.length} cards</small>
+      ${button("view-deck", "View Deck", {value:deck.id,accessible:`View Deck for ${label} · ${deck.name}`})}
+    </section>`;
+  }
   return `<section>
     <div class="section-head">
       <label for="${side}">${label}</label>
@@ -680,19 +721,22 @@ function setupDeck(side, label, lists) {
 function setup() {
   const lists = decks().filter((deck) => validDeck(deck.cards));
   const needsEdits = custom.some((deck) => !validDeck(deck.cards));
-  return `<section class="setup panel">
+  return `<section class="setup panel${portraitSetup.matches ? " duel-lobby" : ""}">
     <header class="section-head"><div><p class="eyebrow">Metarikor deck duel</p><h2>Set up a match</h2></div>
       ${button("view", "Build a deck", { value: "builder" })}</header>
     <div class="setup-grid">
       ${setupDeck("yours", options.mode === "local" ? "Workshop A deck" : "Your deck", lists)}
       ${setupDeck("rival", options.mode === "local" ? "Workshop B deck" : "Rival deck", lists)}
     </div>
-    ${needsEdits ? '<p class="deck-warning">Some saved decks need edits before a duel. Open Deck Lab to repair them.</p>' : ""}
-    <details class="workshop-config" open><summary><strong>Workshop Configuration</strong> · separate from your 21 cards</summary><label>Ruleset<select data-setting="format">${option("casual","Casual · any configuration",options.format)}${option("competitive","Competitive · spend all 4 CP",options.format)}</select></label><div class="config-grid">${configurationPanel(0)}${configurationPanel(1)}</div>${configValid()?"":'<p class="deck-warning">Both Workshops must allocate all 4 CP for competitive play.</p>'}</details>
+    ${needsEdits ? '<p class="deck-warning">Repair invalid decks in Deck Lab.</p>' : ""}
+    ${portraitSetup.matches ? `
+      <button class="open-workshops" type="button" data-action="workshops" aria-haspopup="dialog">
+        <span>⚙ Workshops</span><small>${configValid() ? options.format === "competitive" ? "Competitive" : "Casual" : "Spend 4 CP per side"} ›</small>
+      </button>${workshopSheet()}` : `<details class="workshop-config" open><summary><strong>Workshop Configuration</strong> · separate from your 21 cards</summary><label>Ruleset<select data-setting="format">${option("casual","Casual · any configuration",options.format)}${option("competitive","Competitive · spend all 4 CP",options.format)}</select></label><div class="config-grid">${configurationPanel(0)}${configurationPanel(1)}</div>${configValid()?"":'<p class="deck-warning">Both Workshops must allocate all 4 CP for competitive play.</p>'}</details>`}
     <div class="setup-options">
-      <label>Mode<select data-setting="mode">${option("solo", "Solo vs rival", options.mode)}${option("local", "Pass and play", options.mode)}</select></label>
+      <label>Mode<select data-setting="mode">${option("solo", "Solo vs rival", options.mode)}${option("local", portraitSetup.matches ? "Pass & play" : "Pass and play", options.mode)}</select></label>
       <label>First turn<select data-setting="first">${option("0", options.mode === "solo" ? "You" : "Workshop A", options.first)}${option("1", options.mode === "solo" ? "Rival" : "Workshop B", options.first)}${option("random", "Random", options.first)}</select></label>
-      <label>Decision clock<select data-setting="seconds">${option("0", "Untimed", options.seconds)}${option("20", "20 seconds", options.seconds)}${option("40", "40 seconds", options.seconds)}</select></label>
+      <label>Decision clock<select data-setting="seconds">${option("0", "Untimed", options.seconds)}${option("20", portraitSetup.matches ? "20 sec" : "20 seconds", options.seconds)}${option("40", portraitSetup.matches ? "40 sec" : "40 seconds", options.seconds)}</select></label>
     </div>
     <div class="action-row">
       ${button("start-randomizer", "Randomizer Duel",{disabled:!configValid()})}
@@ -1584,6 +1628,8 @@ let lastTurn = 0;
 const fieldKeys = arena => new Set([...arena.querySelectorAll(".field-entry")].map(node => node.dataset.battleTarget));
 function render({ focus = false, resetHand = false } = {}) {
   clearDrag();
+  const sheet = app.querySelector("#workshop-sheet[open]");
+  const sheetScroll = sheet?.scrollTop;
   const oldUnits = fieldKeys(app);
   const key = document.activeElement?.dataset.key;
   const oldHand = app.querySelector(".hand-scroll")?.childElementCount;
@@ -1597,6 +1643,11 @@ function render({ focus = false, resetHand = false } = {}) {
     offers ??= starterOffers();
     app.innerHTML = commission.view(run, offers, unsaved);
   } else app.innerHTML = view === "gallery" ? galleryView() : view === "builder" ? deckLab() : game ? matchView() : setup();
+  if (sheet && app.querySelector("#workshop-sheet")) {
+    const next = app.querySelector("#workshop-sheet");
+    next.showModal();
+    next.scrollTop = sheetScroll;
+  }
   if (view === "gallery") renderGalleryResults();
   const rail = app.querySelector(".hand-scroll");
   if (rail) {
@@ -2218,9 +2269,14 @@ document.addEventListener("click", (event) => {
       if (id) { options.yours = id; view = "duel"; restartSetup(); }
       return;
     }
+    case "workshops": app.querySelector("#workshop-sheet").showModal(); return;
+    case "workshop-tab": workshopSide = Number(value); render(); return;
     case "view-deck": {
       const deck = getDeck(value);
-      if (deck) commission.inspect(deck.cards, deck.name);
+      if (deck) {
+        commission.inspect(deck.cards, deck.name);
+        if (portraitSetup.matches) document.querySelector("#gc-deck section").insertAdjacentHTML("afterbegin", deckInfo(deck));
+      }
       return;
     }
     case "start": start(); return;

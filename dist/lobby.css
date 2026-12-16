@@ -1,0 +1,117 @@
+/* Portrait duel setup. Only the artwork grows as browser chrome retracts. */
+body:has(.duel-lobby) {
+  --brass:linear-gradient(130deg,#a96632,#fff1b6 24%,#a75c28 46%,#ffe3a0 72%,#b77337);
+  --ink-blue:linear-gradient(#293956,#10182d);
+  --gap:clamp(4px,1dvh,11px);
+  --foot:clamp(38px,6dvh,54px);
+  --safe:max(3px,env(safe-area-inset-bottom));
+  min-height:0;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(105px,21dvh,33vw) minmax(0,1fr);
+  padding-bottom:calc(var(--foot) + var(--safe));
+  background:linear-gradient(#24193500 9%,#170f22aa 26%,#140f21d9 67%,#100b18a6),url(art/sunset-table.webp) center/100% 100%,#191626;
+  color:#fff5db;
+}
+body:has(.duel-lobby) .masthead {
+  width:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) clamp(40px,6dvh,52px);
+  padding:0;gap:0;background:linear-gradient(#170f2544,#190c1b55 50%,#0e1022 97%),url(art/workshops.webp) top center/100% auto no-repeat;
+}
+body:has(.duel-lobby) .wordmark {
+  justify-content:center;text-align:center;text-shadow:0 2px 3px #13061c,0 0 8px #210e2b,0 0 16px #130822;
+}
+body:has(.duel-lobby) .emblem,.duel-lobby>.section-head {display:none}
+body:has(.duel-lobby) .setting {color:#ffe6ab;text-transform:uppercase;font:700 clamp(10px,2.9vw,15px) var(--serif);letter-spacing:.19em}
+body:has(.duel-lobby) h1 {font:bold clamp(24px,7.6vw,44px)/1 var(--serif);color:#fff4cf}
+body:has(.duel-lobby) .masthead nav {
+  display:grid;grid-template-columns:.7fr 1.36fr .92fr 1fr;align-self:stretch;gap:0;
+  background:linear-gradient(#2c2531,#191624);border:solid #ce995f;border-width:1px 0;border-radius:0;padding:0;
+}
+body:has(.duel-lobby) .masthead nav button {
+  grid-area:auto;min-height:0;height:100%;border:0;border-radius:0;padding:1px 3px;
+  background:transparent;color:#fff0ca;font:600 clamp(12px,3.55vw,19px)/1.04 var(--serif);
+}
+body:has(.duel-lobby) nav [data-action=view]+[data-action=view] {border-left:1px solid #efa96254}
+body:has(.duel-lobby) .masthead nav [data-value=duel] {
+  background:linear-gradient(#3765a6,#112654);box-shadow:inset 0 -3px #ffda8d;color:white;
+}
+body:has(.duel-lobby) .masthead nav button:not([data-action=view]) {
+  position:fixed;bottom:var(--safe);left:0;width:33.333%;height:var(--foot);z-index:1;
+  background:#16111ded;border-top:1px solid #af7848;
+}
+body:has(.duel-lobby) .masthead nav button[data-action=glossary] {left:33.333%;border-inline:1px solid #c694513d}
+body:has(.duel-lobby) .masthead nav button[data-action=sound] {left:66.666%;color:#ffe2a0}
+body:has(.duel-lobby) #app {width:min(95%,560px);padding:0;min-height:0}
+#app .duel-lobby {
+  display:flex;flex-direction:column;gap:var(--gap);height:100%;padding:var(--gap) 0;
+  background:none;border:none;box-shadow:none;
+}
+.duel-lobby .setup-grid {
+  display:grid;position:relative;flex:1;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:3%;
+}
+.duel-lobby .setup-grid:after {
+  content:"VS";position:absolute;top:35%;left:50%;translate:-50% -50%;pointer-events:none;
+  padding:.5em .36em;border-radius:50%;border:2px solid transparent;background:var(--ink-blue) padding-box,var(--brass) border-box;
+  color:#ffe59b;text-shadow:0 1px 2px black;font:italic bold clamp(16px,4.8vw,26px)/1 var(--serif);box-shadow:0 2px 7px #000b;
+}
+.duel-lobby .setup-grid .challenger {
+  --side:#105955;display:flex;flex-direction:column;text-align:center;overflow:hidden;
+  padding:0;border-radius:14px;border:2px solid transparent;box-shadow:0 4px 8px #090315b0;
+  background:linear-gradient(var(--side),#141828 97%) padding-box,var(--brass) border-box;
+}
+.duel-lobby .setup-grid .rival {--side:#802f3b}
+.challenger label {padding:.45em 0;font:700 clamp(13px,3.6vw,19px)/1 var(--serif);color:#fff5d9;text-shadow:0 1px 3px #111}
+.champion {position:relative;flex:1;min-height:0;background:url(art/workshops.webp) left top/auto 200%}
+.rival .champion {background-position:right bottom}
+.champion img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 14%}
+.champion strong {
+  position:absolute;bottom:4px;left:50%;translate:-50%;white-space:nowrap;font:bold clamp(12px,3.5vw,17px) var(--serif);
+  padding:2px .65em;border:1px solid #edc485;border-radius:20px;background:#180e19e8;
+}
+.champion strong span {color:#ff7176}
+.deck-picker {
+  display:grid;place-items:center;position:relative;min-height:42px;background:linear-gradient(#fff0c3,#eaba78);
+  color:#342019;font:bold clamp(14px,4vw,20px)/1 var(--serif);padding:1px 18px 1px 5px;
+}
+.deck-picker span {overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.deck-picker:after {content:"▾";position:absolute;right:5px;pointer-events:none}
+.deck-picker:focus-within {box-shadow:inset 0 0 0 3px #4092de}
+.duel-lobby .deck-picker select {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;margin:0;font-size:16px}
+.affinities {display:flex;justify-content:center;padding:4px 0 1px;container-type:inline-size}
+.affinities .mark {border:0;background:none;padding:0}
+.affinities .element-icon {width:min(10.7cqw,26px);height:auto;aspect-ratio:1;border:none;background:none}
+.challenger small {font-size:clamp(11px,3.2vw,16px);line-height:1.3}
+.challenger button,.duel-lobby .open-workshops,.duel-lobby .action-row button {
+  border:1px solid transparent;background:var(--ink-blue) padding-box,var(--brass) border-box;
+  color:#fff0cf;font:700 clamp(14px,3.9vw,20px)/1 var(--serif);min-height:0;padding:0 4px;
+}
+.challenger button {height:clamp(34px,5dvh,46px);margin:4px 5%;background:linear-gradient(var(--side),#151624) padding-box,var(--brass) border-box}
+.duel-lobby .open-workshops {display:flex;align-items:center;justify-content:space-between;padding-inline:4%;height:clamp(40px,6dvh,54px)}
+.open-workshops small {color:#ffdb94;font:600 clamp(11px,3.2vw,16px) system-ui}
+.duel-lobby .setup-options {margin:0;display:grid;grid-template-columns:1.13fr 1fr .98fr;gap:4px}
+.duel-lobby .setup-options label {min-width:0;gap:2px;line-height:1.3;font-size:clamp(11px,3vw,15px);color:#ffe4b4;text-shadow:0 1px 3px #000;text-align:center}
+.duel-lobby .setup-options select {min-width:0;padding:0 13px 0 4px;min-height:clamp(36px,5.7dvh,48px);font-size:clamp(11px,3.05vw,16px);color:white;border-color:#b28759;background-color:#1d192b;background-position:right 7px center,right 1px center}
+#app .duel-lobby>.action-row {display:grid;grid-template-columns:1fr 1.22fr;position:static;margin:0;gap:2%;padding:0;border:0;background:none}
+#app .duel-lobby .action-row button {min-height:clamp(44px,7.5dvh,68px);border-width:2px;box-shadow:0 3px 6px #0f0717}
+#app .duel-lobby [data-action=start] {background:linear-gradient(#5089de,#1a4596 48%,#143073 52%,#315db6) padding-box,var(--brass) border-box;font-size:clamp(21px,5.8vw,31px);text-shadow:0 2px 3px #122345;box-shadow:inset 0 0 0 2px #fff1bf66,0 0 10px #ffba5866}
+.duel-lobby button:active:not(:disabled) {transform:scale(.97)}
+.duel-lobby .deck-warning {margin:0;padding:0;text-align:center;font-size:12px;color:#ffe5bd}
+#workshop-sheet {width:min(96vw,540px);max-height:95dvh;padding:0 10px 12px;background:#191b2c;border:1px solid #d9a864;color:#fff2d1}
+#workshop-sheet::backdrop {background:#0e091bc9}
+#workshop-sheet header {position:sticky;top:0;background:#191b2c;padding:8px 0;z-index:1;margin:0}
+#workshop-sheet h2 {font-size:clamp(16px,5vw,24px)}
+.workshop-tabs {display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}
+.workshop-tabs button {font-size:12px;padding:3px}
+#workshop-sheet .config-grid {grid-template-columns:1fr}
+#workshop-sheet .config-modules {display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
+#workshop-sheet .config-module {margin:0;display:flex;flex-direction:column}
+#workshop-sheet .config-module button {padding:4px;font-size:12px;flex:1;text-align:center}
+#workshop-sheet .config-module small {font-size:11px;line-height:1.2}
+@media(max-height:620px) {
+  .duel-lobby .challenger small {display:none}
+  .duel-lobby .challenger label {padding:4px}
+  .duel-lobby .affinities {padding:2px 0}
+  .duel-lobby .challenger button {margin-block:2px}
+}
+@media(max-height:510px) {
+  body:has(.duel-lobby) {grid-template-rows:82px minmax(0,1fr);--gap:3px}
+  body:has(.duel-lobby) .setting,.duel-lobby .affinities {display:none}
+  .duel-lobby .setup-grid:after {top:24%}
+}
