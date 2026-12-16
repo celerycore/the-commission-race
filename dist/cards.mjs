@@ -541,7 +541,11 @@ const cards = [
   unit("eclipse-knight", "Eclipse Knight", "Dark", 2, 2, 2, "Knight",
     "Light Immunity. Quickstrike.\nCan’t be Blinded.",
     { identities: ["Human"], requiresAttunement: true, immuneElement: "Light", quickstrike: true,
-      blindImmune: true, art: "./art/eclipse-knight.webp" }),
+      blindImmune: true, art: "./art/eclipse-knight-regular.webp",
+      artVariants: [
+        { id: "regular", label: "Regular", path: "./art/eclipse-knight-regular.webp", weight: 70 },
+        { id: "alternate", label: "Alternate", path: "./art/eclipse-knight-alternate.webp", weight: 30 },
+      ] }),
   unit("death-knight", "Death Knight", "Dark", 2, 5, 3, "Knight",
     "",
     { interrupt: true, identities: ["Undead"], requiresAttunement: true, requiresDefeat: true,
