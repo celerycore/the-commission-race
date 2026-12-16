@@ -101,9 +101,36 @@ body:has(.duel-lobby) #app {width:min(95%,560px);padding:0;min-height:0}
 .workshop-tabs button {font-size:12px;padding:3px}
 #workshop-sheet .config-grid {grid-template-columns:1fr}
 #workshop-sheet .config-modules {display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
-#workshop-sheet .config-module {margin:0;display:flex;flex-direction:column}
-#workshop-sheet .config-module button {padding:4px;font-size:12px;flex:1;text-align:center}
-#workshop-sheet .config-module small {font-size:11px;line-height:1.2}
+#workshop-sheet label {grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;font-size:13px}
+#workshop-sheet select {font-size:12px;padding-left:5px}
+#workshop-sheet .config-card {padding:0;border:none}
+#workshop-sheet .config-controls {display:grid;grid-template-columns:1.35fr repeat(3,1fr);align-items:center}
+#workshop-sheet .config-controls strong {font:700 16px var(--serif);color:#ffcbb8}
+#workshop-sheet button {font-size:12px;padding:3px 5px}
+#workshop-sheet h3 {display:flex;justify-content:space-between;font-size:13px;margin-top:8px}
+#workshop-sheet h3 span {color:#ffdc91}
+#workshop-sheet .config-modules button {
+  display:grid;align-content:center;gap:2px;line-height:1.1;
+  min-height:clamp(47px,7.6dvh,64px);background:var(--ink-blue);border-color:#91714c;color:#fff2da;
+}
+#workshop-sheet .config-modules button b {color:#f6c27f;font-size:11px}
+#workshop-sheet .config-modules button[aria-pressed=true] {
+  background:linear-gradient(#26596b,#15304c);border-color:#ffe4ac;box-shadow:inset 0 0 0 1px #ffe4ac;
+}
+#workshop-sheet .facility-preview {
+  min-height:6.3em;margin:5px 0;padding:5px 7px;font-size:13px;line-height:1.24;color:#fff2dc;
+  background:#0e1322;border-left:2px solid #deb273;
+}
+#workshop-sheet button.primary {width:100%;font-size:15px}
+@media(max-height:640px) {
+  #workshop-sheet {max-height:98dvh;padding:0 7px 5px}
+  #workshop-sheet header {padding:3px 0}
+  #workshop-sheet button,#workshop-sheet select {min-height:36px}
+  #workshop-sheet .config-grid,#workshop-sheet .workshop-tabs,#workshop-sheet h3 {margin-top:4px}
+  #workshop-sheet .config-modules {gap:3px;margin-top:3px}
+  #workshop-sheet .config-modules button {min-height:44px;font-size:11px;padding:2px}
+  #workshop-sheet .facility-preview {font-size:12px}
+}
 @media(max-height:620px) {
   .duel-lobby .challenger small {display:none}
   .duel-lobby .challenger label {padding:4px}

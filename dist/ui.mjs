@@ -677,6 +677,34 @@ function duelPortrait(deck) {
   return hero ? `<img alt="" src="${escape(hero.art)}">` : "";
 }
 
+let previewFacility = "marionette";
+function portraitWorkshop(side) {
+  const config = configs[side];
+  const free = 4 - configCost(config);
+  const selected = FACILITIES[previewFacility];
+  const installed = config.modules.includes(previewFacility);
+  const full = config.modules.length >= 2;
+  const blocked = !installed && (full || free < selected.cp);
+  const action = installed ? "Remove facility" : full ? "Both slots full" :
+    blocked ? "Need " + (selected.cp - free) + " more CP" : "Add facility · " + selected.cp + " CP";
+  return `<section class="config-card">
+    <div class="config-controls">
+      <strong>♥ ${20 + config.reinforce} HP</strong>
+      ${button("config-hp", "− HP", {value:side+":-1",disabled:!config.reinforce})}
+      ${button("config-hp", "+ HP", {value:side+":1",disabled:!free})}
+      ${button("config-reset", "Reset", {value:side})}
+    </div>
+    <h3>Facilities · ${config.modules.length}/2 <span>${free} CP left</span></h3>
+    <div class="config-modules">${Object.entries(FACILITIES).map(([id,f]) => {
+      const equipped = config.modules.includes(id);
+      return button("preview-facility", `<span>${f.name}</span><b>${equipped ? "✓ " : ""}${f.cp} CP</b>`,
+        {value:id,pressed:id===previewFacility,accessible:f.name+", "+f.cp+" CP"+(equipped?", equipped":"")});
+    }).join("")}</div>
+    <p class="facility-preview" aria-live="polite">${selected.text}</p>
+    ${button("config-toggle",action,{primary:true,value:side+":"+previewFacility,disabled:blocked})}
+  </section>`;
+}
+
 function workshopSheet() {
   const local = options.mode === "local";
   return `<dialog id="workshop-sheet" aria-labelledby="workshop-title">
@@ -685,7 +713,7 @@ function workshopSheet() {
     <label>Ruleset<select data-setting="format">${option("casual","Casual · any configuration",options.format)}${option("competitive","Competitive · spend all 4 CP",options.format)}</select></label>
     <div class="workshop-tabs">${configs.map((c,i) => button("workshop-tab",
       (local ? ["Workshop A","Workshop B"] : ["Yours","Rival"])[i]+" · "+configCost(c)+"/4 CP", {value:i,pressed:workshopSide===i})).join("")}</div>
-    <div class="config-grid">${configurationPanel(workshopSide)}</div>
+    <div class="config-grid">${portraitWorkshop(workshopSide)}</div>
     ${configValid() ? "" : '<p class="deck-warning">Spend all 4 CP on each side to start.</p>'}
   </dialog>`;
 }
@@ -2270,6 +2298,13 @@ document.addEventListener("click", (event) => {
       return;
     }
     case "workshops": app.querySelector("#workshop-sheet").showModal(); return;
+    case "preview-facility":
+      if (Object.hasOwn(FACILITIES, value)) {
+        previewFacility = value;
+        render();
+        app.querySelector('#workshop-sheet [data-action="preview-facility"][aria-pressed="true"]')?.focus({preventScroll:true});
+      }
+      return;
     case "workshop-tab": workshopSide = Number(value); render(); return;
     case "view-deck": {
       const deck = getDeck(value);
