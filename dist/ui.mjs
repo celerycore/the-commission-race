@@ -1,4 +1,4 @@
-import { prepareFireball, fireballCutIn } from "./fireball.mjs?v=1.5.34";
+import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=1.5.35";
 import { buildCommission } from "./builder.mjs?v=1.5.30";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
@@ -131,7 +131,12 @@ function commissionAction(action, value) {
     case "inspect":
       if (value === "mine") return commission.inspect(run.deck, "Your deck");
       if (value === "rival") return commission.inspect(opponentDeck(run, "final"), "Rival Commissioner");
-      if (!run) return commission.inspect(starter(value).cards, starter(value).name);
+      if (!run) {
+        const list = starter(value);
+        commission.inspect(list.cards, list.name);
+        document.querySelector("#gc-deck section").insertAdjacentHTML("afterbegin", deckInfo(list));
+        return;
+      }
       return commission.inspect(opponentDeck(run, value), opponentName(value));
     case "fight":
       if (!faceOpponent(run, value)) return;
@@ -611,7 +616,7 @@ function renderGalleryResults() {
 }
 
 function galleryView() {
-  return `<section class="panel" aria-labelledby="gallery-title">
+  return `<section class="panel gallery-page" aria-labelledby="gallery-title">
     <header class="section-head gallery-heading">
       <h2 id="gallery-title">Card Gallery</h2>
       <div class="action-row" role="group" aria-label="Gallery layout">
@@ -668,7 +673,7 @@ function renderFacilityMenu(){
 }
 const portraitSetup = matchMedia("(max-width: 760px) and (orientation: portrait)");
 portraitSetup.addEventListener("change", () => {
-  if (app.querySelector(".setup") && !game && view === "duel") render();
+  if (!app.querySelector(".battlefield-screen")) render();
 });
 let workshopSide = 0;
 function duelPortrait(deck) {
@@ -726,11 +731,11 @@ function setupDeck(side, label, lists) {
     const elements = overview(deck.cards).byElement.filter(([,n]) => n);
     return `<section class="challenger ${side}">
       <label for="${side}">${label}</label>
-      <div class="champion">${duelPortrait(deck)}
+      <label class="champion" for="${side}">${duelPortrait(deck)}
         <strong><span>♥</span> ${20 + config.reinforce} HP</strong>
-      </div>
-      <div class="deck-picker"><span>${escape(deck.name)}</span>
-        <select id="${side}" data-setting="${side}">${deckOptions(deck.id, lists)}</select>
+      </label>
+      <div class="deck-picker"><span>${escape(deck.name)}</span><b aria-hidden="true">Change deck ▾</b>
+        <select aria-label="${label}" id="${side}" data-setting="${side}">${deckOptions(deck.id, lists)}</select>
       </div>
       <div class="affinities">${elements.map(([el]) => mark(el,{iconOnly:true})).join("")}</div>
       <small>${escape(deck.role ?? "Custom")} · ${deck.cards.length} cards</small>
@@ -742,7 +747,7 @@ function setupDeck(side, label, lists) {
       <label for="${side}">${label}</label>
       ${button("view-deck", "View Deck", { value: deck.id, accessible: `View Deck for ${label} · ${deck.name}` })}
     </div>
-    <select id="${side}" data-setting="${side}">${deckOptions(deck.id, lists)}</select>
+    <select aria-label="${label}" id="${side}" data-setting="${side}">${deckOptions(deck.id, lists)}</select>
     ${deckInfo(deck)}
   </section>`;
 }
@@ -800,6 +805,7 @@ function collection() {
   }).join("");
 }
 
+let labPane = "deck";
 function deckLab() {
   const stats = overview(draft.cards);
   const counts = deckCounts(draft.cards);
@@ -807,9 +813,11 @@ function deckLab() {
   const ready = validDeck(draft.cards) && draft.name.trim().length > 0;
   const overLimit = sorted.some(([id, count]) => count > copyLimit(id));
   const excess = draft.cards.length - DECK_SIZE;
-  return `<div class="lab">
+  return `<div class="lab" data-pane="${labPane}">
     <nav class="lab-shortcuts" aria-label="Deck Lab shortcuts">
       <a href="#builder-deck">Deck list</a><a href="#card-collection">Collection</a>
+      ${button("lab-pane", "Deck · "+draft.cards.length+"/"+DECK_SIZE, {value:"deck",pressed:labPane==="deck"})}
+      ${button("lab-pane", "Collection", {value:"collection",pressed:labPane==="collection"})}
     </nav>
     <section class="panel builder-deck" id="builder-deck">
       <header class="section-head"><h2>Deck Lab</h2><strong>${draft.cards.length} / ${DECK_SIZE} cards</strong></header>
@@ -1659,6 +1667,7 @@ function render({ focus = false, resetHand = false } = {}) {
   clearDrag();
   const sheet = app.querySelector("#workshop-sheet[open]");
   const sheetScroll = sheet?.scrollTop;
+  const scrollers = [...app.querySelectorAll("#catalog,.deck-list")].map(el => [el.id ? "#catalog" : "."+el.classList[0], el.scrollTop]);
   const oldUnits = fieldKeys(app);
   const key = document.activeElement?.dataset.key;
   const oldHand = app.querySelector(".hand-scroll")?.childElementCount;
@@ -1671,13 +1680,34 @@ function render({ focus = false, resetHand = false } = {}) {
   if (view === "commission") {
     offers ??= starterOffers();
     app.innerHTML = commission.view(run, offers, unsaved);
+    const opening = app.querySelector(".gc:has(.gc-start)");
+    if (opening && portraitSetup.matches) {
+      const help = document.createElement("details");
+      help.className = "lobby-help";
+      help.innerHTML = "<summary>How to play · Five duels</summary>";
+      help.append(opening.querySelector(".gc-banner p:last-child"), opening.querySelector(".gc-hint"));
+      opening.querySelector(".gc-banner").remove();
+      opening.append(help);
+    }
   } else app.innerHTML = view === "gallery" ? galleryView() : view === "builder" ? deckLab() : game ? matchView() : setup();
+  if (view === "builder" && portraitSetup.matches) {
+    const editor = app.querySelector(".builder-deck");
+    const stats = document.createElement("details");
+    stats.className = "lobby-help";
+    stats.innerHTML = "<summary>Deck stats &amp; mana curve</summary>";
+    stats.append(...editor.querySelectorAll(":scope > :is(.muted,.type-totals,.marks,.curve)"));
+    editor.querySelector(".deck-list").before(stats);
+  }
   if (sheet && app.querySelector("#workshop-sheet")) {
     const next = app.querySelector("#workshop-sheet");
     next.showModal();
     next.scrollTop = sheetScroll;
   }
   if (view === "gallery") renderGalleryResults();
+  for (const [selector,top] of scrollers) {
+    const region = app.querySelector(selector);
+    if (region && top) region.scrollTop = top;
+  }
   const rail = app.querySelector(".hand-scroll");
   if (rail) {
     rail.scrollLeft = priorScroll;
@@ -2249,7 +2279,32 @@ for (const [dialog, key] of [[battleLog, "open-battle-log"], [duelMenu, "open-du
   dialog.addEventListener("close", () => app.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true }));
 }
 
+// A modal makes every control outside it inert. Move the same note into the
+// newest open dialog, including dynamically created windows and nested art.
+const note = document.getElementById("sound-note");
+let modalStack = [];
+new MutationObserver(records => {
+  for (const {type,target} of records) {
+    if (type !== "attributes" || target.tagName !== "DIALOG") continue;
+    modalStack = modalStack.filter(el => el !== target);
+    if (target.open) modalStack.push(target);
+  }
+  modalStack = modalStack.filter(el => el.isConnected && el.open);
+  const parent = modalStack.at(-1) ?? document.body;
+  if (note.parentElement !== parent) parent.append(note);
+}).observe(document.body,{subtree:true,childList:true,attributeFilter:["open"]});
+function toggleAudio() {
+  setSoundEnabled(!soundEnabled());
+  if (!soundEnabled()) muteFireball();
+  updateSoundButton();
+}
+note.addEventListener("click", event => {
+  event.stopPropagation();
+  toggleAudio();
+});
 function updateSoundButton() {
+  note.setAttribute("aria-pressed", String(soundEnabled()));
+  note.title = soundEnabled() ? "Mute game sound" : "Enable game sound";
   for (const control of soundButtons) {
     control.textContent = soundEnabled() ? "Sound on" : "Sound off";
     control.setAttribute("aria-pressed", String(soundEnabled()));
@@ -2271,8 +2326,7 @@ document.addEventListener("click", (event) => {
     case "rules": rules.showModal(); return;
     case "glossary": renderGlossary(); glossary.showModal(); return;
     case "sound":
-      setSoundEnabled(!soundEnabled());
-      updateSoundButton();
+      toggleAudio();
       return;
     case "view":
       if (duelMenu.open) duelMenu.close();
@@ -2283,6 +2337,11 @@ document.addEventListener("click", (event) => {
       }
       // Navigation keeps the current deadline, including while away from Duel.
       view = value; scheduleRival(); render(); return;
+    case "lab-pane":
+      labPane = value;
+      app.querySelector(".lab").dataset.pane = value;
+      app.querySelectorAll("[data-action=lab-pane]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.value === value)));
+      return;
     case "gallery-layout": gallery.layout = value; render(); return;
     case "load": loadDraft(document.querySelector("#template").value); render(); return;
     case "add":

@@ -3,6 +3,7 @@ import { prepareFireballVoice, startFireballVoice, soundEnabled } from "./sound.
 // Measured in Aelune Green Screen v4. Keep the audio tail after the picture fades.
 const shoutEnd = 1.795, impact = 1.935;
 let clip;
+export function muteFireball() { if (clip) clip.muted = true; }
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export function prepareFireball() {
   if (reduced()) return;
