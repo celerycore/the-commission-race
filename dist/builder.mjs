@@ -1,5 +1,5 @@
-import { cards, commissionCards, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.5.39";
-import { deckCounts, randomDuelDeck, validCommissionDeck } from "./game.mjs?v=1.5.39";
+import { cards, commissionCards, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.5.40";
+import { deckCounts, randomDuelDeck, validCommissionDeck } from "./game.mjs?v=1.5.40";
 
 export const pool = [...cards, ...commissionCards].filter(c => !c.token)
   .sort((a,b) => a.name.localeCompare(b.name));

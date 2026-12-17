@@ -116,6 +116,7 @@ const cards = [
     { art: "./art/luna-slime.webp" }),
   unit("runner", "Flicker Blade", "Fire", 1, 1, 1, "Scout", rushRule,
     { rush: true, art: "./art/flicker-blade-regular.webp",
+      flavor: "Different blades, different beginnings, but the same instinct to charge ahead.",
       artVariants: [
         { id: "regular", label: "Regular", path: "./art/flicker-blade-regular.webp", weight: 20 },
         { id: "alternate-1", label: "Alternate 1", path: "./art/flicker-blade-alternate-1.webp", weight: 20 },

@@ -10,6 +10,7 @@ test("Flicker Blade retains card #001 and its original mechanics", () => {
   assert.equal(catalogEntry("runner").number, 1);
   assert.deepEqual([definition.name, definition.type, definition.element, definition.cost, definition.attack, definition.hp, definition.subtype, definition.rush],
     ["Flicker Blade", "Unit", "Fire", 1, 1, 1, "Scout", true]);
+  assert.equal(definition.flavor, "Different blades, different beginnings, but the same instinct to charge ahead.");
   assert.equal(definition.art, definition.artVariants[0].path);
   assert.equal(definition.art, "./art/flicker-blade-regular.webp");
 });
