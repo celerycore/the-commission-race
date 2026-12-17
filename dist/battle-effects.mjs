@@ -1,4 +1,4 @@
-import { playSound } from "./sound.mjs?v=1.5.17";
+import { playSound } from "./sound.mjs?v=1.5.33";
 
 // All cues live inside the arena. The decision clock stays paused until
 // advance() has finished this replay, including when motion is reduced.
@@ -226,7 +226,7 @@ function showStrike(arena, from, to, strike, duration) {
   return path;
 }
 
-async function playBattleEffects(arena, effects, announcement, action = "") {
+async function playBattleEffects(arena, effects, announcement, action = "", cinematic = false) {
   const frames = effectFrames(effects);
   const budget = Math.max(340, Math.floor(2600 / frames.length));
   const banner = arena.querySelector(".arena-message");
@@ -257,7 +257,8 @@ async function playBattleEffects(arena, effects, announcement, action = "") {
     const message = frame.style === "targeted" && action ? action : summarize(frame);
     banner.textContent = message;
     banner.title = message;
-    if (["lightning", "fireball", "ward"].includes(frame.style)) playSound(frame.style);
+    const customHit = cinematic && frame.style === "fireball";
+    if (!customHit && ["lightning", "fireball", "ward"].includes(frame.style)) playSound(frame.style);
     const markers = [];
     if (frame.deployOrigin) {
       banner.classList.add("deploy-trigger");
@@ -306,14 +307,16 @@ async function playBattleEffects(arena, effects, announcement, action = "") {
         if (origin) markers.push(showStrike(arena, origin, host, result.strike, duration));
       }
       if (result.strike || frame.style === "targeted") seal(arena,host);
-      if (!reduceMotion() && ["lightning", "fireball"].includes(frame.style)) {
+      if (!customHit && !reduceMotion() && ["lightning", "fireball"].includes(frame.style)) {
         const source = arena.querySelector(".arena-message");
         const beam = showStrike(arena, source, host, {}, duration);
         beam.classList.add("cast-" + frame.style);
         markers.push(beam);
       }
       if (frame.deployOrigin) seal(arena, host.querySelector(".workshop-hp") || host);
-      markers.push(showMarker(host, frame, result, duration));
+      const marker = showMarker(host, frame, result, duration);
+      if (customHit) marker.querySelector(".battle-effect-shapes")?.remove();
+      markers.push(marker);
     }
     await new Promise((resolve) => setTimeout(resolve, duration));
     banner.classList.remove("deploy-trigger");

@@ -93,6 +93,7 @@ function battleEffect(game, target, source, label, kind = "status", strike, cue)
     name: unit ? card(target.id).name : target.name,
     source: source?.name,
     cardId: source?.id,
+    ...(source?.aeluneCutIn && { aeluneCutIn: true }),
     ...(source?.deployOrigin && { deployOrigin: source.deployOrigin }),
     label,
     kind,
@@ -1159,10 +1160,14 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       draw(game, side, 1);
       break;
     }
-    case "fireball":
-      hitWithCard(game, subject, fireballDamage(player.mana), source);
+    case "fireball": {
+      // Snapshot control after interrupts, before a self-targeted hit can defeat Aelune.
+      const witch = player.board.some(unit => unit.hp > 0 && card(unit.id).characterId === "aelune");
+      hitWithCard(game, subject, fireballDamage(player.mana),
+        witch ? { ...source, aeluneCutIn: true } : source);
       spendMana(player, player.mana);
       break;
+    }
     case "randomOtherDamage":
       randomDamage(game, game.players, amount, source, unit);
       break;

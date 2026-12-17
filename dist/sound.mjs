@@ -218,3 +218,24 @@ function playSound(name) {
 
 
 export { soundEnabled, setSoundEnabled, unlockSound, playSound };
+
+// Use the duel's gesture-unlocked mixer even when the rival resolves a spell.
+let voice;
+export function prepareFireballVoice() {
+  if (!enabled || !context) return;
+  voice ??= fetch(new URL("./aelune-v4.wav", import.meta.url))
+    .then(response => response.arrayBuffer())
+    .then(bytes => context.decodeAudioData(bytes))
+    .catch(() => { voice = undefined; });
+  return voice;
+}
+
+export function startFireballVoice(buffer) {
+  if (!buffer || !enabled || context?.state !== "running") return;
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.connect(output);
+  const start = context.currentTime;
+  source.start(start);
+  return () => context.currentTime - start;
+}

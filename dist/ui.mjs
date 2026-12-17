@@ -1,15 +1,16 @@
+import { prepareFireball, fireballCutIn } from "./fireball.mjs?v=1.5.33";
 import { buildCommission } from "./builder.mjs?v=1.5.30";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.30";
 import { commissionScreens } from "./commission-ui.mjs?v=1.5.30";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.30";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.30";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.33";
 import { rivalStep } from "./rival.mjs?v=1.5.30";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.30";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=1.5.30";
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.17";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.21";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.33";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.33";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -1995,6 +1996,8 @@ function advance(change, recycleUid) {
     const liveCombat = combatInProgress();
     const lanes = liveCombat ? combatPreview(game) : game.lastClash;
     const queued = stage === "Interrupt queued" || stage.endsWith(" pending");
+    if (queued && move.entry.id === "fireball" && game.players[move.side].board.some(
+      unit => card(unit.id).characterId === "aelune")) prepareFireball();
     const pendingTarget = queued ? move.target : "";
     const reveal = queued || (stage === "Resolved" && !game.window?.resolvingLead &&
       card(move.entry.id).effect?.kind === "usableMana");
@@ -2034,7 +2037,7 @@ function advance(change, recycleUid) {
     const cue = event.sound === "result" && mode === "solo" && game.winner !== null
       ? game.winner === 0 ? "victory" : "defeat"
       : event.sound;
-    playSound(cue);
+    if (cue !== "impact" || !steps.some(step => step.effects.some(e => e.aeluneCutIn))) playSound(cue);
     break;
   }
   const after = actor(game);
@@ -2091,14 +2094,17 @@ function advance(change, recycleUid) {
       };
       // Keep the original Units and status badges in view until their checks and strikes finish.
       const showBefore = step.effects.some(({ kind }) => ["leave", "clash", "roll", "recovery"].includes(kind));
-      if (!showBefore) updateBoard();
+
       const title = move ? card(move.entry.id).name : "Battlefield";
       const action = move ? `${stage} · ${nameOf(move.side)}` : "Action resolving";
       strip.innerHTML = `<div class="action-replay" data-stage="${stage}">${move ? cardArt(card(move.entry.id), move.entry.specialArt) : ""}
         <div><small>${escape(action)}</small><strong>${escape(title)}</strong></div></div>`;
       const message = hit ? warningText(hit) : step.order ? "Resolve · " + step.order : move ? [stage, pendingMessage(move)].join(" · ") : "";
+      const cast = step.effects.find(event => event.aeluneCutIn);
+      const cinematic = cast ? await fireballCutIn(arena, cast.target) : false;
+      if (!showBefore) updateBoard();
       [summary] = await Promise.all([
-        playBattleEffects(arena, step.effects, effectAnnouncement, message),
+        playBattleEffects(arena, step.effects, effectAnnouncement, message, cinematic),
         cardReveal(arena, step, side),
       ]);
       if (step.tidal) await tidalDraw(arena, step, side);
