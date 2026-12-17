@@ -1,4 +1,5 @@
-import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=1.5.35";
+import { createPlayer } from "./player.mjs?v=1.5.41";
+import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=1.5.41";
 import { buildCommission } from "./builder.mjs?v=1.5.40";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
@@ -9,8 +10,8 @@ import { passClosesWindow, deployableCards, manaActions, useManaAction, incoming
 import { rivalStep } from "./rival.mjs?v=1.5.40";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.40";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=1.5.40";
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.34";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.34";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.41";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.41";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -2302,13 +2303,17 @@ function toggleAudio() {
   if (!soundEnabled()) muteFireball();
   updateSoundButton();
 }
+const player = createPlayer(toggleAudio);
+note.setAttribute("aria-haspopup", "dialog");
+note.setAttribute("aria-label", "Music player");
 note.addEventListener("click", event => {
   event.stopPropagation();
-  toggleAudio();
+  player.toggle();
 });
 function updateSoundButton() {
   note.setAttribute("aria-pressed", String(soundEnabled()));
-  note.title = soundEnabled() ? "Mute game sound" : "Enable game sound";
+  note.title = "Music player";
+  player.sync();
   for (const control of soundButtons) {
     control.textContent = soundEnabled() ? "Sound on" : "Sound off";
     control.setAttribute("aria-pressed", String(soundEnabled()));
