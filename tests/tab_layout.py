@@ -24,8 +24,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
           const still=matchMedia("(prefers-reduced-motion: reduce)").matches
           return glyph.textContent==="♪" && getComputedStyle(glyph).transform==="none" &&
             getComputedStyle(el).transform==="none" && innerWidth-r.right<=12 &&
-            getComputedStyle(el,"::before").animationName===(still?"none":"ruby-spin") &&
-            r.width>=40 && r.top>=0 && r.left>=0 && r.bottom<=innerHeight &&
+            getComputedStyle(el.querySelector(".ruby")).animationName===(still?"none":"ruby-spin") &&
+            r.height>r.width && r.width>=40 && r.top>=0 && r.left>=0 && r.bottom<=innerHeight &&
             document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el
         }""")
     def tab(view):
