@@ -2282,6 +2282,10 @@ for (const [dialog, key] of [[battleLog, "open-battle-log"], [duelMenu, "open-du
 // A modal makes every control outside it inert. Move the same note into the
 // newest open dialog, including dynamically created windows and nested art.
 const note = document.getElementById("sound-note");
+const soundDock = document.createElement("div");
+soundDock.className = "sound-dock";
+soundDock.append(note);
+document.body.append(soundDock);
 let modalStack = [];
 new MutationObserver(records => {
   for (const {type,target} of records) {
@@ -2291,7 +2295,7 @@ new MutationObserver(records => {
   }
   modalStack = modalStack.filter(el => el.isConnected && el.open);
   const parent = modalStack.at(-1) ?? document.body;
-  if (note.parentElement !== parent) parent.append(note);
+  if (soundDock.parentElement !== parent) parent.append(soundDock);
 }).observe(document.body,{subtree:true,childList:true,attributeFilter:["open"]});
 function toggleAudio() {
   setSoundEnabled(!soundEnabled());

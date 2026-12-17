@@ -238,7 +238,7 @@ body:has(#app > :is(.duel-lobby,.lab,.gc,.gallery-page)) h1 {font-size:min(6.5vw
 }
 #sound-note[aria-pressed=false] {filter:grayscale(1)}
 #sound-note[aria-pressed=false]:after {content:"";position:absolute;width:27px;height:2px;rotate:-48deg;background:white;box-shadow:0 1px 2px black}
-dialog[open]:has(>#sound-note) > :is(header,.tools:first-of-type,h2) {padding-left:38px}
+dialog[open]:has(>.sound-dock) > :is(header,.tools:first-of-type,h2) {padding-left:38px}
 body:has(#app > :is(.lab,.gallery-page,.gc,.duel-lobby)) dialog:not(#workshop-sheet,#gc-builder) {
   color:#fff3d8;background:linear-gradient(155deg,#2d2539,#121627);border-color:#c89b59;
 }
@@ -252,3 +252,4 @@ body:has(#app > :is(.lab,.gallery-page,.gc,.duel-lobby)) dialog :is(form button,
   .setup-grid select {border-color:#ffc76f;box-shadow:inset 0 0 0 2px #ba823526;font-weight:700}
   .setup-grid select:focus {outline:2px solid #ffeac0}
 }
+.sound-dock {display:contents}
