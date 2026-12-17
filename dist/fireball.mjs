@@ -1,4 +1,4 @@
-import { prepareFireballVoice, startFireballVoice, soundEnabled } from "./sound.mjs?v=1.5.33";
+import { prepareFireballVoice, startFireballVoice, soundEnabled } from "./sound.mjs?v=1.5.34";
 
 // Measured in Aelune Green Screen v4. Keep the audio tail after the picture fades.
 const shoutEnd = 1.795, impact = 1.935;
@@ -12,7 +12,7 @@ export function prepareFireball() {
   clip.playsInline = true;
   clip.preload = "auto";
   clip.muted = true;
-  clip.src = new URL("./aelune-v4.mp4", import.meta.url);
+  clip.src = new URL("./aelune-v4.mp4?v=2", import.meta.url);
 }
 
 function overlay(name) {

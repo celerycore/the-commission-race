@@ -1,4 +1,4 @@
-import { prepareFireball, fireballCutIn } from "./fireball.mjs?v=1.5.33";
+import { prepareFireball, fireballCutIn } from "./fireball.mjs?v=1.5.34";
 import { buildCommission } from "./builder.mjs?v=1.5.30";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
@@ -9,8 +9,8 @@ import { passClosesWindow, deployableCards, manaActions, useManaAction, incoming
 import { rivalStep } from "./rival.mjs?v=1.5.30";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.30";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=1.5.30";
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.33";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.33";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.34";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.34";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");

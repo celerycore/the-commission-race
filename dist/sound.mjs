@@ -223,7 +223,7 @@ export { soundEnabled, setSoundEnabled, unlockSound, playSound };
 let voice;
 export function prepareFireballVoice() {
   if (!enabled || !context) return;
-  voice ??= fetch(new URL("./aelune-v4.wav", import.meta.url))
+  voice ??= fetch(new URL("./aelune-v4.wav?v=2", import.meta.url))
     .then(response => response.arrayBuffer())
     .then(bytes => context.decodeAudioData(bytes))
     .catch(() => { voice = undefined; });
