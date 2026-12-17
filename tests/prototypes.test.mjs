@@ -424,7 +424,7 @@ test("Recycling Celestine draws and deploys a healing Initiate if there is room"
       player.board = Array.from({ length: used }, (_, index) => unit("sentry", 110 + index, 3));
       assert.ok(recycle(game, 100));
       assert.equal(player.mana, 0);
-      assert.deepEqual(player.hand, [entry("runner", 101)]);
+      assert.deepEqual(player.hand, [{ ...entry("runner", 101), specialArt: "alternate-2" }]);
       assert.deepEqual(player.discard, [entry("celestine", 100)]);
       assert.equal(player.ward, 0);
       assert.equal(player.hp, used ? 7 : 8);

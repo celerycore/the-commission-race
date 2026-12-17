@@ -9,7 +9,8 @@ function setup(faces) {
   g.battleEffects = [];
   for (const p of g.players) {
     p.hand = [];
-    p.deck = [{id:"runner", uid:++g.seq}];
+    // Isolate status dice from the random artwork roll performed on draws.
+    p.deck = [{id:"tidemote", uid:++g.seq}];
   }
   g.random = () => {
     assert.ok(faces.length, "unexpected extra roll");
