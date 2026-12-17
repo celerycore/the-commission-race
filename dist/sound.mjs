@@ -1,5 +1,13 @@
 const preferenceKey = "metarikor-sound";
-const volume = 0.32;
+let volume = 0.32;
+export function setEffectsLevel(level) {
+  volume = .32 * level;
+  if (output) output.gain.value = enabled ? volume : 0;
+}
+export function mixerContext() {
+  unlockSound();
+  return context;
+}
 const cues = {
   fragile: [
     { shape: "noise", from: 6800, to: 420, duration: .22, level: .42 },

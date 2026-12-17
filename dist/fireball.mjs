@@ -1,4 +1,4 @@
-import { prepareFireballVoice, startFireballVoice, soundEnabled } from "./sound.mjs?v=1.5.34";
+import { prepareFireballVoice, startFireballVoice, soundEnabled } from "./sound.mjs?v=1.5.41";
 
 // Measured in Aelune Green Screen v4. Keep the audio tail after the picture fades.
 const shoutEnd = 1.795, impact = 1.935;
