@@ -225,20 +225,51 @@ body:has(#app > :is(.duel-lobby,.lab,.gc,.gallery-page)) h1 {font-size:min(6.5vw
 }
 @media (min-width:761px),(orientation:landscape) {
   .lab-shortcuts button {display:none}
-  .masthead {padding-left:46px}
+  .masthead {padding-right:46px}
 }
+/* Fixed hit area and raised note. Only the faceted ruby spins. */
 #sound-note {
-  position:fixed!important;top:max(5px,env(safe-area-inset-top))!important;left:max(5px,env(safe-area-inset-left))!important;
+  position:fixed!important;top:max(4px,env(safe-area-inset-top))!important;
+  right:max(4px,env(safe-area-inset-right))!important;left:auto!important;
   z-index:2147483647!important;display:grid!important;place-items:center;box-sizing:border-box;
-  width:40px!important;height:40px!important;min-height:40px!important;min-width:40px!important;
-  margin:0!important;padding:0!important;border:2px solid transparent!important;border-radius:50%!important;
-  background:radial-gradient(circle at 38% 20%,#486eb8,#16254a 75%) padding-box,linear-gradient(130deg,#ffefb6,#b87733,#ffde8b) border-box!important;
-  box-shadow:0 2px 6px #100718b0,inset 0 0 0 2px #15112285!important;
-  font:bold 23px/1 Georgia,serif!important;color:#ffe9af!important;cursor:pointer;touch-action:manipulation;
+  width:44px!important;height:44px!important;min-height:44px!important;min-width:44px!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
+  background:transparent!important;box-shadow:none!important;transform:none!important;
+  filter:drop-shadow(0 2px 2px #210613bb);cursor:pointer;touch-action:manipulation;
 }
-#sound-note[aria-pressed=false] {filter:grayscale(1)}
-#sound-note[aria-pressed=false]:after {content:"";position:absolute;width:27px;height:2px;rotate:-48deg;background:white;box-shadow:0 1px 2px black}
-dialog[open]:has(>.sound-dock) > :is(header,.tools:first-of-type,h2) {padding-left:38px}
+#sound-note::before {
+  content:"";position:absolute;inset:2px;pointer-events:none;
+  clip-path:polygon(50% 0,85% 15%,100% 50%,85% 85%,50% 100%,15% 85%,0 50%,15% 15%);
+  background:
+    radial-gradient(ellipse at 31% 19%,#fffde5 0 3%,#ffc9a846 7%,transparent 17%),
+    radial-gradient(circle,#c40b27 0%,#96031ddd 36%,#ff827c 39%,transparent 42%),
+    conic-gradient(from -22.5deg,#ff9693 0 22.5deg,#f21b33 0 45deg,#b90523 0 90deg,
+      #ff4641 0 112.5deg,#df0624 0 135deg,#790621 0 180deg,#ff5343 0 225deg,
+      #bb042a 0 270deg,#ff735d 0 315deg,#ff253a 0);
+  animation:ruby-spin 9s linear infinite;
+}
+#sound-note::after {
+  content:"";position:absolute;inset:2px;pointer-events:none;
+  clip-path:polygon(50% 0,85% 15%,100% 50%,85% 85%,50% 100%,15% 85%,0 50%,15% 15%,50% 0,
+    50% 6%,19% 19%,6% 50%,19% 81%,50% 94%,81% 81%,94% 50%,81% 19%,50% 6%);
+  background:conic-gradient(#fff6bb,#ab5822,#ffed9b,#9c4418,#ffde83,#994116,#ffffca,#ba7237,#fff6bb);
+  animation:ruby-spin 9s linear infinite;
+}
+#sound-note span {
+  position:relative;z-index:1;pointer-events:none;color:#fff8cd;
+  font:900 26px/1 Georgia,"DejaVu Sans",serif;
+  text-shadow:0 -1px #fff,0 1px #fbc966,0 2px #ac5914,0 3px #592012,1px 3px 3px #390112;
+}
+#sound-note[aria-pressed=false] span::after {
+  content:"";position:absolute;top:50%;left:50%;translate:-50% -50%;width:26px;height:2px;
+  rotate:-48deg;background:#fff7d2;box-shadow:0 0 0 1px #580522;
+}
+@keyframes ruby-spin {to {transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce) {
+  #sound-note::before,#sound-note::after {animation:none}
+}
+dialog[open]:has(>.sound-dock) > :is(header,.tools:first-of-type,h2) {padding-right:42px}
+#workshop-sheet[open] header,#gc-deck[open] header {padding-right:42px}
 body:has(#app > :is(.lab,.gallery-page,.gc,.duel-lobby)) dialog:not(#workshop-sheet,#gc-builder) {
   color:#fff3d8;background:linear-gradient(155deg,#2d2539,#121627);border-color:#c89b59;
 }
