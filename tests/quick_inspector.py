@@ -35,7 +35,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
 
     touch("touchStart", 0)
     page.wait_for_selector("#quick-look strong")
-    assert page.inner_text("#quick-look strong") == "Cinder Runner"
+    assert page.inner_text("#quick-look strong") == "Flicker Blade"
     touch("touchMove", 2)
     page.wait_for_function("document.querySelector('#quick-look strong').textContent === 'Capital Guild Vanguard'")
     touch("touchEnd")

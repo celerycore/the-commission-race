@@ -1,4 +1,4 @@
-import { card } from "./cards.mjs?v=1.5.30";
+import { card } from "./cards.mjs?v=1.5.39";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.
@@ -175,3 +175,4 @@ const catalogEntry = (id) => cardCatalog.find(({ definition }) => definition.id 
 
 
 export { catalogNumber, cardCatalog, catalogEntry };
+

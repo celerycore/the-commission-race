@@ -81,7 +81,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         assert results.count() == 1 and results.get_attribute("data-value") == "tidal-insight"
         page.select_option("#gallery-affinity", label="Fire")
         assert results.count() == 0
-        search.fill("Cinder Runner")
+        search.fill("Flicker Blade")
         assert results.count() == 0
         page.uncheck("#gallery-gc")
         assert results.count() == 1

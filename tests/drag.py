@@ -32,7 +32,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             box = page.locator(selector).first.bounding_box()
             return box['x'] + box['width']/2, box['y'] + box['height']/2
 
-        def drag(destination, name="Cinder Runner"):
+        def drag(destination, name="Flicker Blade"):
             x, y = center(f'.hand-card[aria-label^="{name}"]')
             end_x, end_y = center(destination)
             if touch:
