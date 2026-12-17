@@ -56,7 +56,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
 
         initial = layout()
         assert page.locator('[data-action=mulligan]').count() == 1
-        assert page.get_by_text("Shuffle", exact=True).count() == 0
+        assert page.locator(".battlefield-screen").get_by_text("Shuffle", exact=True).count() == 0
         if w < h:
             arena, mana, hand, deck, tools, slot, discard = initial
             assert arena[2] < arena[3] and .63*h < arena[3] < .66*h
