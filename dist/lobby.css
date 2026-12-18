@@ -312,3 +312,13 @@ body:has(#app > :is(.lab,.gallery-page,.gc,.duel-lobby)) dialog :is(form button,
 .ap-os{position:fixed;left:50%;top:28%;transform:translateX(-50%);z-index:99999;max-width:94vw;white-space:pre-wrap;pointer-events:none;background:#04141bed;color:#86ffff;border:1px solid;padding:14px;font:14px/1.55 monospace}
 @keyframes ap-glitch{0%,86%,91%,100%{filter:none}87%,90%{filter:drop-shadow(3px 0 cyan) drop-shadow(-2px 0 magenta);translate:2px 0}}
 @media(prefers-reduced-motion:reduce){.glitch-frame{animation:none}}
+/* Use the middle command slot for the optional second action. */
+#app .sunset .decision-controls :is([data-action=rematch],[data-value=recover],[data-action=resolve-choice]:has(+[data-action=choose-playable])){
+ left:23%;right:auto;width:41%;background:#223451f5;border:1px solid #c7a371;font-size:calc(3.4 * var(--u))
+}
+#app .sunset .decision-controls [data-value=recover]:has(~[data-value=mana] + [data-value=skip]){
+ left:1%;width:21%;font-size:calc(2.6 * var(--u));padding:0
+}
+#app .sunset[data-chosen=true] .decision-controls [data-action=resolve-choice]:has(+[data-action=choose-playable]){
+ left:1%;width:20%;padding:0
+}
