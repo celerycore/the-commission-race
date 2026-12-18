@@ -742,3 +742,14 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
   --strike-color:#ffbf44; --strike-light:#fffde0;
   filter:drop-shadow(0 0 3px #fda739); z-index:5;
 }
+
+/* Anchor effects to the actual stats height, independent of the combat markers. */
+#battlefields .field-stats .unit-effects {
+  position:absolute;bottom:calc(100% + 2cqw);left:0;width:100%;
+  display:flex;flex-wrap:wrap;justify-content:center;gap:1cqw;
+  font:normal 18cqw/1 system-ui;pointer-events:none;
+}
+#battlefields .unit-effects > span {
+  display:grid;place-items:center;width:24%;aspect-ratio:1;
+  border-radius:50%;background:#101526dc;text-shadow:none;
+}
