@@ -67,8 +67,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         assert "Blocking" in blocker.get_attribute("aria-label")
         assert blocker.evaluate("el => getComputedStyle(el).outlineColor === 'rgb(57, 170, 255)'")
         assert "L1" in blocker.locator(".combat-link").inner_text()
+        assert page.locator(".lane-lines .guarded").count() == 1
+        assert blocker.locator(".field-stack .combat-link").is_visible()
         blocker.tap()
         blocker.wait_for(state="detached")
+        assert page.locator(".lane-lines .direct").count() == 1
         page.tap("[data-action=block-unit]")
         page.tap("[data-action=confirm-blocks]")
         page.tap("[data-action=blocks]:enabled")
@@ -76,6 +79,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         g = duel()
         assert page.inner_text("#phase-title") == "Clash Interrupt"
         assert blocker.locator(".block-badge").is_visible()
+        assert page.locator(".lane-lines .guarded").count() == 1
         assert g["window"]["used"] == [False, False]
         assert g["blocks"] == [{"attack": g["attacks"][0], "block": g["players"][0]["board"][0]["uid"]}]
         assert g["players"][0]["hp"] == 2

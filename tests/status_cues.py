@@ -50,12 +50,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             page.tap("[data-action=gc-resume]")
             page.tap(".hand-card")
             side = ".rival-side" if ribbon else ".viewer-side"
-            if ribbon:
-                page.tap(side+" [data-action=target]")
-            page.wait_for_selector("#battle-action[open]")
-            if page.is_visible("#battle-action [data-action=target]"):
-                page.locator("#battle-action [data-action=target]").first.tap()
-            page.tap("#battle-action [data-action=cast]")
+            assert not page.is_visible("#battle-action")
+            page.locator(side+" [data-action=target]").first.tap()
+            page.tap(".field-confirm [data-action=cast]")
             cue = page.locator(".status-notice")
             cue.wait_for()
             if case == "thaw":

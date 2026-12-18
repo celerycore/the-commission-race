@@ -1,8 +1,8 @@
 import {openRoom,applyMove} from "./rooms.mjs?v=ap1"
 import {abilities,decide} from "./game.mjs?v=ap1"
 let room,seat=0
-import { createPlayer } from "./player.mjs?v=1.5.41";
-import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=1.5.41";
+import { createPlayer } from "./player.mjs?v=time1";
+import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=time1";
 import { buildCommission } from "./builder.mjs?v=1.5.40";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
@@ -13,8 +13,8 @@ import { passClosesWindow, deployableCards, manaActions, useManaAction, incoming
 import { rivalStep } from "./rival.mjs?v=ap1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=alpha1";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=ap1";
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.41";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=flight1";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=time1";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -958,7 +958,7 @@ function turnProgress() {
 }
 
 function boardTargetAttrs(key) {
-  return `type="button" data-action="target" data-value="${key}" data-key="target-${key}" aria-pressed="${input.target === key || input.sacrifices.includes(key) || input.returns.includes(key)}"`;
+  return `type="button" data-action="target" data-value="${key}" data-key="target-${key}" aria-pressed="${input.target === key || input.sourceUnit === key || (input.target?.startsWith("x") && input.target.endsWith("/"+key.slice(1))) || input.sacrifices.includes(key) || input.returns.includes(key)}"`;
 }
 
 function workshop(side, boardTargets, pendingTarget) {
@@ -995,6 +995,44 @@ function beforeBlocks() {
 function combatInProgress() {
   return beforeBlocks() || game.phase === "block" || game.window?.lane === "clash" || game.thawResume === "combat";
 }
+
+// Draw from the attacking slot to its assigned blocker or the defending HP bar.
+function drawLanes(arena) {
+  arena.querySelector(".lane-lines")?.remove();
+  const attacks = [...arena.querySelectorAll("[data-strike]")];
+  if (!attacks.length) return;
+  const box = arena.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.classList.add("lane-lines");
+  svg.setAttribute("aria-hidden","true");
+  svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+  const paths = [];
+  for (const source of attacks) {
+    const target = arena.querySelector(`[data-battle-target="${source.dataset.strike}"]`);
+    if (!target) continue;
+    const open = target.classList.contains("workshop");
+    const from = source.getBoundingClientRect();
+    const to = (open ? target.querySelector(".workshop-hp") : target).getBoundingClientRect();
+    const dir = from.left < to.left ? 1 : -1;
+    const x = from.left - box.left + from.width*(dir>0 ? .87 : .13);
+    const y = from.top - box.top + from.height*.44;
+    const endX = to.left - box.left + to.width*(open ? .5 : dir>0 ? .13 : .87);
+    const endY = to.top - box.top + to.height*(open ? 1 : .43);
+    const bend = Math.max(from.width*.16,Math.abs(endX-x)*.35);
+    const d = `M${x} ${y} C${x+dir*bend} ${y}, ${open?endX:endX-dir*bend} ${open?endY+from.height*.35:endY}, ${endX} ${endY}`;
+    paths.push(`<g class="${open?"direct":"guarded"}" data-lane="${source.dataset.lane}">
+      <path d="${d}" class="lane-edge"/><path d="${d}" class="lane-ray"/>
+      <circle cx="${x}" cy="${y}" r="3" fill="currentColor"/>
+      <path transform="translate(${endX} ${endY}) rotate(${open?-90:dir>0?0:180})" d="M1 0 -9 -5 -7 0 -9 5Z" fill="currentColor" stroke="#191223"/>
+    </g>`);
+  }
+  svg.innerHTML=paths.join("");
+  arena.append(svg);
+}
+const laneObserver = typeof ResizeObserver === "function" ? new ResizeObserver(entries => {
+  for (const {target} of entries) if (target.isConnected) drawLanes(target);
+}) : null;
 
 function laneIndicator(lane, blocking, liveCombat) {
   if (beforeBlocks()) {
@@ -1080,7 +1118,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${attacking ? ", Attacking" : defending ? ", Blocking" : ""}${statuses.length ? ", " + statuses.map(s => s.label).join(", ") : ""}, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : `type="button" data-action="inspect-unit" data-value="${unit.uid}" data-key="unit-${unit.uid}"`;
-    return `<div ${atTile(tiles[index])} data-uid="${unit.uid}" class="field-entry${unit.id==="apotheosis"?" glitch-frame":""}${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
+    return `<div ${atTile(tiles[index])} data-uid="${unit.uid}" ${liveCombat && lane && !blocking ? `data-strike="${lane.blocker ? unitKey(lane.blocker.uid) : workshopKey(other(side))}" data-lane="${lane.number}"` : game.phase === "attack" && attacking ? `data-strike="${workshopKey(other(side))}" data-lane="${input.attackers.indexOf(unit.uid)+1}"` : ""} data-time="${timeIcon ? unit.time : ""}" data-until="${unit.until ?? ""}" class="field-entry${unit.id==="apotheosis"?" glitch-frame":""}${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
       <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : defending ? " is-blocking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls} ${canTarget ? "" : `aria-label="${escape(targetName)}"`}>
         <span class="jewel-cost"><b>${definition.cost ?? 0}</b></span><span class="field-artwork">
           ${cardArt(definition, unit.specialArt, unit.soaked)}
@@ -1088,12 +1126,14 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
         </span>
         <span class="field-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</span>
         ${attachments ? `<span class="field-items">${attachments}</span>` : ""}
+        <span class="field-stats">
+          <i class="field-stack">
         ${attacking || lane ? `<span class="field-status">
           ${defending ? '<span class="block-badge" title="Blocking" aria-hidden="true">🛡️</span>' : ""}
           ${lane ? laneIndicator(lane, blocking, liveCombat) : attacking ? '<span class="attack-badge" title="Attacking" aria-hidden="true">⚔️</span>' : ""}
         </span>` : ""}
-        <span class="field-stats">
           ${statuses.length ? `<i class="unit-effects" aria-hidden="true">${statuses.map(({icon, label}) => `<span title="${escape(label)}">${icon}</span>`).join("")}</i>` : ""}
+          </i>
           <span><b>${attack}</b> <span>ATK</span></span>
           <span><b>${unit.hp}</b> <span>HP</span></span>
         </span>
@@ -1154,7 +1194,7 @@ function recycleButton(chosen) {
   return button("recycle", `Recycle · ${definition.recycleCost} ◆`, {
     key: "preview-recycle-"+entry.uid, value: entry.uid,
     accessible: `Recycle ${definition.name} for ${definition.recycleCost} mana`
-  }) + button("cancel-play", "Cancel");
+  }) + (fieldPlay(chosen) ? "" : button("cancel-play", "Cancel"));
 }
 
 function resources(side) {
@@ -1234,6 +1274,36 @@ function playReady(chosen) {
     : chosen.canDeployNormally !== false && chosen.targets.includes(input.target);
 }
 
+function fieldPlay(chosen) {
+  if (!chosen) return false;
+  const keys = chosen.modes?.flatMap(m => m.targets) ?? chosen.targets;
+  return keys.some(k => isBoardTarget(k) || k.startsWith("x")) ||
+    Boolean(chosen.sacrifices?.length || chosen.returnTargets?.length);
+}
+
+function pairTargets(chosen) {
+  const pairs = chosen?.targets.filter(k => k.startsWith("x")) ?? [];
+  if (!pairs.length) return [];
+  if (!input.sourceUnit) return pairs.map(k=>"u"+k.slice(1).split("/")[0]);
+  return [input.sourceUnit, ...pairs.filter(k=>k.startsWith("x"+input.sourceUnit.slice(1)+"/"))
+    .map(k=>"u"+k.split("/")[1])];
+}
+
+function fieldModes(chosen) {
+  if (!fieldPlay(chosen)) return "";
+  const modes = (chosen.modes ?? []).map(({id,label,targets}) =>
+    button("card-mode", escape(label), {value:id,key:"card-mode-"+id,pressed:input.cardMode===id,disabled:!targets.length}));
+  for (const key of chosen.targets.filter(k => k && !isBoardTarget(k) && !k.startsWith("x"))) {
+    modes.push(button("target",escape(targetLabel(game,key,cardEffect(chosen.definition,chosen.selectedMode?.id))),
+      {value:key,key:"target-"+key,pressed:input.target===key}));
+  }
+  return modes.length ? '<div class="field-modes" role="group" aria-label="Card mode">'+modes.join("")+'</div>' : "";
+}
+
+function availableElements(player) {
+  return ELEMENTS.filter(e => !player.affinities.includes(e) && !player.broken?.[e]);
+}
+
 function playPopup(chosen) {
   const { definition, cost, targets, deleteCosts } = chosen;
   const { mana } = game.players[actor(game)];
@@ -1299,6 +1369,7 @@ function playPopup(chosen) {
 }
 
 function openActionPopup(kind, trigger) {
+  if (kind === "play" && fieldPlay(selectedPlay())) return;
   actionPopup = kind;
   popupTrigger = trigger;
   renderActionPopup();
@@ -1318,6 +1389,11 @@ function renderActionPopup() {
   }
   const key = battleAction.open ? document.activeElement?.dataset.key : null;
   const chosen = selectedPlay(choices);
+  if (fieldPlay(chosen)) {
+    popupTrigger = null;
+    closeActionPopup();
+    return;
+  }
   battleActionTitle.textContent = chosen?.canDelete ? (chosen.targets.length ? "Deploy or Delete" : "Delete from hand")
     : game.phase === "interrupt" ? (chosen?.definition.effect?.kind === "usableMana" ? "Mana action" : "Deploy Interrupt")
     : chosen?.canRecycle && chosen.targets.length === 0 ? "Recycle" : "Deploy";
@@ -1440,11 +1516,11 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
       case "attune": {
         const player = game.players[actor(game)];
         const boost = manaBoostAmount(player);
-        const allAttuned = ELEMENTS.every(e=>player.affinities.includes(e)||player.broken?.[e]);
+        const allAttuned = !availableElements(player).length;
         prompt = allAttuned ? (boost ? "Gain +1 Mana or continue." : "Continue to Deployment.")
-          : boost ? "Tap an unblocked gray element or gain +1 Mana." : "Tap an unblocked gray element to attune.";
+          : boost ? "Tap an unblocked gray element or gain +1 Mana." : "Tap a gray element or use Auto.";
         controls = (player.loss?button("attune","Recover +1",{value:"recover"}):"")+(boost ? button("attune", "+1 Mana", { value: "mana", accessible: `Increase mana and capacity by 1. ${MAX_MANA_BOOSTS - player.manaBoosts} boosts left.` }) : "") +
-          (allAttuned ? button("attune", "Continue to Deployment", { value: "skip", primary: true }) : "");
+          (allAttuned ? button("attune", "Continue to Deployment", { value: "skip", primary: true }) : !boost ? button("attune","Auto",{value:"auto",primary:true,accessible:"Auto · Attune a random available element"}) : "");
         break;
       }
       case "deploy":
@@ -1507,12 +1583,23 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         break;
     }
   }
+  if (canChoose && fieldPlay(chosen)) {
+    const ready = playReady(chosen);
+    const count = chosen.definition.deploySacrifice?.count;
+    prompt = chosen.modes ? "" : pairTargets(chosen).length && !ready ? (input.sourceUnit ? "Tap the second Unit" : "Tap the first Unit") : chosen.returnTargets?.length ? `${input.returns.length} selected to return` :
+      count ? `Sacrifice ${input.sacrifices.length}/${count} Units` :
+      ready ? targetLabel(game,input.target,cardEffect(chosen.definition,chosen.selectedMode?.id)) : "Tap a highlighted target.";
+    controls = button("cancel-play","Cancel") + button("cast",
+      phase==="interrupt" ? "Queue Interrupt" : input.sacrifices.length ? "Sacrifice" : "Deploy",
+      {key:"confirm-cast",primary:true,disabled:!ready || (!input.sacrifices.length && game.players[actor(game)].mana < chosen.cost)});
+  }
   const hideTip = !chosen && phase === "deploy" && canChoose && choices.length;
   return `<section data-step="${phase}" class="battle-actions${notice ? " interrupt-notice" : ""}" aria-labelledby="phase-title">
     <div class="phase-strip">
       <div class="phase-label"><h2 class="${title.length>12?'extended':title.length>7?'compact':''}" id="phase-title" tabindex="-1">${escape(title)}</h2>
         ${prompt && !hideTip ? `<p role="status" title="${escape(prompt)}">${escape(prompt)}</p>` : ""}</div>
-      <div class="phase-commands"><div class="decision-controls">${controls}</div>${decisionClock()}</div>
+      ${fieldModes(chosen)}
+      <div class="phase-commands"><div class="decision-controls${fieldPlay(chosen) ? " field-confirm" : ""}">${controls}</div>${decisionClock()}</div>
     </div>
   </section>`;
 }
@@ -1533,7 +1620,7 @@ function matchView() {
   const chosen = selectedPlay(choices);
   const choosingThaw = game.phase === "thaw" && isHuman();
   const boardTargets = new Set(choosingThaw ? thawTargets(game)
-    : [...(chosen?.sacrifices ?? []), ...(chosen?.returnTargets ?? []), ...(chosen?.targets.filter(isBoardTarget) ?? [])]);
+    : [...(chosen?.sacrifices ?? []), ...(chosen?.returnTargets ?? []), ...pairTargets(chosen), ...(chosen?.targets.filter(isBoardTarget) ?? [])]);
   const assigning = game.phase === "block";
   const liveCombat = combatInProgress();
   const lanes = liveCombat ? combatPreview(game, assigning ? input.blocks : game.blocks) : game.lastClash;
@@ -1659,7 +1746,7 @@ document.addEventListener("pointerup", event => {
   if (choice.modes || choice.sacrifices?.length || choice.returnTargets || choice.deleteCosts ||
       !choice.targets.includes(target) || (!target && choice.targets.length !== 1)) {
     selectHandCard(drag.uid);
-    if (!battleAction.open) openActionPopup("play", "choose-playable");
+    if (!battleAction.open && !fieldPlay(choice)) openActionPopup("play", "choose-playable");
     return;
   }
   advance(() => command("play", drag.uid, target));
@@ -1692,6 +1779,7 @@ function selectHandCard(uid) {
   input.preview = uid;
   input.card = null;
   input.cardMode = null;
+  input.sourceUnit = null;
   input.target = null;
   input.sacrifices = [];
   input.returns = [];
@@ -1700,26 +1788,27 @@ function selectHandCard(uid) {
   else if (choice) {
     input.card = uid;
     const [onlyTarget] = choice.targets;
-    input.target = choice.targets.length === 1 && !isBoardTarget(onlyTarget) ? onlyTarget : null;
+    input.target = choice.targets.length === 1 && !isBoardTarget(onlyTarget) && !onlyTarget.startsWith("x") ? onlyTarget : null;
   }
   render();
   if (choice?.canRecycle) {
     popupTrigger = null;
     closeActionPopup();
     app.querySelector(`[data-key="preview-recycle-${uid}"]`)?.focus({ preventScroll: true });
-  } else if (choice && !battleAction.open) {
+  } else if (choice && !fieldPlay(choice) && !battleAction.open) {
     openActionPopup("play", `card-${uid}`);
   }
 }
 
 let lastTurn = 0;
-const fieldKeys = arena => new Set([...arena.querySelectorAll(".field-entry")].map(node => node.dataset.battleTarget));
+const fieldSnapshot = arena => new Map([...arena.querySelectorAll(".field-entry")].map(({dataset:d}) =>
+  [d.battleTarget, d.time + ":" + d.until]));
 function render({ focus = false, resetHand = false } = {}) {
   clearDrag();
   const sheet = app.querySelector("#workshop-sheet[open]");
   const sheetScroll = sheet?.scrollTop;
   const scrollers = [...app.querySelectorAll("#catalog,.deck-list")].map(el => [el.id ? "#catalog" : "."+el.classList[0], el.scrollTop]);
-  const oldUnits = app.querySelector(".arena .battle-side") ? fieldKeys(app) : null;
+  const oldUnits = app.querySelector(".arena .battle-side") ? fieldSnapshot(app) : null;
   const key = document.activeElement?.dataset.key;
   const oldHand = app.querySelector(".hand-scroll")?.childElementCount;
   const priorScroll = resetHand ? 0 : (app.querySelector(".hand-scroll")?.scrollLeft ?? 0);
@@ -1778,10 +1867,13 @@ function render({ focus = false, resetHand = false } = {}) {
     rail.addEventListener("scroll",curve,{passive:true});
     curve();
   }
+  laneObserver?.disconnect();
   const board = app.querySelector(".arena");
   if (!game || !game.turn) lastTurn = 0;
   if (board) {
-    if (oldUnits) arrivals(board,oldUnits);
+    drawLanes(board);
+    laneObserver?.observe(board);
+    if (oldUnits) arrivals(board,oldUnits,effectAnnouncement);
     const move = game.window?.queue.at(-1);
     if (move && board.closest(".incoming-hit") && !alertedMoves.has(move)) {
       alertedMoves.add(move);
@@ -2233,10 +2325,11 @@ function advance(change, recycleUid) {
       if (stage === "Canceled") playSound("dispel");
       if (stage === "Interrupt queued") playSound("queue");
       const updateBoard = () => {
-        const prior = fieldKeys(arena);
+        const prior = fieldSnapshot(arena);
         // Compare stable unit IDs so movement between slots does not replay deployment.
         arena.querySelectorAll(".battle-side").forEach((field, i) => { field.outerHTML = step.sides[i]; });
-        return arrivals(arena, prior);
+        drawLanes(arena);
+        return arrivals(arena, prior, effectAnnouncement);
       };
       // Keep the original Units and status badges in view until their checks and strikes finish.
       const showBefore = step.effects.some(({ kind }) => ["leave", "clash", "roll", "recovery"].includes(kind));
@@ -2328,6 +2421,7 @@ function cancelPlay() {
   closeActionPopup();
   input.card = null;
   input.cardMode = null;
+  input.sourceUnit = null;
   input.target = null;
   input.sacrifices = [];
   input.returns = [];
@@ -2338,13 +2432,19 @@ function cancelPlay() {
 
 function choosePlayTarget(key) {
   const chosen = selectedPlay();
-  if (chosen?.returnTargets?.includes(key)) {
+  if (pairTargets(chosen).includes(key)) {
+    if (!input.sourceUnit || input.sourceUnit === key) {
+      input.sourceUnit = input.sourceUnit ? null : key;
+      input.target = null;
+    } else input.target = "x"+input.sourceUnit.slice(1)+"/"+key.slice(1);
+  } else if (chosen?.returnTargets?.includes(key)) {
     input.returns = toggle(input.returns, key);
   } else if (chosen?.sacrifices?.includes(key)) {
     if (!input.sacrifices.includes(key) && input.sacrifices.length >= chosen.definition.deploySacrifice.count) return;
     input.sacrifices = toggle(input.sacrifices, key);
   } else {
     if (!chosen?.targets.includes(key)) return;
+    input.sourceUnit = null;
     input.target = key;
   }
   render();
@@ -2369,7 +2469,7 @@ function expireDecision() {
   if (!game || !isHuman() || cover !== null) return;
   switch (game.phase) {
     case "mulligan": advance(() => command("mulligan", input.mulligan)); break;
-    case "attune": advance(() => command("attune", ELEMENTS.find((element) => !game.players[game.active].affinities.includes(element)) ?? "skip")); break;
+    case "attune": advance(() => command("attune", availableElements(game.players[game.active])[0] ?? "skip")); break;
     case "deploy":
     case "post-deploy": advance(() => command("lockDeployment")); break;
     case "attack": advance(() => command("lockAttacks", input.attackers)); break;
@@ -2617,6 +2717,7 @@ document.addEventListener("click", (event) => {
     case "card-mode": {
       if (!selectedPlay()?.modes?.some(({ id, targets }) => id === value && targets.length)) break;
       input.cardMode = value;
+      input.sourceUnit = null;
       input.target = selectedPlay()?.targets.includes("")?"":null;
       render();
       break;
@@ -2626,7 +2727,7 @@ document.addEventListener("click", (event) => {
       else {
         choosePlayTarget(value);
         const chosen = selectedPlay();
-        if (chosen && !battleAction.open && !chosen.returnTargets?.includes(value) && playReady(chosen)) {
+        if (chosen && !fieldPlay(chosen) && !battleAction.open && !chosen.returnTargets?.includes(value) && playReady(chosen)) {
           openActionPopup("play", "choose-playable");
         }
       }
@@ -2646,6 +2747,12 @@ document.addEventListener("click", (event) => {
     case "recycle": advance(() => command("recycle", uid), uid); break;
     case "mulligan": advance(() => command("mulligan", input.mulligan)); break;
     case "attune":{
+      if (value === "auto") {
+        const pool = availableElements(game.players[game.active]);
+        const element = pool[Math.floor(Math.random()*pool.length)];
+        if (element) advance(()=>command("attune",element));
+        break;
+      }
       const act=()=>advance(()=>command("attune",value))
       if (value === "mana") confirmChoice("Do you want to advance your Mana capacity?", act)
       else if (value === "recover") confirmChoice("Recover 1 Mana Capacity?", act)

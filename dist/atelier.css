@@ -794,3 +794,93 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
   }
 }
 @keyframes deploy-glint {from{translate:-100% 0}to{translate:100% 0}}
+
+/* Time magic stays inside the affected slot and leaves combat stats clear. */
+#battlefields .time-pulse {
+  position:absolute;inset:3% 5% 17%;z-index:9;pointer-events:none;
+  display:grid;place-items:center;overflow:hidden;border-radius:9% / 5%;
+  color:#ffbe4a;box-shadow:inset 0 0 12px currentColor;
+}
+.time-pulse svg {width:89%;position:relative;filter:drop-shadow(0 0 3px currentColor)}
+.time-pulse :is(g,.time-dial) {transform-origin:50px 50px}
+.time-pulse[data-effect=Slow] {color:#52e6ff}
+.time-pulse[data-effect=Stasis] {color:#cf99ff}
+.time-pulse:before {content:"";position:absolute;inset:0}
+.time-pulse[data-effect=Haste]:before {
+  background:repeating-linear-gradient(112deg,transparent 0 17%,#ffc44d99 18% 20%,transparent 21% 27%);
+  background-size:180% 100%;
+}
+.time-pulse[data-effect=Slow]:before {
+  background:repeating-radial-gradient(ellipse 90% 23% at 50% 0,transparent 0 80%,#5fe5ff99 86%,transparent 92% 100%);
+}
+.time-pulse[data-effect=Stasis]:before {
+  background:linear-gradient(45deg,#a272ff55,transparent 48%,#fff9 50%,transparent 52%,#a272ff66);
+  border:2px solid currentColor;clip-path:polygon(50% 0,100% 20%,100% 80%,50% 100%,0 80%,0 20%);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .time-pulse {animation:time-flare .76s ease-out both}
+  .time-pulse[data-effect=Haste] .time-dial {animation:time-spin .58s ease-in}
+  .time-pulse[data-effect=Haste] g {animation:time-dash .23s ease-out 3}
+  .time-pulse[data-effect=Haste]:before {animation:time-streak .34s linear 2}
+  .time-pulse[data-effect=Slow] .time-dial {animation:time-rewind .74s ease-out}
+  .time-pulse[data-effect=Slow]:before {animation:time-sink .72s ease-out}
+  .time-pulse[data-effect=Stasis] svg {animation:time-lock .34s ease-out both}
+  .time-pulse[data-effect=Stasis]:before {animation:time-lock .25s ease-out both}
+}
+@keyframes time-flare {0%{opacity:0}15%,72%{opacity:1}100%{opacity:0}}
+@keyframes time-spin {to{transform:rotate(360deg)}}
+@keyframes time-dash {from{transform:translateX(-9px)}to{transform:translateX(6px)}}
+@keyframes time-streak {from{background-position:100% 0}to{background-position:0 0}}
+@keyframes time-rewind {to{transform:rotate(-130deg)}}
+@keyframes time-sink {from{transform:translateY(-45%)}to{transform:translateY(0)}}
+@keyframes time-lock {from{transform:scale(1.45) rotate(35deg)}60%{transform:scale(.87)}to{transform:scale(1)}}
+
+/* Targeting keeps both battlefields visible. */
+#app .sunset .field-modes {
+  position:absolute;inset:5.4% 11% auto 3%;z-index:12;display:flex;gap:3px;
+  align-items:stretch;max-height:10%;overflow:auto;
+}
+#app .sunset .field-modes button {
+  flex:1;min-width:0;min-height:calc(9 * var(--u));padding:3px;
+  border:1px solid #e2b664;border-radius:9px;color:#fff6da;
+  background:linear-gradient(#354779,#111932);font:bold calc(3 * var(--u))/1.1 var(--serif);
+  white-space:normal;text-wrap:balance;
+}
+#app .sunset .field-modes [aria-pressed=true] {background:#0c645e;box-shadow:inset 0 0 0 2px #83fff5}
+#app .sunset .decision-controls.field-confirm button[data-action=cancel-play] {
+  left:24%;width:39%;top:67%;bottom:auto;height:5.1%;padding:0;
+  background:#263047;border:1px solid #dbbc76;font-size:calc(3.5 * var(--u));
+}
+#app .sunset .field-confirm [data-action=cast]:disabled {opacity:.55}
+#battlefields .workshop.can-target .workshop-target {position:absolute;inset:76% 4% 0;width:92%;height:24%;z-index:3;border:2px solid #85ffeb;border-radius:20px;background:#50ffde15}
+#battlefields .workshop .board-target[aria-pressed=true],
+#battlefields .field-card.board-target[aria-pressed=true] {
+  outline:3px solid #ffe07b;outline-offset:-3px;box-shadow:inset 0 0 16px #fbb031;
+}
+#battlefields .field-entry:has(.board-target) :is(.fresh-mark,.card-info-button) {pointer-events:none}
+/* The lane and effect rows grow up from the stat bar. */
+#battlefields .field-stats .field-stack {
+  position:absolute;bottom:calc(100% + 2cqw);left:0;width:100%;display:grid;
+  grid-template-columns:minmax(0,1fr);gap:2cqw;pointer-events:none;font-style:normal;
+}
+#battlefields .field-stack :is(.field-status,.unit-effects) {
+  position:static;transform:none;translate:none;align-items:center;justify-content:center;
+  width:100%;max-width:100%;margin:0;padding:0;
+}
+#battlefields .field-stack .field-status {display:flex;flex-direction:row;gap:1cqw}
+#battlefields .field-stack .field-status .combat-link {font-size:16cqw;padding:1px 2px}
+#battlefields .field-stack .field-status :is(.block-badge,.attack-badge) {
+  font-size:15cqw;box-shadow:none;padding:1px;
+}
+#battlefields .field-stack .field-status .block-badge {background:#16477b}
+#battlefields .lane-lines {position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:visible}
+.lane-lines .direct {color:#ff8470}
+.lane-lines .guarded {color:#78ddff}
+.lane-lines :is(.lane-edge,.lane-ray) {fill:none;stroke-linecap:round}
+.lane-lines .lane-edge {stroke:#180d1c;stroke-width:4;opacity:.67}
+.lane-lines .lane-ray {stroke:currentColor;stroke-width:2}
+.lane-lines .direct .lane-ray {stroke-dasharray:5 5}
+@media(prefers-reduced-motion:no-preference) {
+  .lane-lines .direct .lane-ray {animation:lane-flow .85s linear infinite}
+}
+@keyframes lane-flow {to{stroke-dashoffset:-20}}

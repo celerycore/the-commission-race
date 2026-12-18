@@ -1,4 +1,4 @@
-import { playSound } from "./sound.mjs?v=1.5.41";
+import { playSound } from "./sound.mjs?v=time1";
 
 // All cues live inside the arena. The decision clock stays paused until
 // advance() has finished this replay, including when motion is reduced.
@@ -428,10 +428,52 @@ async function summonFlight(arena, entry, solo) {
   }
 }
 
-function arrivals(arena, previous) {
-  if (reduceMotion()) return;
-  const fresh = [...arena.querySelectorAll(".field-entry")].filter(entry => !previous.has(entry.dataset.battleTarget));
-  if (fresh.length) return Promise.allSettled(fresh.map(entry => summonFlight(arena,entry,fresh.length===1)));
+const timeSymbols = {
+  Haste: '<path d="M25 31 44 50 25 69 M51 31 70 50 51 69" fill="none" stroke="white" stroke-width="9"/>',
+  Slow: '<path d="M31 26H69L58 45 51 50 58 55 69 74H31L42 55 49 50 42 45Z" fill="none" stroke="white" stroke-width="5"/><path fill="currentColor" d="M38 33H62L50 47ZM38 69H62L50 59Z"/>',
+  Stasis: '<path fill="white" d="M32 29H45V71H32ZM55 29H68V71H55Z"/>'
+};
+
+async function signalTime(entries, announcement) {
+  const sounds = new Set(), labels = [], overlays = [];
+  for (const entry of entries) {
+    if (!entry.isConnected) continue;
+    const time = entry.dataset.time;
+    const cue = document.createElement("span");
+    cue.className = "time-pulse";
+    cue.dataset.effect = time;
+    cue.setAttribute("aria-hidden","true");
+    cue.innerHTML = `<svg viewBox="0 0 100 100" focusable="false">
+      <circle cx="50" cy="50" r="43" fill="#091326ed" stroke="currentColor" stroke-width="3"/>
+      <circle class="time-dial" cx="50" cy="50" r="37" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="3 16.37"/>
+      <g>${timeSymbols[time]}</g></svg>`;
+    entry.append(cue);
+    overlays.push(cue);
+    sounds.add(time);
+    labels.push(entry.querySelector(".field-name").textContent.trim() + " · " + time);
+  }
+  if (!overlays.length) return;
+  try {
+    if (announcement) announcement.textContent = labels.join(". ");
+    for (const time of sounds) playSound("time" + time);
+    await new Promise(resolve => setTimeout(resolve, reduceMotion() ? 480 : 760));
+  } finally {
+    overlays.forEach(cue => cue.remove());
+  }
+}
+
+async function arrivals(arena, previous, announcement) {
+  const entries = [...arena.querySelectorAll(".field-entry")];
+  const fresh = entries.filter(entry => !previous.has(entry.dataset.battleTarget));
+  const changed = entries.filter(({dataset:d}) => Object.hasOwn(timeSymbols,d.time) &&
+    previous.get?.(d.battleTarget) !== d.time + ":" + d.until);
+  // Let the portrait land first, then signal the whole group with one sound per status.
+  const flights = !reduceMotion() && fresh.length
+    ? Promise.allSettled(fresh.map(entry => summonFlight(arena,entry,fresh.length===1))) : null;
+  if (!changed.length) return flights;
+  if (flights) await flights;
+  await signalTime(changed, announcement);
+  return flights;
 }
 
 export { playBattleEffects, announceTurn, arrivals };

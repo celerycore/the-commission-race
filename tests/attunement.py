@@ -26,8 +26,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
           AudioParam.prototype.setValueAtTime=function(value,time){
             window.notes.push(value); return set.call(this,value,time);
           };""")
-        for side, mana in [(0,False),(1,True),(0,True),(1,False)]:
-            page.evaluate("""async ([side,mana])=>{
+        for side, mana, auto in [(0,False,True),(0,False,False),(1,True,False),(0,True,False),(1,False,False)]:
+            page.evaluate("""async ([side,mana,auto])=>{
               const c=await import("./commission.mjs?v=1.5.5");
               const r=c.beginRun("rush");
               c.faceOpponent(r,c.routes(r)[0]);
@@ -35,15 +35,16 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
               g.active=side; g.turn=3; g.phase="attune";
               p.capacity=p.mana=3; p.manaBoosts=0; p.hand=[];
               p.affinities=["Water","Earth","Wind","Ice","Lightning","Dark","Light"];
+              if(auto){p.manaBoosts=4;p.affinities.pop();p.broken={Light:5}}
               if(mana && side) p.affinities.push("Fire");
               localStorage.setItem(c.SAVE_KEY,c.serializeRun(r));
-            }""",[side,mana])
+            }""",[side,mana,auto])
             page.emulate_media(reduced_motion="reduce" if not mobile else "no-preference")
             page.reload()
             page.tap("nav [data-value=commission]")
             page.tap("[data-action=gc-resume]")
             if not side:
-                page.tap('[data-action=attune][data-value='+('mana' if mana else 'Fire')+']')
+                page.tap('[data-action=attune][data-value='+('auto' if auto else 'mana' if mana else 'Fire')+']')
                 confirm = page.get_by_role("button",name="Yes",exact=True)
                 if mana:
                     confirm.tap()

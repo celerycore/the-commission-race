@@ -89,8 +89,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         assert "Attack succeeds" in attack.inner_text() and "Rolled 4 · Needed 4+" in attack.inner_text()
         resume("deploy")
         page.tap('.hand-card[aria-label^="Falkirk Counterweight"]')
-        page.tap("#battle-action [data-action=target]")
-        page.tap('#battle-action [data-action=cast]')
+        page.tap("#battlefields [data-action=target]")
+        page.tap('.field-confirm [data-action=cast]')
         item = '.field-card-reveal[data-card=counterweight][data-source=friendly]'
         page.wait_for_selector(item)
         page.wait_for_timeout(450)  # Let the card finish turning toward the player.

@@ -44,9 +44,17 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.tap('[data-action=gc-resume]')
         for mode in ("quickstrike","exhaust","drain"):
             page.locator('.hand-card[aria-label^="Midnight Elixir"]').first.tap()
-            page.tap(f'#battle-action [data-action=card-mode][data-value={mode}]')
-            page.tap('#battle-action [data-action=target]')
-            page.tap('#battle-action [data-action=cast]')
+            assert not page.is_visible("#battle-action")
+            page.tap(f'.field-modes [data-action=card-mode][data-value={mode}]')
+            page.tap('#battlefields [data-action=target]')
+            assert not page.is_visible("#battle-action")
+            selected = page.locator(".board-target[aria-pressed=true]")
+            try:
+                selected.wait_for()
+            except Exception:
+                print(mode, mobile, errors, page.locator(".board-target, .field-confirm button").evaluate_all("els=>els.map(e=>e.outerHTML.slice(0,250))"))
+                raise
+            page.tap('.field-confirm [data-action=cast]')
             page.wait_for_function("n=>JSON.parse(localStorage.getItem('cr-grand-commission-v1')).duel.players[0].hand.length===n",arg={"quickstrike":2,"exhaust":1,"drain":0}[mode])
             page.wait_for_selector('#app:not([inert]) .battlefield-screen')
         p=page.evaluate("JSON.parse(localStorage.getItem('cr-grand-commission-v1')).duel.players[0]")
