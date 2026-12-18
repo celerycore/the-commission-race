@@ -794,3 +794,21 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
   }
 }
 @keyframes deploy-glint {from{translate:-100% 0}to{translate:100% 0}}
+
+/* Interactive glossary and equipment inside the existing inspection dialog. */
+#card-details .details-body {min-width:0;overflow-wrap:anywhere}
+#card-details button.effect-help {
+  min-width:0; min-height:1.9rem; padding:0 .15em; display:inline;
+  font:inherit; line-height:inherit; color:#9ef3ed!important;
+  background:none!important; border:0; border-radius:.25em; box-shadow:none;
+  text-decoration:underline dotted; text-underline-offset:.2em; cursor:pointer;
+}
+#card-details .details-rule button.effect-help {color:#15505b!important}
+#card-details .effect-help strong {font-weight:800;color:inherit}
+#card-details .effect-help:is(:focus-visible,[aria-expanded=true]) {outline:2px solid currentColor}
+#card-details .effect-definition {background:#102638;color:#e7faf9;padding:.65rem .8rem;
+  border-left:3px solid #68d5cc; border-radius:.3rem; font-size:.93rem;line-height:1.45;margin:.35rem 0}
+#card-details .attached-card {border:1px solid #d0a56666;border-radius:.5rem;background:#0b142633}
+#card-details .attached-card summary {padding:.65rem;font-weight:700}
+#card-details .attached-card[open] summary {margin:0}
+#card-details .live-effects {display:flex;gap:.5rem;flex-wrap:wrap}

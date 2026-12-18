@@ -1,3 +1,4 @@
+import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs";
 import {openRoom,applyMove} from "./rooms.mjs?v=ap1"
 import {abilities,decide} from "./game.mjs?v=ap1"
 let room,seat=0
@@ -25,6 +26,7 @@ const glossaryList = document.querySelector("#glossary-list");
 const cardDetails = document.querySelector("#card-details");
 const cardDetailsTitle = document.querySelector("#card-details-title");
 const cardDetailsContent = document.querySelector("#card-details-content");
+enableHelp(cardDetailsContent);
 const fullCardArt = document.querySelector("#full-card-art");
 const fullArtTitle = document.querySelector("#full-art-title");
 const fullArtContent = document.querySelector("#full-art-content");
@@ -250,7 +252,7 @@ function fieldAbilityList(definition) {
 function fieldAbilityIcons(definition, showLabels = false) {
   return fieldAbilityList(definition).filter(([kind]) => showLabels || kind !== "fresh").map(([kind, label, symbol]) => {
     const icon = `<span class="field-ability field-ability-${kind}" role="img" aria-label="${label}" title="${label}">${symbol}</span>`;
-    return showLabels ? `<span class="field-legend-item">${icon}<span>${label}</span></span>` : icon;
+    return showLabels ? effectButton(label,label,symbol,escape) : icon;
   }).join("");
 }
 
@@ -408,6 +410,7 @@ const formatCardRule = (definition, interactive = false) => definition.rule.spli
     const label = `<span class="deploy-req" title="${escape(hint)}"><span aria-hidden="true">🔒</span>${attune ? mark(definition.element, { iconOnly: true }) : ""}<span>${escape(effect)}</span></span>`;
     return interactive ? `<details class="req-help"><summary>${label}</summary>${escape(hint)}</details>` : label;
   }
+  if (interactive) return `<span class="rule-effect">${interactiveRule(effect,escape)}</span>`;
   const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Quickstrike|Light Immunity|Anti-Air|Aerial|Fragile|Rush|Restless|Regenerate|Recycle|Drops?|Auto|Usable Mana|On Delete from hand|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
@@ -548,7 +551,7 @@ function showCardDetails(id, specialArt, soaked, source) {
       ${button("full-card-art", "View full card art", { value: id, specialArt, soaked })}
     </div>
     <div class="details-body">
-      ${source ? liveStats(source) : ""}
+      ${source ? liveStats(source,true) : ""}
       <div class="details-meta">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
         ${entry ? `<span class="catalog-number">#${catalogNumber(entry.number)}</span>` : ""}
         <span>${escape(typeLine(definition))}</span>${identityBadges(definition, true)}
@@ -1068,7 +1071,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     if (definition.allAffinitySlimeAttack) addStatus("🌈", `${player.affinities.length}/${ELEMENTS.length} affinities`);
     const attachments = unit.items.map(({ id }) => {
       const attached = card(id);
-      const bonus = attached.statusImmune ? "Status immune" : attached.preventsCombat ? "Can’t attack or block"
+      const bonus = id === "tidal-bind" ? "Soaked and Stasis" : attached.statusImmune ? "Status immune" : attached.preventsCombat ? "Can’t attack or block"
         : attached.hpBonus ? `+${attached.hpBonus} HP` : `+${attached.effect.amount} ATK`;
       const onLeave = attached.onBearerLeaveDamage ? " · On Leave" : "";
       const auto = bearerAutoEffect(attached, unit);
@@ -2746,10 +2749,26 @@ setInterval(paintClock, 160);
 
 
 // Keep inspection separate from the selection and targeting state.
-function liveStats(source) {
+function liveStats(source, detailed = false) {
   if (!source.matches('.field-entry')) return '';
   const unit = game.players.flatMap(p => p.board).find(u => u.uid === Number(source.dataset.uid));
   if (!unit) return '';
+  if (detailed) {
+    const active = [...source.querySelectorAll(".unit-effects [title]")].map(node=>{
+      const label = node.title;
+      const term = label.replace(/ (?:×)?\d+$/, "");
+      return effectButton(term,label,node.textContent,escape);
+    });
+    if (source.querySelector(".fresh-mark[aria-label='This is new']")) active.push(effectButton("New","New","✨",escape));
+    const attached = unit.items.map(item=>{
+      const d = card(item.id);
+      return `<details class="attached-card"><summary>${escape(d.name)} · ${escape(typeLine(d))}</summary>
+        <div class="details-rule">${formatCardRule(d,true)}</div></details>`;
+    });
+    return `<div class="live-stats">Now · ${power(unit,game)} ATK / ${unit.hp} HP</div>
+      ${active.length ? '<div class="live-effects">'+active.join(" ")+'</div>' : ""}
+      <h3>Attached cards (${attached.length})</h3>${attached.join("")}`;
+  }
   const notes = [...source.querySelectorAll('.unit-effects [title],.field-items small')].map(n => escape(n.title || n.textContent));
   const badge = source.querySelector('.fresh-mark');
   if (badge) notes.push(escape(badge.textContent + ' ' + badge.getAttribute('aria-label')));
