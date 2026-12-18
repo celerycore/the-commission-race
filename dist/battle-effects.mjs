@@ -362,17 +362,76 @@ function announceTurn(arena, turn, name, local) {
   title.animate([{translate:local?"-12%":"12%",opacity:0},{translate:"0%",opacity:1}],{duration:260,easing:"ease-out"});
 }
 
+// A decorative copy travels to the actual slot. Never move the interactive card.
+async function summonFlight(arena, entry, solo) {
+  const target = entry.querySelector(".field-card");
+  const art = target?.querySelector(".field-artwork > .card-art");
+  if (!art) return;
+  const board = arena.getBoundingClientRect(), box = target.getBoundingClientRect();
+  if (!board.width || !box.height) return;
+  const sign = entry.closest(".viewer-side") ? 1 : -1;
+  const x = box.left + box.width / 2 - board.left - arena.clientLeft;
+  const y = box.top + box.height / 2 - board.top - arena.clientTop;
+  const w = solo ? Math.min(board.width * .35, board.height * .45) : box.width * 1.12;
+  const h = w * 1.48;
+  const dx = solo ? board.width * (.5 - sign * .12) - x : 0;
+  const dy = solo ? board.height * .48 - y : 0;
+  const duration = solo ? 820 : 520;
+  const layer = document.createElement("div");
+  layer.className = "summon-fx";
+  layer.setAttribute("aria-hidden","true");
+  layer.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+  layer.style.setProperty("--aura",getComputedStyle(target).getPropertyValue("--color").trim() || "#ffdc90");
+  layer.innerHTML = '<div class="summon-ring"></div><div class="summon-face"></div>';
+  const face = layer.lastElementChild;
+  face.append(art.cloneNode(true));
+  if (solo) {
+    const name = document.createElement("b");
+    name.textContent = target.querySelector(".field-name")?.textContent.trim() || "";
+    face.append(name);
+  }
+  arena.append(layer);
+  const pose = (a,b,angle,scale) => `translate(${a}px,${b}px) perspective(640px) rotateY(${angle}deg) scale(${scale})`;
+  const timing = {duration,fill:"both",easing:"linear"};
+  let settle;
+  try {
+    settle = entry.animate([
+      {opacity:0,scale:.88},{opacity:0,scale:.88,offset:.69},
+      {opacity:1,scale:1.06,filter:"brightness(1.65)",offset:.82},
+      {opacity:1,scale:1,filter:"brightness(1)"}
+    ],timing);
+    face.animate([
+      {transform:pose(dx,dy+sign*h*.55,sign*78,.52),opacity:0,easing:"ease-out"},
+      {transform:pose(dx,dy,0,1.05),opacity:1,offset:.27},
+      {transform:pose(dx,dy,0,1),opacity:1,offset:.49,easing:"ease-in"},
+      {transform:pose(0,0,0,box.width/w),opacity:1,offset:.71},
+      {transform:pose(0,0,0,box.width/w),opacity:0,offset:.82},
+      {opacity:0}
+    ],timing);
+    layer.firstElementChild.animate([
+      {opacity:0,scale:.15,rotate:"-55deg"},
+      {opacity:1,scale:.72,rotate:"0deg",offset:.67},
+      {opacity:0,scale:1.28,rotate:"48deg"}
+    ],timing);
+    for (let i=0;i<12;i++) {
+      const spark = document.createElement("i"), angle = i*Math.PI/6;
+      const distance = box.width * (i%2 ? .72 : 1.15);
+      layer.append(spark);
+      spark.animate([{opacity:0},{opacity:1,offset:.16},
+        {opacity:0,transform:`translate(${Math.cos(angle)*distance}px,${Math.sin(angle)*distance}px) scale(.2)`}],
+        {delay:duration*.66,duration:duration*.34,fill:"both",easing:"ease-out"});
+    }
+    await settle.finished;
+  } finally {
+    settle?.cancel();
+    layer.remove();
+  }
+}
+
 function arrivals(arena, previous) {
   if (reduceMotion()) return;
-  for (const entry of arena.querySelectorAll(".field-entry")) {
-    if (previous.has(entry.dataset.battleTarget)) continue;
-    entry.animate([
-      {translate:entry.closest(".viewer-side")?"-25% 15%":"25% 15%",scale:.64,opacity:0},
-      {scale:1.07,opacity:1,filter:"brightness(1.65)",offset:.62},
-      {translate:"0% 0%",scale:1,filter:"brightness(1)"}
-    ],{duration:420,easing:"ease-out"});
-    seal(arena,entry);
-  }
+  const fresh = [...arena.querySelectorAll(".field-entry")].filter(entry => !previous.has(entry.dataset.battleTarget));
+  if (fresh.length) return Promise.allSettled(fresh.map(entry => summonFlight(arena,entry,fresh.length===1)));
 }
 
 export { playBattleEffects, announceTurn, arrivals };
