@@ -1,5 +1,5 @@
 import * as engine from "./game.mjs?v=alpha1"
-const protocol="cr-alpha1-"
+const protocol="cr-alpha1b-"
 const allowed=new Set(["mulligan","attune","play","recycle","lockDeployment","lockAttacks","lockBlocks","passInterrupt","chooseDepthCard","resolveThaw","useFacility","useManaAction","decide"])
 export function applyMove(g,op,args){
  if(!allowed.has(op)||!Array.isArray(args)||args.length>6||g.phase==="over")return false
@@ -60,8 +60,21 @@ export function openRoom(local,callbacks){
   if(!guest&&ready&&remote&&!started){
    started=true;box.close()
    const g=engine.newGame([local.cards,remote.cards],{names:[local.name,remote.name],first:crypto.getRandomValues(new Uint8Array(1))[0]%2,configurations:[local.config,remote.config]})
-   callbacks.start(g,0);broadcast(g)
+   g.roomRound=rev+1;callbacks.start(g,0);broadcast(g)
   }
+ }
+ function control(type,side=Number(guest)){
+  if(!started||closed||!conn?.open)return
+  if(guest){send({type,round:callbacks.current().roomRound});return}
+  const g=callbacks.current()
+  if(type==="surrender"&&g.phase!=="over"){
+   g.phase="over";g.winner=1-side;g.window=null;g.requests=[]
+   g.log.unshift({turn:g.turn,text:g.players[side].name+" surrendered."})
+  }else if(type==="rematch"&&g.phase==="over"){
+   g.votes??=[false,false];g.votes[side]=true
+   if(g.votes.every(Boolean)){started=false;launch();return}
+  }else return
+  callbacks.start(g,0);broadcast(g)
  }
  function pause(c){
   if(closed||c!==conn)return
@@ -88,6 +101,7 @@ export function openRoom(local,callbacks){
     m.state.absoluteZeroSources=new Set(m.state.absoluteZeroSources)
     callbacks.start(m.state,1);return
    }
+   if(!guest&&started&&(m.type==="surrender"||m.type==="rematch")&&m.round===callbacks.current().roomRound)return control(m.type,1)
    if(!guest&&m.type==="move"&&started&&m.rev===rev){
     const g=callbacks.current()
     if(engine.actor(g)===1)callbacks.move(m.op,m.args)
@@ -130,5 +144,5 @@ export function openRoom(local,callbacks){
   }catch(e){msg(e.message)}
  }
  el("#host-room").onclick=()=>init(false);el("#join-room").onclick=()=>init(true)
- return {stop,broadcast,send:(op,args)=>send({type:"move",rev,op,args})}
+ return {control,stop,broadcast,send:(op,args)=>send({type:"move",rev,op,args})}
 }

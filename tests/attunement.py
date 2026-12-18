@@ -44,6 +44,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             page.tap("[data-action=gc-resume]")
             if not side:
                 page.tap('[data-action=attune][data-value='+('mana' if mana else 'Fire')+']')
+                page.get_by_role("button",name="Yes",exact=True).tap()
             cue=page.locator(".attune-cue")
             cue.wait_for()
             assert cue.get_attribute("data-owner")==("rival" if side else "self")

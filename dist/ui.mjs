@@ -1382,6 +1382,9 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
     if (inCommission()) {
       prompt = `Grand Commission · Duel ${round(run)} of 5`;
       controls = button("gc-result", game.winner === 0 ? "Claim cards" : game.winner === null ? "Rematch" : "Run summary", { primary: true });
+    } else if(mode==="online"){
+      prompt=game.votes?.[1-seat]?"Your rival wants a rematch.":""
+      controls=button("rematch",game.votes?.[seat]?"Waiting…":"Rematch",{primary:true,disabled:!!game.votes?.[seat]})+button("restart","Leave")
     } else controls = button("restart", "New duel", { primary: true });
   } else if (cover !== null) {
     prompt = `Pass to ${nameOf(cover)}.`;
@@ -2198,7 +2201,7 @@ function start(randomized = false) {
       start(next,index){
         seat=index;closeActionPopup()
         if(!game||mode!=="online")activateDuel(next,"online",0)
-        else{game=next;input=emptyInput();render();systemNotice()}
+        else{if(next.roomRound!==game.roomRound){systemNotice.seq=systemNotice.backup=undefined;view="duel"}game=next;input=emptyInput();render();systemNotice()}
       },
       exit:restartSetup,current:()=>game,
       move(op,args){
@@ -2452,10 +2455,16 @@ document.addEventListener("click", (event) => {
     }
     case "start": start(); return;
     case "start-randomizer": start(true); return;
+    case "rematch": room?.control("rematch");return;
+    case "surrender":
+      duelMenu.close()
+      if(mode==="online"&&game.phase!=="over"&&window.confirm("Surrender this duel?"))room.control("surrender")
+      return
     case "restart": if (duelMenu.open) duelMenu.close(); restartSetup(); return;
     case "ready": cover = null; armClock(); render({ focus: true }); return;
     case "battle-log": updateBattleLog(); battleLog.showModal(); return;
     case "duel-menu":
+      duelMenu.querySelector('[data-action="surrender"]').hidden=mode!=="online"||game.phase==="over"
       duelMenu.querySelector('[data-action="restart"]').textContent = inCommission() ? "Pause run & exit" : "New duel";
       document.querySelector("#duel-menu-title").textContent = inCommission() ? `Grand Commission · ${round(run)}/5` : "Duel menu";
       renderFacilityMenu();

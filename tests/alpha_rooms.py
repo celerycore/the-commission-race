@@ -82,5 +82,12 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
     first.click("[data-action=attacks]")
     second.click("[data-action=pass]")
     second.wait_for_selector("[data-action=attune]")
+    b.once("dialog",lambda dialog:dialog.accept())
+    b.click(".duel-tools [data-action=duel-menu]")
+    b.click("#duel-menu [data-action=surrender]")
+    a.click("[data-action=rematch]")
+    b.click("[data-action=rematch]")
+    for page in (a,b):
+        page.wait_for_selector('.duel-layout[data-phase=mulligan]')
     assert not errors,errors
     browser.close()

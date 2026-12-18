@@ -71,7 +71,7 @@
       <p>Drop moves a card to its owner’s discard pile. Remove moves a Unit from the field to its owner’s discard. Tokens disappear when they leave the field. Delete takes a card out of the duel for the rest of the game.</p>
       <p>Ready Units may attack. Attacking Exhausts a Unit unless it has Restless. Restless is an Effect, not a Status, and also prevents Sleep. After the Pre-Block Interrupt, the defender may assign one ready Unit per attacker. Pairs deal their ATK to each other simultaneously. An unblocked Unit hits the Workshop. An assigned blocker that leaves or can no longer block opens the lane. Unit HP damage persists, and healing restores HP up to the current maximum. Units with Regenerate heal all damage at the end of each turn they survive. Ward absorbs damage and expires at turn end, along with temporary blocking restrictions and ATK changes. Frozen and Petrified Units cannot attack, block, or be sacrificed. Frozen expires at the end of the freezing player’s next turn. Fire damage to a Frozen Unit is prevented and thaws it unless an effect locks thawing. See the glossary for all status effects and recovery rules. On Thaw triggers when Frozen ends. If it triggers during an Interrupt window, resolve it after queued cards and before continuing the turn.</p>
       <p>To block, tap an attacker and then a ready Unit on your side. Matching lane numbers show the pair. The numbers show damage after Ward. An arrow shows damage to the Workshop.</p>
-      <p>On Hit effects trigger when an attacker deals at least 1 damage after Ward. On Hit Workshop requires damage to the opposing Workshop.</p>
+      <p>On Hit effects trigger when a Unit deals at least 1 combat damage to a Unit or Workshop after Ward. On Hit Workshop requires damage to the opposing Workshop.</p>
       <p>If you skip attacking, the final Interrupt leads directly to the end of your turn. If you declared an attacker, enter Post-Attack Deployment after combat. Use your remaining mana to deploy cards or hold it for the final Interrupt window.</p>
       <h3>Interrupts and responses</h3>
       <p>During an Interrupt window, you can queue a Unit, Tactic or Item with the Interrupt supertype. Pay its mana when you queue it. Each player may queue one Interrupt per window. Mana actions let you keep priority. The game passes automatically if you have no legal Interrupt or mana action.</p>
@@ -120,6 +120,7 @@
       <button type="button" data-action="view" data-value="builder">Deck Lab</button>
       <button type="button" data-action="view" data-value="gallery">Card Gallery</button>
       <button type="button" data-action="sound" aria-pressed="true">Sound on</button>
+      <button type="button" data-action="surrender" hidden>Surrender</button>
       <button type="button" data-action="restart">New duel</button>
     </nav><section id="facility-menu"></section>
   </dialog>

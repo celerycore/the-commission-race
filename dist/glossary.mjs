@@ -61,7 +61,7 @@ const mechanics = [
   ["Mulligan", "Once before the duel, choose any of your five opening cards to replace. Draw the replacements, then put the selected cards on the bottom of your deck."],
   ["New Unit", "A newly deployed Unit can block while ready. It normally waits until your next turn to attack. A Unit with Rush can attack sooner if deployed before combat."],
   ["On Deploy", "An effect that happens as soon as the Unit enters the field."],
-  ["On Hit", "An effect that triggers when this Unit deals at least 1 damage with an attack after Ward absorbs damage."],
+  ["On Hit", "An effect that triggers when this Unit deals at least 1 combat damage to a Unit or Workshop after Ward, including while blocking."],
   ["On Hit Workshop", "An On Hit effect that triggers only when the Unit deals damage to the opposing Workshop with an attack."],
   ["Pass", "An opening pass at End Deploy, Pre-Block or End Turn immediately advances play. In Clash, the attacker’s opening pass gives the defender priority. Passing with a card pending resolves the queue, newest first. The game passes automatically if you have no legal Interrupt or mana action."],
   ["Post-Attack Deployment", "The second Deployment phase, only if you declared an attacker. Skipping goes directly to the final Interrupt. Use your remaining mana to deploy Units, Tactics, and Items."],
