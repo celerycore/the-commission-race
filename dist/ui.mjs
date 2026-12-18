@@ -1146,13 +1146,13 @@ function resources(side) {
     <div class="affinity-rail" aria-label="Element attunement">${ELEMENTS.map(element=>{
       const ready = player.affinities.includes(element),broken=player.broken?.[element];
       const style = `affinity-state ${elementClass(element)}${ready ? " attuned" : ""}`;
-      const icon = mark(element, { iconOnly: true }) + (ready ? '<span class="attuned-check">✓</span>' : "");
+      const icon = mark(element, { iconOnly: true }) + (broken ? '<span class="break-symbol" aria-hidden="true">🚫</span>' : ready ? '<span class="attuned-check">✓</span>' : "");
       if (attune) {
-        const label = ready ? `${element} already attuned` : `Attune ${element}`;
+        const label = broken ? `${element} attunement broken` : ready ? `${element} already attuned` : `Attune ${element}`;
         return `<button type="button" class="${style}" data-action="attune" data-value="${element}"
-          data-key="attune-${element}" aria-label="${label}" title="${label}" ${ready||broken ? "disabled" : ""}>${icon}${broken?"🔒":""}</button>`;
+          data-key="attune-${element}" aria-label="${label}" title="${label}" ${ready||broken ? "disabled" : ""}>${icon}</button>`;
       }
-      return `<span class="${style}" title="${element}: ${ready ? "attuned" : "unattuned"}">${icon}</span>`;
+      return `<span class="${style}" title="${element}: ${broken ? "attunement broken" : ready ? "attuned" : "unattuned"}">${icon}</span>`;
     }).join("")}</div>
     ${attune ? "" : '<button class="affinity-info" type="button" popovertarget="house-'+side+'" aria-label="Show attunements"></button>'}
   </section>`;
@@ -1405,7 +1405,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         const boost = manaBoostAmount(player);
         const allAttuned = ELEMENTS.every(e=>player.affinities.includes(e)||player.broken?.[e]);
         prompt = allAttuned ? (boost ? "Gain +1 Mana or continue." : "Continue to Deployment.")
-          : boost ? "Tap a gray element or gain +1 Mana." : "Tap a gray element to attune.";
+          : boost ? "Tap an unblocked gray element or gain +1 Mana." : "Tap an unblocked gray element to attune.";
         controls = (player.loss?button("attune","Recover +1",{value:"recover"}):"")+(boost ? button("attune", "+1 Mana", { value: "mana", accessible: `Increase mana and capacity by 1. ${MAX_MANA_BOOSTS - player.manaBoosts} boosts left.` }) : "") +
           (allAttuned ? button("attune", "Continue to Deployment", { value: "skip", primary: true }) : "");
         break;
@@ -2576,11 +2576,10 @@ document.addEventListener("click", (event) => {
     case "mulligan": advance(() => command("mulligan", input.mulligan)); break;
     case "attune":{
       const act=()=>advance(()=>command("attune",value))
-      if(value==="skip")act()
-      else{
-        target.classList.add("attuned")
-        confirmChoice(value==="mana"?"Do you want to advance your Mana capacity?":value==="recover"?"Recover 1 Mana Capacity?":"Do you want to attune to "+value+"?",act)
-      }break
+      if (value === "mana") confirmChoice("Do you want to advance your Mana capacity?", act)
+      else if (value === "recover") confirmChoice("Recover 1 Mana Capacity?", act)
+      else act()
+      break
     }
     case "deploy": advance(() => command("lockDeployment")); break;
     case "pass": advance(() => command("passInterrupt")); break;
