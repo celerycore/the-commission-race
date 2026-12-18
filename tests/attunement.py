@@ -44,7 +44,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             page.tap("[data-action=gc-resume]")
             if not side:
                 page.tap('[data-action=attune][data-value='+('mana' if mana else 'Fire')+']')
-                page.get_by_role("button",name="Yes",exact=True).tap()
+                confirm = page.get_by_role("button",name="Yes",exact=True)
+                if mana:
+                    confirm.tap()
+                else:
+                    assert not confirm.is_visible()
             cue=page.locator(".attune-cue")
             cue.wait_for()
             assert cue.get_attribute("data-owner")==("rival" if side else "self")
@@ -54,6 +58,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             if side:
                 assert page.evaluate("notes.includes(294)")
             cue.wait_for(state="detached")
+            if not side:
+                page.wait_for_selector("[data-action=deploy]")
             assert not errors, errors
         page.close()
     browser.close()
