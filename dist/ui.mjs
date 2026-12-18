@@ -5,9 +5,9 @@ import { createPlayer } from "./player.mjs?v=time1";
 import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=time1";
 import { buildCommission } from "./builder.mjs?v=1.5.40";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
-import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.40";
-import { commissionScreens } from "./commission-ui.mjs?v=1.5.40";
+import { randomRun, stages, beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=gc10";
+import { commissionScreens } from "./commission-ui.mjs?v=gc10";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=alpha1";
 import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=ap1";
 import { rivalStep } from "./rival.mjs?v=ap1";
@@ -117,6 +117,10 @@ function commissionAction(action, value) {
   }
   if (view !== "commission") return;
   switch (action) {
+    case "randomizer":
+      if (run) return;
+      run = randomRun();
+      break;
     case "build": case "random":
       if (run) return;
       return buildCommission(action === "random", custom, deck => {
@@ -1493,7 +1497,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
   let controls = "";
   if (phase === "over") {
     if (inCommission()) {
-      prompt = `Grand Commission · Duel ${round(run)} of 5`;
+      prompt = `Grand Commission · Duel ${round(run)} of ${stages(run)}`;
       controls = button("gc-result", game.winner === 0 ? "Claim cards" : game.winner === null ? "Rematch" : "Run summary", { primary: true });
     } else if(mode==="online"){
       prompt=game.votes?.[1-seat]?"Your rival wants a rematch.":""
@@ -2637,7 +2641,7 @@ document.addEventListener("click", (event) => {
     case "duel-menu":
       duelMenu.querySelector('[data-action="surrender"]').hidden=mode!=="online"||game.phase==="over"
       duelMenu.querySelector('[data-action="restart"]').textContent = inCommission() ? "Pause run & exit" : "New duel";
-      document.querySelector("#duel-menu-title").textContent = inCommission() ? `Grand Commission · ${round(run)}/5` : "Duel menu";
+      document.querySelector("#duel-menu-title").textContent = inCommission() ? `Grand Commission · ${round(run)}/${stages(run)}` : "Duel menu";
       renderFacilityMenu();
       if (inCommission()) {
         const goal = objective(run);
