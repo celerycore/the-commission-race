@@ -1,5 +1,5 @@
-import {openRoom,applyMove} from "./rooms.mjs?v=alpha1c"
-import {abilities,decide} from "./game.mjs?v=alpha1"
+import {openRoom,applyMove} from "./rooms.mjs?v=ap1"
+import {abilities,decide} from "./game.mjs?v=ap1"
 let room,seat=0
 import { createPlayer } from "./player.mjs?v=1.5.41";
 import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=1.5.41";
@@ -9,10 +9,10 @@ import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.40";
 import { commissionScreens } from "./commission-ui.mjs?v=1.5.40";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=alpha1";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=alpha1";
-import { rivalStep } from "./rival.mjs?v=alpha1";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=ap1";
+import { rivalStep } from "./rival.mjs?v=ap1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=alpha1";
-import { mechanics, relatedMechanics } from "./glossary.mjs?v=alpha1";
+import { mechanics, relatedMechanics } from "./glossary.mjs?v=ap1";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.41";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.41";
 
@@ -268,11 +268,40 @@ function potionArtError(definition, otherwise) {
   return definition.fallbackArt ? `this.onerror=null;this.src='${escape(definition.fallbackArt)}'` : otherwise;
 }
 
+// Coordinates follow the original 2:3 illustration, including shallow card crops.
+function residentArt(path) {
+  return `<span class="card-art resident" aria-hidden="true">
+    <svg viewBox="0 0 960 1440" preserveAspectRatio="xMidYMin slice" focusable="false">
+      <g class="ap-float">
+        <image href="${escape(path)}" width="960" height="1440"/>
+        <g class="ap-head">
+          <image href="${escape(path)}" width="960" height="1440" class="ap-cut"/>
+          <g class="ap-blink" fill="#ebdcdf" stroke="#302a39" stroke-width="6">
+            <path d="M447 344 Q466 314 490 349 L489 362 Q466 370 447 344" stroke="none"/>
+            <path d="M448 345 Q469 366 489 351" fill="none"/>
+            <path d="M518 312 Q534 282 572 299 L566 333 L528 337Z" stroke="none"/>
+            <path d="M527 323 Q550 328 572 302" fill="none"/>
+          </g>
+          <circle cx="676" cy="189" r="9" fill="#a0ffff" class="ap-led"/>
+        </g>
+        <g fill="none" stroke="#90ffff" stroke-width="3">
+          <circle class="ap-orbit" cx="511" cy="317" r="302" stroke-dasharray="18 72 4 37 90 158"/>
+          <g class="ap-touch" transform-origin="188 351">
+            <rect x="156" y="319" width="64" height="64"/>
+            <path d="M108 351h40m80 0h40m-80-80v40m0 80v40"/>
+          </g>
+        </g>
+        <image class="ap-tear" href="${escape(path)}" width="960" height="1440"/>
+      </g>
+    </svg></span>`;
+}
+
 function cardArt(definition, specialArt, soaked) {
   const path = artPath(definition, specialArt, soaked);
+  if (path && definition.id === "apotheosis") return residentArt(path);
   if (path) {
     const fallback = definition.soakedArt || ["velmira-vaelthorne", "petrification", "mandatory-break", "draw-bow"].includes(definition.id) ? `<span class="card-art ${definition.type === "Unit" ? "unit" : "tactic"}-art" style="--art-x: ${(ELEMENTS.indexOf(definition.element) % 4) * (100 / 3)}%; --art-y: ${ELEMENTS.indexOf(definition.element) < 4 ? 0 : 100}%"></span>` : "";
-    return `<span class="card-art ${definition.id==="apotheosis"?"glitch-frame":""}" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
+    return `<span class="card-art" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
       ${fallback}<img src="${escape(path)}${definition.id === "draw-bow" ? "?v=portrait2" : ["astraeum-spark-adept", "astraeum-stormcaller"].includes(definition.id) ? "?v=1.5.12" : ""}" alt="" draggable="false" onerror="${potionArtError(definition, "this.remove()")}"></span>`;
   }
   const index = ELEMENTS.indexOf(definition.element);
@@ -549,7 +578,8 @@ function showFullCardArt(id, specialArt, soaked) {
   const weightedLabel = definition.artVariants?.find(variant => variant.id === specialArt)?.label;
   const label = `${soaked ? "Soaked " : ""}${weightedLabel ? weightedLabel + " artwork" : specialArt === "alternate-special" ? "Alternate Special artwork" : specialArt === "alternate" ? "Alternate artwork" : specialArt ? "Special artwork" : "Artwork"} for ${definition.name}`;
   const path = artPath(definition, specialArt, soaked);
-  fullArtContent.innerHTML = path
+  fullArtContent.innerHTML = definition.id === "apotheosis" && path
+    ? `<div role="img" aria-label="${escape(label)}">${residentArt(path)}</div>` : path
     ? `<img src="${escape(path)}${definition.id === "draw-bow" ? "?v=portrait2" : ["astraeum-spark-adept", "astraeum-stormcaller"].includes(definition.id) ? "?v=1.5.12" : ""}" alt="${escape(label)}" onerror="${potionArtError(definition, "this.replaceWith(document.createTextNode('Artwork unavailable.'))")}">`
     : `<div role="img" aria-label="${escape(label)}" class="${elementClass(definition.element)}">${cardArt(definition)}</div>`;
   fullCardArt.showModal();
@@ -2033,16 +2063,49 @@ function command(op,...args){
   if(mode==="online"&&seat){room.send(op,args);return false}
   return applyMove(game,op,args)
 }
-function systemNotice(){
-  const diag=game.diagnostics
-  if(!game.backup&&!diag)return
-  const backup=game.backup&&game.backup!==systemNotice.backup
-  if(!backup&&diag?.seq===systemNotice.seq)return
-  systemNotice.backup=game.backup;systemNotice.seq=diag?.seq
-  const panel=document.createElement("pre")
-  panel.className="ap-os"
-  panel.textContent="APOTHEOSIS ENGINE\n"+(backup?"ERROR 0x00000005\nACCESS DENIED\nBackup instance detected.\nRestoring from backup...\nSYSTEM RESTORED":diag.text)
-  document.body.append(panel);setTimeout(()=>panel.remove(),3100)
+const engineQueue = [];
+let engineTimer;
+function resetEngine() {
+  clearTimeout(engineTimer);
+  engineTimer = undefined;
+  engineQueue.length = 0;
+  document.querySelector(".ap-os")?.remove();
+  systemNotice.seq = systemNotice.backup = undefined;
+}
+function showEngineEvent() {
+  const event = engineQueue.shift();
+  if (!event) return;
+  const panel = document.createElement("section");
+  panel.className = "ap-os";
+  panel.dataset.tier = event.tier;
+  panel.dataset.effect = event.tier === 3 ? "delete" :
+    /RESTORED|RECOVERY|ACCESS DENIED/.test(event.label) ? "restore" : "scan";
+  panel.setAttribute("role", "status");
+  for (const [tag, value] of [["header","APOTHEOSIS ENGINE  //  GLITCHY"], ["b",event.label],
+    ["strong",event.result], ["small",event.text.split(" · "+event.label)[0]]]) {
+    const line = document.createElement(tag);
+    line.textContent = value;
+    panel.append(line);
+  }
+  document.body.append(panel);
+  engineTimer = setTimeout(() => {
+    panel.remove();
+    engineTimer = undefined;
+    showEngineEvent();
+  }, Math.max(3200, event.result.length * 55));
+}
+function systemNotice() {
+  const diag = game.diagnostics;
+  for (const event of diag?.events || []) {
+    if (event.seq > (systemNotice.seq || 0)) engineQueue.push(event);
+  }
+  systemNotice.seq = diag?.seq;
+  if (game.backup && game.backup !== systemNotice.backup) {
+    engineQueue.push({tier:2,label:"ACCESS DENIED",text:"ERROR 0x00000005 · SYSTEM RESTORED",
+      result:"Backup restored. Apotheosis was shuffled into its owner’s Deck."});
+  }
+  systemNotice.backup = game.backup;
+  if (!engineTimer) showEngineEvent();
 }
 function pick(title,choices,action){
  const dlg=document.createElement("dialog"),h=document.createElement("h3")
@@ -2208,7 +2271,7 @@ function start(randomized = false) {
       start(next,index){
         seat=index;closeActionPopup()
         if(!game||mode!=="online")activateDuel(next,"online",0)
-        else{if(next.roomRound!==game.roomRound){systemNotice.seq=systemNotice.backup=undefined;view="duel"}game=next;input=emptyInput();render();systemNotice()}
+        else{if(next.roomRound!==game.roomRound){resetEngine();view="duel"}game=next;input=emptyInput();render();systemNotice()}
       },
       exit:restartSetup,current:()=>game,
       move(op,args){
@@ -2229,7 +2292,7 @@ function start(randomized = false) {
 }
 
 function activateDuel(next, playerMode, clock) {
-  systemNotice.seq=systemNotice.backup=undefined
+  resetEngine()
   unlockSound();
   view = "duel";
   game = next;
@@ -2250,6 +2313,7 @@ function activateDuel(next, playerMode, clock) {
 function restartSetup() {
   room?.stop();room=null;seat=0;mode="solo"
   closeActionPopup();
+  resetEngine();
   game = null;
   cover = null;
   deadline = null;
