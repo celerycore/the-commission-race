@@ -1010,25 +1010,32 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
       action === "block-unit" ? blocking && selectedLane : attacking;
     const fresh = unit.fresh && !definition.rush && (!unit.exhausted || attacking);
     const badge = definition.rush ? ["💨", "Rush"] : fresh ? ["✨", "This is new"] : null;
-    const statuses = [
-      unit.time?({Slow:"🐌 Slow",Haste:"⏩ Haste",Stasis:"⏸️ Stasis"})[unit.time]:"",
-      unit.mock?"🃏 Mocking · Anti-Air · Restless":"", unit.original?"🪵 Transformed":"",
-      unit.hidden?"Hidden":"",unit.glitch?"Glitchy":"",unit.convert?"Aqua Shield":"",
-      unit.quickstrikeThisTurn || definition.quickstrike ? "Quickstrike" : "",
-      unit.unblockable ? "Unblockable" : "",
-      unit.thawLocked ? "Frozen · Thaw locked" : isFrozen(unit) ? "Frozen" : "",
-      unit.petrified ? "Petrified" : "",
-      unit.sleepTurns != null ? "Sleeping" : "",
-      unit.burnTurns != null ? "Burning" : "",
-      unit.soaked ? `Soaked ×${unit.soaked}` : "",
-      unit.stunnedUntil != null ? "Stunned" : "",
-      unit.confusedUntil != null ? "Confused" : "",
-      unit.blinded ? "Blinded" : "",
-      unit.cannotBlock&&!unit.mock ? "🚫 Can’t block" : "",
-      unit.exhausted && !attacking ? "Exhausted" : "",
-      unit.ward ? `Ward ${unit.ward}` : "",
-      definition.allAffinitySlimeAttack ? `${player.affinities.length}/${ELEMENTS.length} affinities` : "",
-    ].filter(Boolean);
+    const statuses = [];
+    const addStatus = (icon, label) => statuses.push({ icon, label });
+    const timeIcon = { Slow: "🐌", Haste: "⏩", Stasis: "⏸️" }[unit.time];
+    if (timeIcon) addStatus(timeIcon, unit.time);
+    if (unit.mock) addStatus("🃏", "Mocking · Anti-Air · Restless");
+    if (unit.original) addStatus("🪵", "Transformed");
+    if (unit.hidden) addStatus("👻", "Hidden");
+    if (unit.glitch) addStatus("👾", "Glitchy");
+    if (unit.convert) addStatus("🫧", "Aqua Shield");
+    if (unit.quickstrikeThisTurn || definition.quickstrike) addStatus("⚡", "Quickstrike");
+    if (unit.unblockable) addStatus("🏹", "Unblockable");
+    if (unit.thawLocked || isFrozen(unit)) {
+      addStatus("❄️", "Frozen");
+      if (unit.thawLocked) addStatus("🔒", "Thaw locked");
+    }
+    if (unit.petrified) addStatus("🪨", "Petrified");
+    if (unit.sleepTurns != null) addStatus("💤", "Sleeping");
+    if (unit.burnTurns != null) addStatus("🔥", "Burning");
+    if (unit.soaked) addStatus("💧", `Soaked ×${unit.soaked}`);
+    if (unit.stunnedUntil != null) addStatus("💫", "Stunned");
+    if (unit.confusedUntil != null) addStatus("🌀", "Confused");
+    if (unit.blinded) addStatus("🙈", "Blinded");
+    if (unit.cannotBlock && !unit.mock) addStatus("🚫", "Can’t block");
+    if (unit.exhausted && !attacking) addStatus("⌛", "Exhausted");
+    if (unit.ward) addStatus("🛡️", `Ward ${unit.ward}`);
+    if (definition.allAffinitySlimeAttack) addStatus("🌈", `${player.affinities.length}/${ELEMENTS.length} affinities`);
     const attachments = unit.items.map(({ id }) => {
       const attached = card(id);
       const bonus = attached.statusImmune ? "Status immune" : attached.preventsCombat ? "Can’t attack or block"
@@ -1040,7 +1047,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
       return `<small title="${label}">${label}</small>`;
     }).join(" ");
     const attack = power(unit, game);
-    const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${attacking ? ", Attacking" : defending ? ", Blocking" : ""}${statuses.length ? ", " + statuses.join(", ") : ""}, ${player.name}, slot ${index + 1}`;
+    const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${attacking ? ", Attacking" : defending ? ", Blocking" : ""}${statuses.length ? ", " + statuses.map(s => s.label).join(", ") : ""}, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : `type="button" data-action="inspect-unit" data-value="${unit.uid}" data-key="unit-${unit.uid}"`;
     return `<div ${atTile(tiles[index])} data-uid="${unit.uid}" class="field-entry${unit.id==="apotheosis"?" glitch-frame":""}${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
@@ -1051,12 +1058,12 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
         </span>
         <span class="field-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</span>
         ${attachments ? `<span class="field-items">${attachments}</span>` : ""}
-        ${attacking || lane || statuses.length ? `<span class="field-status">
+        ${attacking || lane ? `<span class="field-status">
           ${defending ? '<span class="block-badge" title="Blocking" aria-hidden="true">🛡️</span>' : ""}
           ${lane ? laneIndicator(lane, blocking, liveCombat) : attacking ? '<span class="attack-badge" title="Attacking" aria-hidden="true">⚔️</span>' : ""}
-          ${statuses.length ? `<small>${statuses.join(" · ")}</small>` : ""}
         </span>` : ""}
         <span class="field-stats">
+          ${statuses.length ? `<i class="unit-effects" aria-hidden="true">${statuses.map(({icon, label}) => `<span title="${escape(label)}">${icon}</span>`).join("")}</i>` : ""}
           <span><b>${attack}</b> <span>ATK</span></span>
           <span><b>${unit.hp}</b> <span>HP</span></span>
         </span>
@@ -2679,7 +2686,7 @@ function liveStats(source) {
   if (!source.matches('.field-entry')) return '';
   const unit = game.players.flatMap(p => p.board).find(u => u.uid === Number(source.dataset.uid));
   if (!unit) return '';
-  const notes = [...source.querySelectorAll('.field-status small,.field-items small')].map(n => escape(n.textContent));
+  const notes = [...source.querySelectorAll('.unit-effects [title],.field-items small')].map(n => escape(n.title || n.textContent));
   const badge = source.querySelector('.fresh-mark');
   if (badge) notes.push(escape(badge.textContent + ' ' + badge.getAttribute('aria-label')));
   return `<div class="live-stats">Now · ${power(unit, game)} ATK / ${unit.hp} HP${notes.length ? '<br>'+notes.join(' · ') : ''}</div>`;
