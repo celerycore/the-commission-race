@@ -1747,7 +1747,7 @@ function lockAttacks(game, ids) {
   if (new Set(ids).size !== ids.length || ids.some((id) => !legal.some((unit) => unit.uid === id))) return false;
   if (!ids.length) {
     log(game, `${name(game, game.active)} skips the attack.`);
-    beginPostAttackDeployment(game);
+    openWindow(game, "post-deployment");
   } else {
     game.attacks = [...ids];
     for (const unit of legal) {
