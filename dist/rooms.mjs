@@ -1,4 +1,4 @@
-import * as engine from "./game.mjs?v=alpha1"
+import * as engine from "./game.mjs?v=ap1"
 const protocol="cr-alpha1c-"
 const allowed=new Set(["mulligan","attune","play","recycle","lockDeployment","lockAttacks","lockBlocks","passInterrupt","chooseDepthCard","resolveThaw","useFacility","useManaAction","decide"])
 export function applyMove(g,op,args){
