@@ -794,3 +794,43 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
   }
 }
 @keyframes deploy-glint {from{translate:-100% 0}to{translate:100% 0}}
+
+/* Time magic stays inside the affected slot and leaves combat stats clear. */
+#battlefields .time-pulse {
+  position:absolute;inset:3% 5% 17%;z-index:9;pointer-events:none;
+  display:grid;place-items:center;overflow:hidden;border-radius:9% / 5%;
+  color:#ffbe4a;box-shadow:inset 0 0 12px currentColor;
+}
+.time-pulse svg {width:89%;position:relative;filter:drop-shadow(0 0 3px currentColor)}
+.time-pulse :is(g,.time-dial) {transform-origin:50px 50px}
+.time-pulse[data-effect=Slow] {color:#52e6ff}
+.time-pulse[data-effect=Stasis] {color:#cf99ff}
+.time-pulse:before {content:"";position:absolute;inset:0}
+.time-pulse[data-effect=Haste]:before {
+  background:repeating-linear-gradient(112deg,transparent 0 17%,#ffc44d99 18% 20%,transparent 21% 27%);
+  background-size:180% 100%;
+}
+.time-pulse[data-effect=Slow]:before {
+  background:repeating-radial-gradient(ellipse 90% 23% at 50% 0,transparent 0 80%,#5fe5ff99 86%,transparent 92% 100%);
+}
+.time-pulse[data-effect=Stasis]:before {
+  background:linear-gradient(45deg,#a272ff55,transparent 48%,#fff9 50%,transparent 52%,#a272ff66);
+  border:2px solid currentColor;clip-path:polygon(50% 0,100% 20%,100% 80%,50% 100%,0 80%,0 20%);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .time-pulse {animation:time-flare .76s ease-out both}
+  .time-pulse[data-effect=Haste] .time-dial {animation:time-spin .58s ease-in}
+  .time-pulse[data-effect=Haste] g {animation:time-dash .23s ease-out 3}
+  .time-pulse[data-effect=Haste]:before {animation:time-streak .34s linear 2}
+  .time-pulse[data-effect=Slow] .time-dial {animation:time-rewind .74s ease-out}
+  .time-pulse[data-effect=Slow]:before {animation:time-sink .72s ease-out}
+  .time-pulse[data-effect=Stasis] svg {animation:time-lock .34s ease-out both}
+  .time-pulse[data-effect=Stasis]:before {animation:time-lock .25s ease-out both}
+}
+@keyframes time-flare {0%{opacity:0}15%,72%{opacity:1}100%{opacity:0}}
+@keyframes time-spin {to{transform:rotate(360deg)}}
+@keyframes time-dash {from{transform:translateX(-9px)}to{transform:translateX(6px)}}
+@keyframes time-streak {from{background-position:100% 0}to{background-position:0 0}}
+@keyframes time-rewind {to{transform:rotate(-130deg)}}
+@keyframes time-sink {from{transform:translateY(-45%)}to{transform:translateY(0)}}
+@keyframes time-lock {from{transform:scale(1.45) rotate(35deg)}60%{transform:scale(.87)}to{transform:scale(1)}}
