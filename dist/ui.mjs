@@ -1,8 +1,8 @@
 import {openRoom,applyMove} from "./rooms.mjs?v=ap1"
 import {abilities,decide} from "./game.mjs?v=ap1"
 let room,seat=0
-import { createPlayer } from "./player.mjs?v=1.5.41";
-import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=1.5.41";
+import { createPlayer } from "./player.mjs?v=time1";
+import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=time1";
 import { buildCommission } from "./builder.mjs?v=1.5.40";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
@@ -13,8 +13,8 @@ import { passClosesWindow, deployableCards, manaActions, useManaAction, incoming
 import { rivalStep } from "./rival.mjs?v=ap1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=alpha1";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=ap1";
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.41";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=flight1";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=time1";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -1080,7 +1080,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${attacking ? ", Attacking" : defending ? ", Blocking" : ""}${statuses.length ? ", " + statuses.map(s => s.label).join(", ") : ""}, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : `type="button" data-action="inspect-unit" data-value="${unit.uid}" data-key="unit-${unit.uid}"`;
-    return `<div ${atTile(tiles[index])} data-uid="${unit.uid}" class="field-entry${unit.id==="apotheosis"?" glitch-frame":""}${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
+    return `<div ${atTile(tiles[index])} data-uid="${unit.uid}" data-time="${timeIcon ? unit.time : ""}" data-until="${unit.until ?? ""}" class="field-entry${unit.id==="apotheosis"?" glitch-frame":""}${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
       <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : defending ? " is-blocking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls} ${canTarget ? "" : `aria-label="${escape(targetName)}"`}>
         <span class="jewel-cost"><b>${definition.cost ?? 0}</b></span><span class="field-artwork">
           ${cardArt(definition, unit.specialArt, unit.soaked)}
@@ -1713,13 +1713,14 @@ function selectHandCard(uid) {
 }
 
 let lastTurn = 0;
-const fieldKeys = arena => new Set([...arena.querySelectorAll(".field-entry")].map(node => node.dataset.battleTarget));
+const fieldSnapshot = arena => new Map([...arena.querySelectorAll(".field-entry")].map(({dataset:d}) =>
+  [d.battleTarget, d.time + ":" + d.until]));
 function render({ focus = false, resetHand = false } = {}) {
   clearDrag();
   const sheet = app.querySelector("#workshop-sheet[open]");
   const sheetScroll = sheet?.scrollTop;
   const scrollers = [...app.querySelectorAll("#catalog,.deck-list")].map(el => [el.id ? "#catalog" : "."+el.classList[0], el.scrollTop]);
-  const oldUnits = app.querySelector(".arena .battle-side") ? fieldKeys(app) : null;
+  const oldUnits = app.querySelector(".arena .battle-side") ? fieldSnapshot(app) : null;
   const key = document.activeElement?.dataset.key;
   const oldHand = app.querySelector(".hand-scroll")?.childElementCount;
   const priorScroll = resetHand ? 0 : (app.querySelector(".hand-scroll")?.scrollLeft ?? 0);
@@ -1781,7 +1782,7 @@ function render({ focus = false, resetHand = false } = {}) {
   const board = app.querySelector(".arena");
   if (!game || !game.turn) lastTurn = 0;
   if (board) {
-    if (oldUnits) arrivals(board,oldUnits);
+    if (oldUnits) arrivals(board,oldUnits,effectAnnouncement);
     const move = game.window?.queue.at(-1);
     if (move && board.closest(".incoming-hit") && !alertedMoves.has(move)) {
       alertedMoves.add(move);
@@ -2233,10 +2234,10 @@ function advance(change, recycleUid) {
       if (stage === "Canceled") playSound("dispel");
       if (stage === "Interrupt queued") playSound("queue");
       const updateBoard = () => {
-        const prior = fieldKeys(arena);
+        const prior = fieldSnapshot(arena);
         // Compare stable unit IDs so movement between slots does not replay deployment.
         arena.querySelectorAll(".battle-side").forEach((field, i) => { field.outerHTML = step.sides[i]; });
-        return arrivals(arena, prior);
+        return arrivals(arena, prior, effectAnnouncement);
       };
       // Keep the original Units and status badges in view until their checks and strikes finish.
       const showBefore = step.effects.some(({ kind }) => ["leave", "clash", "roll", "recovery"].includes(kind));
