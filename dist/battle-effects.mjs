@@ -206,6 +206,78 @@ function showMarker(host, frame, result, duration) {
   return marker;
 }
 
+// Strike geometry is sampled before either Unit moves. Simultaneous counters
+// share one contact point, then both cards return to their own slots.
+async function combatContact(arena, frame, markers, duration) {
+  const hits = [];
+  for (const [key, result] of frame.targets) {
+    if (!result.strike) continue;
+    const host = arena.querySelector(`[data-battle-target="${key}"]`);
+    if (!host) continue;
+    const origin = arena.querySelector(`[data-battle-target="${result.strike.origin}"]`);
+    const hp = host.querySelector(".workshop-hp");
+    hits.push({host, origin, hp, aim:hp || host, result, damage:result.labels.some(label => /^−[1-9]\d* HP/.test(label))});
+  }
+  if (!hits.length) return 0;
+  const moving = !reduceMotion();
+  const windup = Math.min(210, Math.round(duration * .28));
+  if (moving) {
+    for (const {origin, aim, host, result} of hits) {
+      if (!origin) continue;
+      markers.push(showStrike(arena, origin, aim, result.strike, duration));
+      const a = origin.getBoundingClientRect(), b = aim.getBoundingClientRect();
+      const dx = b.left+b.width/2-a.left-a.width/2, dy = b.top+b.height/2-a.top-a.height/2;
+      const distance = Math.max(1, Math.hypot(dx,dy));
+      const fraction = hits.some(h=>h.origin===host) ? .42 : Math.max(.3,1-a.width*.68/distance);
+      const move = t => dx*t+"px "+dy*t+"px";
+      origin.animate([
+        {translate:"0px 0px",scale:1},
+        {translate:move(-6/distance),scale:1.08,offset:.15,easing:"ease-in"},
+        {translate:move(fraction),scale:1.03,offset:.5,easing:"ease-out"},
+        {translate:"0px 0px",scale:1}
+      ],{duration:windup*2});
+      origin.animate([{zIndex:9},{zIndex:9}],windup*2);
+    }
+    playSound("attack");
+    await new Promise(resolve=>setTimeout(resolve,windup));
+  }
+  const heavy = hits.some(h=>h.hp && h.damage);
+  if (heavy) playSound("fireball");
+  playSound(hits.some(h=>h.damage) ? "impact" : "block");
+  if (!moving) return 0;
+  for (const {host,hp,aim,damage} of hits) {
+    seal(arena,aim);
+    if (!damage) continue;
+    const box = aim.getBoundingClientRect(), field = arena.getBoundingClientRect();
+    for (let i=0;i<12;i++) {
+      const angle = i*Math.PI/6, reach = (hp?52:34)*(i%2?.65:1);
+      const spark = transient(arena,"combat-spark",[
+        {translate:"0px 0px",opacity:1},
+        {translate:Math.cos(angle)*reach+"px "+Math.sin(angle)*reach+"px",opacity:0}
+      ],320);
+      spark.style.cssText = `position:absolute;pointer-events:none;z-index:15;left:${box.left+box.width/2-field.left}px;top:${box.top+box.height/2-field.top}px;width:3px;height:3px;background:#fffada;box-shadow:0 0 5px 2px #ffa128;rotate:45deg`;
+    }
+    const shake = [0,-1,.8,-.65,.45,-.25,0].map(n=>({translate:n*(hp?6:3)+"px "+Math.abs(n)*2+"px"}));
+    if (hp) {
+      const table = arena.closest(".sunset");
+      if (table) {
+        const r = table.getBoundingClientRect(), w = host.getBoundingClientRect();
+        const panel = document.createElement("div");
+        panel.className = "workshop-impact";
+        panel.setAttribute("aria-hidden","true");
+        panel.style.cssText = `position:absolute;inset:0;pointer-events:none;background-image:${getComputedStyle(table).backgroundImage};background-size:${r.width}px ${r.height}px;background-position:${r.left-w.left}px ${r.top-w.top}px`;
+        host.prepend(panel);
+        markers.push(panel);
+        const motion = host.animate(shake,330);
+        motion.onfinish = motion.oncancel = ()=>panel.remove();
+      }
+    } else {
+      host.querySelector(".field-card")?.animate(shake,210);
+    }
+  }
+  return windup;
+}
+
 function showStrike(arena, from, to, strike, duration) {
   const bounds = arena.getBoundingClientRect();
   const origin = from.getBoundingClientRect();
@@ -299,14 +371,11 @@ async function playBattleEffects(arena, effects, announcement, action = "", cine
       (arena.closest(".sunset") || arena).append(notice);
       markers.push(notice);
     }
+    const elapsed = await combatContact(arena, frame, markers, duration);
     for (const [key, result] of frame.targets) {
       const host = arena.querySelector(`[data-battle-target="${key}"]`);
       if (!host || frame.cue?.empty) continue;
-      if (result.strike) {
-        const origin = arena.querySelector(`[data-battle-target="${result.strike.origin}"]`);
-        if (origin) markers.push(showStrike(arena, origin, host, result.strike, duration));
-      }
-      if (result.strike || frame.style === "targeted") seal(arena,host);
+      if (frame.style === "targeted") seal(arena,host);
       if (!customHit && !reduceMotion() && ["lightning", "fireball"].includes(frame.style)) {
         const source = arena.querySelector(".arena-message");
         const beam = showStrike(arena, source, host, {}, duration);
@@ -318,7 +387,7 @@ async function playBattleEffects(arena, effects, announcement, action = "", cine
       if (customHit) marker.querySelector(".battle-effect-shapes")?.remove();
       markers.push(marker);
     }
-    await new Promise((resolve) => setTimeout(resolve, duration));
+    await new Promise((resolve) => setTimeout(resolve, duration - elapsed));
     banner.classList.remove("deploy-trigger");
     for (const marker of markers) marker.remove();
   }
