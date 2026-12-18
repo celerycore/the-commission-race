@@ -48,7 +48,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             page.tap(f'.field-modes [data-action=card-mode][data-value={mode}]')
             page.tap('#battlefields [data-action=target]')
             assert not page.is_visible("#battle-action")
-            assert page.locator(".board-target[aria-pressed=true]").count() == 1
+            selected = page.locator(".board-target[aria-pressed=true]")
+            try:
+                selected.wait_for()
+            except Exception:
+                print(mode, mobile, errors, page.locator(".board-target, .field-confirm button").evaluate_all("els=>els.map(e=>e.outerHTML.slice(0,250))"))
+                raise
             page.tap('.field-confirm [data-action=cast]')
             page.wait_for_function("n=>JSON.parse(localStorage.getItem('cr-grand-commission-v1')).duel.players[0].hand.length===n",arg={"quickstrike":2,"exhaust":1,"drain":0}[mode])
             page.wait_for_selector('#app:not([inert]) .battlefield-screen')
