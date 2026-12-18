@@ -289,7 +289,7 @@ const typeLine = (definition) => `${typeLabel(definition)}${definition.subtype ?
 function identityBadges(definition, labels = false) {
   if (!definition.identities?.length) return "";
   return `<span class="unit-identities">${definition.identities.map(name =>
-    `<span class="identity" title="${name}"><span class="identity-icon" style="background-position:${100 * unitTypes.indexOf(name) / (unitTypes.length - 1)}% 50%" role="img" aria-label="${name}"></span>${labels ? name : ""}</span>`
+    `<span class="identity" title="${name}"><span class="identity-icon" style="${unitTypes.indexOf(name)<9?"background-position:"+100*unitTypes.indexOf(name)/8+"% 50%":"background:#271f39;text-align:center"}" role="img" aria-label="${name}">${({Beast:"🐾",Spirit:"👻",Siren:"🐚"})[name]||""}</span>${labels ? name : ""}</span>`
   ).join("")}</span>`;
 }
 const accessibleCardName = (definition) => `${definition.name}${definition.named ? `, named ${definition.type}, ${definition.characterName} card` : ""}${definition.identities?.length ? ", " + definition.identities.join(", ") : ""}`;
