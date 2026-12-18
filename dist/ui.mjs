@@ -1,3 +1,6 @@
+import {openRoom,applyMove} from "./rooms.mjs"
+import {abilities,decide} from "./game.mjs?v=alpha1"
+let room,seat=0
 import { createPlayer } from "./player.mjs?v=1.5.41";
 import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=1.5.41";
 import { buildCommission } from "./builder.mjs?v=1.5.40";
@@ -5,11 +8,11 @@ import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v
 import { beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=1.5.40";
 import { commissionScreens } from "./commission-ui.mjs?v=1.5.40";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=1.5.40";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=1.5.40";
-import { rivalStep } from "./rival.mjs?v=1.5.40";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=1.5.40";
-import { mechanics, relatedMechanics } from "./glossary.mjs?v=1.5.40";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=alpha1";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=alpha1";
+import { rivalStep } from "./rival.mjs?v=alpha1";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=alpha1";
+import { mechanics, relatedMechanics } from "./glossary.mjs?v=alpha1";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.41";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.41";
 
@@ -37,7 +40,7 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const elementClass = (element) => element.toLowerCase();
 const other = (side) => 1 - side;
-const options = { yours: "rush", rival: "control", mode: "solo", first: "0", seconds: "0", format:"casual" };
+const options = { yours: "aelune-strategems", rival: "control", mode: "solo", first: "random", seconds: "0", format:"casual" };
 let configs=[normalizeConfig(),normalizeConfig()];
 try{const raw=JSON.parse(localStorage.getItem("cr-workshop-config-v1")||"null");if(Array.isArray(raw)&&raw.length===2)configs=raw.map(normalizeConfig);}catch{}
 function saveConfigs(){try{localStorage.setItem("cr-workshop-config-v1",JSON.stringify(configs));}catch{}}
@@ -180,8 +183,8 @@ function commissionAction(action, value) {
 
 const decks = () => [...presets, ...custom];
 const getDeck = (id) => decks().find((deck) => deck.id === id);
-const isHuman = () => game && actor(game) !== null && (mode === "local" || actor(game) === 0);
-const viewer = () => mode === "solo" ? 0 : actor(game) ?? lastViewer;
+const isHuman = () => game && actor(game) !== null && (mode === "local" || actor(game) === (mode==="online"?seat:0));
+const viewer = () => mode==="online"?seat: mode === "solo" ? 0 : actor(game) ?? lastViewer;
 const names = () => game.players.map((player) => player.name);
 const phaseTitle = {
   mulligan: "Opening", attune: "Attune", deploy: "Deploy",
@@ -269,7 +272,7 @@ function cardArt(definition, specialArt, soaked) {
   const path = artPath(definition, specialArt, soaked);
   if (path) {
     const fallback = definition.soakedArt || ["velmira-vaelthorne", "petrification", "mandatory-break", "draw-bow"].includes(definition.id) ? `<span class="card-art ${definition.type === "Unit" ? "unit" : "tactic"}-art" style="--art-x: ${(ELEMENTS.indexOf(definition.element) % 4) * (100 / 3)}%; --art-y: ${ELEMENTS.indexOf(definition.element) < 4 ? 0 : 100}%"></span>` : "";
-    return `<span class="card-art" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
+    return `<span class="card-art ${definition.id==="apotheosis"?"glitch-frame":""}" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
       ${fallback}<img src="${escape(path)}${definition.id === "draw-bow" ? "?v=portrait2" : ["astraeum-spark-adept", "astraeum-stormcaller"].includes(definition.id) ? "?v=1.5.12" : ""}" alt="" draggable="false" onerror="${potionArtError(definition, "this.remove()")}"></span>`;
   }
   const index = ELEMENTS.indexOf(definition.element);
@@ -757,7 +760,7 @@ function setup() {
   const lists = decks().filter((deck) => validDeck(deck.cards));
   const needsEdits = custom.some((deck) => !validDeck(deck.cards));
   return `<section class="setup panel${portraitSetup.matches ? " duel-lobby" : ""}">
-    <header class="section-head"><div><p class="eyebrow">Metarikor deck duel</p><h2>Set up a match</h2></div>
+    <header class="section-head"><div><p class="eyebrow">Community Alpha 1</p><h2>Set up a match</h2></div>
       ${button("view", "Build a deck", { value: "builder" })}</header>
     <div class="setup-grid">
       ${setupDeck("yours", options.mode === "local" ? "Workshop A deck" : "Your deck", lists)}
@@ -769,13 +772,13 @@ function setup() {
         <span>⚙ Workshops</span><small>${configValid() ? options.format === "competitive" ? "Competitive" : "Casual" : "Spend 4 CP per side"} ›</small>
       </button>${workshopSheet()}` : `<details class="workshop-config" open><summary><strong>Workshop Configuration</strong> · separate from your 21 cards</summary><label>Ruleset<select data-setting="format">${option("casual","Casual · any configuration",options.format)}${option("competitive","Competitive · spend all 4 CP",options.format)}</select></label><div class="config-grid">${configurationPanel(0)}${configurationPanel(1)}</div>${configValid()?"":'<p class="deck-warning">Both Workshops must allocate all 4 CP for competitive play.</p>'}</details>`}
     <div class="setup-options">
-      <label>Mode<select data-setting="mode">${option("solo", "Solo vs rival", options.mode)}${option("local", portraitSetup.matches ? "Pass & play" : "Pass and play", options.mode)}</select></label>
+      <label>Mode<select data-setting="mode">${option("online","Private room · P2P",options.mode)}${option("solo", "Solo vs rival", options.mode)}${option("local", portraitSetup.matches ? "Pass & play" : "Pass and play", options.mode)}</select></label>
       <label>First turn<select data-setting="first">${option("0", options.mode === "solo" ? "You" : "Workshop A", options.first)}${option("1", options.mode === "solo" ? "Rival" : "Workshop B", options.first)}${option("random", "Random", options.first)}</select></label>
       <label>Decision clock<select data-setting="seconds">${option("0", "Untimed", options.seconds)}${option("20", portraitSetup.matches ? "20 sec" : "20 seconds", options.seconds)}${option("40", portraitSetup.matches ? "40 sec" : "40 seconds", options.seconds)}</select></label>
     </div>
     <div class="action-row">
       ${button("start-randomizer", "Randomizer Duel",{disabled:!configValid()})}
-      ${button("start", "Start duel", { primary: true,disabled:!configValid() })}
+      ${button("start", options.mode==="online"?"Private room":"Start duel", { primary: true,disabled:!configValid() })}
     </div>
   </section>`;
 }
@@ -895,7 +898,7 @@ function nameOf(side) {
 
 function heading() {
   if (game.phase === "interrupt") return interruptTitle(game.window);
-  if (game.phase === "sound-depths" && game.depths?.findPotion) return "René · Verdant Witch";
+  if(game.phase==="sound-depths"&&game.depths?.stray)return "Stray of the Abyss";if (game.phase === "sound-depths" && game.depths?.findPotion) return "René · Verdant Witch";
   if(game.phase==="sound-depths"&&game.depths?.searchUnit)return "Elu · Guild Registry";
   return phaseTitle[game.phase];
 }
@@ -1008,6 +1011,9 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     const fresh = unit.fresh && !definition.rush && (!unit.exhausted || attacking);
     const badge = definition.rush ? ["💨", "Rush"] : fresh ? ["✨", "This is new"] : null;
     const statuses = [
+      unit.time?({Slow:"🐌 Slow",Haste:"⏩ Haste",Stasis:"⏸️ Stasis"})[unit.time]:"",
+      unit.mock?"🃏 Mocking · Anti-Air · Restless":"", unit.original?"🪵 Transformed":"",
+      unit.hidden?"Hidden":"",unit.glitch?"Glitchy":"",unit.convert?"Aqua Shield":"",
       unit.quickstrikeThisTurn || definition.quickstrike ? "Quickstrike" : "",
       unit.unblockable ? "Unblockable" : "",
       unit.thawLocked ? "Frozen · Thaw locked" : isFrozen(unit) ? "Frozen" : "",
@@ -1018,7 +1024,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
       unit.stunnedUntil != null ? "Stunned" : "",
       unit.confusedUntil != null ? "Confused" : "",
       unit.blinded ? "Blinded" : "",
-      unit.cannotBlock ? "Can’t block" : "",
+      unit.cannotBlock&&!unit.mock ? "🚫 Can’t block" : "",
       unit.exhausted && !attacking ? "Exhausted" : "",
       unit.ward ? `Ward ${unit.ward}` : "",
       definition.allAffinitySlimeAttack ? `${player.affinities.length}/${ELEMENTS.length} affinities` : "",
@@ -1037,7 +1043,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${attacking ? ", Attacking" : defending ? ", Blocking" : ""}${statuses.length ? ", " + statuses.join(", ") : ""}, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : `type="button" data-action="inspect-unit" data-value="${unit.uid}" data-key="unit-${unit.uid}"`;
-    return `<div ${atTile(tiles[index])} data-uid="${unit.uid}" class="field-entry${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
+    return `<div ${atTile(tiles[index])} data-uid="${unit.uid}" class="field-entry${unit.id==="apotheosis"?" glitch-frame":""}${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
       <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : defending ? " is-blocking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls} ${canTarget ? "" : `aria-label="${escape(targetName)}"`}>
         <span class="jewel-cost"><b>${definition.cost ?? 0}</b></span><span class="field-artwork">
           ${cardArt(definition, unit.specialArt, unit.soaked)}
@@ -1138,13 +1144,13 @@ function resources(side) {
       </div>
     </div>
     <div class="affinity-rail" aria-label="Element attunement">${ELEMENTS.map(element=>{
-      const ready = player.affinities.includes(element);
+      const ready = player.affinities.includes(element),broken=player.broken?.[element];
       const style = `affinity-state ${elementClass(element)}${ready ? " attuned" : ""}`;
       const icon = mark(element, { iconOnly: true }) + (ready ? '<span class="attuned-check">✓</span>' : "");
       if (attune) {
         const label = ready ? `${element} already attuned` : `Attune ${element}`;
         return `<button type="button" class="${style}" data-action="attune" data-value="${element}"
-          data-key="attune-${element}" aria-label="${label}" title="${label}" ${ready ? "disabled" : ""}>${icon}</button>`;
+          data-key="attune-${element}" aria-label="${label}" title="${label}" ${ready||broken ? "disabled" : ""}>${icon}${broken?"🔒":""}</button>`;
       }
       return `<span class="${style}" title="${element}: ${ready ? "attuned" : "unattuned"}">${icon}</span>`;
     }).join("")}</div>
@@ -1153,6 +1159,7 @@ function resources(side) {
 }
 
 function handActions(side = actor(game)) {
+  if(game.requests?.length||mode==="online"&&side!==seat)return []
   const choices = playable(game, side);
   for (const action of manaActions(game, side)) {
     if (action.kind !== "delete") continue;
@@ -1381,6 +1388,9 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
     controls = button("ready", "Ready", { primary: true }) + button("duel-menu", "Menu", { key: "open-duel-menu" });
   } else if (!canChoose) {
     prompt = notice ? `${notice.priority} · ${notice.timing}` : `${nameOf(actor(game))} is choosing.`;
+  } else if(game.requests?.length){
+    const request=game.requests[0]
+    prompt=request.title;controls=button("resolve-choice","Choose",{primary:true})
   } else {
     switch (phase) {
       case "mulligan":
@@ -1390,10 +1400,10 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
       case "attune": {
         const player = game.players[actor(game)];
         const boost = manaBoostAmount(player);
-        const allAttuned = player.affinities.length === ELEMENTS.length;
+        const allAttuned = ELEMENTS.every(e=>player.affinities.includes(e)||player.broken?.[e]);
         prompt = allAttuned ? (boost ? "Gain +1 Mana or continue." : "Continue to Deployment.")
           : boost ? "Tap a gray element or gain +1 Mana." : "Tap a gray element to attune.";
-        controls = (boost ? button("attune", "+1 Mana", { value: "mana", accessible: `Increase mana and capacity by 1. ${MAX_MANA_BOOSTS - player.manaBoosts} boosts left.` }) : "") +
+        controls = (player.loss?button("attune","Recover +1",{value:"recover"}):"")+(boost ? button("attune", "+1 Mana", { value: "mana", accessible: `Increase mana and capacity by 1. ${MAX_MANA_BOOSTS - player.manaBoosts} boosts left.` }) : "") +
           (allAttuned ? button("attune", "Continue to Deployment", { value: "skip", primary: true }) : "");
         break;
       }
@@ -1402,7 +1412,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         prompt = chosen?.returnTargets?.length ? `${input.returns.length} to return · Select Deploy to confirm.`
           : chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
           : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Tap or drag a card to deploy." : manaActions(game).length ? "Use a mana action to gain Usable Mana." : "No cards can be deployed.";
-        controls = button("choose-playable", "Deploy", { disabled: !choices.length, primary: Boolean(chosen), accessible: chosen ? "Deploy" : "Show playable cards", key: "choose-playable" }) +
+        controls = (abilities(game).length?button("resolve-choice","Time"):"")+button("choose-playable", "Deploy", { disabled: !choices.length, primary: Boolean(chosen), accessible: chosen ? "Deploy" : "Show playable cards", key: "choose-playable" }) +
           button("deploy", phase === "post-deploy" ? "End Turn" : "End Deploy", { primary: !chosen });
         break;
       case "interrupt":
@@ -1612,7 +1622,7 @@ document.addEventListener("pointerup", event => {
     if (!battleAction.open) openActionPopup("play", "choose-playable");
     return;
   }
-  advance(() => play(game, drag.uid, target));
+  advance(() => command("play", drag.uid, target));
 });
 
 document.addEventListener("click", event => {
@@ -1989,7 +1999,7 @@ function cardReveal(arena, step, side) {
   else if (definition.statusImmune) detail = "Auto Ward 1 · Blocks new statuses. Existing statuses remain.";
   else if (definition.effect?.cleanse) {
     const { amount, afterHeal } = definition.effect;
-    const bonus = afterHeal.kind === "ward" ? "Ward 2" : afterHeal.kind === "draw" ? "Draw 1" : "+1 ATK";
+    const bonus = afterHeal.kind === "ward" ? "Ward 2" : afterHeal.kind === "draw" ? "Draw 1" : "+"+afterHeal.amount+" ATK";
     detail = `Heal ${amount} · ${bonus} · Remove 1 random unprotected status.`;
   }
   else if (kind === "tokens") {
@@ -2009,6 +2019,35 @@ function cardReveal(arena, step, side) {
   return showFieldCue(arena, panel, detail.length > 56 ? 2150 : 1680);
 }
 
+function command(op,...args){
+  if(mode==="online"&&seat){room.send(op,args);return false}
+  return applyMove(game,op,args)
+}
+function systemNotice(){
+  const diag=game.diagnostics
+  if(!game.backup&&!diag)return
+  const backup=game.backup&&game.backup!==systemNotice.backup
+  if(!backup&&diag?.seq===systemNotice.seq)return
+  systemNotice.backup=game.backup;systemNotice.seq=diag?.seq
+  const panel=document.createElement("pre")
+  panel.className="ap-os"
+  panel.textContent="APOTHEOSIS ENGINE\n"+(backup?"ERROR 0x00000005\nACCESS DENIED\nBackup instance detected.\nRestoring from backup...\nSYSTEM RESTORED":diag.text)
+  document.body.append(panel);setTimeout(()=>panel.remove(),3100)
+}
+function pick(title,choices,action){
+ const dlg=document.createElement("dialog"),h=document.createElement("h3")
+ dlg.className="room-dialog";h.textContent=title;dlg.append(h)
+ const state=game
+ for(const c of choices){
+  const b=document.createElement("button");b.textContent=c.label
+  b.onclick=()=>{dlg.close();if(state===game&&isHuman())action(c.id)}
+  dlg.append(b)
+ }
+ dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal()
+}
+function confirmChoice(title,action){
+ pick(title,[{id:1,label:"Yes"},{id:0,label:"No"}],id=>{if(id)action();else render()})
+}
 function advance(change, recycleUid) {
   if (showingEffects) return;
   const before = actor(game);
@@ -2052,11 +2091,14 @@ function advance(change, recycleUid) {
   game.onBattleStep = captureStep;
   try {
     if (!change()) return;
-    passEmptyInterrupts(game);
+    if(mode!=="online")passEmptyInterrupts(game);
+    else if(!seat)room.broadcast(game)
+    systemNotice()
   } finally {
     delete game.battleEffects;
     delete game.onBattleStep;
   }
+  if(mode==="online"){input=emptyInput();closeActionPopup();render();return}
   if (inCommission()) saveRun();
   if (effects.length) captureStep("", null);
   popupTrigger = null;
@@ -2148,6 +2190,24 @@ function advance(change, recycleUid) {
 }
 
 function start(randomized = false) {
+  if(options.mode==="online"){
+    const cards=randomized?randomDuelDeck():getDeck(options.yours)?.cards
+    if(!validDeck(cards))return
+    room?.stop()
+    room=openRoom({cards,config:configs[0]},{
+      start(next,index){
+        seat=index;closeActionPopup()
+        if(!game||mode!=="online")activateDuel(next,"online",0)
+        else{game=next;input=emptyInput();render();systemNotice()}
+      },
+      exit:restartSetup,current:()=>game,
+      move(op,args){
+        if(!game||actor(game)!==1)return
+        try{ advance(()=>applyMove(game,op,args)) }catch{room.broadcast(game)}
+      }
+    })
+    return
+  }
   const duelDecks = randomized
     ? [randomDuelDeck(), randomDuelDeck()]
     : [getDeck(options.yours)?.cards, getDeck(options.rival)?.cards];
@@ -2159,6 +2219,7 @@ function start(randomized = false) {
 }
 
 function activateDuel(next, playerMode, clock) {
+  systemNotice.seq=systemNotice.backup=undefined
   unlockSound();
   view = "duel";
   game = next;
@@ -2177,6 +2238,7 @@ function activateDuel(next, playerMode, clock) {
 }
 
 function restartSetup() {
+  room?.stop();room=null;seat=0;mode="solo"
   closeActionPopup();
   game = null;
   cover = null;
@@ -2232,15 +2294,15 @@ function setBlock(uid) {
 function expireDecision() {
   if (!game || !isHuman() || cover !== null) return;
   switch (game.phase) {
-    case "mulligan": advance(() => mulligan(game, input.mulligan)); break;
-    case "attune": advance(() => attune(game, ELEMENTS.find((element) => !game.players[game.active].affinities.includes(element)) ?? "skip")); break;
+    case "mulligan": advance(() => command("mulligan", input.mulligan)); break;
+    case "attune": advance(() => command("attune", ELEMENTS.find((element) => !game.players[game.active].affinities.includes(element)) ?? "skip")); break;
     case "deploy":
-    case "post-deploy": advance(() => lockDeployment(game)); break;
-    case "attack": advance(() => lockAttacks(game, input.attackers)); break;
-    case "block": advance(() => lockBlocks(game, input.blocks)); break;
-    case "interrupt": advance(() => passInterrupt(game, "Time expired")); break;
-    case "sound-depths": advance(() => chooseDepthCard(game, depthChoices(game)[0]?.uid ?? 0)); break;
-    case "thaw": advance(() => resolveThaw(game, thawTargets(game)[0])); break;
+    case "post-deploy": advance(() => command("lockDeployment")); break;
+    case "attack": advance(() => command("lockAttacks", input.attackers)); break;
+    case "block": advance(() => command("lockBlocks", input.blocks)); break;
+    case "interrupt": advance(() => command("passInterrupt", "Time expired")); break;
+    case "sound-depths": advance(() => command("chooseDepthCard", depthChoices(game)[0]?.uid ?? 0)); break;
+    case "thaw": advance(() => command("resolveThaw", thawTargets(game)[0])); break;
   }
 }
 
@@ -2420,7 +2482,7 @@ document.addEventListener("click", (event) => {
       if(!game||!isHuman()||cover!==null||deadline!==null&&Date.now()>=deadline)return;
       const [id,target]=value.split(":");
       if(duelMenu.open) duelMenu.close();
-      advance(()=>useFacility(game,id,target));return;
+      advance(()=>command("useFacility",id,target));return;
     }
     case "scroll-hand": {
       const rail = app.querySelector(".hand-scroll");
@@ -2441,7 +2503,12 @@ document.addEventListener("click", (event) => {
     return;
   }
   switch (action) {
-    case "mana-action": advance(() => useManaAction(game, uid)); break;
+    case "resolve-choice":{
+      const req=game.requests?.[0]
+      pick(req?.title||"Time Magic",req?.choices||abilities(game),id=>advance(()=>command("decide",id)))
+      break
+    }
+    case "mana-action": advance(() => command("useManaAction", uid)); break;
     case "choose-card":
       if (target.classList.contains("inspect-only")) target.closest(".hand-entry").querySelector(".card-info-button").click();
       else selectHandCard(uid);
@@ -2470,12 +2537,12 @@ document.addEventListener("click", (event) => {
     case "card-mode": {
       if (!selectedPlay()?.modes?.some(({ id, targets }) => id === value && targets.length)) break;
       input.cardMode = value;
-      input.target = null;
+      input.target = selectedPlay()?.targets.includes("")?"":null;
       render();
       break;
     }
     case "target":
-      if (game.phase === "thaw") advance(() => resolveThaw(game, value));
+      if (game.phase === "thaw") advance(() => command("resolveThaw", value));
       else {
         choosePlayTarget(value);
         const chosen = selectedPlay();
@@ -2493,20 +2560,32 @@ document.addEventListener("click", (event) => {
       render();
       break;
     }
-    case "cast": advance(() => play(game, input.card, input.target, input.sacrifices, input.returns,
+    case "cast": advance(() => command("play", input.card, input.target, input.sacrifices, input.returns,
       value === "delete" ? input.deletions : [], input.cardMode)); break;
-    case "choose-depth-card": advance(() => chooseDepthCard(game, uid)); break;
-    case "recycle": advance(() => recycle(game, uid), uid); break;
-    case "mulligan": advance(() => mulligan(game, input.mulligan)); break;
-    case "attune": advance(() => attune(game, value)); break;
-    case "deploy": advance(() => lockDeployment(game)); break;
-    case "pass": advance(() => passInterrupt(game)); break;
+    case "choose-depth-card": advance(() => command("chooseDepthCard", uid)); break;
+    case "recycle": advance(() => command("recycle", uid), uid); break;
+    case "mulligan": advance(() => command("mulligan", input.mulligan)); break;
+    case "attune":{
+      const act=()=>advance(()=>command("attune",value))
+      if(value==="skip")act()
+      else{
+        target.classList.add("attuned")
+        confirmChoice(value==="mana"?"Do you want to advance your Mana capacity?":value==="recover"?"Recover 1 Mana Capacity?":"Do you want to attune to "+value+"?",act)
+      }break
+    }
+    case "deploy": advance(() => command("lockDeployment")); break;
+    case "pass": advance(() => command("passInterrupt")); break;
     case "attack-unit":
       input.preview = uid;
       input.attackers = toggle(input.attackers, uid);
       render();
       break;
-    case "attacks": advance(() => lockAttacks(game, input.attackers)); break;
+    case "attacks":{
+    const act=()=>advance(()=>command("lockAttacks",input.attackers))
+    if(!input.attackers.length&&eligibleAttackers(game).length)confirmChoice("Skip Attack with ready Units?",act)
+    else act()
+    break
+    }
     case "lane":
       if (game.phase === "block" && !input.blocksConfirmed && blockableAttackers(game).some((unit) => unit.uid === uid)) {
         input.preview = uid;
@@ -2519,7 +2598,7 @@ document.addEventListener("click", (event) => {
       setBlock(uid);
       render();
       break;
-    case "blocks": if (input.blocksConfirmed) advance(() => lockBlocks(game, input.blocks)); break;
+    case "blocks": if (input.blocksConfirmed) advance(() => command("lockBlocks", input.blocks)); break;
   }
 });
 

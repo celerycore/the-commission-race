@@ -1,3 +1,4 @@
+import {install} from "./community.mjs";
 // Variants share a character ID, never a catalog ID or copy limit.
 const characterNames = Object.freeze({
   aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",
@@ -633,21 +634,8 @@ const tokens = [
   unit("shade", "Shade", "Dark", 0, 1, 1, "Undead", restlessRule,
     { art: "./art/shade.webp", restless: true, token: true }),
 ];
-const registry = new Map([...cards, ...commissionCards, ...tokens].map((card) => [card.id, card]));
-// Keep searchable card text and every printed requirement in sync with deployment flags.
-for (const definition of registry.values()) {
-  if (!definition.requiresAttunement && !definition.requiresDefeat) continue;
-  const elements = definition.elements ?? [definition.element];
-  definition.requirements = [
-    ...(definition.requiresAttunement ? [`Requires ${elements.join(" and ")} Attunement`] : []),
-    ...(definition.requiresDefeat ? ["Requires a Unit to have been Defeated this turn."] : []),
-  ];
-  definition.rule = [...definition.requirements, definition.rule].filter(Boolean).join("\n");
-}
-const card = (id) => registry.get(id);
-const copyLimit = (id) => card(id)?.unique ? 1 : MAX_COPIES;
-const expand = (counts) => counts.flatMap(([id, count]) => Array(count).fill(id));
 
+const expand = (counts) => counts.flatMap(([id, count]) => Array(count).fill(id));
 const presets = [
   {id:"barrier-elves",name:"Barrier Elf Delegation",role:"Earth / Wind / Light control",plan:"Open with Gloamroot Wardkeeper or Wind Scout; recruit a key Unit with Elu. Attune Earth, Wind and Light. Spellblade holds the line, Archer disrupts rival Units and Workshop, and Radiant Blinds attackers. Follow Blind with Photonic Lance; use Wind Walk to open a finishing lane.",cards:expand([["spellblade-barrier-elf",2],["archer-barrier-elf",2],["radiant-barrier-elf",2],["elu-guild-assistant",1],["gloamroot-wardkeeper",1],["gloamroot-wind-scout",2],["stone-bullet",1],["earth-wall",1],["stone-skin",1],["wind-arrow",1],["wind-wall",1],["gale-volley",1],["wind-walk",1],["flash",1],["radiant-barrier",1],["blinding-radiance",1],["photonic-lance",1]])},
   {
@@ -731,4 +719,19 @@ const presets = [
 ];
 
 
+install(cards,presets);
+const registry=new Map([...cards,...commissionCards,...tokens].map(c=>[c.id,c]));
+registry.set("vending",{id:"vending",name:"Vending Machine",type:"Unit",subtype:"Construct",identities:["Construct"],element:ELEMENTLESS,cost:0,hp:3,attack:0,cannotAttack:true,rule:"🪵 Transformed. Cannot attack or block."})
+// Keep searchable card text and every printed requirement in sync with deployment flags.
+for (const definition of registry.values()) {
+  if (!definition.requiresAttunement && !definition.requiresDefeat) continue;
+  const elements = definition.elements ?? [definition.element];
+  definition.requirements = [
+    ...(definition.requiresAttunement ? [`Requires ${elements.join(" and ")} Attunement`] : []),
+    ...(definition.requiresDefeat ? ["Requires a Unit to have been Defeated this turn."] : []),
+  ];
+  definition.rule = [...definition.requirements, definition.rule].filter(Boolean).join("\n");
+}
+const card = (id) => registry.get(id);
+const copyLimit = (id) => card(id)?.unique ? 1 : MAX_COPIES;
 export { tokens, ELEMENTS, ELEMENTLESS, CARD_TYPES, DECK_SIZE, MAX_COPIES, START_HP, MAX_MANA, MANA_BOOST, MAX_MANA_BOOSTS, FIELD_LIMIT, cards, commissionCards, card, copyLimit, presets };

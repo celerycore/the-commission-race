@@ -301,3 +301,14 @@ body:has(#app > :is(.lab,.gallery-page,.gc,.duel-lobby)) dialog :is(form button,
   .setup-grid select:focus {outline:2px solid #ffeac0}
 }
 .sound-dock {display:contents}
+
+.room-dialog{max-width:min(90vw,28rem);max-height:85dvh;background:#201931;color:#f6ecd8;border:1px solid #c7a371;border-radius:16px;padding:1.35rem;overflow:auto}
+.room-dialog::backdrop{background:#090919c9}
+.room-dialog button,.room-dialog input{min-height:44px;max-width:100%;margin:5px 3px;padding:8px 12px;white-space:normal}
+.room-dialog #room-code{letter-spacing:.15em;text-transform:uppercase;width:11em}
+.affinity-state:not(.attuned){filter:grayscale(1)}
+.glitch-frame{box-shadow:inset 0 0 0 1px cyan;animation:ap-glitch 5s infinite}
+.glitch-frame:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 3px,#00eeee24 3px 4px);pointer-events:none}
+.ap-os{position:fixed;left:50%;top:28%;transform:translateX(-50%);z-index:99999;max-width:94vw;white-space:pre-wrap;pointer-events:none;background:#04141bed;color:#86ffff;border:1px solid;padding:14px;font:14px/1.55 monospace}
+@keyframes ap-glitch{0%,86%,91%,100%{filter:none}87%,90%{filter:drop-shadow(3px 0 cyan) drop-shadow(-2px 0 magenta);translate:2px 0}}
+@media(prefers-reduced-motion:reduce){.glitch-frame{animation:none}}

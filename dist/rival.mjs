@@ -1,5 +1,6 @@
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=1.5.40";
-import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=1.5.40";
+import {decide,abilities} from "./game.mjs?v=alpha1";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=alpha1";
+import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=alpha1";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -306,6 +307,7 @@ function rateEffect(game, side, option, key, returns = []) {
     }
     case "draw": return mine.deck.length < amount ? 0 : mine.hand.length < 4 ? 4.3 : 2.1;
     case "attune": {
+      
       const extraAffinity = key ? 1 + affinityValue(mine, key.slice(1), mine.mana - option.cost) / 4 : 0;
       const allAttuned = mine.affinities.length + Number(Boolean(key)) === ELEMENTS.length;
       const slimes = allAttuned && option.definition.allAffinitySlimeAttack
@@ -656,6 +658,8 @@ function attackIds(game) {
 }
 
 function rivalStep(game) {
+  if(game.requests?.length)return decide(game,game.requests[0].choices[0].id)
+  if(isDeploymentPhase(game.phase)){const use=abilities(game).find(a=>a.k==="release"||a.k==="wake"||a.k==="halt"&&!game.players[game.active].board.includes(a.t));if(use)return decide(game,use.id)}
   const side = actor(game);
   if (side === null) return false;
   const player = game.players[side];
@@ -666,6 +670,7 @@ function rivalStep(game) {
         return definition.type !== "Unit" || definition.cost >= 4;
       }).map((entry) => entry.uid));
     case "attune": {
+      if(player.loss)return attune(game,"recover")
       const choices = missingAffinities(player);
       choices.sort((a, b) => affinityValue(player, b) - affinityValue(player, a));
       const boost = manaBoostAmount(player);

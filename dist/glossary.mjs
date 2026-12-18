@@ -1,8 +1,9 @@
-import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=1.5.40";
+import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=alpha1";
 
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
 const mechanics = [
+  ["Haste","⏩ Removes New. Only Haste Units can block this Unit. Existing blocks remain."],["Slow","🐌 Blocks only Slow attackers. Deals damage late. Quickstrike restores normal timing."],["Stasis","⏸️ Cannot attack, block or activate abilities except to remove Stasis. Replaces Haste or Slow."],["Mocking","🃏 Must block if able. Ignores 🚫 Cannot Block."],["Transformed","🪵 Reverts on leaving the field or at expiry."],["Glitchy","Roll after each pre-combat Deployment, before Interrupts. Higher turn, hand and field counts and lower Life and Deck counts increase severity."],
   ["Remove a status", "Clear one eligible status from the Unit. Protected statuses stay in place. If no status qualifies, the other effects still resolve."],
   ["Recover from discard", "Move the indicated card from discard to hand. For the most recent card, take the last matching card added to discard."],
   ["Look at cards", "Inspect the indicated cards privately. Take only what the effect allows and follow its instructions for the remaining cards. Looking does not trigger Fatigue."],
