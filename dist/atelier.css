@@ -304,7 +304,6 @@ body:has(.sunset) {background:radial-gradient(ellipse,#523641,#160f19 82%);min-h
 }
 #app .sunset .decision-controls [data-action=blocks]:disabled {display:none}
 #app .sunset .decision-controls [data-value=mana]:has(+[data-value=skip]) {left:23%;width:41%}
-#app .sunset[data-phase=attune]:has([data-value=skip]) .affinity-rail {display:none}
 #app .sunset .decision-controls [data-value=skip] {font-size:calc(2.8 * var(--u))}
 #app .sunset .clock {position:absolute;left:45%;top:14%;z-index:4;color:white;font-size:calc(3 * var(--u));padding:0 .35em}
 #app .sunset[data-phase=sound-depths] .decision-controls {
@@ -333,28 +332,37 @@ body:has(.sunset) {background:radial-gradient(ellipse,#523641,#160f19 82%);min-h
 #app .sunset .mana-actions button[data-action="facility-use"] {background:linear-gradient(#276aa2,#0b2454);border-color:#a1efff}
 #app .sunset .mana-panel .temporary {bottom:auto;top:72%;width:max-content;min-width:110%;padding-inline:.2em}
 #app .sunset .temporary {top:76%;height:auto;text-align:center}
-#app .sunset .affinity-rail {pointer-events:none}
-#app .sunset[data-phase=attune][data-priority=self] .affinity-rail:has(button:enabled) {
-  top:65.15%;left:20%;width:46%;height:9%;display:grid;grid-template-columns:repeat(4,1fr);
-  grid-template-rows:repeat(2,1fr);pointer-events:auto;z-index:7;
-  background:linear-gradient(#302339,#100f21);border:1px solid #ebbe6b;border-radius:calc(2 * var(--u));
+#app .sunset .affinity-rail {
+  left:21.6%;width:44.6%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));
+  pointer-events:none;
 }
-#app .sunset .affinity-rail button.affinity-state {
+#app .sunset[data-phase=attune][data-priority=self] .affinity-rail {
+  pointer-events:auto;top:66.6%;height:6.3%;z-index:7;
+}
+#app .sunset .affinity-rail .affinity-state {
   width:100%;height:100%;aspect-ratio:auto;min-height:0;min-width:0;padding:0;
-  background:none;border:0;box-shadow:none;opacity:1;
+  background:none;border:0;box-shadow:none;opacity:1;touch-action:manipulation;
 }
-#app .sunset .affinity-rail button.affinity-state .mark {
-  height:calc(7.7 * var(--u));width:calc(7 * var(--u));
+#app .sunset .affinity-rail .affinity-state .mark {
+  width:100%;height:auto;aspect-ratio:.89;
 }
-#app .sunset .affinity-rail button.affinity-state:not(.attuned) {
-  filter:grayscale(1);--gem:#818899;
+#app .sunset .affinity-rail .affinity-state:not(.attuned) {filter:none;opacity:1}
+#app .sunset .affinity-rail .affinity-state:not(.attuned) .mark {filter:grayscale(1);opacity:.78}
+#app .sunset .affinity-rail button:is(:focus-visible,:enabled:hover) {
+  outline:2px solid #ffe39c;outline-offset:-2px;
 }
-#app .sunset button.affinity-state:not(.attuned) .element-icon {background:#303746}
-#app .sunset button.affinity-state:not(.attuned) .element-icon:before {filter:brightness(1.5)}
-#app .sunset .affinity-rail button.affinity-state:is(:focus-visible,:enabled:hover) {
-  outline:2px solid #ffe39c;outline-offset:-2px;filter:none;
+#app .sunset .affinity-rail .break-symbol {
+  position:absolute;inset:0;display:grid;place-items:center;
+  font:calc(4.7 * var(--u))/1 system-ui;pointer-events:none;
 }
-#app .sunset button.affinity-state .attuned-check {bottom:0;right:4%;font-size:calc(3 * var(--u))}
+#app .sunset .affinity-rail .attuned-check {bottom:0;right:0;font-size:calc(2.6 * var(--u))}
+/* Keep secondary actions above the elements when several choices are available. */
+#app .sunset[data-phase=attune] .decision-controls button[data-value=recover],
+#app .sunset[data-phase=attune] .decision-controls button[data-value=mana]:has(+[data-value=skip]) {
+  top:62%;height:4.4%;left:22%;width:22%;padding:0;background:#223451;border:1px solid #c7a371;
+  font-size:calc(2.7 * var(--u));
+}
+#app .sunset[data-phase=attune] .decision-controls button[data-value=mana]:has(+[data-value=skip]) {left:44%}
 
 #app .sunset .affinity-state {
   position:relative;display:grid;place-items:center;flex:none;
