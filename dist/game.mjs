@@ -2126,40 +2126,47 @@ function finishGlitch(g,start){
  const s=g.active,p=g.players[s],pick=a=>a[Math.floor(g.random()*a.length)]
  for(const u of [...p.board].filter(u=>u.glitch&&u.uid>start).sort((a,b)=>a.uid-b.uid)){
   if(!p.board.includes(u))continue
-  const tiers=[[],[],[],[]],add=(i,label,fn)=>tiers[i].push({label,fn})
+  const tiers=[[],[],[],[]],add=(i,label,result,fn)=>tiers[i].push({label,result,fn})
   const remove=(q,hand)=>{
    if(hand){
     const e=q.hand.splice(Math.floor(g.random()*q.hand.length),1)[0]
     if(e.id==="apotheosis")restore(g,q,e)
    }else moveUnitsOffField(g,[{side:g.players.indexOf(q),unit:pick(q.board),label:"Deleted"}],card("apotheosis"))
   }
-  add(0,"SYSTEM OVERCLOCK",()=>allUnits(g).forEach(x=>x.boost++))
-  add(2,"SAFE MODE",()=>{u.hp=1;u.boost=0;u.blank=true;u.glitch=false})
+  add(0,"SYSTEM OVERCLOCK",`All Units gain +1 ATK.`,()=>allUnits(g).forEach(x=>x.boost++))
+  add(2,"SAFE MODE",`Apotheosis resets to base 1/1 and loses Glitchy and its backup.`,()=>{u.hp=1;u.boost=0;u.blank=true;u.glitch=false})
   g.players.forEach((q,i)=>{
-   if(q.deck.length)add(0,"DATA REPLICATION",()=>draw(g,i,1))
+   const who=q.name, rival=g.players[1-i].name
+   if(q.deck.length)add(0,"DATA REPLICATION",`${who} draws 1 card.`,()=>draw(g,i,1))
    if(q.hand.length){
-    add(0,"MEMORY SCAN",()=>log(g,q.name+" reveals "+q.hand.map(e=>card(e.id).name).join(", ")))
-    add(1,"CACHE PURGE",()=>pickDrop(g,i,i))
-    add(1,"MEMORY LEAK",()=>q.discard.push(q.hand.splice(Math.floor(g.random()*q.hand.length),1)[0]))
-    add(2,"UNAUTHORIZED ACCESS",()=>pickDrop(g,i,1-i))
-    add(3,"FILE CORRUPTED",()=>remove(q,true))
+    add(0,"MEMORY SCAN",`${who} reveals their hand. See the battle log.`,()=>log(g,q.name+" reveals "+q.hand.map(e=>card(e.id).name).join(", ")))
+    add(1,"CACHE PURGE",`${who} chooses 1 card from their hand to Drop.`,()=>pickDrop(g,i,i))
+    add(1,"MEMORY LEAK",`${who} drops 1 card at random.`,()=>q.discard.push(q.hand.splice(Math.floor(g.random()*q.hand.length),1)[0]))
+    add(2,"UNAUTHORIZED ACCESS",`${rival} chooses 1 card for ${who} to Drop.`,()=>pickDrop(g,i,1-i))
+    add(3,"FILE CORRUPTED",`Delete 1 random card from ${who}’s hand.`,()=>remove(q,true))
    }
    if(q.discard.length){
-    add(0,"DISK RECOVERY",()=>q.deck.push(q.discard.pop()))
-    add(1,"BACKUP RESTORED",()=>q.hand.push(q.discard.pop()))
+    add(0,"DISK RECOVERY",`${who} moves the top card of their Discard to the bottom of their Deck.`,()=>q.deck.push(q.discard.pop()))
+    add(1,"BACKUP RESTORED",`${who} returns the top card of their Discard to hand.`,()=>q.hand.push(q.discard.pop()))
     const e=q.discard.find(e=>card(e.id).type==="Unit"&&!card(e.id).enter&&!card(e.id).modes)
-    if(e&&q.board.length<FIELD_LIMIT)add(2,"PROCESS RESTORED",()=>summon(g,i,q.discard.splice(q.discard.indexOf(e),1)[0]))
+    if(e&&q.board.length<FIELD_LIMIT)add(2,"PROCESS RESTORED",`${who} returns ${card(e.id).name} from Discard to the field.`,()=>summon(g,i,q.discard.splice(q.discard.indexOf(e),1)[0]))
    }
-   if(q.board.length)add(3,"PROCESS TERMINATED",()=>remove(q,false))
+   if(q.board.length)add(3,"PROCESS TERMINATED",`Delete 1 random Unit from ${who}’s field.`,()=>remove(q,false))
   })
-  for(const key of ["hand","board"])if(g.players.every(q=>q[key].length))add(3,"CRITICAL SYSTEM FAILURE",()=>g.players.forEach(q=>remove(q,key==="hand")))
+  for(const key of ["hand","board"])if(g.players.every(q=>q[key].length))add(3,"CRITICAL SYSTEM FAILURE",key==="hand"?"Delete 1 random card from each player’s hand.":"Delete 1 random Unit from each player’s field.",()=>g.players.forEach(q=>remove(q,key==="hand")))
   const roll=g.random()*100,weights=glitchOdds(g)
   let tier=0,sum=weights[0]
   while(tier<3&&roll>=sum)sum+=weights[++tier]
   while(!tiers[tier].length)tier--
   const task=pick(tiers[tier]),diag=["Decks","Hands","Units","Life"].map((k,i)=>k+" "+g.players.reduce((a,b)=>a+[b.deck.length,b.hand.length,b.board.length,b.hp][i],0)).join(" · ")
-  g.diagnostics={seq:(g.diagnostics?.seq||0)+1,text:"Turn "+g.turn+" · "+diag+"\nRoll "+roll.toFixed(2)+" · "+task.label}
-  log(g,g.diagnostics.text);task.fn()
+  const seq=(g.diagnostics?.seq||0)+1
+  const text="Turn "+g.turn+" · "+diag+"\nRoll "+roll.toFixed(2)+" · "+task.label
+  const event={seq,text,label:task.label,result:task.result,tier,uid:u.uid}
+  // Preserve consecutive rolls for a single render, including room snapshots.
+  const events=g.diagnostics?.turn===g.turn ? g.diagnostics.events.slice(-11) : []
+  g.diagnostics={seq,text,turn:g.turn,events:[...events,event]}
+  log(g,text+"\n"+task.result)
+  task.fn()
   if(checkWin(g))return
   if(g.requests?.length){g.requests[0].resumeGlitch=u.uid;return}
  }
