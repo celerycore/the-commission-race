@@ -26,7 +26,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.click('[data-action=mulligan]:enabled')
         page.click('[data-action=attune][data-value=mana]')
         page.get_by_role("button", name="Yes", exact=True).click()
-        page.wait_for_selector('[data-action=deploy]')
+        page.wait_for_selector('#app:not([inert]) [data-action=deploy]')
+        page.wait_for_selector('dialog[open]',state='detached')
+        page.evaluate('document.fonts.ready.then(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))))')
         session = page.context.new_cdp_session(page)
 
         def center(selector):
@@ -36,6 +38,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         def drag(destination, name="Flicker Blade"):
             x, y = center(f'.hand-card[aria-label^="{name}"]')
             end_x, end_y = center(destination)
+            assert not errors, errors
+            hit = page.evaluate('([x,y])=>document.elementFromPoint(x,y)?.closest(".hand-card")?.ariaLabel',[x,y])
+            assert hit and hit.startswith(name), (hit,x,y,errors)
             if touch:
                 def send(kind, points):
                     session.send('Input.dispatchTouchEvent', dict(type=kind, touchPoints=points))
@@ -46,10 +51,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
                 page.mouse.move(x, y)
                 page.mouse.down()
                 page.mouse.move(end_x, end_y, steps=6)
+            assert not errors, errors
             page.wait_for_selector('.drag-ghost')
             if destination == '.viewer-side .battlefield':
                 page.wait_for_selector('.landing .card-art')
                 assert page.locator('.aim-line.locked').count() == 1
+            assert not errors, errors
+            hit = page.evaluate('([x,y])=>document.elementFromPoint(x,y)?.closest(".hand-card")?.ariaLabel',[x,y])
+            assert hit and hit.startswith(name), (hit,x,y,errors)
             if touch:
                 send('touchEnd', [])
             else:
@@ -82,7 +91,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.click('[data-action=mulligan]:enabled')
         page.click('[data-action=attune][data-value=Wind]')
         page.get_by_role("button", name="Yes", exact=True).click()
-        page.wait_for_selector('[data-action=deploy]')
+        page.wait_for_selector('#app:not([inert]) [data-action=deploy]')
+        page.wait_for_selector('dialog[open]',state='detached')
+        page.evaluate('document.fonts.ready.then(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))))')
         drag('.viewer-side .workshop', 'Wind Arrow')
         assert page.locator('.hand-card').count() == 5
         drag('.rival-side .workshop', 'Wind Arrow')
