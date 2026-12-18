@@ -67,7 +67,7 @@ export function install(cards,presets){
  patch("falkirk-gale-dancer",{attack:2,enter:action("gale"),rule:"On Deploy, if Wind Attuned, gain Haste this turn."})
  patch("slipstream",{rule:"Give an ally +1 ATK or Haste this turn.",modes:[{id:"atk",label:"+1 ATK",effect:{kind:"boost",amount:1,target:"allyUnit"}},{id:"speed",label:"Haste",effect:action("haste","allyUnit")}]})
  patch("gloamroot-wind-scout",{hp:1,rule:"On Deploy, give an ally or your Workshop Ward 1, or another ally Haste this turn.",modes:[{id:"ward",label:"Ward 1",effect:{kind:"ward",amount:1,target:"ally"}},{id:"speed",label:"Haste",effect:action("haste","allyUnit")}]})
- cards.push(...additions)
+ cards.push(...additions.map(definition=>({...definition})))
  for(const [id,name,plan,list] of [
  ["pure-dark","Pure Dark","Attune Dark, sacrifice and recover.","bellgrave-raven* death-knight* eclipse-knight* midnight-elixir* chitose-ishioka stray weasel evelyne gart offering* recall void fractured* swamp*"],
  ["ebb-flow","Shizuku’s Ebb and Flow","Soak rival Units and redirect time.","sprite jelly* chrono* siren still* shizuku lookout sasha-navarro aqua-arrow ripple-shot mist-veil tidal-bind aqua-shield water-ball current flowing* breakwater"],

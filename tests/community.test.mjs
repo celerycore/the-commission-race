@@ -54,3 +54,10 @@ test("skip ends turn and recovery costs no boost",()=>{
  lockDeployment(g);passEmptyInterrupts(g);lockAttacks(g,[]);passEmptyInterrupts(g)
  assert.equal(actor(g),1);assert.ok(attune(g,"recover"));assert.equal(g.players[1].manaBoosts,0)
 })
+test("independent catalog imports print each deployment requirement once",async()=>{
+ const other=await import("../dist/cards.mjs?v=gallery-check")
+ for(const get of [card,other.card])for(const id of ["stray","swamp"]){
+   const c=get(id)
+   assert.equal(c.rule.split("\n").filter(line=>c.requirements.includes(line)).length,1)
+ }
+})
