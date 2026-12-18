@@ -14,7 +14,7 @@ import { rivalStep } from "./rival.mjs?v=ap1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=alpha1";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=ap1";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=time1";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=impact1";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -2275,7 +2275,7 @@ function advance(change, recycleUid) {
     const cue = event.sound === "result" && mode === "solo" && game.winner !== null
       ? game.winner === 0 ? "victory" : "defeat"
       : event.sound;
-    if (cue !== "impact" || !steps.some(step => step.effects.some(e => e.aeluneCutIn))) playSound(cue);
+    if (cue !== "impact" || !steps.some(step => step.effects.some(e => e.aeluneCutIn || e.strike))) playSound(cue);
     break;
   }
   const after = actor(game);
