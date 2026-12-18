@@ -23,7 +23,7 @@ const MAX_MANA_BOOSTS = 4;
 const FIELD_LIMIT = 6;
 
 // Display metadata only. Never infer ancestry from a job, name or portrait.
-export const unitTypes = ["Human", "Elf", "Demon", "Slime", "Beastkin", "Undead", "Homunculus", "Construct", "Bird"];
+export const unitTypes = ["Human", "Elf", "Demon", "Slime", "Beastkin", "Undead", "Homunculus", "Construct", "Bird", "Beast", "Spirit", "Siren"];
 const unitIdentities = new Map([
   ["rosewood-elf", ["Elf"]],
   ["elysra", ["Human"]],

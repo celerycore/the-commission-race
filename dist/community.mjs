@@ -5,7 +5,7 @@ function add(id,name,cost,type,rule,kind,target,traits={}){
  const [category,subtype]=type.split(":"),unit=category.includes("/")
  const [attack,hp]=category.split("/").map(Number)
  const d={id,name,cost,element,type:unit?"Unit":category.replace("Interrupt ",""),subtype,interrupt:category.startsWith("Interrupt"),rule,...traits}
- if(unit) Object.assign(d,{attack,hp,identities:[subtype]})
+ if(unit) Object.assign(d,{attack,hp,identities:[["Mage","Mage / Archer","Miner","Chronomancer"].includes(subtype)?"Human":subtype]})
  if(Array.isArray(kind)){
  d.modes=kind.map(([label,k,t])=>({id:k,label,effect:action(k,t)}))
  d.rule+=" Choose one. "+kind.map(([l])=>l+".").join(" ")+(d.type==="Item"?" Then Drop this Item.":"")

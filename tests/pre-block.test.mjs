@@ -56,12 +56,13 @@ test("declaring attackers commits them before defender priority in both modes an
   }
 });
 
-test("skipping the attack still jumps straight to Post-Attack Deployment", () => {
+test("skipping the attack opens the final Interrupt and ends the turn", () => {
   const g = duel();
   give(g, 1, "earth-wall");
   assert.ok(lockAttacks(g, []));
-  assert.equal(g.window, null);
-  assert.equal(g.phase, "post-deploy");
+  assert.equal(g.window.lane, "post-deployment");
+  assert.ok(passInterrupt(g));
+  assert.equal(g.active,1);
 });
 
 test("a new Rampart can block and each player has a fresh Interrupt in Clash", () => {

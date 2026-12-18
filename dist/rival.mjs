@@ -551,7 +551,7 @@ function forecastCombat(trial, side) {
   if (trial.phase === "block") return forecastClash(trial, side);
   if (trial.phase !== "attack") return null;
   lockAttacks(trial, attackIds(trial));
-  if (trial.phase !== "interrupt") return null;
+  if (trial.phase !== "interrupt" || trial.window.lane === "post-deployment") return null;
   const early = forecastWindow(trial, side);
   // Try both windows in sequence on a separate board. This spends each
   // source once, expires Usable Mana and rechecks targets after blocks.
@@ -599,7 +599,7 @@ function combatReserve(game, side) {
 
 // Fragile attackers can threaten a much larger trade next turn.
 function fragileStriker(game, unit) {
-  return game.commission && unit.hp + unit.ward === 1 && power(unit, game) >= 3;
+  return game.commission && unit.hp + unit.ward === 1 && (power(unit, game) >= 3 || unit.id === "falkirk-gale-dancer");
 }
 
 function buildBlocks(game) {

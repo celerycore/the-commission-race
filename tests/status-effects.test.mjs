@@ -318,7 +318,7 @@ test("Fire and Burn show a thaw before any trigger, and stay silent under Absolu
   }
 });
 
-test("Metarikor Units 138–141 have only base stats and no abilities", () => {
+test("Metarikor Units 138–141 preserve numbering and only Gale Dancer has an ability", () => {
   for (const [number, id, element, cost] of [
     [138, "falkirk-gale-dancer", "Wind", 2],
     [139, "astraeum-spark-adept", "Lightning", 2],
@@ -327,6 +327,7 @@ test("Metarikor Units 138–141 have only base stats and no abilities", () => {
   ]) {
     const { name, subtype, identities, art, flavor, ...stats } = card(id);
     assert.equal(catalogEntry(id).number, number);
+    if(number===138){assert.deepEqual([stats.attack,stats.hp,stats.enter.kind],[2,1,"gale"]);continue}
     assert.deepEqual(stats, { id, element, cost, attack: cost + 1, hp: 1, type: "Unit", rule: "" });
   }
 });

@@ -64,7 +64,7 @@ const mechanics = [
   ["On Hit", "An effect that triggers when this Unit deals at least 1 damage with an attack after Ward absorbs damage."],
   ["On Hit Workshop", "An On Hit effect that triggers only when the Unit deals damage to the opposing Workshop with an attack."],
   ["Pass", "An opening pass at End Deploy, Pre-Block or End Turn immediately advances play. In Clash, the attacker’s opening pass gives the defender priority. Passing with a card pending resolves the queue, newest first. The game passes automatically if you have no legal Interrupt or mana action."],
-  ["Post-Attack Deployment", "The second Deployment phase, after combat damage or a skipped attack. Use your remaining mana to deploy Units, Tactics, and Items."],
+  ["Post-Attack Deployment", "The second Deployment phase, only if you declared an attacker. Skipping goes directly to the final Interrupt. Use your remaining mana to deploy Units, Tactics, and Items."],
   ["Post-Attack Interrupt", "At End Turn, the non-active player may queue an Interrupt. If they do, the active player may answer once. An opening pass ends the turn immediately."],
   ["Pre-Block Interrupt", "After attackers are declared, the defender may queue an Interrupt or pass straight to blocker assignment. If the defender queues an Interrupt, the attacker may answer once. A ready Unit entering now can block. If no attackers remain, go straight to Post-Attack Deployment."],
   ["Potion", "An Item that applies its listed effect and then goes to discard. A Potion with Interrupt can also be queued in an Interrupt window."],

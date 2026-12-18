@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {card,copyLimit,presets,MAX_COPIES,ELEMENTLESS} from "../dist/cards.mjs";
 import {catalogEntry} from "../dist/card-catalog.mjs";
 import {newGame,play,playable,passInterrupt,rollArtwork,unitKey,workshopKey} from "../dist/game.mjs";
-const specs=[["golden",3,3,2,0,0],["verdant",3,2,0,1,0],["crimson",2,2,0,0,1]];
+const specs=[["golden",3,3,2,0,0],["verdant",3,2,0,1,0],["crimson",3,2,0,0,2]];
 for(const [name,cost,heal,ward,draw,boost] of specs){
   const id=name+"-recovery-potion";
   test(id+" is a collectible colorless consumable with a one-percent art roll",()=>{

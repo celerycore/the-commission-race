@@ -53,7 +53,7 @@ test("reserves Lightning Punch through Deployment and Pre-Block, then hits the a
 test("waits for actual assignments to use Slipstream for lethal on the open lane", () => {
   const g = duel(["slipstream","sentry"],1);
   const a = unit(g,1,"duelist"), b = unit(g,1,"runner"), guard = unit(g,0,"sentry");
-  g.players[0].hp = 3;
+  g.players[0].hp = 2;
   runUntil(g,"block");
   assert.deepEqual(ids(g),["slipstream","sentry"]);
   assert.ok(lockBlocks(g,[{attack:a.uid,block:guard.uid}]));
