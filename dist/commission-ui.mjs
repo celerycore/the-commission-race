@@ -41,7 +41,7 @@ export function commissionScreens({ button, mark, cardArt }) {
       return `<li class="${done ? "done" : ""}" ${current ? 'aria-current="step"' : ""}>
         <b>${done ? "✓" : i === stages(run) - 1 ? "♛" : i + 1}</b>
         <span>${i === stages(run) - 1 ? "Final" : `Duel ${i + 1}`}</span>
-        <small>${deckLimit(i + 1)} max</small></li>`;
+        <small>${capacity(run,i + 1)} max</small></li>`;
     }).join("")}</ol>`;
   }
 
