@@ -15,8 +15,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
     page.add_init_script("Math.random = () => 0.999999")
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.select_option("#yours", "rush")
+    page.select_option("[data-setting=first]", "0")
     page.tap("[data-action=start]")
     page.wait_for_selector(".hand-card")
+    page.wait_for_selector("[data-action=mulligan]")
+    page.evaluate("Promise.all([...document.querySelectorAll('.hand-entry')].flatMap(el=>el.getAnimations().map(a=>a.finished)))")
     for grid in page.locator(".slot-grid").all():
         positions = grid.locator(":scope > *").evaluate_all("els=>els.map(e=>[e.offsetLeft,e.offsetTop])")
         assert len(positions) == 6
