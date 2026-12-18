@@ -9,6 +9,24 @@ export function mixerContext() {
   return context;
 }
 const cues = {
+  timeHaste: [
+    {shape:"noise",from:850,to:5400,duration:.22,level:.13},
+    {shape:"triangle",from:440,to:660,duration:.16,level:.32},
+    {shape:"triangle",from:660,to:880,delay:.065,duration:.2,level:.3},
+    {shape:"sine",from:1320,delay:.125,duration:.36,level:.21}
+  ],
+  timeSlow: [
+    {shape:"sine",from:590,to:220,duration:.62,level:.38},
+    {shape:"triangle",from:392,to:294,delay:.16,duration:.34,level:.24},
+    {shape:"triangle",from:196,to:147,delay:.42,duration:.42,level:.31}
+  ],
+  timeStasis: [
+    {shape:"noise",from:4500,to:900,duration:.07,level:.28},
+    {shape:"sine",from:1175,duration:.16,level:.25},
+    {shape:"noise",from:3000,to:650,delay:.17,duration:.09,level:.31},
+    {shape:"sine",from:784,delay:.17,duration:.65,level:.28},
+    {shape:"sine",from:1571,delay:.17,duration:.48,level:.14}
+  ],
   fragile: [
     { shape: "noise", from: 6800, to: 420, duration: .22, level: .42 },
     { shape: "triangle", from: 2970, to: 1820, duration: .15, level: .18 },
