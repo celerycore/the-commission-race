@@ -14,7 +14,7 @@ import { rivalStep } from "./rival.mjs?v=ap1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=alpha1";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=ap1";
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=1.5.41";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=1.5.41";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=flight1";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -1719,7 +1719,7 @@ function render({ focus = false, resetHand = false } = {}) {
   const sheet = app.querySelector("#workshop-sheet[open]");
   const sheetScroll = sheet?.scrollTop;
   const scrollers = [...app.querySelectorAll("#catalog,.deck-list")].map(el => [el.id ? "#catalog" : "."+el.classList[0], el.scrollTop]);
-  const oldUnits = fieldKeys(app);
+  const oldUnits = app.querySelector(".arena .battle-side") ? fieldKeys(app) : null;
   const key = document.activeElement?.dataset.key;
   const oldHand = app.querySelector(".hand-scroll")?.childElementCount;
   const priorScroll = resetHand ? 0 : (app.querySelector(".hand-scroll")?.scrollLeft ?? 0);
@@ -1781,7 +1781,7 @@ function render({ focus = false, resetHand = false } = {}) {
   const board = app.querySelector(".arena");
   if (!game || !game.turn) lastTurn = 0;
   if (board) {
-    arrivals(board,oldUnits);
+    if (oldUnits) arrivals(board,oldUnits);
     const move = game.window?.queue.at(-1);
     if (move && board.closest(".incoming-hit") && !alertedMoves.has(move)) {
       alertedMoves.add(move);
@@ -2236,7 +2236,7 @@ function advance(change, recycleUid) {
         const prior = fieldKeys(arena);
         // Compare stable unit IDs so movement between slots does not replay deployment.
         arena.querySelectorAll(".battle-side").forEach((field, i) => { field.outerHTML = step.sides[i]; });
-        arrivals(arena, prior);
+        return arrivals(arena, prior);
       };
       // Keep the original Units and status badges in view until their checks and strikes finish.
       const showBefore = step.effects.some(({ kind }) => ["leave", "clash", "roll", "recovery"].includes(kind));
@@ -2248,14 +2248,14 @@ function advance(change, recycleUid) {
       const message = hit ? warningText(hit) : step.order ? "Resolve · " + step.order : move ? [stage, pendingMessage(move)].join(" · ") : "";
       const cast = step.effects.find(event => event.aeluneCutIn);
       const cinematic = cast ? await fireballCutIn(arena, cast.target) : false;
-      if (!showBefore) updateBoard();
+      if (!showBefore) await updateBoard();
       [summary] = await Promise.all([
         playBattleEffects(arena, step.effects, effectAnnouncement, message, cinematic),
         cardReveal(arena, step, side),
       ]);
       if (step.tidal) await tidalDraw(arena, step, side);
       if (stage === "Resolved" && move.entry.id === "fortunes-gambit") await gambitReveal(arena, move.side, side);
-      if (showBefore) updateBoard();
+      if (showBefore) await updateBoard();
     }
     return summary;
   }
