@@ -1,7 +1,7 @@
 import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.5.40";
 import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.5.40";
-import { rivalSingles, budget, deckLimit, editLimit, editedDeck, FINAL, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
-  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=1.5.40";
+import { rivalSingles, budget, capacity, stages, editLimit, editedDeck, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
+  recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=gc10";
 
 const workshops = config => [`${20 + config.reinforce} HP`, ...config.modules.map(id => FACILITIES[id].name)].join(" · ");
 const cardNames = ids => [...deckCounts(ids)].map(([id, n]) =>
@@ -34,12 +34,13 @@ export function commissionScreens({ button, mark, cardArt }) {
   }
 
   function progress(run) {
-    return `<ol class="gc-track" aria-label="Run progress">${Array.from({ length: FINAL }, (_, i) => {
+    if (run.randomizer) return `<strong>Stage ${Math.min(round(run),stages(run))} / 10 · ${run.history.length} won</strong>`;
+    return `<ol class="gc-track" aria-label="Run progress">${Array.from({ length: stages(run) }, (_, i) => {
       const done = run.history[i] || (run.phase === "reward" && round(run) === i + 1);
       const current = !done && i === run.history.length + (run.phase === "reward" ? 1 : 0);
       return `<li class="${done ? "done" : ""}" ${current ? 'aria-current="step"' : ""}>
-        <b>${done ? "✓" : i === FINAL - 1 ? "♛" : i + 1}</b>
-        <span>${i === FINAL - 1 ? "Final" : `Duel ${i + 1}`}</span>
+        <b>${done ? "✓" : i === stages(run) - 1 ? "♛" : i + 1}</b>
+        <span>${i === stages(run) - 1 ? "Final" : `Duel ${i + 1}`}</span>
         <small>${deckLimit(i + 1)} max</small></li>`;
     }).join("")}</ol>`;
   }
@@ -63,6 +64,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     </header>
     <div class="gc-heading"><h3>Choose your starting deck</h3><span>21 cards · One defeat ends your run</span></div>
     <div class="gc-actions">${action("build", "Build deck", "manual")}${action("random", "Random deck", "random")}</div>
+    <div class="gc-actions">${action("randomizer","Randomizer Run · 10 stages · Singleton","", {primary:true})}</div>
     <div class="gc-choices gc-start">${offers.map(id =>
       portrait(id, `<p>${starter(id).plan.split(/(?<=\.) /).slice(0, 2).join(" ")}</p>`,
         action("inspect", "View deck", id) + action("choose", "Choose deck", id, { primary: true, accessible: "Choose " + starter(id).name }))).join("")}
@@ -89,10 +91,25 @@ export function commissionScreens({ button, mark, cardArt }) {
 
   function routeScreen(run) {
     const ids = routes(run);
-    const last = round(run) === FINAL;
+    if (run.randomizer) return `<div class="gc-heading"><h2>Choose one of three rivals</h2>
+      ${action("inspect",`Your deck · ${run.deck.length}/${capacity(run)}`, "mine")}</div>
+      <p class="gc-hint">Singleton · Rivals grow stronger each stage. One loss ends the run. After each win, take up to five cards and gain one slot. Keep at least 21 cards.</p>
+      <p class="gc-goal">✧ Optional honor · <b>${objective(run).name}</b> · ${objective(run).text}</p>
+      ${workshop(run)}
+      <div class="gc-choices">${ids.map(id=>{
+        const deck=opponentDeck(run,id), name=opponentName(id);
+        const units=deck.filter(key=>card(key).type==="Unit");
+        const art=units.map(key=>card(key).art).filter(Boolean).at(-1);
+        const cost=(deck.reduce((sum,key)=>sum+card(key).cost,0)/deck.length).toFixed(1);
+        return `<article class="gc-portrait"><div class="gc-art">${art ? `<img src="${art}" alt="">` : ""}<span>${units.length} Units · ${cost} avg. Mana</span></div>
+          <div class="gc-copy"><h3>${name}</h3><p>${workshops(opponentConfig(run,id))}</p>
+          <p>${cardNames(units.slice(-2))}</p><div class="gc-actions">${action("inspect",`View ${deck.length} cards`,id)}
+          ${action("fight","Fight",id,{primary:true,accessible:"Fight "+name})}</div></div></article>`;
+      }).join("")}</div>`;
+    const last = round(run) === stages(run);
     const single = ids.length === 1;
     return `<div class="gc-heading"><h2>${last ? "Face the Commissioner" : round(run) === 4 ? "Duel 4 · Choose your rival" : "Choose your commission"}</h2>
-      <div class="gc-actions">${action("inspect", `Your deck · ${run.deck.length}/${deckLimit(round(run))}`, "mine")}
+      <div class="gc-actions">${action("inspect", `Your deck · ${run.deck.length}/${capacity(run)}`, "mine")}
       ${action("inspect", `Commissioner · ${opponentDeck(run, "final").length}`, "rival")}</div></div>
       <p class="gc-goal">✧ Optional honor · <b>${objective(run).name}</b> · ${objective(run).text}</p>
       <p class="gc-hint">Each rival carries one Draw Bow, one Luna Slime and one of each status card. Win to recruit them.</p>
@@ -130,7 +147,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     stock.sort(([a], [b]) => Number(!!card(b).commissionOnly) - Number(!!card(a).commissionOnly));
     const loot = stock.map(([id, copies]) => {
       const n = count(taken, id);
-      const capped = count(totals, id) >= recruitLimit(id);
+      const capped = count(totals, id) >= (run.randomizer ? 1 : recruitLimit(id));
       return `<div class="gc-row ${n ? "gc-picked" : ""}">
         ${cardLabel(id, "source")}<b>${n}/${copies}</b><div class="gc-edit">
         ${step("take", id, n === copies || capped || max || added.length >= PICK_LIMIT)}
@@ -142,7 +159,7 @@ export function commissionScreens({ button, mark, cardArt }) {
       return `<div class="gc-row ${n ? "gc-cut" : taken.has(id) ? "gc-picked" : ""}">
         ${cardLabel(id, "player")}<b>×${count(totals, id)}</b><div class="gc-edit">
         ${kept ? step("cut", id, min) : ""}
-        ${n ? step("restore", id, max || count(totals, id) >= (taken.has(id) ? recruitLimit(id) : copyLimit(id))) : ""}
+        ${n ? step("restore", id, max || count(totals, id) >= (run.randomizer ? 1 : taken.has(id) ? recruitLimit(id) : copyLimit(id))) : ""}
         ${!kept && !n ? step("return", id, min, "player") : ""}</div></div>`;
     }).join("");
     let hint = `You can continue with ${DECK_SIZE}–${limit} cards.`;
@@ -152,18 +169,18 @@ export function commissionScreens({ button, mark, cardArt }) {
       ? "Restore a removed card before returning a pick." : "All five picks used. Return one to pick another.";
     else if (max) hint = "Deck full. Remove a card to make room.";
     else if (min) hint = "At minimum. Take a card before removing one.";
-    const passed = !trimming && routes(run).find(id => run.opponent !== id);
+    const passed = !run.randomizer && !trimming && routes(run).find(id => run.opponent !== id);
     const title = trimming ? "Adjust your saved deck" : `Victory over ${opponentName(run.opponent)}`;
-    const stage = Math.min(FINAL, round(run) + (trimming ? 0 : 1));
-    return `<div class="gc-heading"><h2>${title}</h2><span>${stage === FINAL ? "Final" : "Duel " + stage} · ${limit === DECK_SIZE ? limit : `${DECK_SIZE}–${limit}`} cards</span></div>
+    const stage = Math.min(stages(run), round(run) + (trimming ? 0 : 1));
+    return `<div class="gc-heading"><h2>${title}</h2><span>${run.randomizer && round(run)===stages(run) ? "Final deck" : stage === stages(run) ? "Final" : "Duel " + stage} · ${limit === DECK_SIZE ? limit : `${DECK_SIZE}–${limit}`} cards</span></div>
       ${run.honor ? `<p class="gc-goal">✦ Honor earned · ${objective(run).name}</p>` : ""}
       ${trimming ? "<p>The deck limits changed. Choose which cards to remove before your next duel.</p>" :
-        `<p>Take 0–5 cards from the defeated deck. You can stay at 21 or remove cards to make room. You can take Draw Bow, Luna Slime, status cards and Unique cards only if you don’t already have them. Other cards have a two-copy limit.</p>`}
+        run.randomizer ? "<p>Take up to five different cards. Remove cards to make room. Keep at least 21 and only one copy of each card.</p>" : `<p>Take 0–5 cards from the defeated deck. You can stay at 21 or remove cards to make room. You can take Draw Bow, Luna Slime, status cards and Unique cards only if you don’t already have them. Other cards have a two-copy limit.</p>`}
       ${passed ? `<p class="gc-gains"><b>Commissioner’s picks</b> · ${cardNames(rivalPicks(run, passed))}</p>` : ""}
       <div class="gc-tally"><div role="status"><strong>${trimming ? "" : `${added.length}/${PICK_LIMIT} taken · `}${next.length}/${limit} cards</strong>
         <small>${hint}</small></div><div class="gc-actions">
         ${action("reset", "Reset", "", { disabled: !added.length && !removed.length })}
-        ${action("commit", round(run) === FINAL ? "Finish run" : "Continue", "", { primary: true, disabled: excess > 0 })}</div>
+        ${action("commit", round(run) === stages(run) ? "Finish run" : "Continue", "", { primary: true, disabled: excess > 0 })}</div>
         ${trimming ? "" : '<div class="gc-jumps"><a href="#gc-loot">Defeated deck</a><a href="#gc-mine">Your deck</a></div>'}</div>
       <div class="gc-choices gc-lists">
         ${trimming ? "" : `<section id="gc-loot"><h3>Defeated deck <small>Picked / available</small></h3>${loot}</section>`}
@@ -173,10 +190,10 @@ export function commissionScreens({ button, mark, cardArt }) {
   function summary(run) {
     const won = run.phase === "won";
     const honors = run.history.filter(entry => entry.honor).length;
-    return `<header class="gc-banner"><p class="eyebrow">${run.history.length} / 5 victories · ${honors} ${honors === 1 ? "honor" : "honors"}</p>
+    return `<header class="gc-banner"><p class="eyebrow">${run.history.length} / ${stages(run)} victories · ${honors} ${honors === 1 ? "honor" : "honors"}</p>
       <h2>${won ? "Grand Commission won" : "Run ended"}</h2>
-      <p>${won ? "You defeated the Rival Commissioner." : `${opponentName(run.opponent)} defeated your Workshop.`}
-      You started with ${run.customStart ? "Custom deck" : starter(run.starter).name} and finished with ${run.deck.length} cards.</p>
+      <p>${won ? run.randomizer ? "You won all ten stages." : "You defeated the Rival Commissioner." : `${opponentName(run.opponent)} defeated your Workshop.`}
+      You started with ${run.randomizer ? "Randomizer Run" : run.customStart ? "Custom deck" : starter(run.starter).name} and finished with ${run.deck.length} cards.</p>
       <div class="gc-actions">${action("inspect", "Final deck", "mine")}
       ${action("new", "New run", "", { primary: true })}</div></header>
       ${run.history.map((entry, i) => `<p class="gc-history"><b>${i+1} · ${opponentName(entry.id)}${entry.honor ? " · ✦ " + objective(run, i).name : ""}</b>
@@ -189,7 +206,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     else if (run.phase === "route") screen = routeScreen(run);
     else if (["reward", "trim"].includes(run.phase)) screen = rewards(run);
     else if (run.phase === "duel") screen = `<header class="gc-banner">
-      <p class="eyebrow">Duel ${round(run)} / 5 · ${run.deck.length}/${deckLimit(round(run))} cards</p>
+      <p class="eyebrow">Duel ${round(run)} / ${stages(run)} · ${run.deck.length}/${capacity(run)} cards</p>
       <h2>${opponentName(run.opponent)}</h2>
       <p>${run.duel.phase === "over" ? "Duel complete" : `Turn ${run.duel.turn} · ${run.duel.players[0].hp} Workshop HP`}</p>
       ${action("resume", run.duel.phase === "over" ? "View result" : "Resume duel", "", { primary: true })}</header>`;
@@ -197,7 +214,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     const active = run && !["won","lost"].includes(run.phase);
     return `<section class="gc" aria-label="The Grand Commission">
       ${run ? `<header class="gc-top"><div><p class="eyebrow">The Grand Commission</p>
-        <strong>${run.customStart ? "Custom deck" : starter(run.starter).name}</strong></div>${progress(run)}
+        <strong>${run.randomizer ? "Randomizer Run" : run.customStart ? "Custom deck" : starter(run.starter).name}</strong></div>${progress(run)}
         ${active ? action("abandon", "Abandon run") : ""}</header>` : ""}
       ${unsaved ? '<p role="alert">Local saving is unavailable. Keep this tab open to continue your run.</p>' : ""}
       ${screen}</section>`;
