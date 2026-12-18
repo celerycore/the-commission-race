@@ -1,4 +1,4 @@
-import {openRoom,applyMove} from "./rooms.mjs"
+import {openRoom,applyMove} from "./rooms.mjs?v=alpha1c"
 import {abilities,decide} from "./game.mjs?v=alpha1"
 let room,seat=0
 import { createPlayer } from "./player.mjs?v=1.5.41";

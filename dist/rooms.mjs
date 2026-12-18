@@ -1,5 +1,5 @@
 import * as engine from "./game.mjs?v=alpha1"
-const protocol="cr-alpha1b-"
+const protocol="cr-alpha1c-"
 const allowed=new Set(["mulligan","attune","play","recycle","lockDeployment","lockAttacks","lockBlocks","passInterrupt","chooseDepthCard","resolveThaw","useFacility","useManaAction","decide"])
 export function applyMove(g,op,args){
  if(!allowed.has(op)||!Array.isArray(args)||args.length>6||g.phase==="over")return false
@@ -36,7 +36,7 @@ const randomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>alp
 export function openRoom(local,callbacks){
  const box=document.createElement("dialog")
  box.className="room-dialog"
- box.innerHTML=`<h2>Private duel</h2><p>Community Alpha 1 · Trusted friends only</p><p>Your selected deck and Workshop will be used. Random first player, no clock. PeerJS Cloud connects you. The host can inspect both hands. Share codes privately.</p>
+ box.innerHTML=`<h2>Private duel</h2><p>Community Alpha 1 · Trusted friends only</p><p>Your selected deck and Workshop will be used. Random first player, no clock. PeerJS Cloud connects you and may relay encrypted traffic. The host can inspect both hands. Share codes privately.</p>
  <label>Display name <input maxlength="20" autocomplete="off" placeholder="Player"></label>
  <p><button id="host-room">Create room</button> or</p>
  <label>Room code <input id="room-code" maxlength="8" autocapitalize="characters" autocomplete="off"></label>
@@ -44,10 +44,10 @@ export function openRoom(local,callbacks){
  <p role="status"></p><button id="ready-room" hidden>Ready</button> <button id="close-room">Leave</button>`
  document.body.append(box)
  const el=q=>box.querySelector(q),msg=t=>el("p[role]").textContent=t
- let peer,conn,guest=false,started=false,closed=false,ready=false,remote=null,code,rev=0,timer,retry,paused=false
+ let deadline,peer,conn,guest=false,started=false,closed=false,ready=false,remote=null,code,rev=0,timer,retry,paused=false
  const secret=crypto.randomUUID()
  const send=data=>{if(conn?.open)conn.send(data)}
- const stop=()=>{closed=true;clearTimeout(timer);clearTimeout(retry);peer?.destroy();box.remove()}
+ const stop=()=>{closed=true;clearTimeout(deadline);clearTimeout(timer);clearTimeout(retry);peer?.destroy();box.remove()}
  const leave=()=>{stop();if(started)callbacks.exit()}
  el("#close-room").onclick=leave
  box.oncancel=e=>{e.preventDefault();leave()}
@@ -76,6 +76,16 @@ export function openRoom(local,callbacks){
   }else return
   callbacks.start(g,0);broadcast(g)
  }
+ function watchConnection(){
+  clearTimeout(deadline)
+  deadline=setTimeout(()=>{
+   if(started||closed)return
+   const message=conn?.open?"Connected but the handshake failed.":"Could not connect. Try another network or a new room."
+   closed=true;clearTimeout(timer);clearTimeout(retry);peer?.destroy()
+   el("#ready-room").hidden=true;el("#copy-code").hidden=true
+   msg(message+" Leave to retry.")
+  },30000)
+ }
  function pause(c){
   if(closed||c!==conn)return
   conn=null;lobby()
@@ -87,7 +97,16 @@ export function openRoom(local,callbacks){
  function attach(c){
   if(closed||conn||(!guest&&remote&&c.metadata?.secret!==remote.secret)){c.close();return}
   conn=c
+  if(!started){
+   watchConnection()
+   msg("Peer found. Opening an encrypted channel…")
+   c.peerConnection?.addEventListener("iceconnectionstatechange",()=>{
+    if(!closed&&!started&&c===conn&&c.peerConnection?.iceConnectionState==="failed")msg("No connection route. Leave and retry on another network.")
+   })
+  }
   c.on("open",()=>{
+   if(closed||c!==conn)return
+   if(!started)msg("Channel open. Checking duel setup…")
    clearTimeout(timer);clearTimeout(retry);paused=false
    if(guest)send({type:"hello",...local,secret})
    else if(started){box.close();broadcast(callbacks.current())}
@@ -109,7 +128,7 @@ export function openRoom(local,callbacks){
    }
    if(started)return
    if(guest&&m.type==="welcome"||!guest&&m.type==="hello"&&m.secret===c.metadata.secret&&Array.isArray(m.cards)&&m.cards.length===21&&m.cards.every(x=>typeof x==="string")&&engine.validDeck(m.cards)){
-    el("#ready-room").hidden=ready;msg("Connected to "+String(m.name).slice(0,20)+". Both players must be ready.")
+    clearTimeout(deadline);el("#ready-room").hidden=ready;msg("Connected to "+String(m.name).slice(0,20)+". Both players must be ready.")
     if(!guest)remote={...m,name:clean(m.name),ready:false}
    }
    if(!guest&&m.type==="ready"&&remote){remote.ready=true;if(ready)launch()}
@@ -119,7 +138,7 @@ export function openRoom(local,callbacks){
  const clean=name=>String(name).replace(/[^\p{L}\p{N} _-]/gu,"").slice(0,20).trim()||"Player"
  function connect(){
   if(closed||peer.destroyed||conn)return
-  attach(peer.connect(protocol+code,{reliable:true,serialization:"json",metadata:{secret}}))
+  attach(peer.connect(protocol+code,{reliable:true,metadata:{secret}}))
  }
  el("#ready-room").onclick=()=>{ready=true;el("#ready-room").hidden=true;msg("Waiting for your friend…");if(guest)send({type:"ready"});else if(remote?.ready)launch()}
  async function init(join){
@@ -127,17 +146,17 @@ export function openRoom(local,callbacks){
   if(!/^[A-Z2-9]{8}$/.test(code))return msg("Enter the eight-character room code.")
   local.name=clean(el("input").value)
   box.querySelectorAll("input, #host-room, #join-room").forEach(e=>e.disabled=true)
-  msg("Contacting signaling service…")
+  watchConnection();msg("Contacting signaling service…")
   try{
    const Peer=await getPeer()
    if(closed)return
-   peer=new Peer(guest?protocol+randomCode()+randomCode():protocol+code,{secure:true,config:{iceServers:[{urls:"stun:stun.l.google.com:19302"}]}})
+   peer=new Peer(guest?protocol+randomCode()+randomCode():protocol+code,{secure:true})
    peer.on("error",e=>{if(paused&&guest){conn=null;clearTimeout(retry);retry=setTimeout(connect,3000)}else msg("Room unavailable ("+e.type+"). Leave and try again.")})
    peer.on("disconnected",()=>{if(!closed&&!peer.destroyed)peer.reconnect()})
    peer.on("connection",c=>guest?c.close():attach(c))
    peer.on("open",()=>{
     if(guest){msg("Joining…");connect();return}
-    el("#room-code").disabled=false;el("#room-code").readOnly=true;el("#room-code").value=code
+    clearTimeout(deadline);el("#room-code").disabled=false;el("#room-code").readOnly=true;el("#room-code").value=code
     el("#copy-code").hidden=false;el("#copy-code").onclick=()=>navigator.clipboard.writeText(code).catch(()=>el("#room-code").select())
     msg("Send this code to your friend.")
    })
