@@ -30,6 +30,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.wait_for_selector('dialog[open]',state='detached')
         page.evaluate('document.fonts.ready.then(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))))')
         session = page.context.new_cdp_session(page)
+        page.evaluate("""() => { window.gestures=[]; for(const k of ["pointerdown","pointermove","pointercancel","lostpointercapture"]) document.addEventListener(k,e=>gestures.push([k,e.target.tagName,Math.round(e.timeStamp),e.buttons,!!document.querySelector(".drag-ghost")]),true) }""")
 
         def center(selector):
             box = page.locator(selector).first.bounding_box()
@@ -52,7 +53,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
                 page.mouse.down()
                 page.mouse.move(end_x, end_y, steps=6)
             assert not errors, errors
-            page.wait_for_selector('.drag-ghost')
+            try:
+                page.wait_for_selector('.drag-ghost')
+            except Exception:
+                print(page.evaluate('({events:gestures.slice(-10),peek:!document.querySelector("#quick-look").hidden})'),errors)
+                raise
             if destination == '.viewer-side .battlefield':
                 page.wait_for_selector('.landing .card-art')
                 assert page.locator('.aim-line.locked').count() == 1

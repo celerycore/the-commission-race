@@ -2727,7 +2727,7 @@ function installInspector() {
     hold = {id:e.pointerId, x:e.clientX, y:e.clientY, timer:setTimeout(() => {
       clearDrag();
       preview(source);
-    },150)};
+    },500)};
   });
   document.addEventListener('pointermove', e => {
     if (hold?.id !== e.pointerId) return;
