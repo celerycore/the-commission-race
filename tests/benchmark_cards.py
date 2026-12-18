@@ -67,7 +67,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             return page.evaluate("JSON.parse(localStorage.getItem('cr-grand-commission-v1')).duel")
 
         def confirm(key):
-            page.tap('#battle-action [data-action=cast]')
+            page.tap('.field-confirm [data-action=cast]' if key in ('magic-missile','ribbon') else '#battle-action [data-action=cast]')
             cue = page.locator(f'.field-card-reveal[data-card={key}][data-source=friendly]')
             text = cue.inner_text()
             assert cue.locator("img").is_visible()
@@ -86,8 +86,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         assert duel()["players"][0]["board"][0]["boost"] == 1
         page.tap('.hand-card[aria-label^="Magic Missile"]')
         mode = "draw" if mobile else "no-draw"
-        page.tap(f'#battle-action [data-action=card-mode][data-value={mode}]')
-        page.tap('#battle-action [data-action=target][data-value=p1]')
+        page.tap(f'.field-modes [data-action=card-mode][data-value={mode}]')
+        page.tap('#battlefields [data-action=target][data-value=p1]')
         reveal = confirm("magic-missile")
         assert "1 unpreventable damage" in reveal and ("Draw a card" if mobile else "Do not draw") in reveal
         p,q = duel()["players"]
