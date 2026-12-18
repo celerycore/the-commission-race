@@ -852,8 +852,8 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
   background:#263047;border:1px solid #dbbc76;font-size:calc(3.5 * var(--u));
 }
 #app .sunset .field-confirm [data-action=cast]:disabled {opacity:.55}
-#battlefields .workshop.can-target .workshop-target {position:absolute;inset:0;width:100%;height:100%;z-index:3}
-#battlefields .workshop:has(.board-target[aria-pressed=true]),
+#battlefields .workshop.can-target .workshop-target {position:absolute;inset:76% 4% 0;width:92%;height:24%;z-index:3;border:2px solid #85ffeb;border-radius:20px;background:#50ffde15}
+#battlefields .workshop .board-target[aria-pressed=true],
 #battlefields .field-card.board-target[aria-pressed=true] {
   outline:3px solid #ffe07b;outline-offset:-3px;box-shadow:inset 0 0 16px #fbb031;
 }
