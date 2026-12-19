@@ -1523,6 +1523,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         const allAttuned = !availableElements(player).length;
         prompt = allAttuned ? (boost ? "Gain +1 Mana or continue." : "Continue to Deployment.")
           : boost ? "Tap an unblocked gray element or gain +1 Mana." : "Tap a gray element or use Auto.";
+        if(player.boostBlocked) prompt = allAttuned ? "Mana Boost blocked. Recover or continue." : "Mana Boost blocked. Tap an element or use Auto.";
         controls = (player.loss?button("attune","Recover +1",{value:"recover"}):"")+(boost ? button("attune", "+1 Mana", { value: "mana", accessible: `Increase mana and capacity by 1. ${MAX_MANA_BOOSTS - player.manaBoosts} boosts left.` }) : "") +
           (allAttuned ? button("attune", "Continue to Deployment", { value: "skip", primary: true }) : !boost ? button("attune","Auto",{value:"auto",primary:true,accessible:"Auto · Attune a random available element"}) : "");
         break;
