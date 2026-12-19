@@ -60,7 +60,7 @@ add("suspend","Suspended Animation",2,"Interrupt Tactic:Evocation","Target Unit 
 add("ice-storm","Ice Storm",3,"Tactic:Evocation","",[["Reduce a Workshop’s Mana Capacity by 1","loss","capacity"],["Break a rival Attunement through their next turn","breakElement","break"]],null,req)
 add("winter","Winter Without End",5,"Tactic:Evocation","All rival Units gain Stasis until your next turn. +Ylva: draw 1 per rival Unit already in Stasis, up to 3.","winter",null,{...unique,...req})
 element="Elementless"
-add("mana-equalizer","Mana Equalizer",1,"0/1:Construct","During either of your Deployment phases or an Interrupt window, you may Exhaust this Unit to gain 1 Usable Mana. If your Workshop has less Mana Capacity than your rival’s, gain 2 Usable Mana instead. You can’t use this ability while New.",null,null,{exhaustMana:1,behindCapacityBonus:1})
+add("mana-equalizer","Mana Equalizer",1,"0/1:Construct","On Deploy, gain ⏩ Haste. During either of your Deployment phases or an Interrupt window, you may Exhaust this Unit to gain 1 Usable Mana. If your Workshop has less Mana Capacity than your rival’s, gain 2 Usable Mana instead.","sprinter",null,{exhaustMana:1,behindCapacityBonus:1})
 
 export function install(cards,presets){
  const patch=(id,fields)=>Object.assign(cards.find(c=>c.id===id),fields)
