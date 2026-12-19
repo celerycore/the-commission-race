@@ -4,6 +4,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import which
 from threading import Thread
+from support.decks import choose_deck
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1] / "dist"
@@ -25,9 +26,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     page.reload()
     page.click('nav [data-value=builder]:visible')
     page.wait_for_selector('#template')
+    page.click('#template')
     for deck in ['missing-id', 'riona-brawler', 'valid']:
-        assert page.locator(f'#template option[value="{deck}"]').count() == int(deck == 'valid')
-    page.select_option('#template', 'rush')
+        assert page.locator(f'.deck-shelf .shelf-box[value="{deck}"]').count() == int(deck == 'valid')
+    page.keyboard.press('Escape')
+    choose_deck(page, '#template', 'rush')
     page.click('[data-action=load]')
     page.click('[data-action=save]')
     saved = page.evaluate("JSON.parse(localStorage.getItem('metarikor-decks-v2')).map(d => d.id)")
@@ -41,7 +44,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.set_default_timeout(6000)
         page.add_init_script('Math.random = () => 0.999999')
         page.goto(url)
-        page.select_option('#yours', 'rush')
+        choose_deck(page, '#yours', 'rush')
         page.select_option('[data-setting=first]', '0')
         page.tap('[data-action=start]')
         def layout():

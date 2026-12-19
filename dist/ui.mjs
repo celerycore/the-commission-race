@@ -215,10 +215,6 @@ function option(value, label, selected) {
   return `<option value="${escape(value)}" ${value === selected ? "selected" : ""}>${escape(label)}</option>`;
 }
 
-function deckOptions(selected, lists = decks()) {
-  return lists.map((deck) => option(deck.id, validDeck(deck.cards) ? deck.name : `${deck.name} · needs edits`, selected)).join("");
-}
-
 const affinityOptions = [...ELEMENTS, ELEMENTLESS];
 function mark(element, { iconOnly = false } = {}) {
   const name = escape(element);
@@ -720,11 +716,80 @@ portraitSetup.addEventListener("change", () => {
   if (!app.querySelector(".battlefield-screen")) render();
 });
 let workshopSide = 0;
-function duelPortrait(deck) {
-  const featured = {rush:"aelune", control:"edelweiss", reclaim:"evelyne", "all-element":"astra-slime"};
-  const art = deck.cards.map(card).filter(c => c.type === "Unit" && c.art);
-  const hero = art.find(c => c.id === featured[deck.id]) ?? art.find(c => c.art.endsWith(".webp")) ?? art[0];
-  return hero ? `<img alt="" src="${escape(hero.art)}">` : "";
+const deckLeads = {
+  "barrier-elves":"elu-guild-assistant", "all-element":"astra-slime", "aelune-strategems":"aelune",
+  rush:"aelune", riona:"riona", control:"edelweiss", reclaim:"evelyne", gart:"gart",
+  "riki-edelweiss":"riki", "alchemist-trio":"celia-ivory-vanguard", "pure-dark":"evelyne",
+  "ebb-flow":"shizuku", "eternal-winter":"ylva", stormguard:"fenna",
+  "scorched-earth":"mira-golden-howitzer", community:"apotheosis"
+};
+function deckFace(deck) {
+  const id = deck.face || deckLeads[deck.id];
+  if (deck.cards.includes(id)) return card(id);
+  const list = deck.cards.map(card);
+  return list.find(c=>c.named && c.art) ?? list.find(c=>c.type==="Unit" && c.art)
+    ?? list.find(c=>c.art) ?? list[0];
+}
+function faceArt(c) {
+  if (!c) return "";
+  return c.art ? `<img alt="" src="${escape(c.art)}" draggable="false">` : cardArt(c);
+}
+function openShelf(trigger) {
+  const slot = trigger.id;
+  const faces = slot === "face";
+  const lab = slot === "template";
+  const current = faces ? draft.face || "" : lab ? draft.source : options[slot];
+  const title = faces ? "Choose deck face" : lab ? "Load a list" : trigger.dataset.label;
+  const dialog = document.createElement("dialog");
+  dialog.className = "deck-shelf";
+  dialog.setAttribute("aria-labelledby","shelf-title");
+  const rows = faces ? [...new Set(draft.cards)].map(id=>({
+    id, name:card(id).name, hero:card(id), meta:card(id).type, elements:[card(id).element]
+  })) : decks().filter(d=>lab || validDeck(d.cards)).map(d=>({
+    id:d.id, name:d.name, hero:deckFace(d), saved:custom.includes(d),
+    meta:validDeck(d.cards) ? (custom.includes(d)?"Saved":"Starter")+" · "+d.cards.length+" cards" : "Needs edits",
+    elements:overview(d.cards).byElement.filter(([,n])=>n).map(([e])=>e)
+  }));
+  if (faces || lab) rows.unshift({id:"",name:faces?"Automatic":"Empty deck",
+    hero:faces?deckFace({...draft,face:null}):null,meta:faces?"Follow your deck list":"Start from scratch",elements:[]});
+  dialog.innerHTML = `<header><h2 id="shelf-title">${escape(title)}</h2>
+    <button type="button" aria-label="Close" data-close>×</button></header>
+    <div class="shelf-tools"><input type="search" placeholder="${faces?"Search cards":"Search decks"}" aria-label="Search by name or element">
+    ${!faces && custom.length ? '<button type="button" aria-pressed="false" data-saved>Saved</button>' : ""}</div>
+    <div class="shelf-list"></div><p class="shelf-empty" hidden>No matches. Try another name or element.</p>`;
+  const list=dialog.querySelector(".shelf-list"), search=dialog.querySelector("input");
+  const saved=dialog.querySelector("[data-saved]");
+  const filter=()=>{
+    const query=search.value.trim().toLowerCase().replaceAll("’","'");
+    const matches=rows.filter(r=>(saved?.ariaPressed!=="true" || r.saved) &&
+      [r.name,faces ? "" : r.hero?.name,...r.elements].join(" ").toLowerCase().replaceAll("’","'").includes(query));
+    dialog.querySelector(".shelf-empty").hidden=!!matches.length;
+    list.innerHTML=matches.map(r=>`<button type="button" class="shelf-box" value="${escape(r.id)}" aria-pressed="${current===r.id}">
+      <span class="shelf-art">${faceArt(r.hero)}</span>
+      <span class="shelf-copy"><strong>${escape(r.name)}</strong><small>${r.meta}</small>
+      <span class="shelf-elements">${r.elements.map(e=>mark(e,{iconOnly:true})).join("")}</span></span>
+      <span aria-hidden="true" class="shelf-tick">${current===r.id?"✓":"›"}</span></button>`).join("");
+    list.scrollTop=0;
+  };
+  search.oninput=filter;
+  if(saved)saved.onclick=()=>{saved.ariaPressed=String(saved.ariaPressed!=="true");filter()};
+  dialog.onclick=e=>{
+    if(e.target.closest("[data-close]") || (e.target===dialog && !dialog.matches(":hover")))return dialog.close();
+    const choice=e.target.closest(".shelf-box");
+    if(!choice)return;
+    if(faces)draft.face=choice.value;
+    else if(lab)draft.source=choice.value;
+    else options[slot]=choice.value;
+    dialog.close();
+    render();
+    document.getElementById(slot)?.focus({preventScroll:true});
+  };
+  dialog.onclose=()=>dialog.remove();
+  document.body.append(dialog);
+  filter();
+  dialog.showModal();
+  dialog.querySelector("[data-close]").focus({preventScroll:true});
+  list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:"center"});
 }
 
 let previewFacility = "marionette";
@@ -775,12 +840,10 @@ function setupDeck(side, label, lists) {
     const elements = overview(deck.cards).byElement.filter(([,n]) => n);
     return `<section class="challenger ${side}">
       <label for="${side}">${label}</label>
-      <label class="champion" for="${side}">${duelPortrait(deck)}
+      <label class="champion" for="${side}">${faceArt(deckFace(deck))}
         <strong><span>♥</span> ${20 + config.reinforce} HP</strong>
       </label>
-      <div class="deck-picker"><span>${escape(deck.name)}</span><b aria-hidden="true">Change deck ▾</b>
-        <select aria-label="${label}" id="${side}" data-setting="${side}">${deckOptions(deck.id, lists)}</select>
-      </div>
+      <button type="button" class="deck-picker" id="${side}" value="${escape(deck.id)}" data-action="shelf" data-label="${label}" aria-haspopup="dialog" aria-label="${label} · ${escape(deck.name)} · Change deck"><span>${escape(deck.name)}</span><b>Change deck ▾</b></button>
       <div class="affinities">${elements.map(([el]) => mark(el,{iconOnly:true})).join("")}</div>
       <small>${escape(deck.role ?? "Custom")} · ${deck.cards.length} cards</small>
       ${button("view-deck", "View Deck", {value:deck.id,accessible:`View Deck for ${label} · ${deck.name}`})}
@@ -791,7 +854,8 @@ function setupDeck(side, label, lists) {
       <label for="${side}">${label}</label>
       ${button("view-deck", "View Deck", { value: deck.id, accessible: `View Deck for ${label} · ${deck.name}` })}
     </div>
-    <select aria-label="${label}" id="${side}" data-setting="${side}">${deckOptions(deck.id, lists)}</select>
+    <button type="button" class="desk-deck" id="${side}" value="${escape(deck.id)}" data-action="shelf" data-label="${label}" aria-haspopup="dialog">
+      <span class="shelf-art">${faceArt(deckFace(deck))}</span><span>${escape(deck.name)}</span><small>Change deck ▾</small></button>
     ${deckInfo(deck)}
   </section>`;
 }
@@ -865,11 +929,10 @@ function deckLab() {
     </nav>
     <section class="panel builder-deck" id="builder-deck">
       <header class="section-head"><h2>Deck Lab</h2><strong>${draft.cards.length} / ${DECK_SIZE} cards</strong></header>
-      <label>Load a list<select id="template">
-        ${option("", "Start with an empty list", draft.source)}${deckOptions(draft.source)}
-      </select></label>
+      <label for="template">Load a list<button type="button" id="template" data-action="shelf" aria-haspopup="dialog" value="${escape(draft.source)}">${escape(getDeck(draft.source)?.name ?? "Empty deck")} ▾</button></label>
       <div class="action-row">${button("load", "Load list")}</div>
-      <label>Deck name<input id="deck-name" maxlength="44" value="${escape(draft.name)}" autocomplete="off"></label>
+      <div class="face-setting"><label>Deck name<input id="deck-name" maxlength="44" value="${escape(draft.name)}" autocomplete="off"></label>
+      <button type="button" id="face" data-action="shelf" aria-haspopup="dialog" ${draft.cards.length?"":"disabled"} aria-label="Choose deck face · ${escape(deckFace(draft)?.name ?? 'Add a card first')}"><span class="shelf-art">${faceArt(deckFace(draft))}</span>Deck face</button></div>
       <p class="muted">Exactly ${DECK_SIZE} cards. Up to ${MAX_COPIES} copies of each card, or one for Unique cards. Mix any affinities.</p>
       ${excess > 0 ? `<p class="deck-warning">Remove ${excess} ${excess === 1 ? "card" : "cards"} to reach ${DECK_SIZE}.</p>` : ""}
       ${overLimit ? `<p class="deck-warning">Reduce each highlighted card to its copy limit to save and use the deck.</p>` : ""}
@@ -909,7 +972,7 @@ function deckLab() {
 function saveDeck() {
   if (!validDeck(draft.cards) || !draft.name.trim()) return null;
   const id = draft.id ?? `deck-${Date.now()}-${custom.length}`;
-  const saved = { id, name: draft.name.trim(), cards: [...draft.cards] };
+  const saved = { id, face:draft.face || "", name: draft.name.trim(), cards: [...draft.cards] };
   custom = [...custom.filter((deck) => deck.id !== id), saved];
   draft.id = id;
   draft.source = id;
@@ -927,6 +990,7 @@ function loadDraft(source) {
   draft = {
     ...draft, id: custom.some((item) => item.id === source) ? source : null,
     source, name: deck ? `${deck.name}${presets.includes(deck) ? " copy" : ""}` : "Workshop brew",
+    face: deck ? (presets.includes(deck) ? deckFace(deck)?.id : deck.face) || "" : "",
     cards: deck ? [...deck.cards] : [],
   };
   notice = "";
@@ -2601,6 +2665,7 @@ document.addEventListener("click", (event) => {
       app.querySelectorAll("[data-action=lab-pane]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.value === value)));
       return;
     case "gallery-layout": gallery.layout = value; render(); return;
+    case "shelf": openShelf(target); return;
     case "load": loadDraft(document.querySelector("#template").value); render(); return;
     case "add":
       if (draft.cards.length >= DECK_SIZE || !hasCollectibleCards([value]) ||
@@ -2612,6 +2677,7 @@ document.addEventListener("click", (event) => {
     case "remove": {
       const index = draft.cards.indexOf(value);
       if (index >= 0) draft.cards.splice(index, 1);
+      if (!draft.cards.includes(draft.face)) draft.face = "";
       notice = ""; render(); return;
     }
     case "save": saveDeck(); render(); return;
@@ -2856,8 +2922,7 @@ app.addEventListener("change", (event) => {
   } else if (id === "interrupt-filter") {
     draft.interruptOnly = event.target.checked;
     document.querySelector("#catalog").innerHTML = collection();
-  } else if (id === "template") {
-    draft.source = value;
+
   }
 });
 

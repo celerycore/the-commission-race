@@ -4,6 +4,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import which
 from threading import Thread
+from support.decks import choose_deck
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1] / "dist"
@@ -14,7 +15,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
     page.set_default_timeout(6000)
     page.add_init_script("Math.random = () => 0.999999")
     page.goto(f"http://127.0.0.1:{server.server_port}/")
-    page.select_option("#yours", "rush")
+    choose_deck(page, "#yours", "rush")
     page.select_option("[data-setting=first]", "0")
     page.tap("[data-action=start]")
     page.wait_for_selector(".hand-card")

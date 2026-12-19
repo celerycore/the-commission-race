@@ -4,6 +4,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import which
 from threading import Thread
+from support.decks import choose_deck
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1] / "dist"
@@ -18,8 +19,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     page.wait_for_selector(".duel-lobby")
     for width, height in [(320, 568), (360, 679), (375, 667), (390, 844), (412, 915)]:
         page.set_viewport_size(dict(width=width, height=height))
-        page.select_option("#yours", "all-element" if width == 320 else "rush")
-        page.select_option("#rival", "control")
+        choose_deck(page, "#yours", "all-element" if width == 320 else "rush")
+        choose_deck(page, "#rival", "control")
         bounds = page.evaluate("""() => {
           const root = document.documentElement;
           const covered = [...document.querySelectorAll('.masthead button, .duel-lobby button, .duel-lobby select')]

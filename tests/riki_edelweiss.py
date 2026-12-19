@@ -5,6 +5,7 @@ from pathlib import Path
 from shutil import which
 from threading import Thread
 
+from support.decks import choose_deck
 from playwright.sync_api import sync_playwright
 
 dist = Path(__file__).resolve().parents[1] / "dist"
@@ -22,16 +23,16 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.set_default_timeout(10000)
         page.goto(f"http://127.0.0.1:{server.server_port}/")
 
-        page.select_option("#yours", duo)
-        page.select_option("#rival", duo)
+        choose_deck(page, "#yours", duo)
+        choose_deck(page, "#rival", duo)
         page.select_option("[data-setting=first]", "0")
-        assert page.input_value("#yours") == page.input_value("#rival") == duo
+        assert page.get_attribute("#yours", "value") == page.get_attribute("#rival", "value") == duo
         page.tap("[data-action=start]")
         page.wait_for_selector("[data-action=mulligan]")
         page.reload()
 
         page.tap("nav [data-value=builder]")
-        page.select_option("#template", duo)
+        choose_deck(page, "#template", duo)
         page.tap("[data-action=load]")
         assert "21 / 21" in page.inner_text("#builder-deck")
         for key in pair:
