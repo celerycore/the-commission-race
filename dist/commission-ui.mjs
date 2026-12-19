@@ -1,6 +1,6 @@
 import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=1.5.40";
 import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=1.5.40";
-import { rivalSingles, budget, capacity, stages, editLimit, editedDeck, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
+import { hasBreak, rivalSingles, budget, capacity, stages, editLimit, editedDeck, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
   recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=gc10";
 
 const workshops = config => [`${20 + config.reinforce} HP`, ...config.modules.map(id => FACILITIES[id].name)].join(" · ");
@@ -162,6 +162,7 @@ export function commissionScreens({ button, mark, cardArt }) {
         ${n ? step("restore", id, max || count(totals, id) >= (run.randomizer ? 1 : taken.has(id) ? recruitLimit(id) : copyLimit(id))) : ""}
         ${!kept && !n ? step("return", id, min, "player") : ""}</div></div>`;
     }).join("");
+    const missingBreak = run.requireBreak && !hasBreak(next);
     let hint = `You can continue with ${DECK_SIZE}–${limit} cards.`;
     if (excess > 0) hint = `Remove ${excess} more ${excess === 1 ? "card" : "cards"} to continue.`;
     else if (trimming) hint = "Your deck is ready.";
@@ -169,18 +170,19 @@ export function commissionScreens({ button, mark, cardArt }) {
       ? "Restore a removed card before returning a pick." : "All five picks used. Return one to pick another.";
     else if (max) hint = "Deck full. Remove a card to make room.";
     else if (min) hint = "At minimum. Take a card before removing one.";
+    if(missingBreak) hint="Keep at least one card that Breaks Mana Capacity.";
     const passed = !run.randomizer && !trimming && routes(run).find(id => run.opponent !== id);
     const title = trimming ? "Adjust your saved deck" : `Victory over ${opponentName(run.opponent)}`;
     const stage = Math.min(stages(run), round(run) + (trimming ? 0 : 1));
     return `<div class="gc-heading"><h2>${title}</h2><span>${run.randomizer && round(run)===stages(run) ? "Final deck" : stage === stages(run) ? "Final" : "Duel " + stage} · ${limit === DECK_SIZE ? limit : `${DECK_SIZE}–${limit}`} cards</span></div>
       ${run.honor ? `<p class="gc-goal">✦ Honor earned · ${objective(run).name}</p>` : ""}
       ${trimming ? "<p>The deck limits changed. Choose which cards to remove before your next duel.</p>" :
-        run.randomizer ? "<p>Take up to five different cards. Remove cards to make room. Keep at least 21 and only one copy of each card.</p>" : `<p>Take 0–5 cards from the defeated deck. You can stay at 21 or remove cards to make room. You can take Draw Bow, Luna Slime, status cards and Unique cards only if you don’t already have them. Other cards have a two-copy limit.</p>`}
+        run.randomizer ? "<p>Take up to five different cards. Remove cards to make room. Keep at least 21 and only one copy of each card.</p>" + (run.requireBreak?"<p>Keep a Mana Capacity Break card. Rivals carry Mana Equalizer from stage 6.</p>":"") : `<p>Take 0–5 cards from the defeated deck. You can stay at 21 or remove cards to make room. You can take Draw Bow, Luna Slime, status cards and Unique cards only if you don’t already have them. Other cards have a two-copy limit.</p>`}
       ${passed ? `<p class="gc-gains"><b>Commissioner’s picks</b> · ${cardNames(rivalPicks(run, passed))}</p>` : ""}
       <div class="gc-tally"><div role="status"><strong>${trimming ? "" : `${added.length}/${PICK_LIMIT} taken · `}${next.length}/${limit} cards</strong>
         <small>${hint}</small></div><div class="gc-actions">
         ${action("reset", "Reset", "", { disabled: !added.length && !removed.length })}
-        ${action("commit", round(run) === stages(run) ? "Finish run" : "Continue", "", { primary: true, disabled: excess > 0 })}</div>
+        ${action("commit", round(run) === stages(run) ? "Finish run" : "Continue", "", { primary: true, disabled: excess > 0 || missingBreak })}</div>
         ${trimming ? "" : '<div class="gc-jumps"><a href="#gc-loot">Defeated deck</a><a href="#gc-mine">Your deck</a></div>'}</div>
       <div class="gc-choices gc-lists">
         ${trimming ? "" : `<section id="gc-loot"><h3>Defeated deck <small>Picked / available</small></h3>${loot}</section>`}
