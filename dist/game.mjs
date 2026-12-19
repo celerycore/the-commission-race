@@ -189,13 +189,14 @@ function gainUsableMana(game, side, amount, source) {
 export function manaActions(game, side = actor(game)) {
   if (side === null || side !== actor(game) || game.window?.used[side] ||
       !(isDeploymentPhase(game.phase) || game.phase === "interrupt")) return [];
-  return availableManaActions(game.players[side]);
+  return availableManaActions(game.players[side], game.players[other(side)]);
 }
 
-function availableManaActions({ board, hand }) {
+function availableManaActions({ board, hand, capacity }, rival) {
   const actions = [];
   for (const unit of board) {
-    const amount = card(unit.id).exhaustMana;
+    const { exhaustMana, behindCapacityBonus = 0 } = card(unit.id);
+    const amount = (exhaustMana ?? 0) + (capacity < rival.capacity ? behindCapacityBonus : 0);
     if (amount && !stopped(unit)&& !unit.fresh && !unit.exhausted) actions.push({ kind: "exhaust", uid: unit.uid, amount });
   }
   for (const entry of hand) {
@@ -575,7 +576,7 @@ function resumeAfterThaw(game, next) {
   else if (next === "combat") combat(game);
   else if (next === "after-damage") {
     const defender = game.players[other(game.active)];
-    const available = availableManaActions(defender).reduce((mana, action) => mana + action.amount, defender.mana);
+    const available = availableManaActions(defender, game.players[game.active]).reduce((mana, action) => mana + action.amount, defender.mana);
     if (game.lastClash.length && game.players[game.active].board.some(unit => !immuneTo(unit, card("radiant-barrier"))) && deployableCards(defender).some(entry =>
         entry.id === "radiant-barrier" && (defender.faceDown?.includes(entry) ||
         available >= manaCost(defender, card(entry.id))))) {
