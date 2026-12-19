@@ -104,3 +104,33 @@ test("Storm Bolt counts both fields and escalates Stun",()=>{
  assert.equal(b.hp,1)
  assert.equal(b.time,"Stasis")
 })
+
+import { rivalStep } from "../dist/rival.mjs"
+import { attune } from "../dist/game.mjs"
+
+test("Demolitionist prevents immediate mana from Recover on turn 4",()=>{
+ const g=setup(),p=g.players[1]
+ cast(g,"demolitionist","p1")
+ Object.assign(g,{active:1,phase:"attune",turn:4})
+ Object.assign(p,{baseCapacity:2,capacity:1,mana:1,hand:[{id:"thunderstep",uid:++g.seq}]})
+ assert.equal(attune(g,"mana"),false)
+ assert.ok(rivalStep(g))
+ assert.equal(p.capacity,2)
+ assert.equal(p.mana,1)
+ assert.equal(p.manaBoosts,0)
+ assert.ok(g.log.some(e=>e.text.includes("no mana added")))
+ assert.equal(play(g,g.seq,"",[],[],[],"charge"),false)
+ assert.ok(!p.boostBlocked && g.players[0].boostBlocked)
+ g.phase="attune"
+ assert.ok(attune(g,"mana"))
+ assert.equal(p.mana,2)
+})
+
+test("Recover still readies mana without a boost restriction",()=>{
+ const g=setup(),p=g.players[0]
+ g.phase="attune"
+ Object.assign(p,{loss:1,capacity:1,mana:1})
+ assert.ok(attune(g,"recover"))
+ assert.equal(p.mana,2)
+ assert.equal(p.capacity,2)
+})

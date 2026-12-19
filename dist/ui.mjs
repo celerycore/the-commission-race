@@ -2881,7 +2881,7 @@ document.addEventListener("click", (event) => {
       }
       const act=()=>advance(()=>command("attune",value))
       if (value === "mana") confirmChoice("Do you want to advance your Mana capacity?", act)
-      else if (value === "recover") confirmChoice("Recover 1 Mana Capacity?", act)
+      else if (value === "recover") confirmChoice(game.players[game.active].boostBlocked ? "Recover 1 Mana Capacity? Mana Boost is blocked, so this adds no mana now." : "Recover 1 Mana Capacity?", act)
       else act()
       break
     }

@@ -761,7 +761,13 @@ function attune(game, choice) {
   if (game.phase !== "attune") return false;
   const player = game.players[game.active];
   if(player.broken?.[choice])return false
-  if(choice==="recover"&&player.loss){player.loss--;player.capacity++;player.mana++}
+  if (choice === "recover" && player.loss) {
+    player.loss--;
+    player.capacity++;
+    if (!player.boostBlocked) player.mana++;
+    const result = player.boostBlocked ? "Mana Boost blocked, no mana added" : "+1 mana";
+    log(game, `${player.name} recovers 1 Mana Capacity (${result}). ${player.mana} mana ready.`);
+  }
   else if (choice === "mana") {
     const amount = manaBoostAmount(player);
     if (amount === 0) return false;
