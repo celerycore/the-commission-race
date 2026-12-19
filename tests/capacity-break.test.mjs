@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {newGame,randomDuelDeck,play,passInterrupt,lockDeployment,decide,recycle} from "../dist/game.mjs";
+import {newGame,randomDuelDeck,play,passInterrupt,lockDeployment,decide,recycle,attune,manaBoostAmount} from "../dist/game.mjs";
 import {card} from "../dist/cards.mjs";
 import {catalogEntry} from "../dist/card-catalog.mjs";
 import * as gc from "../dist/commission.mjs";
@@ -44,4 +44,28 @@ for(let i=0;i<100;i++){
   assert(gc.hasBreak(d));assert.equal(d.includes("mana-equalizer"),j>=15);
   assert.equal(new Set(d).size,d.length);
  });
+}
+
+for(const id of ["cryoclasm","cleansing-wildfire"]){
+ const match=setup(id,["Water"]);
+ const [caster,rival]=match.players;
+ assert(play(match,caster.hand[0].uid,"p1"));
+ settle(match);
+ for(const side of [1,0]){
+  match.phase="post-deploy";
+  assert(lockDeployment(match));
+  settle(match);
+  assert.equal(match.active,side);
+  if(match.requests?.length)assert(decide(match,"restore"));
+  const active=match.players[side];
+  assert.equal(manaBoostAmount(active),0);
+  assert.equal(attune(match,"mana"),false);
+  assert(attune(match,side===1&&id==="cryoclasm"?"recover":"Earth"));
+  assert.equal(manaBoostAmount(active),1);
+  if(side===1)assert.equal(manaBoostAmount(caster),0);
+ }
+ assert.equal(manaBoostAmount(rival),1);
+ match.phase="post-deploy";
+ lockDeployment(match);settle(match);
+ assert(attune(match,"mana"));
 }
