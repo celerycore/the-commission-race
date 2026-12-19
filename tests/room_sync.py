@@ -59,6 +59,7 @@ window.Peer=class extends Events{
 }
 """
 def check_buttons(page):
+    page.wait_for_selector(".action-buttons button")
     buttons = page.locator(".decision-controls .action-buttons button, .decision-controls > button")
     boxes = buttons.evaluate_all("""items => items.map(b => {
         const r = b.getBoundingClientRect()
