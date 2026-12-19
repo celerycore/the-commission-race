@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read = name=>readFileSync(new URL('../dist/'+name+'.mjs',import.meta.url),'utf8');
+const snapshot = read('ui').match(/const fieldSnapshot = [^]*?;\n/)[0];
+const effects = read('battle-effects').split('function transformPoof')[1].split('export {')[0];
+let sounds=0, animations=0, removed=0, reduced=false;
+const element=()=>({style:{},append(){},setAttribute(){},remove(){removed++},animate(){animations++;return {finished:Promise.resolve()}}});
+const document={createElement:element};
+const reduceMotion=()=>reduced;
+const timeSymbols={};
+function playSampleEvents(name){assert.equal(name,'Poof'); sounds++}
+const {arrivals,fieldSnapshot}=eval('(()=>{'+snapshot+'function transformPoof'+effects+';return {arrivals,fieldSnapshot}})()');
+const board=form=>({querySelectorAll:()=>[{...element(),dataset:{form,battleTarget:'unit-5',time:'',until:''},querySelector:element}]});
+const transition=(from,to)=>arrivals(board(to),fieldSnapshot(board(from)));
+await transition('racoon','vending');
+assert.deepEqual([sounds,animations,removed],[1,11,1]);
+await transition('vending','vending');
+await transition('vending','racoon');
+assert.equal(sounds,1);
+reduced=true;
+await transition('racoon','vending');
+assert.deepEqual([sounds,animations,removed],[2,12,1]);

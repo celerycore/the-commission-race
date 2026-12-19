@@ -176,6 +176,7 @@ function unlockSound() {
       prepareSample("Heal");
       prepareSample("Cure");
       prepareSample("Attune");
+      prepareSample("Poof");
     }
     if (context.state !== "running") context.resume().catch(() => {});
   } catch {}

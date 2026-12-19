@@ -1,4 +1,4 @@
-import { playSound } from "./sound.mjs?v=time1";
+import { playSound, playSampleEvents } from "./sound.mjs?v=time1";
 
 // All cues live inside the arena. The decision clock stays paused until
 // advance() has finished this replay, including when motion is reduced.
@@ -531,14 +531,48 @@ async function signalTime(entries, announcement) {
   }
 }
 
+function transformPoof(entry) {
+  const card = entry.querySelector(".field-card");
+  if (!card?.animate) return;
+  if (reduceMotion()) return card.animate([{filter:"brightness(1.4)"},{filter:"none"}],160).finished;
+  const cloud = document.createElement("span");
+  cloud.style.cssText = "position:absolute;inset:0;z-index:20;pointer-events:none";
+  cloud.setAttribute("aria-hidden","true");
+  entry.append(cloud);
+  const motions = [card.animate([
+    {opacity:0,scale:".65"}, {opacity:1,scale:"1.08",offset:.7}, {opacity:1,scale:"1"}
+  ],380).finished];
+  for(let i=0;i<10;i++){
+    const angle = i * Math.PI / 5;
+    const puff = document.createElement("i");
+    puff.style.cssText = "position:absolute;left:19%;top:50%;width:62%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 30%,white 22%,#eeeafa 62%,#b4a5cc 95%)";
+    cloud.append(puff);
+    const drift = i%2 ? 112 : 85;
+    const x = Math.cos(angle)*drift, y = Math.sin(angle)*drift*1.35;
+    motions.push(puff.animate([
+      {transform:"translate(0,-50%) scale(.55)"},
+      {transform:`translate(${x*.43}%,${y*.43-50}%) scale(1.35)`,opacity:1,offset:.28},
+      {transform:`translate(${x}%,${y-85}%) scale(.65)`,opacity:0}
+    ],{duration:490+i%3*42,easing:"ease-out",fill:"forwards"}).finished);
+  }
+  return Promise.allSettled(motions).finally(()=>cloud.remove());
+}
+
 async function arrivals(arena, previous, announcement) {
   const entries = [...arena.querySelectorAll(".field-entry")];
+  const transformed = entries.filter(({dataset:d}) => {
+    const old = previous.get?.(d.battleTarget)?.form;
+    return old && old !== "vending" && d.form === "vending";
+  });
+  if (transformed.length) playSampleEvents("Poof",0,1);
+  const poofs = transformed.map(transformPoof);
   const fresh = entries.filter(entry => !previous.has(entry.dataset.battleTarget));
   const changed = entries.filter(({dataset:d}) => Object.hasOwn(timeSymbols,d.time) &&
-    previous.get?.(d.battleTarget) !== d.time + ":" + d.until);
+    previous.get?.(d.battleTarget)?.time !== d.time + ":" + d.until);
   // Let the portrait land first, then signal the whole group with one sound per status.
   const flights = !reduceMotion() && fresh.length
     ? Promise.allSettled(fresh.map(entry => summonFlight(arena,entry,fresh.length===1))) : null;
+  if (poofs.length) await Promise.allSettled(poofs);
   if (!changed.length) return flights;
   if (flights) await flights;
   await signalTime(changed, announcement);

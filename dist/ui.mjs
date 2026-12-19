@@ -1225,7 +1225,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${attacking ? ", Attacking" : defending ? ", Blocking" : ""}${statuses.length ? ", " + statuses.map(s => s.label).join(", ") : ""}, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : `type="button" data-action="inspect-unit" data-value="${unit.uid}" data-key="unit-${unit.uid}"`;
-    return `<div ${atTile(tiles[index])} data-uid="${unit.uid}" ${liveCombat && lane && !blocking ? `data-strike="${lane.blocker ? unitKey(lane.blocker.uid) : workshopKey(other(side))}" data-lane="${lane.number}"` : game.phase === "attack" && attacking ? `data-strike="${workshopKey(other(side))}" data-lane="${input.attackers.indexOf(unit.uid)+1}"` : ""} data-time="${timeIcon ? unit.time : ""}" data-until="${unit.until ?? ""}" class="field-entry${unit.id==="apotheosis"?" glitch-frame":""}${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
+    return `<div ${atTile(tiles[index])} data-uid="${unit.uid}" data-form="${unit.id}" ${liveCombat && lane && !blocking ? `data-strike="${lane.blocker ? unitKey(lane.blocker.uid) : workshopKey(other(side))}" data-lane="${lane.number}"` : game.phase === "attack" && attacking ? `data-strike="${workshopKey(other(side))}" data-lane="${input.attackers.indexOf(unit.uid)+1}"` : ""} data-time="${timeIcon ? unit.time : ""}" data-until="${unit.until ?? ""}" class="field-entry${unit.id==="apotheosis"?" glitch-frame":""}${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
       <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : defending ? " is-blocking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls} ${canTarget ? "" : `aria-label="${escape(targetName)}"`}>
         <span class="jewel-cost"><b>${definition.cost ?? 0}</b></span><span class="field-artwork">
           ${cardArt(definition, unit.specialArt, unit.soaked)}
@@ -1921,7 +1921,7 @@ function selectHandCard(uid) {
 
 let lastTurn = 0;
 const fieldSnapshot = arena => new Map([...arena.querySelectorAll(".field-entry")].map(({dataset:d}) =>
-  [d.battleTarget, d.time + ":" + d.until]));
+  [d.battleTarget, {time: d.time + ":" + d.until, form: d.form}]));
 function render({ focus = false, resetHand = false } = {}) {
   clearDrag();
   const sheet = app.querySelector("#workshop-sheet[open]");
