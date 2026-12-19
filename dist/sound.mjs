@@ -182,7 +182,8 @@ function unlockSound() {
       output = context.createGain();
       output.gain.value = volume;
       output.connect(context.destination);
-      prepareGlass();
+      prepareSample("glass");
+      prepareSample("Heal");
     }
     if (context.state !== "running") context.resume().catch(() => {});
   } catch {}
@@ -267,18 +268,18 @@ export function startFireballVoice(buffer) {
   return () => context.currentTime - start;
 }
 
-let glass;
-function prepareGlass() {
-  return glass ??= fetch(new URL("./glass.wav", import.meta.url))
+const samples = {};
+function prepareSample(name) {
+  return samples[name] ??= fetch(new URL(`./${name}.wav`, import.meta.url))
     .then(response => response.arrayBuffer())
     .then(bytes => context.decodeAudioData(bytes))
-    .catch(() => { glass = undefined; });
+    .catch(() => { delete samples[name]; });
 }
 
-// A repeated room snapshot has the same count, so it cannot replay a break.
-export async function playGlassBreaks(before = 0, after = 0) {
+// A repeated room snapshot has the same count, so it cannot replay a cue.
+export async function playSampleEvents(name, before = 0, after = 0) {
   if (after <= before || !enabled || !context || globalThis.document?.hidden) return;
-  const buffer = await prepareGlass();
+  const buffer = await prepareSample(name);
   if (!buffer || !enabled || context.state !== "running" || globalThis.document?.hidden) return;
   for (let i = 0; i < after - before; i++) {
     const source = context.createBufferSource();

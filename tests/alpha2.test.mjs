@@ -131,6 +131,7 @@ test("Recover still readies mana without a boost restriction",()=>{
  g.phase="attune"
  Object.assign(p,{loss:1,capacity:1,mana:1})
  assert.ok(attune(g,"recover"))
+ assert.equal(g.manaRecoveries,1)
  assert.equal(p.mana,2)
  assert.equal(p.capacity,2)
 })
@@ -157,6 +158,7 @@ for(const id of ["cryoclasm","cleansing-wildfire","demolitionist"]){
    for(const bad of ["mana","skip","Fire"])assert.equal(applyMove(g,"attune",[bad]),false)
    assert.ok(applyMove(g,"attune",[choice]))
    assert.equal(p.mana,1)
+   assert.equal(guestView(g).manaRecoveries||0,choice==="recover"?1:0)
    assert.equal(p.capacity,choice==="recover"?2:1)
    assert.equal(p.affinities.includes("Earth"),choice==="Earth")
    assert.equal(p.manaBoosts,0)
@@ -181,11 +183,13 @@ test("Wildfire free recovery respects denial and leaves only legal choices",()=>
  for(const all of [false,true]){
   const g=blockedTurn("cleansing-wildfire",all),p=g.players[1]
   assert.ok(applyMove(g,"decide",["restore"]))
+  assert.equal(g.manaRecoveries,1)
   assert.equal(p.capacity,2)
   assert.equal(p.mana,1)
   if(!all){
    assert.equal(attune(g,"mana"),false)
    assert.equal(attune(g,"recover"),false)
+   assert.equal(g.manaRecoveries,1)
    assert.ok(attune(g,"Earth"))
   }
   assert.equal(g.phase,"deploy")

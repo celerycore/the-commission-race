@@ -15,7 +15,7 @@ import { passClosesWindow, deployableCards, manaActions, useManaAction, incoming
 import { rivalStep } from "./rival.mjs?v=ap1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=alpha1";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=ap1";
-import { playGlassBreaks, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
+import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=impact1";
 
 const app = document.querySelector("#app");
@@ -2338,6 +2338,7 @@ function advance(change, recycleUid) {
   const previousPhase = game.phase;
   const previousLog = game.log[0];
   const priorBreaks = game.glassBreaks;
+  const priorRecoveries = game.manaRecoveries;
   const previousHP = game.players.map(p => p.hp);
   const effects = [];
   const steps = [];
@@ -2383,7 +2384,8 @@ function advance(change, recycleUid) {
     delete game.battleEffects;
     delete game.onBattleStep;
   }
-  playGlassBreaks(priorBreaks, game.glassBreaks);
+  playSampleEvents("glass", priorBreaks, game.glassBreaks);
+  playSampleEvents("Heal", priorRecoveries, game.manaRecoveries);
   if(mode==="online"){input=emptyInput();closeActionPopup();render();return}
   if (inCommission()) saveRun();
   if (effects.length) captureStep("", null);
@@ -2488,7 +2490,10 @@ function start(randomized = false) {
         if(!game||mode!=="online")activateDuel(next,"online",0)
         else {
           if(next.roomRound!==game.roomRound){resetEngine();view="duel"}
-          else playGlassBreaks(game.glassBreaks, next.glassBreaks)
+          else {
+            playSampleEvents("glass", game.glassBreaks, next.glassBreaks)
+            playSampleEvents("Heal", game.manaRecoveries, next.manaRecoveries)
+          }
           game=next;input=emptyInput();render();systemNotice()
         }
       },

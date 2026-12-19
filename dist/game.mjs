@@ -758,6 +758,7 @@ function beginDeployment(game) {
 }
 
 function recoverCapacity(game, player, source = "") {
+  game.manaRecoveries = (game.manaRecoveries || 0) + 1;
   player.loss--;
   player.capacity++;
   if (!player.boostBlocked) player.mana++;
