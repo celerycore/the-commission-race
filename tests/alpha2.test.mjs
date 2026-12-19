@@ -134,3 +134,61 @@ test("Recover still readies mana without a boost restriction",()=>{
  assert.equal(p.mana,2)
  assert.equal(p.capacity,2)
 })
+
+import { ELEMENTS } from "../dist/cards.mjs"
+import { applyMove, guestView } from "../dist/rooms.mjs"
+
+function blockedTurn(id,all=false){
+ const g=setup(),p=g.players[1]
+ p.baseCapacity=1
+ if(all)p.affinities=[...ELEMENTS]
+ cast(g,id,"p1")
+ lockDeployment(g);passEmptyInterrupts(g);lockAttacks(g,[]);passEmptyInterrupts(g)
+ assert.equal(g.active,1)
+ assert.equal(p.mana,1)
+ assert.ok(guestView(g).players.every(w=>w.boostBlocked))
+ return g
+}
+for(const id of ["cryoclasm","cleansing-wildfire","demolitionist"]){
+ test(id+" allows only recovery or an available element while blocked",()=>{
+  for(const choice of ["recover","Earth"]){
+   const g=blockedTurn(id),p=g.players[1]
+   if(id==="cleansing-wildfire")assert.ok(decide(g,"skip"))
+   for(const bad of ["mana","skip","Fire"])assert.equal(applyMove(g,"attune",[bad]),false)
+   assert.ok(applyMove(g,"attune",[choice]))
+   assert.equal(p.mana,1)
+   assert.equal(p.capacity,choice==="recover"?2:1)
+   assert.equal(p.affinities.includes("Earth"),choice==="Earth")
+   assert.equal(p.manaBoosts,0)
+   assert.ok(!p.boostBlocked && g.players[0].boostBlocked)
+   lockDeployment(g);passEmptyInterrupts(g);lockAttacks(g,[]);passEmptyInterrupts(g)
+   assert.equal(g.active,0)
+   assert.equal(attune(g,"mana"),false)
+   assert.ok(attune(g,"Earth"))
+   assert.ok(!g.players[0].boostBlocked)
+  }
+ })
+ test(id+" requires recovery if all elements are attuned",()=>{
+  const g=blockedTurn(id,true)
+  if(id==="cleansing-wildfire")assert.ok(decide(g,"skip"))
+  assert.equal(applyMove(g,"attune",["skip"]),false)
+  assert.ok(rivalStep(g))
+  assert.equal(g.players[1].mana,1)
+  assert.equal(g.players[1].capacity,2)
+ })
+}
+test("Wildfire free recovery respects denial and leaves only legal choices",()=>{
+ for(const all of [false,true]){
+  const g=blockedTurn("cleansing-wildfire",all),p=g.players[1]
+  assert.ok(applyMove(g,"decide",["restore"]))
+  assert.equal(p.capacity,2)
+  assert.equal(p.mana,1)
+  if(!all){
+   assert.equal(attune(g,"mana"),false)
+   assert.equal(attune(g,"recover"),false)
+   assert.ok(attune(g,"Earth"))
+  }
+  assert.equal(g.phase,"deploy")
+  assert.ok(!p.boostBlocked)
+ }
+})

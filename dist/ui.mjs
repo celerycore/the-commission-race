@@ -1634,9 +1634,12 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         const allAttuned = !availableElements(player).length;
         prompt = allAttuned ? (boost ? "Gain +1 Mana or continue." : "Continue to Deployment.")
           : boost ? "Tap an unblocked gray element or gain +1 Mana." : "Tap a gray element or use Auto.";
-        if(player.boostBlocked) prompt = allAttuned ? "Mana Boost blocked. Recover or continue." : "Mana Boost blocked. Tap an element or use Auto.";
+        if (player.boostBlocked) {
+          const options = [player.loss && "recover capacity", !allAttuned && "attune an element"].filter(Boolean);
+          prompt = "Mana Boost blocked. " + (options.length ? "Choose to " + options.join(" or ") + "." : "Continue to Deployment.");
+        }
         controls = (player.loss?button("attune","Recover +1",{value:"recover"}):"")+(boost ? button("attune", "+1 Mana", { value: "mana", accessible: `Increase mana and capacity by 1. ${MAX_MANA_BOOSTS - player.manaBoosts} boosts left.` }) : "") +
-          (allAttuned ? button("attune", "Continue to Deployment", { value: "skip", primary: true }) : !boost ? button("attune","Auto",{value:"auto",primary:true,accessible:"Auto · Attune a random available element"}) : "");
+          (allAttuned ? (player.boostBlocked && player.loss ? "" : button("attune", "Continue to Deployment", { value: "skip", primary: true })) : !boost ? button("attune","Auto",{value:"auto",primary:true,accessible:"Auto · Attune a random available element"}) : "");
         break;
       }
       case "deploy":
@@ -2586,7 +2589,12 @@ function expireDecision() {
   if (!game || !isHuman() || cover !== null) return;
   switch (game.phase) {
     case "mulligan": advance(() => command("mulligan", input.mulligan)); break;
-    case "attune": advance(() => command("attune", availableElements(game.players[game.active])[0] ?? "skip")); break;
+    case "attune": {
+      const player = game.players[game.active];
+      const fallback = player.boostBlocked && player.loss ? "recover" : "skip";
+      advance(() => command("attune", availableElements(player)[0] ?? fallback));
+      break;
+    }
     case "deploy":
     case "post-deploy": advance(() => command("lockDeployment")); break;
     case "attack": advance(() => command("lockAttacks", input.attackers)); break;

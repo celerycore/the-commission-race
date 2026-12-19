@@ -675,7 +675,7 @@ function startTurn(game, side) {
    ask(game,side,"Hide an ally?",[...active.board.map(u=>({id:String(u.uid),label:card(u.id).name})),{id:"skip",label:"Skip"}],{hide:true})
   active.hides=[]
   for(let i=0;i<Math.min(active.wildfire||0,active.loss||0);i++)
-    ask(game,side,"Cleansing Wildfire · Recover 1 Mana Capacity for free?",[{id:"restore",label:"Recover +1"},{id:"skip",label:"Skip"}],{wildfire:true})
+    ask(game,side,"Cleansing Wildfire · Recover 1 Mana Capacity for free?",[{id:"restore",label:"Recover 1 Capacity"},{id:"skip",label:"Skip"}],{wildfire:true})
   delete active.wildfire
   game.attacks = [];
   game.blocks = [];
@@ -757,16 +757,21 @@ function beginDeployment(game) {
   game.phase = "deploy";
 }
 
+function recoverCapacity(game, player, source = "") {
+  player.loss--;
+  player.capacity++;
+  if (!player.boostBlocked) player.mana++;
+  const result = player.boostBlocked ? "Mana Boost blocked, no mana added" : "+1 mana";
+  log(game, `${player.name} recovers 1 Mana Capacity${source} (${result}). ${player.mana} mana ready.`);
+}
+
 function attune(game, choice) {
   if (game.phase !== "attune") return false;
   const player = game.players[game.active];
+  if (choice === "skip" && player.boostBlocked && player.loss) return false;
   if(player.broken?.[choice])return false
   if (choice === "recover" && player.loss) {
-    player.loss--;
-    player.capacity++;
-    if (!player.boostBlocked) player.mana++;
-    const result = player.boostBlocked ? "Mana Boost blocked, no mana added" : "+1 mana";
-    log(game, `${player.name} recovers 1 Mana Capacity (${result}). ${player.mana} mana ready.`);
+    recoverCapacity(game, player);
   }
   else if (choice === "mana") {
     const amount = manaBoostAmount(player);
@@ -2160,10 +2165,9 @@ export function decide(g,id){
   }
  }else if(r.wildfire){
   if(id==="restore"&&p.loss>0){
-   p.loss--
-   p.capacity++
-   p.mana++
-   log(g,p.name+" recovers 1 Mana Capacity from Cleansing Wildfire.")
+   recoverCapacity(g, p, " from Cleansing Wildfire")
+   if (g.phase === "attune" && !g.requests.length && !p.loss &&
+       !missingAffinities(p).length && !manaBoostAmount(p)) beginDeployment(g)
   }
  }else if(r.doll){
   const t=r.key[0]==="p"?g.players[+r.key.slice(1)]:findUnit(g,+r.key.slice(1))?.unit
