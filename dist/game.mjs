@@ -721,7 +721,7 @@ function mulligan(game, ids) {
 }
 
 function manaBoostAmount(player) {
-  if (player.manaBoosts >= MAX_MANA_BOOSTS) return 0;
+  if (player.boostBlocked || player.manaBoosts >= MAX_MANA_BOOSTS) return 0;
   return Math.min(MANA_BOOST, MAX_MANA - player.capacity);
 }
 
@@ -736,6 +736,8 @@ function gainAffinity(game, side, element) {
 
 function beginDeployment(game) {
   const side = game.active;
+  // Also expire the restriction when Attunement has no choices.
+  delete game.players[side].boostBlocked;
   for (const unit of game.players[side].board) {
     const definition = card(unit.id);
     if (definition.auto) effect(game, side, definition.auto, unitKey(unit.uid), definition);
@@ -2133,6 +2135,10 @@ function timeEffect(g,s,k,key,source,origin){
   t.mana=Math.min(t.mana,t.capacity+(t.usableMana||0)+(t.temporaryMana||0))
   log(g,source.name+" breaks 1 Mana Capacity of "+t.name+".")
   battleEffect(g,t,source,"−1 Capacity")
+  if(k==="cryo"||k==="wildfire"){
+   for(const workshop of g.players)workshop.boostBlocked=true
+   log(g,"Neither Workshop can Mana Boost during its next Attunement Step.")
+  }
   if(k==="cryo")hitWithCard(g,t,3,source)
   if(k==="sands"&&t.affinities.length)hitWithCard(g,t,2,source)
   if(k==="karst"&&t.affinities.includes("Ice"))effect(g,s,{kind:"heal",amount:1},key,source)
