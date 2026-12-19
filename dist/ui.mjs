@@ -3,7 +3,7 @@ import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs";
 import {openRoom,applyMove} from "./rooms.mjs?v=sync1"
 import {abilities,decide} from "./game.mjs?v=ap1"
 let room,seat=0
-import { createPlayer } from "./player.mjs?v=time1";
+import { createPlayer } from "./player.mjs?v=ost1";
 import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=time1";
 import { buildCommission } from "./builder.mjs?v=1.5.40";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";

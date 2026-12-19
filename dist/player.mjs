@@ -1,5 +1,4 @@
 import { mixerContext, setEffectsLevel, soundEnabled } from "./sound.mjs?v=time1";
-import { songs, recording } from "./score.mjs?v=1.5.41";
 
 const key = "commission-player-v1";
 const clock = seconds => [Math.floor(seconds/60), Math.floor(seconds%60)]
@@ -15,7 +14,33 @@ export function createPlayer(toggleAudio) {
     }
   } catch {}
   const save = () => { try { localStorage.setItem(key,JSON.stringify(settings)); } catch {} };
-  const tracks = songs.map(song => ({name:song[0], song, duration:7680/song[1]}));
+  const tracks = [
+    {
+        "name": "TOSEN JORDAN",
+        "duration": 247.896,
+        "src": "./ost/1.mp3"
+    },
+    {
+        "name": "Don’t Bully, I’ll Come",
+        "duration": 248.52,
+        "src": "./ost/2.mp3"
+    },
+    {
+        "name": "cutely thinking about doing tax evasion",
+        "duration": 156.456,
+        "src": "./ost/3.mp3"
+    },
+    {
+        "name": "うおおおおおおおお😭😭😭💢💢",
+        "duration": 162.84,
+        "src": "./ost/4.mp3"
+    },
+    {
+        "name": "WIT GAME",
+        "duration": 148.032,
+        "src": "./ost/5.mp3"
+    }
+];
   let index = tracks[settings.track] ? settings.track : 0;
   const audio = new Audio();
   let gain, analyser, bins, frame, url;
@@ -38,8 +63,8 @@ export function createPlayer(toggleAudio) {
     header{position:sticky;top:0;background:#302337;padding:5px 53px 5px 15px;z-index:1}
     main{padding:12px}
     article{background:#100f19;border:1px solid #58455a;padding:12px;border-radius:8px;color:#98edda}
-    strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:16px}
-    canvas{display:block;width:100%;height:32px;margin:6px 0}
+    strong{display:block;overflow:hidden;overflow-wrap:anywhere;font-size:16px}
+    canvas{clear:both;display:block;width:100%;height:32px;margin:6px 0}
     small,output{font:12px monospace}
     button{min-height:42px;min-width:42px;padding:4px 9px;color:inherit;background:#30283b;border:1px solid #594658;border-radius:7px;cursor:pointer;font:600 13px system-ui;touch-action:manipulation}
     button[aria-pressed=true],button[aria-current=true],#play{background:#193e3d;color:#9bffdf;border-color:#5ebaa6}
@@ -54,7 +79,8 @@ export function createPlayer(toggleAudio) {
     @media(max-height:500px) and (min-width:600px){main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}#list{max-height:30dvh}footer{margin:0}}
   </style>
   <header>♦ Guild Radio<button id="close" aria-label="Close player">✕</button></header>
-  <main><div><article><strong id="title" aria-live="polite"></strong>
+  <main><div><article><div id="album"><img id="cover" src="./ost/cover.webp" alt="Soundtrack cover" width="68" style="float:left;margin-right:12px;border-radius:5px">
+  <div id="albumName" style="color:#f4ce8c;font:600 13px/1.4 system-ui;margin-bottom:6px">The Commissioner's Race Official Soundtrack</div></div><strong id="title" aria-live="polite"></strong>
   <canvas width="320" height="32"></canvas>
   <div style="display:flex;justify-content:space-between"><small id="status" role="status">Ready</small><small id="time"></small></div>
   <input id="seek" type="range" aria-label="Seek" min="0" step=".1" value="0"></article>
@@ -104,7 +130,15 @@ export function createPlayer(toggleAudio) {
     audio.removeAttribute("src");
     audio.load();
     index = i;
-    if (tracks[i].song) settings.track = i;
+    if (tracks[i].src) settings.track = i;
+    $("album").hidden = !tracks[i].src;
+    if ("mediaSession" in navigator && window.MediaMetadata) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: tracks[i].name,
+        album: tracks[i].src ? $("albumName").textContent : "",
+        artwork: tracks[i].src ? [{src:$("cover").src,type:"image/webp"}] : []
+      });
+    }
     $("title").textContent = (i+1)+" · "+tracks[i].name;
     $("status").textContent = "Ready";
     Array.from($("list").children).forEach((el,j)=>el.setAttribute("aria-current",i===j));
@@ -112,10 +146,9 @@ export function createPlayer(toggleAudio) {
     save();
   }
   function loadTrack() {
-    if (url) return;
+    if (audio.hasAttribute("src")) return;
     const track = tracks[index];
-    url = URL.createObjectURL(track.file || recording(track.song));
-    audio.src = url;
+    audio.src = track.src ? new URL(track.src, import.meta.url).href : (url = URL.createObjectURL(track.file));
   }
   async function play() {
     try {
