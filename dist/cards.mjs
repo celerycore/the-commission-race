@@ -32,6 +32,7 @@ const unitIdentities = new Map([
   ["velmira-vaelthorne", ["Demon"]],
   ["edelweiss", ["Human"]],
   ["riona", ["Human"]],
+  ["paladin", ["Beastkin"]],
   ["celestine", ["Human"]],
   ["rene-verdant-witch", ["Human"]], ["mira-golden-howitzer", ["Beastkin"]],
   ["celia-ivory-vanguard", ["Human"]],
@@ -405,6 +406,7 @@ const cards = [
       enter: { kind: "healWorkshop", amount: 4, criticalWard: { amount: 3, maxHp: 8 } },
       onRecycle: { kind: "tokens", amount: 1, token: "theocracy-initiate" },
     }), 3, "Then deploy a Theocracy Initiate token if there is space."),
+  // Artwork supplied by Deadchat Bear. The Theocracy welcomes Paladins of any race with Light affinity.
   unit("paladin", "Theocracy Paladin", "Light", 4, 3, 4, "Paladin",
     "On Deploy, give target allied Unit or your Workshop Ward 2 this turn.",
     { interrupt: true, enter: { kind: "ward", amount: 2, target: "ally" } }),
