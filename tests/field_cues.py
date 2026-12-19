@@ -93,7 +93,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.tap('.field-confirm [data-action=cast]')
         item = '.field-card-reveal[data-card=counterweight][data-source=friendly]'
         page.wait_for_selector(item)
-        page.wait_for_timeout(450)  # Let the card finish turning toward the player.
+        # Measure the actual final pose, including when reduced motion skips the turn.
+        page.locator(item).evaluate("""el => Promise.all(el.getAnimations()
+          .filter(a => a.animationName === 'reveal-play').map(a => a.finished))""")
         played = centered(item)
         assert "ITEM" in played.inner_text() and "Automaton" in played.locator(".reveal-target").inner_text()
         assert played.locator(".card-art").is_visible()
