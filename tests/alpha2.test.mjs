@@ -192,3 +192,15 @@ test("Wildfire free recovery respects denial and leaves only legal choices",()=>
   assert.ok(!p.boostBlocked)
  }
 })
+
+test("Ice Storm triggers one glass cue per resolved break in both modes",()=>{
+ const g=setup()
+ g.players[0].affinities.push("Ice")
+ cast(g,"ice-storm","p1","loss")
+ assert.equal(g.glassBreaks,1)
+ cast(g,"ice-storm","zWater","breakElement")
+ assert.ok(!g.players[1].affinities.includes("Water"))
+ assert.equal(guestView(g).glassBreaks,2)
+ assert.equal(attune(g,"Water"),false)
+ assert.equal(g.glassBreaks,2)
+})

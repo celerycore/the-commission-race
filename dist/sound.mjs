@@ -182,6 +182,7 @@ function unlockSound() {
       output = context.createGain();
       output.gain.value = volume;
       output.connect(context.destination);
+      prepareGlass();
     }
     if (context.state !== "running") context.resume().catch(() => {});
   } catch {}
@@ -264,4 +265,25 @@ export function startFireballVoice(buffer) {
   const start = context.currentTime;
   source.start(start);
   return () => context.currentTime - start;
+}
+
+let glass;
+function prepareGlass() {
+  return glass ??= fetch(new URL("./glass.wav", import.meta.url))
+    .then(response => response.arrayBuffer())
+    .then(bytes => context.decodeAudioData(bytes))
+    .catch(() => { glass = undefined; });
+}
+
+// A repeated room snapshot has the same count, so it cannot replay a break.
+export async function playGlassBreaks(before = 0, after = 0) {
+  if (after <= before || !enabled || !context || globalThis.document?.hidden) return;
+  const buffer = await prepareGlass();
+  if (!buffer || !enabled || context.state !== "running" || globalThis.document?.hidden) return;
+  for (let i = 0; i < after - before; i++) {
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(output);
+    source.start(context.currentTime + i * 0.12);
+  }
 }

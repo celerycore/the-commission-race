@@ -2285,6 +2285,7 @@ function timeEffect(g,s,k,key,source,origin){
   if(!(t?.capacity>0))break
   t.loss=(t.loss||0)+1
   t.capacity--
+  g.glassBreaks=(g.glassBreaks||0)+1
   t.mana=Math.min(t.mana,t.capacity+(t.usableMana||0)+(t.temporaryMana||0))
   log(g,source.name+" breaks 1 Mana Capacity of "+t.name+".")
   battleEffect(g,t,source,"−1 Capacity")
@@ -2298,7 +2299,15 @@ function timeEffect(g,s,k,key,source,origin){
   if(k==="wildfire"){t.wildfire=(t.wildfire||0)+1;draw(g,s,1)}
   break
  }
- case "breakElement":q.affinities=q.affinities.filter(x=>x!==key.slice(1));(q.broken??={})[key.slice(1)]=turn+1;break
+ case "breakElement":{
+  const element=key.slice(1)
+  if(!q.affinities.includes(element))break
+  q.affinities=q.affinities.filter(x=>x!==element)
+  ;(q.broken??={})[element]=turn+1
+  g.glassBreaks=(g.glassBreaks||0)+1
+  log(g,source.name+" breaks "+q.name+"'s "+element+" Attunement.")
+  break
+ }
  default:return false
  }
  syncSiren(g);cleanDefeated(g);checkWin(g);return true
