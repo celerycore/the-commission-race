@@ -674,6 +674,9 @@ function startTurn(game, side) {
   for(const due of active.hides||[])if(due===game.turn&&active.board.length)
    ask(game,side,"Hide an ally?",[...active.board.map(u=>({id:String(u.uid),label:card(u.id).name})),{id:"skip",label:"Skip"}],{hide:true})
   active.hides=[]
+  for(let i=0;i<Math.min(active.wildfire||0,active.loss||0);i++)
+    ask(game,side,"Cleansing Wildfire · Recover 1 Mana Capacity for free?",[{id:"restore",label:"Recover +1"},{id:"skip",label:"Skip"}],{wildfire:true})
+  delete active.wildfire
   game.attacks = [];
   game.blocks = [];
   const thawLockEnded = game.absoluteZeroSources.delete(side) && game.absoluteZeroSources.size === 0;
@@ -870,7 +873,13 @@ function targets(game, side, effect) {
   const visible=allUnits(game).filter(u=>!u.hidden||ownerOf(game,u)===side),free=visible.filter(u=>!locked(u)),keys=xs=>xs.map(u=>unitKey(u.uid))
   switch (effect?.target) {
     case "empty":return visible.length?[]:[""]
-    case "capacity":return [1-side,side].filter(i=>game.players[i].capacity>0).map(workshopKey)
+    case "capacity":return [1-side,side].filter(i=>{
+      const {capacity,affinities}=game.players[i]
+      if(capacity<=0)return false
+      if(effect.kind==="sands")return !affinities.includes("Dark")
+      if(effect.kind==="cryo")return affinities.some(e=>["Light","Water","Ice","Earth"].includes(e))
+      return true
+    }).map(workshopKey)
     case "break":return game.players[1-side].affinities.map(e=>"z"+e)
     case "time":case "optionalTime":return [...keys(free.filter(u=>u.time)),...(effect.target==="optionalTime"?[SKIP_RETURN]:[])]
     case "stopped":return keys(free.filter(stopped))
@@ -2021,7 +2030,14 @@ export function decide(g,id){
  if(!r.choices.some(c=>c.id===id))return false
  g.requests.shift()
  const p=g.players[r.side],u=findUnit(g,+id)?.unit
- if(r.doll){
+ if(r.wildfire){
+  if(id==="restore"&&p.loss>0){
+   p.loss--
+   p.capacity++
+   p.mana++
+   log(g,p.name+" recovers 1 Mana Capacity from Cleansing Wildfire.")
+  }
+ }else if(r.doll){
   const t=r.key[0]==="p"?g.players[+r.key.slice(1)]:findUnit(g,+r.key.slice(1))?.unit
   if(id==="pay")spendMana(p,2)
   else if(t)hitWithCard(g,t,2,card("prank"))
@@ -2110,7 +2126,19 @@ function timeEffect(g,s,k,key,source,origin){
   if(p.board.some(x=>x.id==="ylva")&&count)draw(g,s,Math.min(3,count))
   break
  }
- case "loss":if(t?.capacity>0){t.loss=(t.loss||0)+1;t.capacity--;t.mana=Math.min(t.mana,t.capacity+(t.usableMana||0)+(t.temporaryMana||0))}break
+ case "loss":case "sands":case "cryo":case "wildfire":case "karst":{
+  if(!(t?.capacity>0))break
+  t.loss=(t.loss||0)+1
+  t.capacity--
+  t.mana=Math.min(t.mana,t.capacity+(t.usableMana||0)+(t.temporaryMana||0))
+  log(g,source.name+" breaks 1 Mana Capacity of "+t.name+".")
+  battleEffect(g,t,source,"−1 Capacity")
+  if(k==="cryo")hitWithCard(g,t,3,source)
+  if(k==="sands"&&t.affinities.length)hitWithCard(g,t,2,source)
+  if(k==="karst"&&t.affinities.includes("Ice"))effect(g,s,{kind:"heal",amount:1},key,source)
+  if(k==="wildfire"){t.wildfire=(t.wildfire||0)+1;draw(g,s,1)}
+  break
+ }
  case "breakElement":q.affinities=q.affinities.filter(x=>x!==key.slice(1));(q.broken??={})[key.slice(1)]=turn+1;break
  default:return false
  }

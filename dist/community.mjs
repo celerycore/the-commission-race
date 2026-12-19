@@ -57,10 +57,20 @@ add("sentinel","Permafrost Sentinel",3,"2/4:Construct","Can block in Stasis. On 
 add("ylva","Ylva, Keeper of the Frozen Hour",4,"3/4:Chronomancer","On Deploy, target Unit gains Stasis through its controller’s next turn. Once per turn during Deployment pay 1 to remove allied Stasis and draw 1, or grant a Frozen Unit Stasis through its controller’s next turn.","ylva","anyUnit",{...unique,...req,...art("ylva")})
 add("frozen-glass","Frozen Hourglass",1,hour,"",[["Give an ally Stasis and Ward 3 this turn","preserve","allyUnit"],slow,["Remove Stasis","clearStasis","stopped"]])
 add("suspend","Suspended Animation",2,"Interrupt Tactic:Evocation","Target Unit gains Stasis and prevent all preventable damage to it this turn.","suspend","anyUnit")
-add("ice-storm","Ice Storm",3,"Tactic:Evocation","",[["Reduce a Workshop’s Mana Capacity by 1","loss","capacity"],["Break a rival Attunement through their next turn","breakElement","break"]],null,req)
+add("ice-storm","Ice Storm",3,"Tactic:Evocation","",[["Break 1 Mana Capacity of target Workshop","loss","capacity"],["Break a rival Attunement through their next turn","breakElement","break"]],null,req)
 add("winter","Winter Without End",5,"Tactic:Evocation","All rival Units gain Stasis until your next turn. +Ylva: draw 1 per rival Unit already in Stasis, up to 3.","winter",null,{...unique,...req})
 element="Elementless"
 add("mana-equalizer","Mana Equalizer",1,"0/1:Construct","On Deploy, gain ⏩ Haste. During either of your Deployment phases or an Interrupt window, you may Exhaust this Unit to gain 1 Usable Mana. If your Workshop has less Mana Capacity than your rival’s, gain 2 Usable Mana instead.","sprinter",null,{exhaustMana:1,behindCapacityBonus:1})
+
+const capacityRule="Break 1 Mana Capacity of target Workshop"
+element="Dark"
+add("sinkhole","Sinkhole",2,"Tactic:Evocation",capacityRule+".","loss","capacity",req)
+add("choking-sands","Choking Sands",3,"Tactic:Evocation",capacityRule+" without Dark Attunement. If it is Attuned to at least one element, deal 2 damage to it.\nRecycle (3), Drop this card to Draw a card.","sands","capacity",{...req,recycleCost:3})
+element="Fire"
+add("cryoclasm","Cryoclasm",3,"Tactic:Evocation",capacityRule+" Attuned to Light, Water, Ice or Earth. Deal 3 damage to it.","cryo","capacity",req)
+add("cleansing-wildfire","Cleansing Wildfire",2,"Tactic:Evocation",capacityRule+". Its owner may Recover 1 Mana Capacity at the beginning of their next turn. Draw a card.","wildfire","capacity",req)
+element="Ice"
+add("thermokarst","Thermokarst",2,"Tactic:Evocation",capacityRule+". If it is Ice Attuned, heal it by 1 HP.","karst","capacity",req)
 
 export function install(cards,presets){
  const patch=(id,fields)=>Object.assign(cards.find(c=>c.id===id),fields)

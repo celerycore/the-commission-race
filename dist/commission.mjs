@@ -132,26 +132,34 @@ export const deckPower = deck => deck.reduce((n,id)=>n+strength.get(id),0)/deck.
 const rivals = Array.from({length:STAGES*3},(_,i)=>"draft-"+i);
 const rivalName = id => "Rival " + (1+Math.floor(rivals.indexOf(id)/3)) + " · " + "ABC"[rivals.indexOf(id)%3];
 
+export const hasBreak = deck => deck.some(id=>breakers.includes(id));
+const breakers = pool.filter(c=>c.effect?.target==="capacity" || c.modes?.some(m=>m.effect?.target==="capacity")).map(c=>c.id);
+const equalizer = "mana-equalizer";
 export function randomRun(random=Math.random) {
-  const run = {randomizer:true, starter:"randomizer", phase:"route", history:[],
+  const run = {randomizer:true, requireBreak:true, starter:"randomizer", phase:"route", history:[],
     config:normalizeConfig(), route:[...rivals], decks:{},
     goals:[...shuffle(Object.keys(goals),random),...shuffle(Object.keys(goals),random)]};
   // Sample across the entire pool for the player. For rivals move a
   // stratified window up the rankings, keeping a playable Unit share.
-  const groups = [true,false].map(unit=>pool.filter(c=>(c.type==="Unit")===unit).map(c=>c.id));
+  const groups = [true,false].map(unit=>pool.filter(c=>c.id!==equalizer && (c.type==="Unit")===unit).map(c=>c.id));
   run.deck = groups.flatMap((ids,i)=>shuffle(ids,random).slice(0,i?9:12));
+  const pickBreak=()=>breakers[Math.floor(random()*breakers.length)];
+  if(!hasBreak(run.deck))run.deck[20]=pickBreak();
   for (const [i,id] of rivals.entries()) {
     const stage = 1+Math.floor(i/3), size = capacity(run,stage);
     const units = Math.round(size*.56);
+    const guaranteed=pickBreak();
     run.decks[id] = groups.flatMap((ids,g)=>{
+      const required=g?[guaranteed]:stage>=6?[equalizer]:[];
+      ids=ids.filter(x=>!required.includes(x));
       const ranked = shuffle(ids,random).sort((a,b)=>strength.get(a)-strength.get(b));
-      const n = g ? size-units : units;
+      const n = (g ? size-units : units)-required.length;
       const width = Math.max(n,Math.floor(ids.length*.53));
       const start = Math.round((ids.length-width)*(stage-1)/(STAGES-1));
       return Array.from({length:n},(_,j)=>{
         const lo=Math.floor(j*width/n), hi=Math.floor((j+1)*width/n);
         return ranked[start+lo+(Math.floor(random()*(hi-lo)) + i%3)%(hi-lo)];
-      });
+      }).concat(required);
     });
   }
   return run;
@@ -250,7 +258,7 @@ export function rivalPicks(run, id) {
 
 export function faceOpponent(run, id, random = Math.random) {
   if (run.phase !== "route" || !routes(run).includes(id) ||
-      (run.randomizer ? !singleton(run.deck) : !validCommissionDeck(run.deck)) || run.deck.length > capacity(run)) return false;
+      (run.randomizer ? (!singleton(run.deck) || (run.requireBreak && !hasBreak(run.deck))) : !validCommissionDeck(run.deck)) || run.deck.length > capacity(run)) return false;
   if (run.encounter?.length > capacity(run)) delete run.encounter;
   run.encounter = opponentDeck(run, id);
   run.opponent = id;
@@ -340,7 +348,9 @@ export function editReward(run, action, id) {
 
 export function commitReward(run) {
   const next = editedDeck(run);
-  if (!next || next.length > editLimit(run)) return false;
+  if (!next || (run.requireBreak && !hasBreak(next)) || next.length > editLimit(run)) return false;
+  // Group mandatory Break options together at the end of the roster.
+  if(run.requireBreak) next.sort((a,b)=>Number(breakers.includes(a))-Number(breakers.includes(b)));
   if (run.phase === "trim") {
     run.deck = next;
     delete run.edits;
