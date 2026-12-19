@@ -1,3 +1,4 @@
+import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs";
 import {openRoom,applyMove} from "./rooms.mjs?v=sync1"
 import {abilities,decide} from "./game.mjs?v=ap1"
@@ -2454,6 +2455,7 @@ function advance(change, recycleUid) {
       strip.innerHTML = `<div class="action-replay" data-stage="${stage}">${move ? cardArt(card(move.entry.id), move.entry.specialArt) : ""}
         <div><small>${escape(action)}</small><strong>${escape(title)}</strong></div></div>`;
       const message = hit ? warningText(hit) : step.order ? "Resolve · " + step.order : move ? [stage, pendingMessage(move)].join(" · ") : "";
+      if (step.effects.some(isMiraHit)) await miraCutIn();
       const cast = step.effects.find(event => event.aeluneCutIn);
       const cinematic = cast ? await fireballCutIn(arena, cast.target) : false;
       if (!showBefore) await updateBoard();
@@ -2651,7 +2653,7 @@ new MutationObserver(records => {
 }).observe(document.body,{subtree:true,childList:true,attributeFilter:["open"]});
 function toggleAudio() {
   setSoundEnabled(!soundEnabled());
-  if (!soundEnabled()) muteFireball();
+  if (!soundEnabled()) { muteFireball(); muteMira(); }
   updateSoundButton();
 }
 const player = createPlayer(toggleAudio);
