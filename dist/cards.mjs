@@ -722,6 +722,10 @@ const presets = [
 install(cards,presets);
 const registry=new Map([...cards,...commissionCards,...tokens].map(c=>[c.id,c]));
 registry.set("vending",{id:"vending",name:"Vending Machine",type:"Unit",subtype:"Construct",identities:["Construct"],element:ELEMENTLESS,cost:0,hp:3,attack:0,cannotAttack:true,rule:"🪵 Transformed. Cannot attack or block."})
+// Pool illustrations are keyed by stable IDs. Keep explicit artwork and variants intact.
+for (const definition of registry.values()) {
+  definition.art ??= `./art/pool/${definition.id}.webp`;
+}
 // Keep searchable card text and every printed requirement in sync with deployment flags.
 for (const definition of registry.values()) {
   if (!definition.requiresAttunement && !definition.requiresDefeat) continue;
