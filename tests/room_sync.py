@@ -58,6 +58,16 @@ window.Peer=class extends Events{
  }
 }
 """
+def check_buttons(page):
+    buttons = page.locator(".decision-controls .action-buttons button, .decision-controls > button")
+    boxes = buttons.evaluate_all("""items => items.map(b => {
+        const r = b.getBoundingClientRect()
+        return [r.left, r.right, b.scrollWidth - b.clientWidth, b.textContent]
+    })""")
+    assert len(boxes) == 4, boxes
+    assert all(a[1] <= b[0] for a,b in zip(boxes,boxes[1:])), boxes
+    assert all(b[2] <= 1 for b in boxes[:3]), boxes
+
 root = Path(__file__).resolve().parents[1] / "dist"
 with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(root))) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever,daemon=True).start()
@@ -94,11 +104,13 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
         second.click("[data-action=mulligan]")
         first.click("[data-action=attune][data-value=mana]")
         first.get_by_role("button",name="Yes",exact=True).click()
+        check_buttons(first)
         first.click("[data-action=deploy]")
         a.wait_for_function("window.dropped===true",timeout=5000)
         a.wait_for_function("window.repaired===true",timeout=8000)
         for page in (a,b):
             page.wait_for_selector('.duel-layout[data-phase=interrupt]')
+        check_buttons(second)
         assert not first.locator("[data-action=pass]").count()
         second.click("[data-action=pass]")
         first.click("[data-action=attacks]")
