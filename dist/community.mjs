@@ -76,7 +76,7 @@ add("thermokarst","Thermokarst",2,"Tactic:Evocation",capacityRule+". If it is Ic
 element="Lightning"
 add("spark-hopper","Spark Hopper",1,"3/1:Beast","Pierce. On Deploy, gain Haste this turn. After fighting, sacrifice this Unit.","hopper",null,{...req,pierce:true})
 add("capacitor","Voltaic Capacitor",2,"0/4:Construct","During Deployment or an Interrupt window, Exhaust to gain 1 Usable Mana for this phase or step. Gain Stasis until your next turn starts. Cannot activate while New.")
-add("thunderstep","Thunderstep Duelist",2,"3/2:Warrior","On Deploy.",[["Gain Haste this turn, then Stasis at turn end through your next turn","charge"],["Deploy normally","alone"]])
+add("thunderstep","Thunderstep Duelist",2,"3/1:Warrior","On Deploy.",[["Gain Haste this turn, then Stasis at turn end through your next turn","charge"],["Deploy normally","alone"]])
 add("paralysis-eel","Paralysis Eel",2,"1/3:Beast","On Hit Unit, give it Stasis through its controller’s next turn. If Soaked, deal 1 additional Lightning damage to it.")
 add("overcharger","Astraeum Overcharger",3,"2/3:Mage","On Deploy, you may grant another ally Haste this turn. Once per turn, when another ally gains Stasis, deal 1 to the rival Workshop.","haste","optionalAlly")
 add("fenna","Fenna, Stormguard Vanguard",4,"3/4:Warrior","On Deploy, give an allied Lightning Unit Haste this turn, including Fenna. On Hit Unit, Stun it and gain Stasis until your next turn starts. Once per turn during Deployment, pay 2 to remove your Stasis and gain Haste this turn.","haste","lightningAlly",{...req,...unique,...art("fenna"),named:true,characterId:"fenna",characterName:"Fenna"})
