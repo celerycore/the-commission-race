@@ -67,8 +67,8 @@ element="Dark"
 add("sinkhole","Sinkhole",2,"Tactic:Evocation",capacityRule+".","loss","capacity",req)
 add("choking-sands","Choking Sands",3,"Tactic:Evocation",capacityRule+" without Dark Attunement. If it is Attuned to at least one element, deal 2 damage to it.\nRecycle (3), Drop this card to Draw a card.","sands","capacity",{...req,recycleCost:3})
 element="Fire"
-add("cryoclasm","Cryoclasm",3,"Tactic:Evocation",capacityRule+" Attuned to Light, Water, Ice or Earth. Deal 3 damage to it.","cryo","capacity",req)
-add("cleansing-wildfire","Cleansing Wildfire",2,"Tactic:Evocation",capacityRule+". Its owner may Recover 1 Mana Capacity at the beginning of their next turn. Draw a card.","wildfire","capacity",req)
+add("cryoclasm","Cryoclasm",3,"Tactic:Evocation",capacityRule+" Attuned to Light, Water, Ice or Earth. Deal 3 damage to it. Neither Workshop can Mana Boost during its next Attunement Step.","cryo","capacity",req)
+add("cleansing-wildfire","Cleansing Wildfire",2,"Tactic:Evocation",capacityRule+". Its owner may Recover 1 Mana Capacity at the beginning of their next turn. Draw a card. Neither Workshop can Mana Boost during its next Attunement Step.","wildfire","capacity",req)
 element="Ice"
 add("thermokarst","Thermokarst",2,"Tactic:Evocation",capacityRule+". If it is Ice Attuned, heal it by 1 HP.","karst","capacity",req)
 
