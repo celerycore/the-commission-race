@@ -3,6 +3,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import which
 from threading import Thread
+from support.decks import choose_deck
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1] / "dist"
@@ -25,8 +26,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         for side, deck in [("yours", "custom-test"), ("rival", "riona")]:
             if side == "rival":
                 page.select_option("[data-setting=mode]", "local")
-            page.select_option("#"+side, deck)
-            title = page.inner_text("#"+side+" option:checked")
+            choose_deck(page, "#"+side, deck)
+            title = page.locator("#"+side+" span").last.inner_text()
             page.tap(f".setup-grid section:has(#{side}) [data-action=view-deck]")
             assert page.inner_text("#gc-deck-title") == title + " · 21"
             assert sum(int(n[1:]) for n in page.locator("#gc-deck .gc-row > b").all_text_contents()) == 21
@@ -34,8 +35,34 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             page.wait_for_selector("#card-details[open]")
             page.tap("#card-details form button")
             page.tap("#gc-deck form button")
-            assert page.input_value("#"+side) == deck
+            assert page.get_attribute("#"+side, "value") == deck
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        choose_deck(page, "#yours", "scorched-earth")
+        choose_deck(page, "#rival", "stormguard")
+        for side, image in [("yours","mira-golden-howitzer"), ("rival","fenna")]:
+            portrait=page.locator(f'.setup-grid section:has(#{side}) img[src$="/{image}.webp"]').first
+            portrait.evaluate("img=>img.decode()")
+        page.tap('nav [data-value=builder]:visible')
+        choose_deck(page, "#template", "stormguard")
+        page.tap("[data-action=load]")
+        page.tap("#face")
+        page.fill(".deck-shelf input","Riona")
+        assert page.locator(".shelf-box").count()==1
+        page.tap('.shelf-box[value=riona]')
+        page.fill("#deck-name","My Stormguard")
+        page.tap("[data-action=save]")
+        page.reload()
+        page.tap("#yours")
+        page.tap("[data-saved]")
+        page.tap('.shelf-box:has-text("My Stormguard")')
+        assert page.locator('.setup-grid section:has(#yours) img[src*="riona-volthazar"]').count()==1
+        page.tap('nav [data-value=builder]:visible')
+        page.tap("#template")
+        page.tap('.shelf-box:has-text("My Stormguard")')
+        page.tap("[data-action=load]")
+        assert page.locator('#face img[src*="riona-volthazar"]').count()==1
+        page.tap("[data-action=remove][data-value=riona]")
+        assert not page.locator('#face img[src*="riona-volthazar"]').count()
         page.close()
     browser.close()
     server.shutdown()

@@ -4,6 +4,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import which
 from threading import Thread
+from support.decks import choose_deck
 from playwright.sync_api import sync_playwright
 
 signaling = """
@@ -83,7 +84,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
         for page,deck in [(a,"ebb-flow"),(b,"eternal-winter")]:
             page.on("pageerror",lambda e:errors.append(str(e)))
             page.goto(f"http://127.0.0.1:{server.server_port}/")
-            page.select_option("#yours",deck)
+            choose_deck(page, "#yours", deck)
             page.select_option("[data-setting=mode]","online")
             page.click("[data-action=start]")
         a.evaluate("""side=>{

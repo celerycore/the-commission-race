@@ -4,6 +4,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import which
 from threading import Thread
+from support.decks import choose_deck
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1] / "dist"
@@ -20,7 +21,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.add_init_script("Math.random = () => .999999")
         page.goto(url)
-        page.select_option('#yours', 'rush')
+        choose_deck(page, '#yours', 'rush')
         page.select_option('[data-setting=first]', '0')
         page.click('[data-action=start]')
         page.click('[data-action=mulligan]:enabled')
@@ -90,7 +91,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             localStorage.setItem('metarikor-decks-v2', JSON.stringify([{id:'arrow', name:'Arrow', cards}]));
         }''')
         page.reload()
-        page.select_option('#yours', 'arrow')
+        choose_deck(page, '#yours', 'arrow')
         page.select_option('[data-setting=first]', '0')
         page.click('[data-action=start]')
         page.click('[data-action=mulligan]:enabled')
