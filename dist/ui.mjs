@@ -299,8 +299,38 @@ function residentArt(path) {
     </svg></span>`;
 }
 
+// Stray's layers share the approved portrait's coordinate system at every crop.
+function strayArt(path) {
+  const src = escape(path) + "?v=crimson1";
+  const arcana = [
+    "657,355 742,319 787,447 709,481",
+    "769,273 872,270 867,421 772,424",
+    "892,335 997,367 937,530 837,498",
+  ];
+  return `<span class="card-art stray-art" aria-hidden="true">
+    <svg viewBox="0 0 1024 1536" preserveAspectRatio="xMidYMin slice" focusable="false">
+      <image href="${src}" width="1024" height="1536"/>
+      <g class="stray-motion">
+        ${arcana.map((points,i) => `<polygon points="${points}" fill="#494860" stroke="#494860" stroke-width="5"/>
+          <g class="stray-float" style="animation-delay:-${i * 1.1}s">
+            <image href="${src}" width="1024" height="1536" style="clip-path:polygon(${points.split(" ").map(pair => pair.split(",").map(n=>n+"px").join(" ")).join(",")})"/>
+          </g>`).join("")}
+        <g class="stray-lids" fill="#f8cdbb">
+          <path d="M405 451Q461 429 498 442L495 473Q445 500 405 451M551 445Q567 401 596 397L586 438Q564 454 551 445"/>
+          <path d="M412 453Q453 480 493 459M553 440Q577 440 592 411" fill="none" stroke="#421d29" stroke-width="6" stroke-linecap="round"/>
+        </g>
+        <g class="stray-spark" fill="#fff1ff">
+          <path d="M112 177l5 23 19 5-19 4-5 22-4-22-18-4 18-5Z"/>
+          <circle cx="787" cy="580" r="6"/><circle cx="873" cy="553" r="6"/>
+        </g>
+        <path class="stray-pulse" d="M790 617Q813 570 873 553Q905 545 905 515M790 617Q829 560 755 472M790 617Q856 521 825 421" fill="none" stroke="#ffbcb9" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 214"/>
+      </g>
+    </svg></span>`;
+}
+
 function cardArt(definition, specialArt, soaked) {
   const path = artPath(definition, specialArt, soaked);
+  if (path && definition.id === "stray") return strayArt(path);
   if (path && definition.id === "apotheosis") return residentArt(path);
   if (path) {
     const fallback = definition.soakedArt || ["velmira-vaelthorne", "petrification", "mandatory-break", "draw-bow"].includes(definition.id) ? `<span class="card-art ${definition.type === "Unit" ? "unit" : "tactic"}-art" style="--art-x: ${(ELEMENTS.indexOf(definition.element) % 4) * (100 / 3)}%; --art-y: ${ELEMENTS.indexOf(definition.element) < 4 ? 0 : 100}%"></span>` : "";
@@ -584,8 +614,8 @@ function showFullCardArt(id, specialArt, soaked) {
   const weightedLabel = definition.artVariants?.find(variant => variant.id === specialArt)?.label;
   const label = `${soaked ? "Soaked " : ""}${weightedLabel ? weightedLabel + " artwork" : specialArt === "alternate-special" ? "Alternate Special artwork" : specialArt === "alternate" ? "Alternate artwork" : specialArt ? "Special artwork" : "Artwork"} for ${definition.name}`;
   const path = artPath(definition, specialArt, soaked);
-  fullArtContent.innerHTML = definition.id === "apotheosis" && path
-    ? `<div role="img" aria-label="${escape(label)}">${residentArt(path)}</div>` : path
+  fullArtContent.innerHTML = ["apotheosis", "stray"].includes(definition.id) && path
+    ? `<div role="img" aria-label="${escape(label)}">${definition.id === "stray" ? strayArt(path) : residentArt(path)}</div>` : path
     ? `<img src="${escape(path)}${definition.id === "draw-bow" ? "?v=portrait2" : ["astraeum-spark-adept", "astraeum-stormcaller"].includes(definition.id) ? "?v=1.5.12" : ""}" alt="${escape(label)}" onerror="${potionArtError(definition, "this.replaceWith(document.createTextNode('Artwork unavailable.'))")}">`
     : `<div role="img" aria-label="${escape(label)}" class="${elementClass(definition.element)}">${cardArt(definition)}</div>`;
   fullCardArt.showModal();

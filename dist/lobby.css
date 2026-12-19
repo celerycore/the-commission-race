@@ -453,3 +453,18 @@ dialog.deck-shelf {
 #app .sunset[data-phase] .decision-controls .action-buttons button[data-action]:disabled {
   background:#222938;color:#abaeb8;border-color:#736957;opacity:1;
 }
+
+.card-art.stray-art svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#full-art-content .card-art.stray-art {width:min(82vw,50dvh);aspect-ratio:2/3}
+.stray-motion,.stray-lids {opacity:0}
+@keyframes stray-hover {50% {transform:translateY(-11px)}}
+@keyframes stray-blink {0%,44%,48%,100% {opacity:0} 45%,47% {opacity:1}}
+@keyframes stray-light {0%,100% {opacity:.12} 50% {opacity:1}}
+@keyframes stray-thread {to {stroke-dashoffset:-222}}
+@media (prefers-reduced-motion:no-preference) {
+  .stray-motion {opacity:1}
+  .stray-float {animation:stray-hover 3.8s ease-in-out infinite}
+  .stray-lids {animation:stray-blink 4.7s linear infinite}
+  .stray-spark {animation:stray-light 2.2s ease-in-out infinite}
+  .stray-pulse {animation:stray-thread 1.9s linear infinite}
+}
