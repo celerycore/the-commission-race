@@ -869,7 +869,7 @@ function targets(game, side, effect) {
   const visible=allUnits(game).filter(u=>!u.hidden||ownerOf(game,u)===side),free=visible.filter(u=>!locked(u)),keys=xs=>xs.map(u=>unitKey(u.uid))
   switch (effect?.target) {
     case "empty":return visible.length?[]:[""]
-    case "capacity":return [1-side,side].filter(i=>game.players[i].capacity>1).map(workshopKey)
+    case "capacity":return [1-side,side].filter(i=>game.players[i].capacity>0).map(workshopKey)
     case "break":return game.players[1-side].affinities.map(e=>"z"+e)
     case "time":case "optionalTime":return [...keys(free.filter(u=>u.time)),...(effect.target==="optionalTime"?[SKIP_RETURN]:[])]
     case "stopped":return keys(free.filter(stopped))
@@ -2109,7 +2109,7 @@ function timeEffect(g,s,k,key,source,origin){
   if(p.board.some(x=>x.id==="ylva")&&count)draw(g,s,Math.min(3,count))
   break
  }
- case "loss":if(t?.capacity>1){t.loss=(t.loss||0)+1;t.capacity--;t.mana=Math.min(t.mana,t.capacity+(t.usableMana||0)+(t.temporaryMana||0))}break
+ case "loss":if(t?.capacity>0){t.loss=(t.loss||0)+1;t.capacity--;t.mana=Math.min(t.mana,t.capacity+(t.usableMana||0)+(t.temporaryMana||0))}break
  case "breakElement":q.affinities=q.affinities.filter(x=>x!==key.slice(1));(q.broken??={})[key.slice(1)]=turn+1;break
  default:return false
  }
