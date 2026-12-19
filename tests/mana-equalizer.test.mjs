@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {newGame,randomDuelDeck,manaActions,useManaAction} from "../dist/game.mjs";
+import {play, passInterrupt, newGame,randomDuelDeck,manaActions,useManaAction} from "../dist/game.mjs";
 import {cards,card} from "../dist/cards.mjs";
 import {catalogEntry} from "../dist/card-catalog.mjs";
 const id="mana-equalizer", c=card(id);
@@ -30,3 +30,21 @@ for(const phase of ["deploy","post-deploy","interrupt","block","attune"]){
     assert(!useManaAction(g,unit.uid));
   }
 }
+
+const duel=newGame([randomDuelDeck(),randomDuelDeck()],{first:0});
+duel.phase="deploy";
+duel.active=0;
+const [owner,rival]=duel.players;
+owner.capacity=owner.mana=1;
+rival.capacity=2;
+rival.hand=[];
+const uid=++duel.seq;
+owner.hand=[{id,uid}];
+assert(play(duel,uid));
+for(let i=0;i<4 && duel.phase==="interrupt";i++)passInterrupt(duel);
+const deployed=owner.board.find(u=>u.uid===uid);
+assert.equal(deployed.time,"Haste");
+assert.equal(deployed.fresh,false);
+assert(useManaAction(duel,uid));
+assert.equal(owner.usableMana,2);
+assert(!useManaAction(duel,uid));
