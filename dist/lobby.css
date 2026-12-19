@@ -377,3 +377,20 @@ body:has(#app > :is(.lab,.gallery-page,.gc,.duel-lobby)) dialog :is(form button,
   .ap-os[data-effect="scan"]:after {background:linear-gradient(90deg,transparent,var(--signal),transparent);background-size:50% 100%;background-repeat:no-repeat;animation:ap-read 1.55s linear 2}
 }
 @keyframes ap-read {from{background-position:-100% 0}to{background-position:200% 0}}
+
+/* Share the space between the mana orb and the phase command. */
+#app .sunset .decision-controls .action-buttons {
+  position:absolute;left:22%;width:43%;top:66.5%;height:6.3%;z-index:6;
+  display:grid;grid-template-columns:1fr 1.35fr .82fr;gap:calc(.5 * var(--u));
+  pointer-events:auto;
+}
+#app .sunset[data-phase] .decision-controls .action-buttons button[data-action] {
+  position:static;inset:auto;width:100%;height:100%;padding:0;
+  border:1px solid #d6b479;border-radius:calc(1.6 * var(--u));
+  background:linear-gradient(#354e78,#14223d);color:#fff6da;
+  font-size:calc(3 * var(--u));text-shadow:0 1px 2px #000;
+  white-space:nowrap;pointer-events:auto;
+}
+#app .sunset[data-phase] .decision-controls .action-buttons button[data-action]:disabled {
+  background:#222938;color:#abaeb8;border-color:#736957;opacity:1;
+}

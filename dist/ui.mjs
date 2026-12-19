@@ -1,5 +1,5 @@
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs";
-import {openRoom,applyMove} from "./rooms.mjs?v=ap1"
+import {openRoom,applyMove} from "./rooms.mjs?v=sync1"
 import {abilities,decide} from "./game.mjs?v=ap1"
 let room,seat=0
 import { createPlayer } from "./player.mjs?v=time1";
@@ -1493,6 +1493,14 @@ function interruptNotice() {
   };
 }
 
+const timeAbility = a => ["recharge","wake","release","halt","reverse"].includes(a.k);
+function actionButtons(play) {
+  const options = abilities(game);
+  const ability = button("unit-ability", "Ability", {disabled: !options.some(a => !timeAbility(a))});
+  const time = button("time-ability", "Time", {disabled: !options.some(timeAbility), accessible: "Time Magic"});
+  return `<div class="action-buttons">${ability}${play}${time}</div>`;
+}
+
 function actionPanel(chosen, boardTargets, lanes, choices) {
   const phase = game.phase;
   let title = phase === "over"
@@ -1541,7 +1549,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         prompt = chosen?.returnTargets?.length ? `${input.returns.length} to return · Select Deploy to confirm.`
           : chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
           : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Tap or drag a card to deploy." : manaActions(game).length ? "Use a mana action to gain Usable Mana." : "No cards can be deployed.";
-        controls = (abilities(game).length?button("resolve-choice","Abilities"):"")+button("choose-playable", "Deploy", { disabled: !choices.length, primary: Boolean(chosen), accessible: chosen ? "Deploy" : "Show playable cards", key: "choose-playable" }) +
+        controls = actionButtons(button("choose-playable", "Deploy", { disabled: !choices.length, primary: Boolean(chosen), accessible: chosen ? "Deploy" : "Show playable cards", key: "choose-playable" })) +
           button("deploy", phase === "post-deploy" ? "End Turn" : "End Deploy", { primary: !chosen });
         break;
       case "interrupt":
@@ -1553,9 +1561,9 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
           if (!chosen) prompt = notice.hit.unpreventable ? "Cancel to stop the hit" :
             `${amount > damage ? (amount - damage) + " prevented · " : ""}Interrupt now or pass`;
         }
-        controls = (abilities(game).length?button("resolve-choice","Abilities"):"")+button("choose-playable", notice.action.startsWith("Counter") ? "Counter" : "Interrupt", {
+        controls = actionButtons(button("choose-playable", notice.action.startsWith("Counter") ? "Counter" : "Interrupt", {
           disabled: !choices.length, primary: true, accessible: notice.action, key: "choose-playable",
-        }) + button("pass", notice.pass === "Pass Priority" ? "Pass" : notice.pass.replace("Continue","End"), { accessible: `${notice.pass}. ${notice.detail}` });
+        })) + button("pass", notice.pass === "Pass Priority" ? "Pass" : notice.pass.replace("Continue","End"), { accessible: `${notice.pass}. ${notice.detail}` });
         break;
       case "attack":
         prompt = eligibleAttackers(game).length ? `Select ready Units · ${input.attackers.length} selected.` : "No ready Units can attack.";
@@ -2696,6 +2704,13 @@ document.addEventListener("click", (event) => {
     return;
   }
   switch (action) {
+    case "unit-ability":
+    case "time-ability": {
+      const time = action === "time-ability";
+      const options = abilities(game).filter(a => timeAbility(a) === time);
+      if (options.length) pick(time ? "Time Magic" : "Abilities", options, id => advance(() => command("decide", id)));
+      break;
+    }
     case "resolve-choice":{
       const req=game.requests?.[0]
       pick(req?.title||"Abilities",req?.choices||abilities(game),id=>advance(()=>command("decide",id)))

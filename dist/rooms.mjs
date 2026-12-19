@@ -47,7 +47,24 @@ export function openRoom(local,callbacks){
  let deadline,peer,conn,guest=false,started=false,closed=false,ready=false,remote=null,code,rev=0,timer,retry,paused=false
  const secret=crypto.randomUUID()
  const send=data=>{if(conn?.open)conn.send(data)}
- const stop=()=>{closed=true;clearTimeout(deadline);clearTimeout(timer);clearTimeout(retry);peer?.destroy();box.remove()}
+ // A missed handoff leaves both players idle. Check even before the first
+ // snapshot and never replay a move or pass an interrupt during repair.
+ const check=setInterval(()=>{
+  if(closed||!guest||!ready||!conn?.open)return
+  const g=started?callbacks.current():null
+  send({type:"sync",rev,position:g?position(g):null})
+ },2000)
+ function position(g){
+  return JSON.stringify([g.roomRound,g.turn,g.active,g.phase,g.window?.lane,engine.actor(g)])
+ }
+ function repair(seen){
+  const g=callbacks.current()
+  // Reuse the revision for a missing snapshot. Only a divergent view at
+  // the current revision needs a fresh number to pass the guest's guard.
+  if(seen===rev)broadcast(g)
+  else send({type:"state",rev,state:guestView(g)})
+ }
+ const stop=()=>{closed=true;clearInterval(check);clearTimeout(deadline);clearTimeout(timer);clearTimeout(retry);peer?.destroy();box.remove()}
  const leave=()=>{stop();if(started)callbacks.exit()}
  el("#close-room").onclick=leave
  box.oncancel=e=>{e.preventDefault();leave()}
@@ -81,7 +98,7 @@ export function openRoom(local,callbacks){
   deadline=setTimeout(()=>{
    if(started||closed)return
    const message=conn?.open?"Connected but the handshake failed.":"Could not connect. Try another network or a new room."
-   closed=true;clearTimeout(timer);clearTimeout(retry);peer?.destroy()
+   closed=true;clearInterval(check);clearTimeout(timer);clearTimeout(retry);peer?.destroy()
    el("#ready-room").hidden=true;el("#copy-code").hidden=true
    msg(message+" Leave to retry.")
   },30000)
@@ -90,7 +107,7 @@ export function openRoom(local,callbacks){
   if(closed||c!==conn)return
   conn=null;lobby()
   msg("Connection interrupted. Waiting up to 120 seconds for your friend…")
-  if(!paused)timer=setTimeout(()=>{clearTimeout(retry);msg("Match abandoned. Leave to start again.");peer.destroy()},120000)
+  if(!paused)timer=setTimeout(()=>{clearInterval(check);clearTimeout(retry);msg("Match abandoned. Leave to start again.");peer.destroy()},120000)
   paused=true
   if(guest)retry=setTimeout(connect,2500)
  }
@@ -116,14 +133,21 @@ export function openRoom(local,callbacks){
   c.on("data",m=>{
    if(closed||c!==conn||!m)return
    if(guest&&m.type==="state"&&ready&&m.rev>rev){
-    rev=m.rev;started=true;box.close()
+    box.close()
     m.state.absoluteZeroSources=new Set(m.state.absoluteZeroSources)
-    callbacks.start(m.state,1);return
+    callbacks.start(m.state,1)
+    rev=m.rev;started=true;return
+   }
+   if(!guest&&started&&m.type==="sync"){
+    if(m.rev!==rev||m.position!==position(callbacks.current()))repair(m.rev)
+    return
    }
    if(!guest&&started&&(m.type==="surrender"||m.type==="rematch")&&m.round===callbacks.current().roomRound)return control(m.type,1)
-   if(!guest&&m.type==="move"&&started&&m.rev===rev){
+   if(!guest&&m.type==="move"&&started){
     const g=callbacks.current()
+    if(m.rev!==rev)return repair(m.rev)
     if(engine.actor(g)===1)callbacks.move(m.op,m.args)
+    if(rev===m.rev)repair(m.rev)
     return
    }
    if(started)return
