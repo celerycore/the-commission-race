@@ -1,7 +1,7 @@
 import {install} from "./community.mjs";
 // Variants share a character ID, never a catalog ID or copy limit.
 const characterNames = Object.freeze({
-  aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",
+  fenna: "Fenna", aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",
   shiori: "Shiori", riki: "Riki", edelweiss: "Edelweiss", "number-five": "Number Five",
   celestine: "Sister Celestine", riona: "Riona", gart: "Gart", evelyne: "Evelyne", elysra: "Elysra", celia: "Celia", rene: "René", mira: "Mira", chitose: "Chitose",
 });
@@ -23,7 +23,7 @@ const MAX_MANA_BOOSTS = 4;
 const FIELD_LIMIT = 6;
 
 // Display metadata only. Never infer ancestry from a job, name or portrait.
-export const unitTypes = ["Human", "Elf", "Demon", "Slime", "Beastkin", "Undead", "Homunculus", "Construct", "Bird", "Beast", "Spirit", "Siren"];
+export const unitTypes = ["Human", "Elf", "Demon", "Slime", "Beastkin", "Undead", "Homunculus", "Construct", "Bird", "Beast", "Spirit", "Siren", "Goblin"];
 const unitIdentities = new Map([
   ["rosewood-elf", ["Elf"]],
   ["elysra", ["Human"]],

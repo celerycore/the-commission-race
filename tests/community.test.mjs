@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import {card,presets} from "../dist/cards.mjs"
 import {newGame,validDeck,play,passEmptyInterrupts,lockAttacks,lockDeployment,canBlockAttacker,glitchOdds,attune,actor} from "../dist/game.mjs"
 import {guestView,applyMove} from "../dist/rooms.mjs"
-const packs=presets.slice(-4)
+const packs=presets.slice(-6)
 function match(){
  const g=newGame(packs.slice(0,2).map(p=>p.cards))
  g.phase="deploy";g.turn=1;Object.assign(g.players[0],{mana:40,affinities:["Dark","Water","Ice","Wind"]})

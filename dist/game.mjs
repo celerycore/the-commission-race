@@ -747,6 +747,12 @@ function beginDeployment(game) {
       if (instruction) effect(game, side, instruction, unitKey(unit.uid), attachment);
     }
   }
+  const player=game.players[side]
+  for(const u of [...player.board])if(u.upkeep<=game.turn){
+    delete u.upkeep
+    if(player.mana<4)sacrificeUnit(game,side,u)
+    else ask(game,side,"Keep Goblin Demolitionist?",[{id:"pay",label:"Pay 4 Mana"},{id:"sac",label:"Sacrifice"}],{upkeep:u.uid})
+  }
   game.lastClash = [];
   game.phase = "deploy";
 }
@@ -778,7 +784,7 @@ const wardWhenBlocking = (unit) => unit.ward + (card(unit.id).blockWard ?? 0);
 const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
   !unit.hidden&&!stopped(unit)&&!unit.exhausted && canFight(unit) && !card(unit.id).cannotAttack && (!unit.fresh || card(unit.id).rush));
 const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.hidden&&unit.id!=="vending"&&(!stopped(unit)||unit.id==="sentinel")&&!unit.exhausted && canFight(unit) && (!unit.cannotBlock||unit.mock));
-const canBlockAttacker = (blocker, attacker) => (attacker.time!=="Haste"||blocker.time==="Haste")&&(blocker.time!=="Slow"||attacker.time==="Slow")&&(!card(attacker.id).aerial || blocker.mock || !!(card(blocker.id).aerial || card(blocker.id).antiAir));
+const canBlockAttacker = (blocker, attacker) => (attacker.time!=="Haste"||blocker.time==="Haste")&&(blocker.time!=="Slow"||attacker.time==="Slow")&&(!card(attacker.id).aerial || blocker.mock || !!(card(blocker.id).aerial || card(blocker.id).antiAir || blocker.items?.some(i=>i.id==="air-taser")));
 const blockableAttackers = (game) => game.players[game.active].board
   .filter((unit) => game.attacks.includes(unit.uid) && !unit.unblockable);
 
@@ -834,6 +840,8 @@ function targetLabel(game, key, effect) {
   if(key.startsWith("x"))return key.slice(1).split("/").map(n=>targetLabel(game,"u"+n,{target:"anyUnit"})).join(" → ");if(key.startsWith("z"))return "Break "+key.slice(1);if (key === RANDOM_ENEMY_UNIT) return "Remove a random rival Unit";
   if (key === DRAW_CARD) return "Draw a card";
   if (key === HEAL_WORKSHOP) return "Heal your Workshop by 1 HP";
+  if(key==="self")return "Fenna herself"
+  if(key==="decline")return "Skip Haste"
   if (key === SKIP_RETURN) return "Skip return";
   const uid = Number(key.slice(1));
   switch (key[0]) {
@@ -874,6 +882,10 @@ function targets(game, side, effect) {
   }
   const visible=allUnits(game).filter(u=>!u.hidden||ownerOf(game,u)===side),free=visible.filter(u=>!locked(u)),keys=xs=>xs.map(u=>unitKey(u.uid))
   switch (effect?.target) {
+    case "optionalAlly":return [...ally,"decline"]
+    case "lightningAlly":return [...keys(game.players[side].board.filter(x=>card(x.id).element==="Lightning")),"self"]
+    case "fast":return keys(visible.filter(x=>x.time==="Haste"))
+    case "allyStopped":return keys(game.players[side].board.filter(x=>stopped(x)&&!locked(x)))
     case "empty":return visible.length?[]:[""]
     case "capacity":return [1-side,side].filter(i=>{
       const {capacity,affinities}=game.players[i]
@@ -1527,6 +1539,7 @@ function resolveCard(game, side, entry, definition, target, returns = [], mode) 
   if (instruction.kind === "attach") {
     const bearer = findUnit(game, Number(target.slice(1))).unit;
     bearer.items.push({ ...entry, owner: side });
+    syncAttachments(bearer);
     if (definition.statusImmune) {
       battleEffect(game, bearer, definition, "New statuses blocked");
     }
@@ -1535,7 +1548,7 @@ function resolveCard(game, side, entry, definition, target, returns = [], mode) 
   } else {
     if(instruction.kind==="bind"){
       const u=findUnit(game,+target.slice(1))?.unit
-      if(u){setTime(u,"Stasis");u.soaked=u.soaked||1;u.items.push({...entry,owner:side});return}
+      if(u){u.items.push({...entry,owner:side});syncAttachments(u);checkOvercharge(game);return}
     }
     game.players[side].discard.push(entry);
     if(!timeEffect(game,side,instruction.kind,target,definition))effect(game, side, instruction, target, definition, returns);
@@ -1704,7 +1717,7 @@ function passInterrupt(game, reason = "") {
 }
 
 function passEmptyInterrupts(game) {
-  syncSiren(game);while (!game.requests?.length&&game.phase === "interrupt" && !playable(game).length && !manaActions(game).length) {
+  syncSiren(game);while (!game.requests?.length&&game.phase === "interrupt" && !playable(game).length && !manaActions(game).length && !abilities(game).length) {
     passInterrupt(game, "No legal Interrupt");
   }
 }
@@ -1758,6 +1771,10 @@ function endTurn(game) {
     for(const [e,expiry] of Object.entries(player.broken||{}))if(expiry<=game.turn){if(!player.affinities.includes(e))player.affinities.push(e);delete player.broken[e]}
     for(const u of player.board){
      if(u.until!=null&&u.until<=game.turn)setTime(u)
+     if(u.overload===game.turn){
+      delete u.overload
+      setTime(u,"Stasis",throughNext(game,u))
+     }
      if(u.penalty){u.hp+=u.penalty;delete u.penalty}
      delete u.prevent;delete u.convert;delete u.restless
     }
@@ -1776,7 +1793,7 @@ function endTurn(game) {
         delete unit.frozenUntil;
         if (!isFrozen(unit)) triggerOnThaw(game, side, unit);
       }
-      if (!locked(unit)&&unit.soaked && unit.foughtThisTurn && --unit.soaked === 0) delete unit.soaked;
+      if (!boundWet(unit)&&unit.soaked && unit.foughtThisTurn && --unit.soaked === 0) delete unit.soaked;
       delete unit.foughtThisTurn;
       delete unit.quickstrikeThisTurn;
       delete unit.blinded;
@@ -1788,7 +1805,8 @@ function endTurn(game) {
     log(game, `${activePlayer.name}’s Marionette Workshop deploys Marionette Prototype.`, "deploy");
     summon(game, game.active, {id: "marionette-prototype", uid: ++game.seq});
   }
-  startTurn(game, other(game.active));
+  checkOvercharge(game)
+  if(!checkWin(game))startTurn(game, other(game.active));
 }
 
 function beginPostAttackDeployment(game) {
@@ -1891,6 +1909,44 @@ function combatPreview(game, blocks = game.blocks) {
   });
 }
 
+function sacrificeUnit(g,side,unit){
+ moveUnitsOffField(g,[{side,unit,label:"Sacrificed",destination:g.players[side].discard}],card(unit.id))
+}
+function checkOvercharge(g){
+ for(const [s,p] of g.players.entries()){
+  for(const u of p.board){
+   if(stopped(u)&&!u.wasStopped){
+    for(const x of p.board)if(x!==u&&x.id==="overcharger"&&x.charged!==g.turn&&x.hp>0){
+     x.charged=g.turn
+     hitWithCard(g,g.players[1-s],1,card(x.id))
+    }
+   }
+   u.wasStopped=stopped(u)
+  }
+ }
+}
+function lightningHit(g,dealer,target){
+ const side=ownerOf(g,dealer), owner=1-side
+ const stun=source=>applyStatus(g,"stun",target,owner,source)
+ if(dealer.id==="fenna"){
+  stun(card(dealer.id))
+  setTime(dealer,"Stasis",g.turn+Number(side===g.active))
+ }
+ if(dealer.id==="paralysis-eel"){
+  setTime(target,"Stasis",throughNext(g,target))
+  if(target.soaked)hitWithCard(g,target,1,card(dealer.id))
+ }
+ for(const item of dealer.items){
+  if(item.id==="air-taser")stun(card(item.id))
+  if(item.id==="hand-taser"){
+   const heads=g.random()<0.5
+   log(g,"Hand Taser · "+(heads?"Heads — Stun":"Tails — Stasis"))
+   if(heads)stun(card(item.id))
+   else setTime(target,"Stasis",g.turn+1+Number(side!==g.active))
+  }
+ }
+ checkOvercharge(g)
+}
 function combat(game) {
   const side = game.active;
   const enemy = game.players[other(side)];
@@ -1934,7 +1990,11 @@ function combat(game) {
   hits.sort((a, b) => Number(b.early) - Number(a.early));
   for (const { dealer, early, target, amount, source, strike } of hits) {
     if (!early && earlyCasualties.has(dealer)) continue;
+    const before=target.hp
     const damage = hitWithCard(game, target, amount, source, strike);
+    if(source.pierce&&!strike.counter&&target!==enemy&&before>0&&target.hp<=0&&damage>before)
+      hitWithCard(game,enemy,damage-before,source,strike)
+    if(damage>0&&target!==enemy)lightningHit(game,dealer,target)
     if (early && target.hp <= 0) earlyCasualties.add(target);
     if(damage>0){
       if(dealer.id==="sprinter")setTime(dealer,"Stasis")
@@ -1954,6 +2014,8 @@ function combat(game) {
     }
   }
   cleanDefeated(game);
+  for(const player of game.players)for(const unit of [...player.board])
+    if(unit.id==="spark-hopper"&&unit.foughtThisTurn)sacrificeUnit(game,ownerOf(game,unit),unit)
   for (const { trigger, source } of onHitEffects) effect(game, side, trigger, "", source);
   if (checkWin(game)) return;
   resumeAfterThaw(game, "after-damage");
@@ -1966,7 +2028,30 @@ export { canBlockAttacker, rollArtwork, FACILITIES, configCost, normalizeConfig,
 const allUnits=g=>g.players.flatMap(p=>p.board)
 const ownerOf=(g,u)=>g.players.findIndex(p=>p.board.includes(u))
 const throughNext=(g,u)=>g.turn+(ownerOf(g,u)===g.active?2:1)
-const locked=u=>u?.items?.some(i=>i.id==="tidal-bind")
+const boundWet=u=>u.items?.some(i=>i.id==="tidal-bind")
+const continuous=u=>u?.items?.findLast(i=>card(i.id)?.continuousTime)
+const locked=u=>!!continuous(u)
+export function syncAttachments(u){
+ const item=continuous(u)
+ if(item){
+  u.continuousTime=card(item.id).continuousTime
+  u.time=u.continuousTime
+  delete u.until
+  if(u.time==="Haste")u.fresh=false
+ }else if(u.continuousTime){
+  delete u.time
+  delete u.continuousTime
+ }
+ if(boundWet(u)){
+  if(!u.boundWet)u.originalSoak=u.soaked
+  u.boundWet=true
+  u.soaked=Math.max(1,u.soaked||0)
+ }else if(u.boundWet){
+  u.soaked=u.originalSoak
+  delete u.boundWet
+  delete u.originalSoak
+ }
+}
 const stopped=u=>u?.time==="Stasis"
 const restless=u=>u.restless||u.mock||card(u.id).restless
 function setTime(u,time,until){
@@ -1978,12 +2063,14 @@ function setTime(u,time,until){
 function syncSiren(g){
  const units=allUnits(g),active=units.some(u=>u.id==="siren")
  for(const u of units){
-  if(locked(u)){u.soaked=Math.max(1,u.soaked||0);continue}
+  syncAttachments(u)
+  if(locked(u))continue
   if(active&&u.soaked){
    if(!u.inCurrent&&u.time!=="Slow"){setTime(u,"Slow");u.sirenSlow=true}
    u.inCurrent=true
   }else{if(u.sirenSlow)setTime(u);delete u.inCurrent}
  }
+ checkOvercharge(g)
 }
 function restore(g,p,e){
  p.deck=shuffled([...p.deck,bare(e)],g.random)
@@ -1994,11 +2081,24 @@ function ask(g,side,title,choices,data={}){
  ;(g.requests??=[]).push({side,title,choices,...data})
 }
 export function abilities(g){
- const p=g.players[g.active],out=[]
- if(!isDeploymentPhase(g.phase)||g.requests?.length)return out
+ const out=[],side=actor(g),p=g.players[side]
+ const interrupt=g.phase==="interrupt"
+ if(!p||(!isDeploymentPhase(g.phase)&&!interrupt)||g.requests?.length)return out
  for(const u of p.board){
   const add=(k,cost,t,label)=>{if(p.mana>=cost)out.push({id:[u.uid,k,t.uid].join("/"),cost,u,t,k,label:card(u.id).name+" · "+label+" ("+cost+")"})}
+  if(!u.fresh&&!u.exhausted&&!stopped(u)&&canFight(u)){
+   if(u.id==="capacitor")add("mana",0,u,"Gain 1 Usable Mana")
+   if(u.id==="goblin-shaman"){
+    for(const key of targets(g,side,{target:"any"})){
+     const t=key[0]==="p"?g.players[+key[1]]:findUnit(g,+key.slice(1))?.unit
+     if(!t||t.hidden&&!p.board.includes(t)||immuneTo(t,card(u.id)))continue
+     out.push({id:u.uid+"/shaman/"+key,u,t,k:"shaman",cost:0,label:"Goblin Shaman · "+targetLabel(g,key,{target:"any"})})
+    }
+   }
+  }
+  if(interrupt)continue
   if(stopped(u)){
+   if(u.id==="fenna"&&u.usedTime!==g.turn)add("recharge",2,u,"Remove Stasis and gain Haste")
    if(["sprinter","prank"].includes(u.id))add("wake",u.id==="prank"?3:1,u,"Remove Stasis")
    continue
   }
@@ -2013,7 +2113,7 @@ export function abilities(g){
    if(u.id==="shizuku"&&t.soaked&&["Slow","Haste"].includes(t.time))add("reverse",1,t,"Reverse · "+label)
   }
  }
- return out.filter(a=>!locked(a.t))
+ return out.filter(a=>["mana","shaman"].includes(a.k)||!locked(a.t))
 }
 export function decide(g,id){
  const r=g.requests?.[0]
@@ -2021,7 +2121,21 @@ export function decide(g,id){
   const a=abilities(g).find(a=>a.id===id)
   if(!a)return false
   const {u,t,k,cost}=a
-  spendMana(g.players[g.active],cost);u.usedTime=g.turn
+  const side=actor(g)
+  spendMana(g.players[side],cost);u.usedTime=g.turn
+  if(k==="mana"||k==="shaman"){
+   u.exhausted=true
+   if(k==="mana"){
+    gainUsableMana(g,side,1,card(u.id))
+    setTime(u,"Stasis",g.turn+Number(side===g.active))
+   }else{
+    if(!t.id||!triggerFragile(g,unitKey(t.uid),card(u.id),side))hitWithCard(g,t,1,card(u.id))
+    hitWithCard(g,g.players[side],1,card(u.id))
+   }
+   syncSiren(g);cleanDefeated(g);checkWin(g)
+   return true
+  }
+  if(k==="recharge"){setTime(u,"Haste",g.turn);checkOvercharge(g);return true}
   if(!triggerFragile(g,unitKey(t.uid),card(u.id),g.active)){
    if(k==="halt")setTime(t,"Stasis",throughNext(g,t))
    else if(k==="reverse")setTime(t,t.time==="Haste"?"Slow":"Haste",t.until)
@@ -2032,7 +2146,13 @@ export function decide(g,id){
  if(!r.choices.some(c=>c.id===id))return false
  g.requests.shift()
  const p=g.players[r.side],u=findUnit(g,+id)?.unit
- if(r.wildfire){
+ if(r.upkeep){
+  const unit=p.board.find(x=>x.uid===r.upkeep)
+  if(unit){
+   if(id==="pay"&&p.mana>=4)spendMana(p,4)
+   else sacrificeUnit(g,r.side,unit)
+  }
+ }else if(r.wildfire){
   if(id==="restore"&&p.loss>0){
    p.loss--
    p.capacity++
@@ -2063,7 +2183,29 @@ function timeEffect(g,s,k,key,source,origin){
  const slow=x=>setTime(x,"Slow",turn)
  switch(k){
  case "alone":break
- case "haste":setTime(u,"Haste",turn);break
+ case "haste":setTime(key==="self"?self:u,"Haste",turn);break
+ case "hopper":setTime(self,"Haste",turn);break
+ case "charge":setTime(self,"Haste",turn);self.overload=turn;break
+ case "overdrive":
+  if(p.board.some(x=>x.id==="fenna"))for(const x of q.board)hitWithCard(g,x,1,source)
+  for(const x of p.board){setTime(x,"Haste",turn);if(x.time==="Haste")x.overload=turn}
+  break
+ case "restart":if(u&&stopped(u)&&!locked(u)){setTime(u);u.boost++}break
+ case "haltFast":if(u?.time==="Haste")setTime(u,"Stasis",turn);break
+ case "shortCircuit":if(u){
+  const fast=u.time==="Haste"
+  setTime(u,"Stasis",turn)
+  if(fast)hitWithCard(g,u,2,source)
+ }break
+ case "stormBolt":if(t){
+  const stunned=t.stunnedUntil!=null
+  hitWithCard(g,t,1+units.filter(x=>card(x.id).element==="Lightning").length,source)
+  if(u&&u.hp>0){
+   applyStatus(g,"stun",u,ownerOf(g,u),source)
+   if(stunned)setTime(u,"Stasis",turn+1)
+  }
+ }break
+ case "brew":if(t)hitWithCard(g,t,1,source);break
  case "slow":slow(u);break
  case "lastingSlow":setTime(u,"Slow");break
  case "gale":if(p.affinities.includes("Wind"))setTime(self,"Haste",turn);break
@@ -2115,7 +2257,7 @@ function timeEffect(g,s,k,key,source,origin){
   const m=g.window.queue.find(m=>m.entry.uid===n)
   if(m){m.canceled=true;if(k==="mistDraw")draw(g,s,1)}break
  }
- case "bind":if(u){setTime(u,"Stasis");u.soaked=u.soaked||1;u.items.push({id:"tidal-bind",uid:++g.seq,owner:s})}break
+ case "bind":if(u){u.items.push({id:"tidal-bind",uid:++g.seq,owner:s});syncAttachments(u)}break
  case "shield":if(t)t.convert=true;break
  case "surveyor":if(p.affinities.includes("Ice"))gainUsableMana(g,s,1,source);break
  case "maiden":case "frigid":case "ylva":
@@ -2128,6 +2270,7 @@ function timeEffect(g,s,k,key,source,origin){
   if(p.board.some(x=>x.id==="ylva")&&count)draw(g,s,Math.min(3,count))
   break
  }
+ case "demolition":self.upkeep=turn+2; // fall through to shared Capacity Break
  case "loss":case "sands":case "cryo":case "wildfire":case "karst":{
   if(!(t?.capacity>0))break
   t.loss=(t.loss||0)+1
@@ -2135,7 +2278,7 @@ function timeEffect(g,s,k,key,source,origin){
   t.mana=Math.min(t.mana,t.capacity+(t.usableMana||0)+(t.temporaryMana||0))
   log(g,source.name+" breaks 1 Mana Capacity of "+t.name+".")
   battleEffect(g,t,source,"−1 Capacity")
-  if(k==="cryo"||k==="wildfire"){
+  if(k==="cryo"||k==="wildfire"||k==="demolition"){
    for(const workshop of g.players)workshop.boostBlocked=true
    log(g,"Neither Workshop can Mana Boost during its next Attunement Step.")
   }

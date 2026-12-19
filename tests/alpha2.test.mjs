@@ -1,0 +1,79 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import {presets,card} from "../dist/cards.mjs"
+import {newGame,validDeck,play,passEmptyInterrupts,lockAttacks,lockBlocks,lockDeployment,abilities,decide,syncAttachments,canBlockAttacker} from "../dist/game.mjs"
+
+const packs=["stormguard","scorched-earth"].map(id=>presets.find(p=>p.id===id).cards)
+function setup(){
+ const g=newGame(packs,{first:0,random:()=>0.25})
+ g.phase="deploy";g.turn=1
+ for(const p of g.players)Object.assign(p,{hand:[],capacity:5,mana:50,affinities:["Fire","Water","Lightning"]})
+ return g
+}
+function cast(g,id,target="",mode){
+ const uid=++g.seq
+ g.players[0].hand.push({id,uid})
+ assert.ok(play(g,uid,target,[],[],[],mode),id)
+ passEmptyInterrupts(g)
+ return g.players[0].board.find(x=>x.uid===uid)
+}
+test("Alpha 2 starter composition and copy limits",()=>{
+ assert.deepEqual(packs.map(deck=>deck.filter(id=>card(id).type==="Unit").length),[12,8])
+ for(const deck of packs)assert.ok(validDeck(deck))
+})
+test("Tidal Bind and Hand Taser restore continuous effects in attachment order",()=>{
+ const g=setup(),u=cast(g,"fenna","self"),key="u"+u.uid
+ assert.equal(u.time,"Haste")
+ cast(g,"tidal-bind",key)
+ assert.equal(u.time,"Stasis")
+ cast(g,"hand-taser",key)
+ assert.equal(u.time,"Haste")
+ assert.ok(u.soaked)
+ cast(g,"short-circuit",key)
+ assert.equal(u.hp,2)
+ assert.equal(u.time,"Haste")
+ u.items.pop();syncAttachments(u)
+ assert.equal(u.time,"Stasis")
+ u.items.pop();syncAttachments(u)
+ assert.ok(!u.time&&!u.soaked&&!u.fresh)
+})
+test("Pierce counts post-Ward excess and Hopper is sacrificed",()=>{
+ for(const ward of [0,1,3]){
+  const g=setup(),a=cast(g,"spark-hopper"),p=g.players[1],hp=p.hp
+  const b={id:"runner",hp:1,uid:++g.seq,items:[],boost:0,time:"Haste",ward}
+  p.board.push(b)
+  lockDeployment(g);passEmptyInterrupts(g)
+  assert.ok(lockAttacks(g,[a.uid]));passEmptyInterrupts(g)
+  assert.ok(lockBlocks(g,[{attack:a.uid,block:b.uid}]));passEmptyInterrupts(g)
+  assert.equal(hp-p.hp,Math.max(0,2-ward))
+  assert.equal(g.players[0].board.length,0)
+ }
+})
+test("Goblin Shaman requires a ready Unit and damages both Workshops",()=>{
+ const g=setup(),u=cast(g,"goblin-shaman"),hp=g.players[0].hp
+ assert.equal(abilities(g).length,0)
+ u.fresh=false
+ assert.ok(decide(g,u.uid+"/shaman/p1"))
+ assert.deepEqual(g.players.map(p=>p.hp),[hp-1,hp-1])
+ assert.equal(abilities(g).length,0)
+})
+test("Demolitionist denies both boosts and Cinder Snap draws one",()=>{
+ const g=setup(),p=g.players[1],cap=p.capacity
+ cast(g,"demolitionist","p1")
+ assert.equal(p.capacity,cap-1)
+ assert.ok(g.players.every(x=>x.boostBlocked))
+ p.board.push({id:"runner",uid:++g.seq,hp:1,ward:0,items:[]})
+ cast(g,"snap","u"+g.seq)
+ assert.equal(g.players[0].hand.length,1)
+ assert.equal(p.board.length,0)
+})
+test("Overdrive delays Stasis until turn end",()=>{
+ const g=setup(),a=cast(g,"overcharger","decline"),u=cast(g,"thunderstep","","alone")
+ cast(g,"overdrive")
+ assert.equal(u.time,"Haste")
+ const hp=g.players[1].hp
+ lockDeployment(g);passEmptyInterrupts(g);lockAttacks(g,[]);passEmptyInterrupts(g)
+ assert.equal(a.time,"Stasis")
+ assert.equal(u.time,"Stasis")
+ assert.equal(g.players[1].hp,hp-1)
+})

@@ -5,7 +5,7 @@ function add(id,name,cost,type,rule,kind,target,traits={}){
  const [category,subtype]=type.split(":"),unit=category.includes("/")
  const [attack,hp]=category.split("/").map(Number)
  const d={id,name,cost,element,type:unit?"Unit":category.replace("Interrupt ",""),subtype,interrupt:category.startsWith("Interrupt"),rule,...traits}
- if(unit) Object.assign(d,{attack,hp,identities:[["Mage","Mage / Archer","Miner","Chronomancer"].includes(subtype)?"Human":subtype]})
+ if(unit) Object.assign(d,{attack,hp,identities:[["Mage","Mage / Archer","Miner","Chronomancer","Warrior"].includes(subtype)?"Human":subtype]})
  if(Array.isArray(kind)){
  d.modes=kind.map(([label,k,t])=>({id:k,label,effect:action(k,t)}))
  d.rule+=" Choose one. "+kind.map(([l])=>l+".").join(" ")+(d.type==="Item"?" Then Drop this Item.":"")
@@ -43,7 +43,7 @@ for(const [id,name,cost,text,k,t,i] of [
  ["aqua-arrow","Aqua Arrow",1,"Deal 1 damage to target Unit. Apply Soaked. If already Soaked, also apply Slow this turn.","aqua","anyUnit"],
  ["ripple-shot","Ripple Shot",3,"Deal 1 damage to all rival Units. Soaked survivors gain Slow this turn.","ripple"],
  ["mist-veil","Mist Veil",2,"Cancel a Tactic or Interrupt targeting your Workshop or Unit.",[["Draw a card","mistDraw","mist"],["Skip draw","mist","mist"]],null,true],
- ["tidal-bind","Tidal Bind",4,"Enchant target Unit. Lock it in Soaked and Stasis while attached.","bind","anyUnit"],
+ ["tidal-bind","Tidal Bind",4,"Enchant target Unit. While attached, it is continuously Soaked and in Stasis. The newest continuous effect on each layer takes priority.","bind","anyUnit"],
  ["aqua-shield","Aqua Shield",3,"Convert damage to target Unit or Workshop into healing this turn.","shield","any",true]
 ])add(id,name,cost,(i?"Interrupt ":"")+"Tactic:Conjuration"+(id==="tidal-bind"?" Enchant":""),text,k,t,{...req,...art(id)})
 element="Ice"
@@ -72,6 +72,25 @@ add("cleansing-wildfire","Cleansing Wildfire",2,"Tactic:Evocation",capacityRule+
 element="Ice"
 add("thermokarst","Thermokarst",2,"Tactic:Evocation",capacityRule+". If it is Ice Attuned, heal it by 1 HP.","karst","capacity",req)
 
+// Community Alpha 2. Append only to preserve numbered card slots.
+element="Lightning"
+add("spark-hopper","Spark Hopper",1,"3/1:Beast","Pierce. On Deploy, gain Haste this turn. After fighting, sacrifice this Unit.","hopper",null,{...req,pierce:true})
+add("capacitor","Voltaic Capacitor",2,"0/4:Construct","During Deployment or an Interrupt window, Exhaust to gain 1 Usable Mana for this phase or step. Gain Stasis until your next turn starts. Cannot activate while New.")
+add("thunderstep","Thunderstep Duelist",2,"3/2:Warrior","On Deploy.",[["Gain Haste this turn, then Stasis at turn end through your next turn","charge"],["Deploy normally","alone"]])
+add("paralysis-eel","Paralysis Eel",2,"1/3:Beast","On Hit Unit, give it Stasis through its controller’s next turn. If Soaked, deal 1 additional Lightning damage to it.")
+add("overcharger","Astraeum Overcharger",3,"2/3:Mage","On Deploy, you may grant another ally Haste this turn. Once per turn, when another ally gains Stasis, deal 1 to the rival Workshop.","haste","optionalAlly")
+add("fenna","Fenna, Stormguard Vanguard",4,"3/4:Warrior","On Deploy, give an allied Lightning Unit Haste this turn, including Fenna. On Hit Unit, Stun it and gain Stasis until your next turn starts. Once per turn during Deployment, pay 2 to remove your Stasis and gain Haste this turn.","haste","lightningAlly",{...req,...unique,...art("fenna"),named:true,characterId:"fenna",characterName:"Fenna"})
+add("voltaic-hourglass","Voltaic Hourglass",1,hour,"",[haste,["Give a Unit with Haste Stasis this turn","haltFast","fast"],["Remove allied Stasis and give +1 ATK this turn","restart","allyStopped"]])
+add("hand-taser","Hand Taser",2,"Item:Equipment","Attach to a Unit. While attached, it has continuous Haste. On Hit Unit, flip a coin. Heads, Stun it. Tails, give it Stasis until the end of your rival’s next turn.","attach","anyUnit",{continuousTime:"Haste"})
+add("air-taser","Air Taser",1,"Item:Equipment","Attach to a Unit. While attached, it has Anti-Air and On Hit Unit, Stun the damaged Unit.","attach","anyUnit")
+add("short-circuit","Short Circuit",2,"Interrupt Tactic:Evocation","Give target Unit Stasis this turn. If it had Haste, deal 2 damage to it.","shortCircuit","anyUnit")
+add("storm-bolt","Storm Bolt",4,"Tactic:Evocation","Deal 1 plus the number of Lightning Units on both fields to target Unit or Workshop. Stun a surviving Unit. If already Stunned, also grant Stasis through the next End Step.","stormBolt","any")
+add("overdrive","Thunderclap Overdrive",4,"Tactic:Evocation","If you control Fenna, first deal 1 to all rival Units. All allies gain Haste this turn, then Stasis at turn end through your next turn.","overdrive",null,{...req,...unique})
+element="Fire"
+add("goblin-shaman","Goblin Shaman",2,"1/1:Goblin","During Deployment or an Interrupt window, Exhaust to deal 1 to target Unit or Workshop and 1 to your Workshop. Cannot activate while New.",null,null,req)
+add("demolitionist","Goblin Demolitionist",4,"2/2:Goblin","Rush. On Deploy, break 1 Mana Capacity of target Workshop. Neither Workshop may Mana Boost on its next Attunement. After your next Attunement, pay 4 or sacrifice this Unit.","demolition","capacity",{...req,rush:true})
+add("firebrew","Goblin Firebrew",1,"Item:Potion","",[["Burn target Unit","burn","anyUnit"],haste,["Deal 1 to target Workshop","brew","player"]],null,req)
+
 export function install(cards,presets){
  const patch=(id,fields)=>Object.assign(cards.find(c=>c.id===id),fields)
  for(const id of ["aelune","evelyne"])patch(id,{attack:2,hp:3})
@@ -80,11 +99,15 @@ export function install(cards,presets){
  patch("falkirk-gale-dancer",{attack:2,enter:action("gale"),rule:"On Deploy, if Wind Attuned, gain Haste this turn."})
  patch("slipstream",{rule:"Give an ally +1 ATK or Haste this turn.",modes:[{id:"atk",label:"+1 ATK",effect:{kind:"boost",amount:1,target:"allyUnit"}},{id:"speed",label:"Haste",effect:action("haste","allyUnit")}]})
  patch("gloamroot-wind-scout",{hp:1,rule:"On Deploy, give an ally or your Workshop Ward 1, or another ally Haste this turn.",modes:[{id:"ward",label:"Ward 1",effect:{kind:"ward",amount:1,target:"ally"}},{id:"speed",label:"Haste",effect:action("haste","allyUnit")}]})
+ patch("snap",{effect:{...cards.find(c=>c.id==="snap").effect,draw:1},rule:"Deal 1 damage to a rival Unit. Draw a card."})
+ Object.assign(additions.find(c=>c.id==="tidal-bind"),{continuousTime:"Stasis"})
  cards.push(...additions.map(definition=>({...definition})))
  for(const [id,name,plan,list] of [
  ["pure-dark","Pure Dark","Attune Dark, sacrifice and recover.","bellgrave-raven* death-knight* eclipse-knight* midnight-elixir* chitose-ishioka stray weasel evelyne gart offering* recall void fractured* swamp*"],
  ["ebb-flow","Shizuku’s Ebb and Flow","Soak rival Units and redirect time.","sprite jelly* chrono* siren still* shizuku lookout sasha-navarro aqua-arrow ripple-shot mist-veil tidal-bind aqua-shield water-ball current flowing* breakwater"],
  ["eternal-winter","Ylva’s Eternal Winter","Disrupt Mana and suspend defenders.","penguin* frostclock surveyor maiden* bear frigid sentinel ylva number-five* edelweiss frozen-glass* suspend ice-storm* winter stasis icicle"],
+ ["stormguard","Fenna’s Stormguard Hour","Overcharge your attackers, then release Stasis.","spark-hopper* spark capacitor thunderstep* paralysis-eel overcharger* riona fenna thunderclap-behemoth voltaic-hourglass* hand-taser air-taser lightning-punch arc short-circuit storm-bolt overdrive"],
+ ["scorched-earth","Mira’s Scorched Earth","Break Mana Capacity and finish with Fireball.","runner* goblin-shaman* demolitionist* mira-golden-howitzer aelune snap cleansing-wildfire* cryoclasm* fire-wall* fireball* blazing* firebrew*"],
  ["community","Community Alpha 1","Try community creations and Glitchy.","stray* weasel* racoon* prank* apotheosis sprinter* fractured* swamp* blazing* midnight-elixir* death-knight*"]
- ])presets.push({id,name,role:"Community Alpha 1",plan,cards:list.split(" ").flatMap(x=>x.endsWith("*")?Array(2).fill(x.slice(0,-1)):x)})
+ ])presets.push({id,name,role:["stormguard","scorched-earth"].includes(id)?"Community Alpha 2":"Community Alpha 1",plan,cards:list.split(" ").flatMap(x=>x.endsWith("*")?Array(2).fill(x.slice(0,-1)):x)})
 }

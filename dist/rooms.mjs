@@ -1,5 +1,5 @@
 import * as engine from "./game.mjs?v=ap1"
-const protocol="cr-alpha1c-"
+const protocol="cr-alpha2-"
 const allowed=new Set(["mulligan","attune","play","recycle","lockDeployment","lockAttacks","lockBlocks","passInterrupt","chooseDepthCard","resolveThaw","useFacility","useManaAction","decide"])
 export function applyMove(g,op,args){
  if(!allowed.has(op)||!Array.isArray(args)||args.length>6||g.phase==="over")return false
@@ -36,7 +36,7 @@ const randomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>alp
 export function openRoom(local,callbacks){
  const box=document.createElement("dialog")
  box.className="room-dialog"
- box.innerHTML=`<h2>Private duel</h2><p>Community Alpha 1 · Trusted friends only</p><p>Your selected deck and Workshop will be used. Random first player, no clock. PeerJS Cloud connects you and may relay encrypted traffic. The host can inspect both hands. Share codes privately.</p>
+ box.innerHTML=`<h2>Private duel</h2><p>Community Alpha 2 · Trusted friends only</p><p>Your selected deck and Workshop will be used. Random first player, no clock. PeerJS Cloud connects you and may relay encrypted traffic. The host can inspect both hands. Share codes privately.</p>
  <label>Display name <input maxlength="20" autocomplete="off" placeholder="Player"></label>
  <p><button id="host-room">Create room</button> or</p>
  <label>Room code <input id="room-code" maxlength="8" autocapitalize="characters" autocomplete="off"></label>

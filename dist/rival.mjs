@@ -659,7 +659,7 @@ function attackIds(game) {
 
 function rivalStep(game) {
   if(game.requests?.length)return decide(game,game.requests[0].choices[0].id)
-  if(isDeploymentPhase(game.phase)){const use=abilities(game).find(a=>a.k==="release"||a.k==="wake"||a.k==="halt"&&!game.players[game.active].board.includes(a.t));if(use)return decide(game,use.id)}
+  if(isDeploymentPhase(game.phase)){const use=abilities(game).find(a=>a.k==="recharge"||a.k==="shaman"&&a.t===game.players[1-game.active]&&game.players[game.active].hp>1||a.k==="release"||a.k==="wake"||a.k==="halt"&&!game.players[game.active].board.includes(a.t));if(use)return decide(game,use.id)}
   const side = actor(game);
   if (side === null) return false;
   const player = game.players[side];
