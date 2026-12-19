@@ -2112,7 +2112,7 @@ async function showAttunement(arena, { side, element, amount, capacity }, viewer
   try {
     effectAnnouncement.textContent = `${owner}. ${action}. ${detail}.`;
     if (rival) playSound("rivalChime");
-    playSound(element ? "attune" : "manaRise");
+    if (element) playSound("attune");
     await new Promise(resolve => setTimeout(resolve, rival ? 1450 : 950));
   } finally {
     layer.remove();
@@ -2332,12 +2332,17 @@ function pick(title,choices,action){
 function confirmChoice(title,action){
  pick(title,[{id:1,label:"Yes"},{id:0,label:"No"}],id=>{if(id)action();else render()})
 }
+function totalBoosts(state) {
+  return state.players.reduce((sum, player) => sum + player.manaBoosts, 0);
+}
+
 function advance(change, recycleUid) {
   if (showingEffects) return;
   const before = actor(game);
   const previousPhase = game.phase;
   const previousLog = game.log[0];
   const priorBreaks = game.glassBreaks;
+  const priorBoosts = totalBoosts(game);
   const priorRecoveries = game.manaRecoveries;
   const previousHP = game.players.map(p => p.hp);
   const effects = [];
@@ -2385,6 +2390,7 @@ function advance(change, recycleUid) {
     delete game.onBattleStep;
   }
   playSampleEvents("glass", priorBreaks, game.glassBreaks);
+  playSampleEvents("Cure", priorBoosts, totalBoosts(game));
   playSampleEvents("Heal", priorRecoveries, game.manaRecoveries);
   if(mode==="online"){input=emptyInput();closeActionPopup();render();return}
   if (inCommission()) saveRun();
@@ -2492,6 +2498,7 @@ function start(randomized = false) {
           if(next.roomRound!==game.roomRound){resetEngine();view="duel"}
           else {
             playSampleEvents("glass", game.glassBreaks, next.glassBreaks)
+            playSampleEvents("Cure", totalBoosts(game), totalBoosts(next))
             playSampleEvents("Heal", game.manaRecoveries, next.manaRecoveries)
           }
           game=next;input=emptyInput();render();systemNotice()
