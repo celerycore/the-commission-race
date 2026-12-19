@@ -22,6 +22,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.goto(url)
         page.add_init_script("""localStorage.setItem('metarikor-sound','on');
           window.notes=[];
+          window.playedSamples=[];
+          const start=AudioBufferSourceNode.prototype.start;
+          AudioBufferSourceNode.prototype.start=function(...args){
+            const result=start.apply(this,args);
+            if(this.buffer) window.playedSamples.push(this.buffer.duration);
+            return result;
+          };
           const set=AudioParam.prototype.setValueAtTime;
           AudioParam.prototype.setValueAtTime=function(value,time){
             window.notes.push(value); return set.call(this,value,time);
@@ -55,7 +62,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             assert cue.get_attribute("data-owner")==("rival" if side else "self")
             assert ("+1 Mana" if mana else "Fire attuned") in cue.text_content()
             assert cue.evaluate("el=>el.getAnimations({subtree:true}).length>0")==mobile
-            page.wait_for_function("n=>window.notes.includes(n)",arg=1175 if mana else 1046)
+            # Allow for the browser resampling the WAV to its output rate.
+            duration = 0.390295 if mana else 0.400
+            page.wait_for_function("d=>playedSamples.some(v=>Math.abs(v-d)<0.001)",arg=duration)
             if side:
                 assert page.evaluate("notes.includes(294)")
             cue.wait_for(state="detached")
