@@ -729,6 +729,7 @@ function gainAffinity(game, side, element) {
   const { affinities } = game.players[side];
   if (game.players[side].broken?.[element] || !ELEMENTS.includes(element) || affinities.includes(element)) return false;
   affinities.push(element);
+  game.elementAttunes = (game.elementAttunes || 0) + 1;
   game.battleEffects?.push({ kind: "attunement", side, element });
   log(game, `${name(game, side)} attunes ${element}.`);
   return true;

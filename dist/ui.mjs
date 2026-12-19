@@ -2112,7 +2112,6 @@ async function showAttunement(arena, { side, element, amount, capacity }, viewer
   try {
     effectAnnouncement.textContent = `${owner}. ${action}. ${detail}.`;
     if (rival) playSound("rivalChime");
-    if (element) playSound("attune");
     await new Promise(resolve => setTimeout(resolve, rival ? 1450 : 950));
   } finally {
     layer.remove();
@@ -2343,6 +2342,7 @@ function advance(change, recycleUid) {
   const previousLog = game.log[0];
   const priorBreaks = game.glassBreaks;
   const priorBoosts = totalBoosts(game);
+  const priorAttunes = game.elementAttunes;
   const priorRecoveries = game.manaRecoveries;
   const previousHP = game.players.map(p => p.hp);
   const effects = [];
@@ -2390,6 +2390,7 @@ function advance(change, recycleUid) {
     delete game.onBattleStep;
   }
   playSampleEvents("glass", priorBreaks, game.glassBreaks);
+  playSampleEvents("Attune", priorAttunes, game.elementAttunes);
   playSampleEvents("Cure", priorBoosts, totalBoosts(game));
   playSampleEvents("Heal", priorRecoveries, game.manaRecoveries);
   if(mode==="online"){input=emptyInput();closeActionPopup();render();return}
@@ -2498,6 +2499,7 @@ function start(randomized = false) {
           if(next.roomRound!==game.roomRound){resetEngine();view="duel"}
           else {
             playSampleEvents("glass", game.glassBreaks, next.glassBreaks)
+            playSampleEvents("Attune", game.elementAttunes, next.elementAttunes)
             playSampleEvents("Cure", totalBoosts(game), totalBoosts(next))
             playSampleEvents("Heal", game.manaRecoveries, next.manaRecoveries)
           }

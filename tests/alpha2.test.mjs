@@ -208,3 +208,15 @@ test("Ice Storm triggers one glass cue per resolved break in both modes",()=>{
  assert.equal(attune(g,"Water"),false)
  assert.equal(g.glassBreaks,2)
 })
+
+test("Only a successful element selection triggers the Attune sample",()=>{
+ const g=setup()
+ g.phase="attune"
+ assert.equal(attune(g,"Fire"),false)
+ assert.equal(g.elementAttunes,undefined)
+ assert.ok(attune(g,"Earth"))
+ assert.equal(guestView(g).elementAttunes,1)
+ g.phase="attune"
+ assert.ok(attune(g,"mana"))
+ assert.equal(g.elementAttunes,1)
+})

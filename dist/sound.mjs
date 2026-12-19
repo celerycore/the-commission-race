@@ -64,11 +64,6 @@ const cues = {
     { shape: "sine", from: 1320, duration: .52, level: .17, delay: .07 },
     { shape: "sine", from: 990, duration: .48, level: .15, delay: .16 },
   ],
-  attune: [
-    { shape: "sine", from: 392, to: 523, duration: .26, level: .28 },
-    { shape: "triangle", from: 784, duration: .38, level: .18, delay: .11 },
-    { shape: "sine", from: 1046, duration: .55, level: .19, delay: .22 },
-  ],
   rivalChime: [{ shape: "triangle", from: 294, to: 147, duration: .38, level: .32 }],
   dice: [
     { shape: "noise", from: 3200, to: 900, duration: .055, level: .20 },
@@ -180,6 +175,7 @@ function unlockSound() {
       prepareSample("glass");
       prepareSample("Heal");
       prepareSample("Cure");
+      prepareSample("Attune");
     }
     if (context.state !== "running") context.resume().catch(() => {});
   } catch {}
