@@ -1,5 +1,5 @@
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs";
-import {openRoom,applyMove} from "./rooms.mjs?v=ap1"
+import {openRoom,applyMove} from "./rooms.mjs?v=sync1"
 import {abilities,decide} from "./game.mjs?v=ap1"
 let room,seat=0
 import { createPlayer } from "./player.mjs?v=time1";
