@@ -239,6 +239,7 @@ function fieldAbilityList(definition) {
     definition.type === "Unit" && !definition.rush && ["fresh", "New", "✨"],
     definition.rush && ["rush", "Rush", "💨"],
     definition.antiAir && ["hit", "Anti-Air", "↑"],
+    definition.pierce && ["hit", "Pierce", "➤"],
     definition.fragile && ["hit", "Fragile", "🍷"],
     definition.aerial && ["hit", "Aerial", "◇"],
     definition.restless && ["hit", "Restless", "∞"],
@@ -437,6 +438,8 @@ function cardExplanation(definition) {
     notes.push("A Unit stays on your field. Its ATK is combat damage and its HP is how much damage it can take.");
   } else if (definition.type === "Tactic") {
     notes.push("Deploy this Tactic during either Deployment phase. Your opponent can respond before it resolves.");
+  } else if (definition.effect?.kind === "attach" && definition.effect.target==="anyUnit") {
+    notes.push("Choose a Unit on either field. The attached Item goes to its owner’s discard when the Unit leaves.");
   } else if (definition.effect?.kind === "attach") {
     const bearer = definition.effect.target === "allyElementUnit" ? `${definition.effect.element} Unit` : "Unit";
     notes.push(`Choose an allied ${bearer} for this Item. Its bonus lasts while it is attached, and the Item goes to discard when that Unit leaves the field.`);
@@ -1113,7 +1116,9 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     if (definition.allAffinitySlimeAttack) addStatus("🌈", `${player.affinities.length}/${ELEMENTS.length} affinities`);
     const attachments = unit.items.map(({ id }) => {
       const attached = card(id);
-      const bonus = id === "tidal-bind" ? "Soaked and Stasis" : attached.statusImmune ? "Status immune" : attached.preventsCombat ? "Can’t attack or block"
+      const bonus = id === "air-taser" ? "Anti-Air · Stun" :
+        id === "hand-taser" ? (unit.time==="Haste"?"Haste":"Haste suppressed")+" · On Hit Unit" :
+        id === "tidal-bind" ? (unit.time==="Stasis"?"Soaked and Stasis":"Soaked · Stasis suppressed") : attached.statusImmune ? "Status immune" : attached.preventsCombat ? "Can’t attack or block"
         : attached.hpBonus ? `+${attached.hpBonus} HP` : `+${attached.effect.amount} ATK`;
       const onLeave = attached.onBearerLeaveDamage ? " · On Leave" : "";
       const auto = bearerAutoEffect(attached, unit);

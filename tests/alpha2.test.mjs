@@ -77,3 +77,30 @@ test("Overdrive delays Stasis until turn end",()=>{
  assert.equal(u.time,"Stasis")
  assert.equal(g.players[1].hp,hp-1)
 })
+test("Tasers apply only on combat damage to a Unit and Anti-Air permits a block",()=>{
+ for(const id of ["hand-taser","air-taser"])for(const roll of [0.1,0.9]){
+  const g=setup(),a=cast(g,"runner"),p=g.players[1]
+  cast(g,id,"u"+a.uid)
+  if(id==="air-taser"){
+   const flyer=presets.flatMap(p=>p.cards).find(k=>card(k).aerial)
+   assert.ok(flyer&&canBlockAttacker(a,{id:flyer}))
+  }
+  const b={id:"capacitor",fresh:true,hp:4,uid:++g.seq,items:[],boost:0,time:"Haste",ward:0}
+  p.board.push(b)
+  g.random=()=>roll
+  lockDeployment(g);passEmptyInterrupts(g)
+  assert.ok(lockAttacks(g,[a.uid]));passEmptyInterrupts(g)
+  assert.ok(lockBlocks(g,[{attack:a.uid,block:b.uid}]));passEmptyInterrupts(g)
+  if(id==="hand-taser"&&roll>0.5)assert.equal(b.time,"Stasis")
+  else assert.ok(b.stunnedUntil)
+ }
+})
+test("Storm Bolt counts both fields and escalates Stun",()=>{
+ const g=setup()
+ cast(g,"capacitor")
+ const b={id:"capacitor",fresh:true,hp:4,uid:++g.seq,items:[],ward:0,stunnedUntil:3}
+ g.players[1].board.push(b)
+ cast(g,"storm-bolt","u"+b.uid)
+ assert.equal(b.hp,1)
+ assert.equal(b.time,"Stasis")
+})

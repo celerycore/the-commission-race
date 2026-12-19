@@ -79,6 +79,21 @@ function rateEffect(game, side, option, key, returns = []) {
   const sweepValue = enemy.board.reduce((sum, unit) =>
     sum + (unit.hp + unit.ward <= amount ? 3 + power(unit, game) / 2 : 0.5), 0);
   switch (kind) {
+    case "cryo": case "wildfire":
+      return key===workshopKey(1-side) ? (kind==="cryo" && enemy.hp+enemy.ward<=3 ? 60 : 3.5) : 0;
+    case "brew":return key===workshopKey(1-side)?(enemy.hp+enemy.ward<=1?60:1):0;
+    case "stormBolt":{
+      const n=1+[...mine.board,...enemy.board].filter(x=>card(x.id).element==="Lightning").length;
+      if(key===workshopKey(1-side))return enemy.hp+enemy.ward<=n?60:n*0.8;
+      return enemy.board.includes(target)?(target.hp+target.ward<=n?4:2)+power(target,game)/2:0;
+    }
+    case "overdrive":return game.phase==="deploy"&&mine.board.length>=2?mine.board.length*1.8:0;
+    case "shortCircuit":case "haltFast":
+      return enemy.board.includes(target)&&target.time!=="Stasis"?1+Number(target.time==="Haste")*2+involved:0;
+    case "restart":return 3;
+    case "haste":return mine.board.includes(target)&&!target.exhausted&&target.time!=="Haste"?2:0;
+    case "plus2":return mine.board.includes(target)&&(!target.exhausted||involved)?2:0;
+    case "noBlock":return enemy.board.includes(target)&&!target.exhausted&&game.active===side?1.5:0;
     case "execute": {
       if (!target || mine.board.includes(target)) return 0;
       const outcome = executeOutcome(game, side, target);
@@ -195,6 +210,8 @@ function rateEffect(game, side, option, key, returns = []) {
       return 1 + strike;
     }
     case "attach": {
+      if(["air-taser","hand-taser"].includes(option.definition.id))
+        return mine.board.includes(target)?1+power(target,game)/2:0;
       const { hpBonus, onBearerLeaveDamage, preventsCombat } = option.definition;
       if (option.definition.statusImmune) {
         return 2 + card(target.id).attack * 0.45 + target.hp * 0.2;
@@ -349,6 +366,7 @@ function bestPlay(game, side, { funds, passing, reserve, forecast }, sources, ex
     const definition = option.definition;
     // Targeting happens before the effect, even for friendly Ward, healing or equipment.
     const recipient = targetUnit(game, target);
+    if(definition.id==="demolitionist"&&target===workshopKey(side))continue;
     if (mine.board.includes(recipient) && card(recipient.id).fragile) continue;
     if (definition.effect?.kind === "usableMana") continue;
     // Fireball converts remaining mana into damage. Funding a counter with
@@ -659,7 +677,7 @@ function attackIds(game) {
 
 function rivalStep(game) {
   if(game.requests?.length)return decide(game,game.requests[0].choices[0].id)
-  if(isDeploymentPhase(game.phase)){const use=abilities(game).find(a=>a.k==="recharge"||a.k==="shaman"&&a.t===game.players[1-game.active]&&game.players[game.active].hp>1||a.k==="release"||a.k==="wake"||a.k==="halt"&&!game.players[game.active].board.includes(a.t));if(use)return decide(game,use.id)}
+  if(isDeploymentPhase(game.phase)){const use=abilities(game).find(a=>a.k==="mana"&&game.players[game.active].hand.some(e=>card(e.id).cost===game.players[game.active].mana+1)||a.k==="recharge"||a.k==="shaman"&&a.t===game.players[1-game.active]&&game.players[game.active].hp>1||a.k==="release"||a.k==="wake"||a.k==="halt"&&!game.players[game.active].board.includes(a.t));if(use)return decide(game,use.id)}
   const side = actor(game);
   if (side === null) return false;
   const player = game.players[side];
