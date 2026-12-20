@@ -13,6 +13,7 @@ export function graduation(launch){
   dialog.append(host);
   const root=host.attachShadow({mode:"open"});
   root.innerHTML=`<style>
+    *,*::before,*::after,::placeholder,::file-selector-button{font-family:"Guild Ledger",system-ui,sans-serif!important;font-synthesis:none!important}
     *{box-sizing:border-box}section{padding:20px;display:grid;gap:10px;font:16px/1.4 Georgia,serif}
     header{display:flex;align-items:center;justify-content:space-between;color:#f4d49f;font:12px system-ui;letter-spacing:1px}
     h1,h2,p{margin:0}h1{font:34px Georgia;color:#ffe5b6}

@@ -1,10 +1,10 @@
-import * as chapterStory from "./graduation.mjs?v=1";
+import * as chapterStory from "./graduation.mjs?v=guildledger1";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=light-alpha3a";
 import {openRoom,applyMove} from "./rooms.mjs?v=light-alpha3a"
 import {abilities,decide} from "./game.mjs?v=light-alpha3a"
 let room,seat=0
-import { createPlayer } from "./player.mjs?v=ost1";
+import { createPlayer } from "./player.mjs?v=guildledger1";
 import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=time1";
 import { buildCommission } from "./builder.mjs?v=light-alpha3a";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";

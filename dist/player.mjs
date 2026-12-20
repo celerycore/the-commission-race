@@ -56,6 +56,7 @@ export function createPlayer(toggleAudio) {
   const root = host.attachShadow({mode:"open"});
   const $ = id => root.getElementById(id);
   root.innerHTML = `<style>
+    *,*::before,*::after,::placeholder,::file-selector-button{font-family:"Guild Ledger",system-ui,sans-serif!important;font-synthesis:none!important}
     :host{display:block;font:14px system-ui;text-align:left;color:#fff5da;letter-spacing:normal}
     *{box-sizing:border-box}
     header,section,footer,.row{display:flex;align-items:center;gap:6px}
