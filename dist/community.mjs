@@ -103,7 +103,7 @@ add("bastion-wedge","Bastion Wedge",3,"Interrupt Tactic:Conjuration / Evocation"
 add("safe-passage","Safe Passage",2,"Tactic:Evocation","Remove Stasis or Petrify from target allied Unit. Draw a card. +Mizuki — Ready that Unit and prevent all damage to it this turn.","passage","allyUnit",art("safe-passage"))
 add("faultline-turn","Faultline Turn",3,"Interrupt Tactic:Conjuration / Evocation","Remove target attacking Unit from combat. It gains Stasis until the end of its controller’s next turn. +Mizuki — You may apply Petrify instead.","faultline","attackingUnit",art("faultline-turn"))
 add("citadel-circuit","Citadel Circuit",5,"Tactic:Conjuration / Evocation","Up to three target rival Units gain Stasis until the end of their controller’s next turn. +Mizuki — You may apply Petrify instead to one of them.","circuit","none",art("citadel-circuit"))
-add("earthen-hourglass","Earthen Hourglass",1,hour,"",[["Give a Unit Stasis this turn","earthPause","anyUnit"],["Give an allied Unit Ward 2 and Persistent this turn","earthWard","allyUnit"],["Deploy a 1/1 Clay Construct token" ,"earthClay","none"]],null,{...art("earthen-hourglass"),flavor:"Even the smallest grain of sand knows when to stand still."})
+add("earthen-hourglass","Earthen Hourglass",1,hour,"",[["Give a Unit Stasis this turn","earthPause","anyUnit"],["Give an allied Unit Ward 2 and Persistent this turn","earthWard","allyUnit"],["Deploy a 1/1 Clay Construct token with Persistent" ,"earthClay","none"]],null,{...art("earthen-hourglass"),flavor:"Even the smallest grain of sand knows when to stand still."})
 
 export function install(cards,presets){
  const patch=(id,fields)=>Object.assign(cards.find(c=>c.id===id),fields)

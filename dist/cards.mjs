@@ -1,4 +1,4 @@
-import {install} from "./community.mjs?v=persist1";
+import {install} from "./community.mjs?v=persist2";
 // Variants share a character ID, never a catalog ID or copy limit.
 const characterNames = Object.freeze({
   mizuki: "Mizuki", fenna: "Fenna", aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",
@@ -235,7 +235,7 @@ const cards = [
     effect: { kind: "protectWorkshop", amount: 3, target: "missingAffinity" },
   },
   item("counterweight", "Falkirk Counterweight", "Earth", 1, 1),
-  tactic("blueprint", "Workshop Blueprint", "Earth", 3, "Deploy two 1/1 Clay Constructs, as space allows.", "tokens", 2),
+  tactic("blueprint", "Workshop Blueprint", "Earth", 3, "Deploy two 1/1 Clay Constructs with Persistent, as space allows.", "tokens", 2),
   interruptTactic("brace", "Stone Brace", "Earth", 1, "Give an allied Unit Ward 2 this turn.", "ward", 2, "allyUnit"),
   {
     ...tactic("stone-bullet", "Stone Bullet", "Earth", 1, "Deal 2 damage to a rival Unit.", "damage", 2, "enemyUnit"),
@@ -627,7 +627,7 @@ const tokens = [
   unit("burning-shield", "Burning Shield", "Fire", 0, 1, 1, "Elemental",
     "When defeated, deal 1 damage to a random rival Unit or Workshop.",
     { token: true, fallen: { kind: "randomEnemyDamage", amount: 1 } }),
-  unit("clay", "Clay Construct", "Earth", 0, 1, 1, "Construct", "", { token: true }),
+  unit("clay", "Clay Construct", "Earth", 0, 1, 1, "Construct", "Persistent.", { token: true, persistent: true }),
   unit("earthen-rampart", "Earthen Rampart", "Earth", 0, 0, 4, "Construct",
     "This Unit can’t attack.", { token: true, cannotAttack: true }),
   unit("theocracy-initiate", "Theocracy Initiate", "Light", 0, 2, 1, "Cleric",
