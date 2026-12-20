@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 440" width="640" height="880">
+<title>Workshop training emblems</title>
+<style>.badge{display:none}.badge:target{display:inline}</style>
+<defs>
+<radialGradient id="night"><stop stop-color="#336669"/><stop offset="1" stop-color="#111d32"/></radialGradient>
+<linearGradient id="metal" x2=".95" y2=".45"><stop stop-color="#975332"/><stop offset=".42" stop-color="#fff2af"/><stop offset="1" stop-color="#bb713c"/></linearGradient>
+<path id="blade" d="M160 75l17 41-9 146h-16l-9-146zM116 252h88v14h-88zM152 266h16v48h-16zM149 314h22v16h-22z" fill="url(#metal)" stroke="#42273b" stroke-width="3"/>
+</defs>
+<path fill="url(#night)" d="M0 0h320v440H0z"/>
+<g fill="none" stroke="url(#metal)"><path d="M16 76L160 15l144 61v288l-144 61-144-61z" stroke-width="3"/><circle cx="160" cy="220" r="137"/><circle cx="160" cy="220" r="124" stroke-width="10" stroke-dasharray="3 10"/><path d="M0 220L160 59l160 161-160 161z"/></g>
+<g id="wg" class="badge"><path fill="#8f3440" stroke="#ffce82" stroke-width="4" d="M92 120h136v207l-68-31-68 31z"/><use href="#blade"/></g>
+<g id="pr" class="badge"><use href="#blade" transform="rotate(-38 160 220)"/><use href="#blade" transform="rotate(38 160 220)"/><path fill="#f56939" stroke="#ffedb2" stroke-width="5" d="M160 174l30 46-30 46-30-46z"/></g>
+<g id="ps" class="badge"><path fill="#183b65" stroke="url(#metal)" stroke-width="14" d="M160 107l94 42q0 139-94 182-94-43-94-182z"/><path fill="#377db0" d="M160 118l-84 37q0 119 84 163z"/><path fill="url(#metal)" d="M160 138l18 57 50 19-50 15-18 66-18-66-50-15 50-19z"/></g>
+</svg>
