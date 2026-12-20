@@ -1,7 +1,7 @@
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs";
-import {openRoom,applyMove} from "./rooms.mjs?v=sync1"
-import {abilities,decide} from "./game.mjs?v=ap1"
+import {openRoom,applyMove} from "./rooms.mjs?v=miz3"
+import {abilities,decide} from "./game.mjs?v=miz3"
 let room,seat=0
 import { createPlayer } from "./player.mjs?v=ost1";
 import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=time1";
@@ -10,10 +10,10 @@ import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v
 import { randomRun, stages, beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=gc10";
 import { commissionScreens } from "./commission-ui.mjs?v=gc10";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=alpha1";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=ap1";
-import { rivalStep } from "./rival.mjs?v=ap1";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=alpha1";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=miz3";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=miz3";
+import { rivalStep } from "./rival.mjs?v=miz3";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=miz3";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=ap1";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=impact1";
@@ -751,7 +751,7 @@ const deckLeads = {
   "barrier-elves":"elu-guild-assistant", "all-element":"astra-slime", "aelune-strategems":"aelune",
   rush:"aelune", riona:"riona", control:"edelweiss", reclaim:"evelyne", gart:"gart",
   "riki-edelweiss":"riki", "alchemist-trio":"celia-ivory-vanguard", "pure-dark":"evelyne",
-  "ebb-flow":"shizuku", "eternal-winter":"ylva", stormguard:"fenna",
+  "ebb-flow":"shizuku", "eternal-winter":"ylva", "unmoving-hour":"mizuki",stormguard:"fenna",
   "scorched-earth":"mira-golden-howitzer", community:"apotheosis"
 };
 function deckFace(deck) {
@@ -895,7 +895,7 @@ function setup() {
   const lists = decks().filter((deck) => validDeck(deck.cards));
   const needsEdits = custom.some((deck) => !validDeck(deck.cards));
   return `<section class="setup panel${portraitSetup.matches ? " duel-lobby" : ""}">
-    <header class="section-head"><div><p class="eyebrow">Community Alpha 2</p><h2>Set up a match</h2></div>
+    <header class="section-head"><div><p class="eyebrow">Community Alpha 3</p><h2>Set up a match</h2></div>
       ${button("view", "Build a deck", { value: "builder" })}</header>
     <div class="setup-grid">
       ${setupDeck("yours", options.mode === "local" ? "Workshop A deck" : "Your deck", lists)}

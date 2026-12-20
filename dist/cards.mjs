@@ -1,7 +1,7 @@
-import {install} from "./community.mjs";
+import {install} from "./community.mjs?v=miz3";
 // Variants share a character ID, never a catalog ID or copy limit.
 const characterNames = Object.freeze({
-  fenna: "Fenna", aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",
+  mizuki: "Mizuki", fenna: "Fenna", aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",
   shiori: "Shiori", riki: "Riki", edelweiss: "Edelweiss", "number-five": "Number Five",
   celestine: "Sister Celestine", riona: "Riona", gart: "Gart", evelyne: "Evelyne", elysra: "Elysra", celia: "Celia", rene: "René", mira: "Mira", chitose: "Chitose",
 });

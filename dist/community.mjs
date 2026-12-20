@@ -5,7 +5,7 @@ function add(id,name,cost,type,rule,kind,target,traits={}){
  const [category,subtype]=type.split(":"),unit=category.includes("/")
  const [attack,hp]=category.split("/").map(Number)
  const d={id,name,cost,element,type:unit?"Unit":category.replace("Interrupt ",""),subtype,interrupt:category.startsWith("Interrupt"),rule,...traits}
- if(unit) Object.assign(d,{attack,hp,identities:[["Mage","Mage / Archer","Miner","Chronomancer","Warrior"].includes(subtype)?"Human":subtype]})
+ if(unit) Object.assign(d,{attack,hp,identities:traits.identities??[["Mage","Mage / Archer","Miner","Chronomancer","Warrior"].includes(subtype)?"Human":subtype]})
  if(Array.isArray(kind)){
  d.modes=kind.map(([label,k,t])=>({id:k,label,effect:action(k,t)}))
  d.rule+=" Choose one. "+kind.map(([l])=>l+".").join(" ")+(d.type==="Item"?" Then Drop this Item.":"")
@@ -94,6 +94,17 @@ add("firebrew","Goblin Firebrew",1,"Item:Potion","",[["Burn target Unit","burn",
 element="Earth"
 add("salvage-racoon","Salvage Racoon",3,"2/1:Beast","On Deploy, you may return target card from your Discard pile to your hand.","salvage","none",{...req,flavor:"“Oh, this? Found it earlier.”"})
 
+// Community Alpha 3 — keep these after all previous gallery slots.
+add("mizuki","Mizuki Harrow, Earthbound Guardian",4,"2/5:Adventurer","On Block — At the end of combat, if Mizuki survives, the Unit she blocked gains Stasis until the end of its controller’s next turn.",null,"none",{...unique,...art("mizuki"),named:true,characterId:"mizuki",characterName:"Mizuki",identities:["Human"],flavor:"As long as I’m standing here, you’re not getting past me."})
+add("stone-quarry-golem","Stone Quarry Golem",6,"5/6:Construct","Restless — Immune to Sleep. On Defeat, flip a coin. If Heads, deal 2 damage to all Units.",null,"none",{...art("stone-quarry-golem"),sleepImmune:true,flavor:"“If the core starts flickering, stop hitting it.” — Sivi"})
+add("rooted-guard","Rooted Guard",1,"Interrupt Tactic:Conjuration","Target allied Unit gains +0/+3 this turn. At the end of combat, it gains Stasis until the start of your next turn.","rootGuard","allyUnit",art("rooted-guard"))
+add("stone-pulse","Stone Pulse",1,"Tactic:Evocation","Look at your rival’s Hand. If it contains an Earth card, you may give target Exhausted rival Unit Stasis this turn. Draw a card.","stonePulse","none",art("stone-pulse"))
+add("bastion-wedge","Bastion Wedge",3,"Interrupt Tactic:Conjuration / Evocation","Up to two target allied Units gain +0/+2 this turn. A random attacking rival Unit gains Stasis until the end of its controller’s next turn.","wedge","none",art("bastion-wedge"))
+add("safe-passage","Safe Passage",2,"Tactic:Evocation","Remove Stasis or Petrify from target allied Unit. Draw a card. +Mizuki — Ready that Unit and prevent all damage to it this turn.","passage","allyUnit",art("safe-passage"))
+add("faultline-turn","Faultline Turn",3,"Interrupt Tactic:Conjuration / Evocation","Remove target attacking Unit from combat. It gains Stasis until the end of its controller’s next turn. +Mizuki — You may apply Petrify instead.","faultline","attackingUnit",art("faultline-turn"))
+add("citadel-circuit","Citadel Circuit",5,"Tactic:Conjuration / Evocation","Up to three target rival Units gain Stasis until the end of their controller’s next turn. +Mizuki — You may apply Petrify instead to one of them.","circuit","none",art("citadel-circuit"))
+add("earthen-hourglass","Earthen Hourglass",1,hour,"",[["Give a Unit Stasis this turn","earthPause","anyUnit"],["Give an allied Unit Ward 2 this turn","earthWard","allyUnit"],["Deploy a 1/1 Clay Construct token","earthClay","none"]],{...art("earthen-hourglass"),flavor:"Even the smallest grain of sand knows when to stand still."})
+
 export function install(cards,presets){
  const patch=(id,fields)=>Object.assign(cards.find(c=>c.id===id),fields)
  for(const id of ["aelune","evelyne"])patch(id,{attack:2,hp:3})
@@ -111,6 +122,7 @@ export function install(cards,presets){
  ["eternal-winter","Ylva’s Eternal Winter","Disrupt Mana and suspend defenders.","penguin* frostclock surveyor maiden* bear frigid sentinel ylva number-five* edelweiss frozen-glass* suspend ice-storm* winter stasis icicle"],
  ["stormguard","Fenna’s Stormguard Hour","Overcharge your attackers, then release Stasis.","spark-hopper* spark capacitor thunderstep* paralysis-eel overcharger* riona fenna thunderclap-behemoth voltaic-hourglass* hand-taser air-taser lightning-punch arc short-circuit storm-bolt overdrive"],
  ["scorched-earth","Mira’s Scorched Earth","Break Mana Capacity and finish with Fireball.","runner* goblin-shaman* demolitionist* mira-golden-howitzer aelune snap cleansing-wildfire* cryoclasm* fire-wall* fireball* blazing* firebrew*"],
+ ["unmoving-hour","Mizuki’s Unmoving Hour","Anchor your defense with Mizuki, recover key cards and attack with Constructs.","rosewood-elf stone-bullet rooted-guard stone-pulse earthen-hourglass* clayguard safe-passage racoon* salvage-racoon spellblade-barrier-elf velmira-vaelthorne bastion-wedge faultline-turn mizuki petrification citadel-circuit automaton stone-quarry-golem marble-golem"],
  ["community","Community Alpha 1","Try community creations and Glitchy.","stray* weasel* racoon* prank* apotheosis sprinter* fractured* swamp* blazing* midnight-elixir* death-knight*"]
- ])presets.push({id,name,role:["stormguard","scorched-earth"].includes(id)?"Community Alpha 2":"Community Alpha 1",plan,cards:list.split(" ").flatMap(x=>x.endsWith("*")?Array(2).fill(x.slice(0,-1)):x)})
+ ])presets.push({id,name,role:id==="unmoving-hour"?"Community Alpha 3":["stormguard","scorched-earth"].includes(id)?"Community Alpha 2":"Community Alpha 1",plan,cards:list.split(" ").flatMap(x=>x.endsWith("*")?Array(2).fill(x.slice(0,-1)):x)})
 }

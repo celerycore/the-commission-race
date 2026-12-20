@@ -1,11 +1,11 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=alpha1";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=miz3";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
 const unitKey = (id) => `u${id}`;
 const workshopKey = (side) => `p${side}`;
 const RANDOM_ENEMY_UNIT = "random-enemy-unit";
-const maxHp = (unit) => card(unit.id).hp - (unit.penalty||0) +
+const maxHp = (unit) => card(unit.id).hp + (unit.tempEarth||0) - (unit.penalty||0) +
   unit.items.reduce((total, item) => total + (card(item.id).hpBonus ?? 0), 0);
 const fireballDamage = (mana) => 1 + mana;
 const missingAffinities = player => ELEMENTS.filter(e=>!player.affinities.includes(e)&&!player.broken?.[e]);
@@ -365,7 +365,7 @@ function statusCanAffect(kind, unit) {
     case "petrify": return !unit.petrified && !unit.soaked;
     case "soak": return !frozen;
     case "burn": return frozen ? !unit.thawLocked : !unit.petrified && !unit.soaked && unit.burnTurns == null;
-    case "sleep": return !restless(unit) && !unit.petrified && !unit.soaked && unit.burnTurns == null;
+    case "sleep": return !card(unit.id).sleepImmune && !restless(unit) && !unit.petrified && !unit.soaked && unit.burnTurns == null;
     case "confuse": return !frozen && !unit.petrified && unit.sleepTurns == null &&
       unit.stunnedUntil == null && unit.confusedUntil == null;
     case "stun": return !frozen && !unit.petrified;
@@ -465,6 +465,7 @@ function damageReaction(target, amount, source, strike) {
 
 function damageBeforeWard(target, amount, source, strike) {
   if (source?.unpreventable) return amount;
+  if(target.prevent)return 0;
   if (damageReaction(target, amount, source, strike)) return 0;
   return target.petrified ? Math.max(0, amount - 1) : amount;
 }
@@ -895,6 +896,7 @@ function targets(game, side, effect) {
   }
   const visible=allUnits(game).filter(u=>!u.hidden||ownerOf(game,u)===side),free=visible.filter(u=>!locked(u)),keys=xs=>xs.map(u=>unitKey(u.uid))
   switch (effect?.target) {
+    case "attackingUnit":return ["pre-block","clash"].includes(game.window?.lane)?keys(combatLanes(game).map(l=>l.attacker)):[]
     case "optionalAlly":return [...ally,"decline"]
     case "lightningAlly":return [...keys(game.players[side].board.filter(x=>card(x.id).element==="Lightning")),"self"]
     case "fast":return keys(visible.filter(x=>x.time==="Haste"))
@@ -984,7 +986,7 @@ function deployDeleteChoices(player, cardIds) {
 export const deployableCards = player => [...(player.faceDown ?? []), ...player.hand];
 
 function playable(game, side = actor(game)) {
-  if (side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
+  if (game.requests?.some(r=>r.earth) || side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
   const player = game.players[side];
   if (game.window?.used[side]) return [];
   return deployableCards(player).flatMap((entry) => {
@@ -1085,6 +1087,14 @@ function cleanDefeated(game, afterRemoval) {
       recover(owner, unit.uid);
       if (owner.hand.some(entry => entry.uid === unit.uid))
         log(game, `${definition.name} returns to ${owner.name}’s hand.`);
+    }
+    if(unit.id==="stone-quarry-golem"&&!unit.sacrificed){
+      const heads=game.random()<0.5
+      log(game,"Stone Quarry Golem · "+(heads?"Heads — 2 damage to all Units":"Tails"))
+      if(heads){
+        for(const x of allUnits(game))hitWithCard(game,x,2,definition)
+        cleanDefeated(game)
+      }
     }
     if (definition.fallen === "draw") draw(game, side, 1);
     if (definition.fallen === "shade") summon(game, side, { id: "shade", uid: ++game.seq });
@@ -1594,6 +1604,11 @@ function closeWindow(game) {
         log(game, fieldFull ? `${definition.name} has no space to deploy.` : `${definition.name} loses its target.`);
       }
     }
+    if(game.requests?.some(r=>r.earth)){
+      window.queue.splice(window.queue.indexOf(move))
+      window.earthPaused=true
+      return
+    }
     // Only cancellation stops a separately resolving Workshop heal.
     if (!move.canceled && independentHeal) {
       effect(game, move.side, { kind: "healWorkshop", amount: independentHeal }, "", definition);
@@ -1682,7 +1697,7 @@ function play(game, uid, target = "", sacrifices = [], returns = [], deletions =
           if (!sacrifices.includes(unitKey(unit.uid))) continue;
           log(game, `${player.name} sacrifices ${card(unit.id).name}.`);
           battleEffect(game, unit, definition, "Sacrificed", "leave");
-          unit.hp = 0;
+          unit.sacrificed=true;unit.hp = 0;
         }
         // Reserve the Golem’s field slot before defeat triggers can summon tokens.
         cleanDefeated(game, () => summon(game, side, entry));
@@ -1717,7 +1732,7 @@ export function resumePassedInterrupt(game) {
 }
 
 function passInterrupt(game, reason = "") {
-  if (game.phase !== "interrupt") return false;
+  if (game.window?.earthPaused || game.phase !== "interrupt") return false;
   const window = game.window;
   log(game, `${name(game, window.actor)} passes the Interrupt${reason ? ` · ${reason}` : ""}.`);
   if (passClosesWindow(window)) {
@@ -1762,6 +1777,7 @@ function recoverStatus(game, unit, field, label) {
 }
 
 function endTurn(game) {
+  finishRoot(game)
   log(game, "End Step");
   for (const owner of game.players) {
     if (!owner.faceDown?.length) continue;
@@ -1788,6 +1804,7 @@ function endTurn(game) {
       delete u.overload
       setTime(u,"Stasis",throughNext(game,u))
      }
+     if(u.tempEarth){delete u.tempEarth;u.hp=Math.min(u.hp,maxHp(u))}
      if(u.penalty){u.hp+=u.penalty;delete u.penalty}
      delete u.prevent;delete u.convert;delete u.restless
     }
@@ -1823,6 +1840,7 @@ function endTurn(game) {
 }
 
 function beginPostAttackDeployment(game) {
+  finishRoot(game)
   game.attacks = [];
   game.blocks = [];
   game.phase = "post-deploy";
@@ -2029,6 +2047,11 @@ function combat(game) {
   cleanDefeated(game);
   for(const player of game.players)for(const unit of [...player.board])
     if(unit.id==="spark-hopper"&&unit.foughtThisTurn)sacrificeUnit(game,ownerOf(game,unit),unit)
+  for(const {attacker,blocker} of game.lastClash){
+    if(blocker?.id==="mizuki"&&blocker.hp>0&&attacker.hp>0&&allUnits(game).includes(blocker)&&allUnits(game).includes(attacker))
+      setTime(attacker,"Stasis",throughNext(game,attacker))
+  }
+  finishRoot(game)
   for (const { trigger, source } of onHitEffects) effect(game, side, trigger, "", source);
   if (checkWin(game)) return;
   resumeAfterThaw(game, "after-damage");
@@ -2159,6 +2182,7 @@ export function decide(g,id){
  if(!r.choices.some(c=>c.id===id))return false
  g.requests.shift()
  const p=g.players[r.side],u=findUnit(g,+id)?.unit
+ if(r.earth){resolveEarthChoice(g,r,id,r.earth.uid?findUnit(g,r.earth.uid)?.unit:u);return true}
  if(r.salvage){
   const index=p.discard.findIndex(e=>String(e.uid)===id)
   if(index>=0)p.hand.push(...p.discard.splice(index,1))
@@ -2191,12 +2215,111 @@ function pickDrop(g,from,chooser){
  const hand=g.players[from].hand
  if(hand.length)ask(g,chooser,"Choose a card to Drop",hand.map(e=>({id:String(e.uid),label:card(e.id).name})),{drop:true,from})
 }
+// Earth decisions use serializable IDs so replay and online play resolve identically.
+function earthChoice(g,s,title,choices,earth){
+ ask(g,s,title,choices,{earth})
+}
+const hasMizuki=p=>p.board.some(x=>x.id==="mizuki")
+function reinforce(u,n){
+ u.tempEarth=(u.tempEarth||0)+n
+ u.hp+=n
+}
+function finishRoot(g){
+ for(const x of allUnits(g))if(x.rootUntil!=null){
+  setTime(x,"Stasis",x.rootUntil)
+  delete x.rootUntil
+ }
+}
+function earthSelect(g,s,k,ids=[]){
+ const ally=k==="wedge", pulse=k==="stonePulse", source=card(ally?"bastion-wedge":pulse?"stone-pulse":"citadel-circuit")
+ const rival=g.players[1-s], mine=g.players[s]
+ const options=(ally?mine:rival).board.filter(x=>!ids.includes(x.uid)&&(ally||!x.hidden)&&!immuneTo(x,source)&&(!pulse||x.exhausted))
+ const choices=options.map(x=>({id:String(x.uid),label:targetLabel(g,unitKey(x.uid),{target:"anyUnit"})+" #"+x.uid}))
+ if(pulse){
+  const hand=rival.hand.map(e=>card(e.id))
+  if(!hand.some(d=>cardElements(d).includes("Earth")))choices.length=0
+  earthChoice(g,s,"Stone Pulse · Rival Hand — "+(hand.map(d=>d.name).join(", ")||"Empty"),[...choices.map(c=>({...c,label:"Stasis · "+c.label})),{id:"done",label:"Draw only"}],{k})
+  return
+ }
+ if(choices.length&&ids.length<(ally?2:3)){
+  earthChoice(g,s,source.name+" · Choose "+(ally?"ally":"rival")+" ("+ids.length+" selected)",[...choices,{id:"done",label:"Finish selection"}],{k,ids})
+  return
+ }
+ finishEarth(g,s,k,ids)
+}
+function finishEarth(g,s,k,ids){
+ const mine=g.players[s], rival=g.players[1-s]
+ if(k==="wedge"){
+  for(const x of mine.board)if(ids.includes(x.uid))reinforce(x,2)
+  const a=g.active===s?[]:combatLanes(g).map(l=>l.attacker)
+  if(a.length){const x=a[Math.floor(g.random()*a.length)];setTime(x,"Stasis",throughNext(g,x))}
+  return
+ }
+ const choices=allUnits(g).filter(x=>ids.includes(x.uid)&&statusCanAffect("petrify",x)).map(x=>({id:String(x.uid),label:"Petrify · "+card(x.id).name+" #"+x.uid}))
+ if(hasMizuki(mine)&&choices.length){
+  earthChoice(g,s,"+Mizuki · Replace one Stasis?",[...choices,{id:"done",label:"Keep Stasis"}],{k:"replace",ids,source:k})
+ }else restrain(g,ids,null,k)
+}
+function restrain(g,ids,id,k){
+ for(const x of allUnits(g))if(ids.includes(x.uid)){
+  if(x.uid===id)applyStatus(g,"petrify",x,ownerOf(g,x),card(k==="circuit"?"citadel-circuit":"faultline-turn"))
+  else setTime(x,"Stasis",throughNext(g,x))
+ }
+}
+function resolveEarthChoice(g,r,id,u){
+ const {k,ids,source}=r.earth,s=r.side
+ if(k==="replace")restrain(g,ids,+id,source)
+ else if(k==="passage"){
+  if(id==="stone")delete u.petrified
+  else setTime(u)
+  finishPassage(g,s,u)
+ }else{
+  if(u)triggerFragile(g,unitKey(u.uid),card(k==="wedge"?"bastion-wedge":k==="circuit"?"citadel-circuit":"stone-pulse"),s)
+  if(k==="stonePulse"){
+   if(u&&u.hp>0)setTime(u,"Stasis",g.turn)
+   draw(g,s,1)
+  }else if(id==="done")finishEarth(g,s,k,ids)
+  else earthSelect(g,s,k,[...ids,+id])
+ }
+ syncSiren(g)
+ if(!checkWin(g)&&!g.requests.some(x=>x.earth)&&g.window?.earthPaused){
+  delete g.window.earthPaused
+  closeWindow(g)
+ }
+}
+function finishPassage(g,s,u){
+ draw(g,s,1)
+ if(hasMizuki(g.players[s])){u.exhausted=false;u.prevent=true}
+}
+
 function timeEffect(g,s,k,key,source,origin){
  const p=g.players[s],q=g.players[1-s],n=+key.slice(1),u=key.startsWith("u")?findUnit(g,n)?.unit:null
  const t=key.startsWith("p")?g.players[n]:u, units=allUnits(g)
  const self=origin,turn=g.turn
  const slow=x=>setTime(x,"Slow",turn)
  switch(k){
+ case "earthPause":setTime(u,"Stasis",turn);break
+ case "earthWard":grantWard(g,u,2,source);break
+ case "earthClay":summon(g,s,{id:"clay",uid:++g.seq});break
+ case "rootGuard":
+  reinforce(u,3)
+  u.rootUntil=turn+(s===g.active?1:0)
+  break
+ case "circuit":case "wedge":case "stonePulse":earthSelect(g,s,k);break
+ case "passage":
+  if(u.petrified&&stopped(u)&&!locked(u)){
+   earthChoice(g,s,"Safe Passage · Remove one",[{id:"stone",label:"Petrify"},{id:"time",label:"Stasis"}],{k,uid:n})
+  }else{
+   if(u.petrified)delete u.petrified
+   else if(stopped(u))setTime(u)
+   finishPassage(g,s,u)
+  }
+  break
+ case "faultline":
+  g.attacks=g.attacks.filter(x=>x!==n)
+  g.blocks=g.blocks.filter(b=>b.attack!==n)
+  finishEarth(g,s,k,[n])
+  break
  case "alone":break
  case "haste":setTime(key==="self"?self:u,"Haste",turn);break
  case "hopper":setTime(self,"Haste",turn);break

@@ -1,6 +1,6 @@
-import {decide,abilities} from "./game.mjs?v=ap1";
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=alpha1";
-import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=ap1";
+import {decide,abilities} from "./game.mjs?v=miz3";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=miz3";
+import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=miz3";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -79,6 +79,14 @@ function rateEffect(game, side, option, key, returns = []) {
   const sweepValue = enemy.board.reduce((sum, unit) =>
     sum + (unit.hp + unit.ward <= amount ? 3 + power(unit, game) / 2 : 0.5), 0);
   switch (kind) {
+    case "stonePulse": return mine.deck.length?2:0;
+    case "earthClay": return mine.board.length<FIELD_LIMIT?2:0;
+    case "earthWard": case "rootGuard": return involved?4:0;
+    case "earthPause": return enemy.board.includes(target)&&target.time!=="Stasis"?(game.attacks.includes(target.uid)?5:game.active===side&&game.phase==="deploy"?2:0):0;
+    case "passage": return target.petrified||target.time==="Stasis"?5:mine.deck.length?1:0;
+    case "faultline": return enemy.board.includes(target)?6:0;
+    case "wedge": return game.active!==side&&game.attacks.length?5:0;
+    case "circuit": return 3*Math.min(3,enemy.board.filter(u=>!u.hidden&&!u.petrified&&u.time!=="Stasis").length);
     case "cryo": case "wildfire":
       return key===workshopKey(1-side) ? (kind==="cryo" && enemy.hp+enemy.ward<=3 ? 60 : 3.5) : 0;
     case "brew":return key===workshopKey(1-side)?(enemy.hp+enemy.ward<=1?60:1):0;
@@ -542,7 +550,10 @@ function findPlay(game, side, reserve = null, forecast = false) {
 }
 
 function passWindow(trial) {
-  while (trial.phase === "interrupt") passInterrupt(trial);
+  while (trial.phase === "interrupt") {
+    if(trial.requests?.length) decide(trial,trial.requests[0].choices[0].id);
+    else passInterrupt(trial);
+  }
 }
 
 function hasInterrupt(player, held) {
