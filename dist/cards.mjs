@@ -374,8 +374,8 @@ const cards = [
   item("knuckle-dusters", "Chrome Knuckle Dusters", "Lightning", 1, 1),
   item("coil", "Reactive Coil", "Lightning", 2, 2, { interrupt: true }),
   {
-    ...interruptTactic("lightning-punch", "Lightning Punch", "Lightning", 1,
-      "Deal 2 damage to an attacking or blocking rival Unit.", "damage", 2, "enemyCombatUnit"),
+    ...interruptTactic("lightning-punch", "Lightning Punch", "Lightning", 2,
+      "Deal 3 damage to an attacking or blocking rival Unit.", "damage", 3, "enemyCombatUnit"),
     subtype: "Technique",
   },
   {
@@ -383,7 +383,7 @@ const cards = [
       "Deal 3 damage to any Unit or Workshop.", "damage", 3, "any"),
     subtype: "Evocation", art: "./art/lightning-bolt.webp",
   },
-  interruptTactic("static", "Static Cut", "Lightning", 2, "Deal 2 to a rival Unit.", "damage", 2, "enemyUnit"),
+  interruptTactic("static", "Static Cut", "Lightning", 1, "Deal 2 to a rival Unit.", "damage", 2, "enemyUnit"),
 
   unit("radiant-barrier-elf", "Radiant Barrier Elf", "Light", 3, 1, 3, "Mage",
     "When this Unit blocks, apply Blind to the attacking Unit.",
