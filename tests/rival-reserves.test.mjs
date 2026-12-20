@@ -36,11 +36,11 @@ const ids = g => g.players[1].hand.map(e => e.id);
 
 test("reserves Lightning Punch through Deployment and Pre-Block, then hits the assigned blocker", () => {
   for (const commission of [false, true]) {
-    const g = duel(["lightning-punch","glider","sentry"], 2, { commission });
+    const g = duel(["lightning-punch","glider","sentry"], 3, { commission });
     const a = unit(g, 1, "duelist"), b = unit(g, 0, "runner");
     runUntil(g, "block");
     assert.deepEqual(ids(g), ["lightning-punch","glider"]);
-    assert.equal(g.players[1].mana, 1);
+    assert.equal(g.players[1].mana, 2);
     assert.ok(lockBlocks(g, [{attack:a.uid,block:b.uid}]));
     assert.ok(rivalStep(g));
     assert.equal(g.window.queue[0].entry.id, "lightning-punch");
@@ -114,14 +114,14 @@ test("keeps Radiant Barrier with its off-affinity cost across the end of the tur
 });
 
 test("expiring mana pays for Deployment without being counted toward the saved Clash response", () => {
-  const g = duel(["lightning-punch","sentry","glider"],2,{commission:true});
+  const g = duel(["lightning-punch","sentry","glider"],3,{commission:true});
   const q = g.players[1];
   q.usableMana = 1;
   unit(g,1,"duelist");
   unit(g,0,"runner");
   runUntil(g,"block");
   assert.equal(q.board[1].id,"sentry");
-  assert.deepEqual([q.mana,q.usableMana],[1,0]);
+  assert.deepEqual([q.mana,q.usableMana],[2,0]);
 });
 
 test("protects the Ritual and its starting mana for an otherwise unaffordable response", () => {
