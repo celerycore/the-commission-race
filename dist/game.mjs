@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=miz3";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=persist1";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -798,7 +798,7 @@ const wardWhenBlocking = (unit) => unit.ward + (card(unit.id).blockWard ?? 0);
 const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
   !unit.hidden&&!stopped(unit)&&!unit.exhausted && canFight(unit) && !card(unit.id).cannotAttack && (!unit.fresh || card(unit.id).rush));
 const eligibleBlockers = (game) => game.players[other(game.active)].board.filter((unit) => !unit.hidden&&unit.id!=="vending"&&(!stopped(unit)||unit.id==="sentinel")&&!unit.exhausted && canFight(unit) && (!unit.cannotBlock||unit.mock));
-const canBlockAttacker = (blocker, attacker) => (attacker.time!=="Haste"||blocker.time==="Haste")&&(blocker.time!=="Slow"||attacker.time==="Slow")&&(!card(attacker.id).aerial || blocker.mock || !!(card(blocker.id).aerial || card(blocker.id).antiAir || blocker.items?.some(i=>i.id==="air-taser")));
+const canBlockAttacker = (blocker, attacker) => (attacker.time!=="Haste"||blocker.time==="Haste"||card(blocker.id)?.persistent||!!blocker.persistentThisTurn)&&(blocker.time!=="Slow"||attacker.time==="Slow")&&(!card(attacker.id).aerial || blocker.mock || !!(card(blocker.id).aerial || card(blocker.id).antiAir || blocker.items?.some(i=>i.id==="air-taser")));
 const blockableAttackers = (game) => game.players[game.active].board
   .filter((unit) => game.attacks.includes(unit.uid) && !unit.unblockable);
 
@@ -1806,7 +1806,7 @@ function endTurn(game) {
      }
      if(u.tempEarth){delete u.tempEarth;u.hp=Math.min(u.hp,maxHp(u))}
      if(u.penalty){u.hp+=u.penalty;delete u.penalty}
-     delete u.prevent;delete u.convert;delete u.restless
+     delete u.persistentThisTurn;delete u.prevent;delete u.convert;delete u.restless
     }
     player.ward = 0;
     if (player.protectedThroughTurn === game.turn) delete player.protectedThroughTurn;
@@ -2299,7 +2299,7 @@ function timeEffect(g,s,k,key,source,origin){
  const slow=x=>setTime(x,"Slow",turn)
  switch(k){
  case "earthPause":setTime(u,"Stasis",turn);break
- case "earthWard":grantWard(g,u,2,source);break
+ case "earthWard":u.persistentThisTurn=true;grantWard(g,u,2,source);break
  case "earthClay":summon(g,s,{id:"clay",uid:++g.seq});break
  case "rootGuard":
   reinforce(u,3)

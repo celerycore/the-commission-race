@@ -4,7 +4,8 @@ const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELE
 
 const mechanics = [
   ["Pierce","When combat damage defeats the blocker, excess damage after prevention hits the rival Workshop."], ["Continuous","Applies while attached. The newest continuous effect wins on its layer. Earlier ones resume when it leaves."],
-  ["Haste","⏩ Removes New. Only Haste Units can block this Unit. Existing blocks remain."],["Slow","🐌 Blocks only Slow attackers. Deals damage late. Quickstrike restores normal timing."],["Stasis","⏸️ Cannot attack, block or activate abilities except to remove Stasis. Replaces Haste or Slow."],["Mocking","🃏 Must block if able. Ignores 🚫 Cannot Block."],["Transformed","🪵 Reverts on leaving the field or at expiry."],["Glitchy","After each of its controller’s pre-combat Deployments, this Unit rolls once before Interrupts. Either player can be affected. Common results boost ATK, draw, reveal or recycle cards. Higher tiers can force Drops, recover cards, reset Apotheosis or Delete random cards or Units on one or both sides. Later turns, fuller hands and fields, lower Life and smaller Decks raise severity. Check the battle log for the exact result."],
+  ["Persistent","⚓ This Unit can block attackers with Haste. All other blocking restrictions still apply."],
+  ["Haste","⏩ Removes New. Only Units with Haste or Persistent can block this Unit. Existing blocks remain."],["Slow","🐌 Blocks only Slow attackers. Deals damage late. Quickstrike restores normal timing."],["Stasis","⏸️ Cannot attack, block or activate abilities except to remove Stasis. Replaces Haste or Slow."],["Mocking","🃏 Must block if able. Ignores 🚫 Cannot Block."],["Transformed","🪵 Reverts on leaving the field or at expiry."],["Glitchy","After each of its controller’s pre-combat Deployments, this Unit rolls once before Interrupts. Either player can be affected. Common results boost ATK, draw, reveal or recycle cards. Higher tiers can force Drops, recover cards, reset Apotheosis or Delete random cards or Units on one or both sides. Later turns, fuller hands and fields, lower Life and smaller Decks raise severity. Check the battle log for the exact result."],
   ["Remove a status", "Clear one eligible status from the Unit. Protected statuses stay in place. If no status qualifies, the other effects still resolve."],
   ["Recover from discard", "Move the indicated card from discard to hand. For the most recent card, take the last matching card added to discard."],
   ["Look at cards", "Inspect the indicated cards privately. Take only what the effect allows and follow its instructions for the remaining cards. Looking does not trigger Fatigue."],
@@ -132,7 +133,7 @@ const links = [
   ["Return to Hand", /return .*owners?.*\bhands?\b/i], ["Attune", /\battun(?:e|ed|ement)\b/i],
   ["Defeat", /\bdefeat(?:ed)?\b/i], ["Drop", /\bdrops?\b/i], ["Token", /\btokens?\b/i],
   ["Draw", /\bdraws?\b/i], ["Heal", /\bheals?\b/i], ["ATK bonus", /\+\d+ ATK/i],
-  ...["Fragile","Anti-Air","Aerial","Rush","Restless","Regenerate","Enchant","Auto",
+  ...["Fragile","Anti-Air","Aerial","Rush","Persistent","Restless","Regenerate","Enchant","Auto",
     "Ward","Star Unit","Delete","Unique","Sacrifice","Recycle",
     "Usable Mana","Potion","Damage","Discard","Target","Workshop"].map(term =>
       [term, new RegExp("\\b" + term + "\\b", "i")]),

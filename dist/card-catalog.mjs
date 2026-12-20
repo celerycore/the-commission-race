@@ -1,5 +1,5 @@
-import {additions} from "./community.mjs?v=miz3";
-import { card } from "./cards.mjs?v=miz3";
+import {additions} from "./community.mjs?v=persist1";
+import { card } from "./cards.mjs?v=persist1";
 
 // Permanent catalog slots. Append new numbers. A replacement keeps the slot's
 // number and original date. Keep its card ID so saved decks find the replacement.
