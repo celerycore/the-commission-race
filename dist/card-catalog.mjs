@@ -165,7 +165,10 @@ const slots = [
   [158, "eclipse-knight", "2026-12-16"],
   [159, "midnight-elixir", "2026-12-16"],
   [160, "chitose-ishioka", "2026-12-16"],
-...additions.map((c,i)=>[161+i,c.id,i>=additions.findIndex(d=>d.id==="salvage-racoon")?"2026-12-20":i>=34?"2026-12-19":"2026-12-18"]),
+...additions.map((c,i)=>[161+i+(i>=65?3:0),c.id,i>=additions.findIndex(d=>d.id==="salvage-racoon")?"2026-12-20":i>=34?"2026-12-19":"2026-12-18"]),
+  [226, "wg", "2026-12-20"],
+  [227, "pr", "2026-12-20"],
+  [228, "ps", "2026-12-20"],
 ];
 
 const catalogNumber = (number) => String(number).padStart(3, "0");
