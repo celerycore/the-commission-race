@@ -379,9 +379,9 @@ const cards = [
     subtype: "Technique",
   },
   {
-    ...interruptTactic("arc", "Lightning Bolt", "Lightning", 3,
+    ...interruptTactic("arc", "Lightning Bolt", "Lightning", 1,
       "Deal 3 damage to any Unit or Workshop.", "damage", 3, "any"),
-    subtype: "Evocation", art: "./art/lightning-bolt.webp",
+    subtype: "Evocation", requiresAttunement: true, art: "./art/lightning-bolt.webp",
   },
   interruptTactic("static", "Static Cut", "Lightning", 1, "Deal 2 to a rival Unit.", "damage", 2, "enemyUnit"),
 
