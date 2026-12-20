@@ -722,6 +722,14 @@ const presets = [
 
 
 install(cards,presets);
+cards.push(
+  unit("wg", "Workshop Guard", ELEMENTLESS, 2, 3, 1, "", "", {
+    art: "./art/workshop-training.svg#wg", flavor: "I was hired to guard the workshop. Nobody mentioned the explosions." }),
+  unit("pr", "Practice Raider", ELEMENTLESS, 2, 2, 2, "Construct", "", {
+    art: "./art/workshop-training.svg#pr", flavor: "Its instructions are remarkably simple. Unfortunately, they do not include stopping." }),
+  unit("ps", "Practice Shield", ELEMENTLESS, 3, 2, 3, "Construct", "", {
+    art: "./art/workshop-training.svg#ps", flavor: "Miko insisted that the second prototype be capable of surviving the first." })
+);
 const registry=new Map([...cards,...commissionCards,...tokens].map(c=>[c.id,c]));
 registry.set("vending",{id:"vending",name:"Vending Machine",type:"Unit",subtype:"Construct",identities:["Construct"],element:ELEMENTLESS,cost:0,hp:3,attack:0,cannotAttack:true,rule:"🪵 Transformed. Cannot attack or block."})
 // Pool illustrations are keyed by stable IDs. Keep explicit artwork and variants intact.
