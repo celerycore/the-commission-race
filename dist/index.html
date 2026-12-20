@@ -15,6 +15,15 @@
   <link rel="stylesheet" href="./commission.css?v=1.5.11">
   <link rel="stylesheet" href="./atelier.css?v=alpha2">
   <link rel="stylesheet" href="./lobby.css?v=stray-crimson1">
+  <style>
+    #graduation {display:none;color:#ffda8d}
+    body:has(#app > .setup:not(.boot)) #graduation {display:block}
+    @media (max-width:760px) and (orientation:portrait) {
+      body:has(#app > .duel-lobby) .masthead nav button:not([data-action=view]) {width:33.3334%}
+      body:has(#app > .duel-lobby) .masthead nav button[data-action=glossary] {left:33.3333%}
+      body:has(#app > .duel-lobby) .masthead nav #graduation {left:66.6666%;background:#35263b}
+    }
+  </style>
 </head>
 <body>
   <button type="button" id="sound-note" aria-label="Game sound" aria-pressed="true"><i class="ruby" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></i><span aria-hidden="true">♪</span></button>
@@ -30,6 +39,7 @@
       <button type="button" data-action="view" data-value="gallery">Card Gallery</button>
       <button type="button" data-action="rules">Rules</button>
       <button type="button" data-action="glossary" aria-haspopup="dialog">Glossary</button>
+      <button type="button" id="graduation" title="The Real Deal · Duel Gart" onclick="location.href='./chapter-7.html'">Chapter 7</button>
     </nav>
   </header>
   <main id="app">
