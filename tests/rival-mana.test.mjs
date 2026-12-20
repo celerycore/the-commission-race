@@ -77,7 +77,7 @@ test("Elysra pays for Ritual when Rosewood is New or exhausted, including after 
     assert.ok(!g.players[1].hand.some(e => e.id === guide));
     const saved = restoreRun(serializeRun(run)).duel;
     assert.equal(respond(saved), 2);
-    assert.equal(saved.players[1].hp, 3);
+    assert.equal(saved.players[1].hp, 4);
     assert.equal(saved.players[1].usableMana, 0);
   }
 });
@@ -138,8 +138,8 @@ test("prefers enough prevention to survive over spending the regular slot on a U
   const g = incoming([guide, "luminous", "defense-potion"], 3);
   g.players[1].hp = 2;
   respond(g);
-  assert.equal(g.players[1].hp, 1);
-  assert.deepEqual(g.players[1].hand.map(c => c.id), [guide,"luminous"]);
+  assert.equal(g.players[1].hp, 2);
+  assert.deepEqual(g.players[1].hand.map(c => c.id), [guide,"defense-potion"]);
 });
 
 test("does not burn cards if off-affinity Ritual cannot fund the response", () => {

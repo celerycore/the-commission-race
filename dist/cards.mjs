@@ -443,7 +443,7 @@ const cards = [
       "execute", 0, "anyUnit"),
     art: "./art/execute.webp",
   },
-  interruptTactic("luminous", "Luminous Ward", "Light", 2, "Give an allied Unit or your Workshop Ward 3 this turn.", "ward", 3, "ally"),
+  interruptTactic("luminous", "Luminous Ward", "Light", 2, "Give an allied Unit or your Workshop Ward 4 this turn.", "ward", 4, "ally"),
 
   unit("chitose-ishioka", "Chitose Ishioka, the Returned", "Dark", 2, 1, 1, "Outlander",
     "When defeated, return this Unit to your hand.",
