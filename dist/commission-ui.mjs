@@ -1,5 +1,5 @@
-import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=light-alpha3";
-import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=light-alpha3";
+import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=light-alpha3a";
+import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=light-alpha3a";
 import { hasBreak, rivalSingles, budget, capacity, stages, editLimit, editedDeck, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
   recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=gc10";
 

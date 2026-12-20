@@ -1,21 +1,21 @@
 import * as chapterStory from "./graduation.mjs?v=1";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
-import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=light-alpha3";
-import {openRoom,applyMove} from "./rooms.mjs?v=light-alpha3"
-import {abilities,decide} from "./game.mjs?v=light-alpha3"
+import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=light-alpha3a";
+import {openRoom,applyMove} from "./rooms.mjs?v=light-alpha3a"
+import {abilities,decide} from "./game.mjs?v=light-alpha3a"
 let room,seat=0
 import { createPlayer } from "./player.mjs?v=ost1";
 import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=time1";
-import { buildCommission } from "./builder.mjs?v=light-alpha3";
+import { buildCommission } from "./builder.mjs?v=light-alpha3a";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { randomRun, stages, beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=gc10";
 import { commissionScreens } from "./commission-ui.mjs?v=gc10";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=light-alpha3";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=light-alpha3";
-import { rivalStep } from "./rival.mjs?v=light-alpha3";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=light-alpha3";
-import { mechanics, relatedMechanics } from "./glossary.mjs?v=light-alpha3";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=light-alpha3a";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=light-alpha3a";
+import { rivalStep } from "./rival.mjs?v=light-alpha3a";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=light-alpha3a";
+import { mechanics, relatedMechanics } from "./glossary.mjs?v=light-alpha3a";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=impact1";
 
@@ -560,6 +560,18 @@ function cardExplanation(definition) {
   } else if (definition.id === "midnight-elixir") {
     notes.push("Choose a mode and an allied or rival Unit without Dark Immunity. The first mode heals your Workshop even if damage is prevented, the target leaves play or gains Dark Immunity. Canceling the Item stops both effects.");
     notes.push("Quickstrike lasts through this turn and does not stack. Restless prevents Exhaustion. Exhausting an already Exhausted Unit does not put it to Sleep.");
+  } else if (definition.id === "radiant-hourglass") {
+    notes.push("Choose one Light Timepiece mode. The healing mode requires an allied Unit able to enter Stasis. The Blind mode applies Stasis instead if its rival target is already Blinded. Stasis from either mode lasts through the next End Step.");
+  } else if (definition.id === "starlight-javelin") {
+    notes.push("Target only a rival Unit or Workshop. Aerial Units are Deleted directly. If a Star Unit is on your field at resolution, the hit ignores damage prevention and Ward.");
+  } else if (definition.id === "borrowed-salvation") {
+    notes.push("Choose an eligible ally and pay Stasis before your opponent can respond. Stasis lasts through the next End Step. The healing resolves only if the Tactic resolves; Recycle can be used without an allied Unit.");
+  } else if (definition.id === "theocracy-lightbearer") {
+    notes.push("Choose a Blinded rival Unit or skip the effect. Stasis lasts through the next End Step.");
+  } else if (definition.id === "sacred-hilt") {
+    notes.push("The attached Unit gains the extra ATK when declared as a blocker. Noelle also gains one current and maximum HP while attached.");
+  } else if (definition.id === "noelle-sanctis") {
+    notes.push("After combat damage and defeat effects resolve, if Noelle actually blocked and survives, choose a rival Unit to deal 1 damage to.");
   } else if (definition.modes) {
     notes.push("Choose a mode before choosing a target. Damage can hit either Workshop or any Unit. Apply Soaked can only target a Unit.");
   } else if ((definition.effect ?? definition.enter)?.target === "any") {

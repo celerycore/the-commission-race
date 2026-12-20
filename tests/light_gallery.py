@@ -23,5 +23,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
         card.click()
         page.locator("#card-details img").first.evaluate("img => img.decode()")
         assert page.locator("#card-details").evaluate("el => el.open")
+        if id == "radiant-hourglass":
+            assert "Apply Soaked can only target a Unit" not in page.locator("#card-details").inner_text()
         page.locator("#card-details form button").first.click()
     browser.close()
