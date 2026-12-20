@@ -567,8 +567,12 @@ async function arrivals(arena, previous, announcement) {
   if (transformed.length) playSampleEvents("Poof",0,1);
   const poofs = transformed.map(transformPoof);
   const fresh = entries.filter(entry => !previous.has(entry.dataset.battleTarget));
-  const changed = entries.filter(({dataset:d}) => Object.hasOwn(timeSymbols,d.time) &&
-    previous.get?.(d.battleTarget)?.time !== d.time + ":" + d.until);
+  const changed = entries.filter(({dataset:d}) => {
+    // Older callers supply the time signature directly, without a unit form.
+    const prior = previous.get?.(d.battleTarget);
+    const time = typeof prior === "string" ? prior : prior?.time;
+    return Object.hasOwn(timeSymbols,d.time) && time !== d.time + ":" + d.until;
+  });
   // Let the portrait land first, then signal the whole group with one sound per status.
   const flights = !reduceMotion() && fresh.length
     ? Promise.allSettled(fresh.map(entry => summonFlight(arena,entry,fresh.length===1))) : null;
