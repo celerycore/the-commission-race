@@ -94,6 +94,7 @@ try {
   unsaved = true;
 }
 
+let chapterMatch=null;
 const inCommission = () => !!game && game === run?.duel;
 
 function saveRun() {
@@ -1630,7 +1631,10 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
   let prompt = "";
   let controls = "";
   if (phase === "over") {
-    if (inCommission()) {
+    if (chapterMatch?.duel===game) {
+      prompt="Chapter 7 · The Real Deal";
+      controls=button("graduation-result",chapterMatch.final?"Epilogue":game.winner===0?"Talk to Gart":"Continue",{primary:true});
+    } else if (inCommission()) {
       prompt = `Grand Commission · Duel ${round(run)} of ${stages(run)}`;
       controls = button("gc-result", game.winner === 0 ? "Claim cards" : game.winner === null ? "Rematch" : "Run summary", { primary: true });
     } else if(mode==="online"){
@@ -2567,6 +2571,7 @@ function activateDuel(next, playerMode, clock) {
 }
 
 function restartSetup() {
+  if(chapterMatch){chapterMatch.story.close();chapterMatch=null}
   room?.stop();room=null;seat=0;mode="solo"
   closeActionPopup();
   resetEngine();
@@ -2801,6 +2806,14 @@ document.addEventListener("click", (event) => {
       duelMenu.close()
       if(mode==="online"&&game.phase!=="over"&&window.confirm("Surrender this duel?"))room.control("surrender")
       return
+    case "graduation-result": {
+      if(!game||game.phase!=="over"||chapterMatch?.duel!==game)return;
+      const {story,duel,final}=chapterMatch;
+      chapterMatch=null;
+      restartSetup();
+      story.finish(duel,final);
+      return;
+    }
     case "restart": if (duelMenu.open) duelMenu.close(); restartSetup(); return;
     case "ready": cover = null; armClock(); render({ focus: true }); return;
     case "battle-log": updateBattleLog(); battleLog.showModal(); return;
@@ -3028,6 +3041,13 @@ app.addEventListener("change", (event) => {
 });
 
 render();
+if(new URLSearchParams(location.search).get("chapter")==="7"){
+  const {graduation}=await import("./graduation.mjs?v=1");
+  const story=graduation((duel,final)=>{
+    chapterMatch={duel,final,story};
+    activateDuel(duel,"solo",0);
+  });
+}
 setInterval(paintClock, 160);
 
 
