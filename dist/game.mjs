@@ -2159,7 +2159,10 @@ export function decide(g,id){
  if(!r.choices.some(c=>c.id===id))return false
  g.requests.shift()
  const p=g.players[r.side],u=findUnit(g,+id)?.unit
- if(r.upkeep){
+ if(r.salvage){
+  const index=p.discard.findIndex(e=>String(e.uid)===id)
+  if(index>=0)p.hand.push(...p.discard.splice(index,1))
+ }else if(r.upkeep){
   const unit=p.board.find(x=>x.uid===r.upkeep)
   if(unit){
    if(id==="pay"&&p.mana>=4)spendMana(p,4)
@@ -2229,6 +2232,10 @@ function timeEffect(g,s,k,key,source,origin){
  case "noBlock":if(u&&!u.mock)u.cannotBlock=true;break
  case "dropChoice":pickDrop(g,n,n);break
  case "stray":if(p.deck.length){g.depths={side:s,count:Math.min(3,p.deck.length),stray:true,resume:g.phase};g.phase="sound-depths"}break
+ case "salvage":
+  if(p.discard.length)ask(g,s,"Salvage Racoon · Return a card from your Discard to your hand?",
+    [...p.discard.map(e=>({id:String(e.uid),label:card(e.id).name})),{id:"skip",label:"Skip"}],{salvage:true})
+  break
  case "weasel":{
   if(!p.discard.length)break
   const e=p.discard.splice(Math.floor(g.random()*p.discard.length),1)[0]

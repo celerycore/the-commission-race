@@ -91,6 +91,9 @@ add("goblin-shaman","Goblin Shaman",2,"1/1:Goblin","During Deployment or an Inte
 add("demolitionist","Goblin Demolitionist",4,"2/2:Goblin","Rush. On Deploy, break 1 Mana Capacity of target Workshop. Neither Workshop may Mana Boost on its next Attunement. After your next Attunement, pay 4 or sacrifice this Unit.","demolition","capacity",{...req,rush:true})
 add("firebrew","Goblin Firebrew",1,"Item:Potion","",[["Burn target Unit","burn","anyUnit"],haste,["Deal 1 to target Workshop","brew","player"]],null,req)
 
+element="Earth"
+add("salvage-racoon","Salvage Racoon",3,"2/1:Beast","On Deploy, you may return target card from your Discard pile to your hand.","salvage","none",{...req,flavor:"“Oh, this? Found it earlier.”"})
+
 export function install(cards,presets){
  const patch=(id,fields)=>Object.assign(cards.find(c=>c.id===id),fields)
  for(const id of ["aelune","evelyne"])patch(id,{attack:2,hp:3})
