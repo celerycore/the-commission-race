@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { presets } from "../dist/cards.mjs";
+import { actor, newGame, interruptTitle, passEmptyInterrupts, play } from "../dist/game.mjs";
+import { rivalStep } from "../dist/rival.mjs";
+
+for (const earth of [false,true]) test("Rival Stone Pulse resumes after " + (earth ? "Stasis" : "draw only"), () => {
+  const g = newGame(presets.slice(0,2).map(p=>p.cards), {first:1});
+  g.phase="deploy";
+  g.turn=3;
+  const [p,q]=g.players;
+  p.hand=[{id:earth?"stone-pulse":"acolyte",uid:++g.seq}];
+  if (earth) p.board.push({id:"runner",uid:++g.seq,hp:1,exhausted:true,items:[],ward:0,boost:0});
+  q.affinities=["Earth"];
+  q.mana=1;
+  q.hand=[{id:"stone-pulse",uid:++g.seq}];
+  const count=q.deck.length;
+  assert.ok(play(g,q.hand[0].uid));
+  passEmptyInterrupts(g);
+  assert.ok(g.window.earthPaused);
+  assert.equal(g.window.queue.length,0);
+  assert.equal(actor(g),1);
+  assert.equal(interruptTitle(g.window),"Resolving");
+  assert.ok(rivalStep(g));
+  assert.equal(g.phase,"deploy");
+  assert.equal(g.window,null);
+  assert.equal(g.requests.length,0);
+  assert.equal(q.deck.length,count-1);
+  assert.equal(q.hand.length,1);
+  if(earth) assert.equal(p.board[0].time,"Stasis");
+});

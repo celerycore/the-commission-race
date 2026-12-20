@@ -1551,7 +1551,7 @@ function renderActionPopup() {
       return button("choose-card", `${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")} ${escape(definition.name)} · ${label}`,
         { value: entry.uid, key: `popup-card-${entry.uid}` });
     }).join("")}</div>`;
-  if (game.window) {
+  if (game.window && !game.window.earthPaused) {
     const notice = interruptNotice();
     const context = document.createElement("section");
     context.className = "interrupt-context" + (notice.hit ? " danger" : "");
@@ -1640,7 +1640,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
   let title = phase === "over"
     ? game.winner === null ? "Draw" : game.winner === 0 && mode === "solo" ? "You win" : `${nameOf(game.winner)} wins`
     : heading();
-  const notice = phase === "interrupt" && cover === null ? interruptNotice() : null;
+  const notice = phase === "interrupt" && !game.window.earthPaused && cover === null ? interruptNotice() : null;
   const canChoose = isHuman() && cover === null;
 
   let prompt = "";

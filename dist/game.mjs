@@ -65,7 +65,8 @@ const AFTER_INTERRUPT = {
   "after-damage": "finish-combat",
   "post-deployment": "end-turn",
 };
-export function interruptTitle({ lane, queue }) {
+export function interruptTitle({ lane, queue, earthPaused }) {
+  if (earthPaused) return "Resolving";
   return lane === "tactic-response" ? `${card(queue[0].entry.id).type} Response` : INTERRUPT_TITLES[lane];
 }
 
