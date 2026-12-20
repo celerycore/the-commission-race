@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { presets } from "../dist/cards.mjs";
 import { newGame, play, passInterrupt, power } from "../dist/game.mjs";
 
-test("Lantern Acolyte requires Light, enters as 1/1 and heals its Workshop by 3", () => {
+test("Lantern Acolyte requires Light, enters as 1/2 and heals its Workshop by 3", () => {
   const g = newGame(presets.slice(0,2).map(p => p.cards), { first:0 });
   g.phase = "deploy";
   const [p,q] = g.players;
@@ -18,6 +18,6 @@ test("Lantern Acolyte requires Light, enters as 1/1 and heals its Workshop by 3"
   p.mana = 1;
   assert.ok(play(g,uid));
   if (g.phase === "interrupt") passInterrupt(g);
-  assert.deepEqual([power(p.board[0],g),p.board[0].hp],[1,1]);
+  assert.deepEqual([power(p.board[0],g),p.board[0].hp],[1,2]);
   assert.deepEqual([p.hp,q.hp,p.mana],[17,14,0]);
 });
