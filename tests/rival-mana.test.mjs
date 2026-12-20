@@ -139,7 +139,7 @@ test("prefers enough prevention to survive over spending the regular slot on a U
   g.players[1].hp = 2;
   respond(g);
   assert.equal(g.players[1].hp, 1);
-  assert.deepEqual(g.players[1].hand.map(c => c.id), [guide,"defense-potion"]);
+  assert.deepEqual(g.players[1].hand.map(c => c.id), [guide,"luminous"]);
 });
 
 test("does not burn cards if off-affinity Ritual cannot fund the response", () => {

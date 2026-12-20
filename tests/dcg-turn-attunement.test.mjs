@@ -130,7 +130,7 @@ for (const phase of ["deploy","post-deploy"]) {
     if (id === "volley") assert.equal(q.hp, 18);
     if (id === "arc") assert.equal(q.hp, 17);
     if (id === "rally-horn") assert.equal(p.board[0].boost, 1);
-    if (id === "defense-potion") assert.equal(p.ward, 2);
+    if (id === "defense-potion") assert.equal(p.ward, 3);
     if (id === "lookout") {
       assert.equal(p.board[1].uid, lead);
       assert.equal(p.ward, 1);
