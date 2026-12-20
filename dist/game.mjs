@@ -926,6 +926,7 @@ function targets(game, side, effect) {
     case "windUnit": return [...game.players[other(side)].board, ...game.players[side].board]
       .filter((unit) => card(unit.id).element === "Wind").map((unit) => unitKey(unit.uid));
     case "optionalUnit": return [...foe, ...ally, SKIP_RETURN];
+    case "enemyWorkshop": return [workshopKey(other(side))];
     case "unitOrEnemyWorkshop": return [...foe, workshopKey(other(side)), ...ally];
     case "allyUnit": return ally;
     case "allyElementUnit": return game.players[side].board
@@ -2199,9 +2200,8 @@ export function decide(g,id){
        !missingAffinities(p).length && !manaBoostAmount(p)) beginDeployment(g)
   }
  }else if(r.doll){
-  const t=r.key[0]==="p"?g.players[+r.key.slice(1)]:findUnit(g,+r.key.slice(1))?.unit
   if(id==="pay")spendMana(p,2)
-  else if(t)hitWithCard(g,t,2,card("prank"))
+  else hitWithCard(g,p,2,card("prank"))
  }else if(r.hide&&u)u.hidden=g.turn+2
  else if(r.drop){
   const q=g.players[r.from],idx=q.hand.findIndex(e=>e.uid===+id)
@@ -2375,8 +2375,8 @@ function timeEffect(g,s,k,key,source,origin){
  case "sleepDoll":case "wakeDoll":
   if(k==="wakeDoll")self.mock=true
   else setTime(self,"Stasis")
-  if(t&&q.mana>=2)ask(g,1-s,"Prevent Marionette’s 2 damage to "+targetLabel(g,key)+"?",[{id:"pay",label:"Pay 2 Mana"},{id:"pass",label:"Allow damage"}],{doll:true,key})
-  else if(t)hitWithCard(g,t,2,source)
+  if(q.mana>=2)ask(g,1-s,"Prevent Marionette’s 2 damage to "+targetLabel(g,key)+"?",[{id:"pay",label:"Pay 2 Mana"},{id:"pass",label:"Allow damage"}],{doll:true})
+  else hitWithCard(g,q,2,source)
   break
  case "glitch":self.glitch=true;break
  case "clear":case "clearStasis":setTime(u);break
