@@ -1,21 +1,21 @@
 import * as chapterStory from "./graduation.mjs?v=1";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
-import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=persist2";
-import {openRoom,applyMove} from "./rooms.mjs?v=persist2"
-import {abilities,decide} from "./game.mjs?v=persist2"
+import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=light-alpha3";
+import {openRoom,applyMove} from "./rooms.mjs?v=light-alpha3"
+import {abilities,decide} from "./game.mjs?v=light-alpha3"
 let room,seat=0
 import { createPlayer } from "./player.mjs?v=ost1";
 import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=time1";
-import { buildCommission } from "./builder.mjs?v=1.5.40";
+import { buildCommission } from "./builder.mjs?v=light-alpha3";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { randomRun, stages, beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=gc10";
 import { commissionScreens } from "./commission-ui.mjs?v=gc10";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=persist2";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=persist2";
-import { rivalStep } from "./rival.mjs?v=persist2";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=persist2";
-import { mechanics, relatedMechanics } from "./glossary.mjs?v=persist2";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=light-alpha3";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=light-alpha3";
+import { rivalStep } from "./rival.mjs?v=light-alpha3";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=light-alpha3";
+import { mechanics, relatedMechanics } from "./glossary.mjs?v=light-alpha3";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=impact1";
 
@@ -441,7 +441,9 @@ const formatCardRule = (definition, interactive = false) => definition.rule.spli
     const attune = effect.endsWith("Attunement");
     const hint = attune
       ? `You must be attuned to ${cardElements(definition).join(" and ")} to deploy this card. Paying extra mana cannot bypass this requirement.`
-      : "A Defeat on either field counts, including a token or Sacrifice. Remove, Delete and returning to hand do not count.";
+      : definition.id === "borrowed-salvation"
+        ? "Choose an allied Unit that can enter Stasis. Stasis is paid before the response window and remains even if Borrowed Salvation is canceled."
+        : "A Defeat on either field counts, including a token or Sacrifice. Remove, Delete and returning to hand do not count.";
     const label = `<span class="deploy-req" title="${escape(hint)}"><span aria-hidden="true">🔒</span>${attune ? mark(definition.element, { iconOnly: true }) : ""}<span>${escape(effect)}</span></span>`;
     return interactive ? `<details class="req-help"><summary>${label}</summary>${escape(hint)}</details>` : label;
   }
@@ -775,7 +777,7 @@ const deckLeads = {
   "barrier-elves":"elu-guild-assistant", "all-element":"astra-slime", "aelune-strategems":"aelune",
   rush:"aelune", riona:"riona", control:"edelweiss", reclaim:"evelyne", gart:"gart",
   "riki-edelweiss":"riki", "alchemist-trio":"celia-ivory-vanguard", "pure-dark":"evelyne",
-  "ebb-flow":"shizuku", "eternal-winter":"ylva", "unmoving-hour":"mizuki",stormguard:"fenna",
+  "ebb-flow":"shizuku", "eternal-winter":"ylva", "unmoving-hour":"mizuki","guiding-light":"noelle-sanctis",stormguard:"fenna",
   "scorched-earth":"mira-golden-howitzer", community:"apotheosis"
 };
 function deckFace(deck) {

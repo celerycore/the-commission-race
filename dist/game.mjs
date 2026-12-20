@@ -1,12 +1,16 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=persist2";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=light-alpha3";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
 const unitKey = (id) => `u${id}`;
 const workshopKey = (side) => `p${side}`;
 const RANDOM_ENEMY_UNIT = "random-enemy-unit";
+const attachmentHpBonus = (unit, definition) => (definition.hpBonus ?? 0) +
+  (definition.bearerHpBonus?.characterId === card(unit.id).characterId ? definition.bearerHpBonus?.amount ?? 0 : 0);
+const blockAttackBonus = unit => unit.items.reduce((sum,item)=>sum+(card(item.id).blockAttack??0),0);
+const controlsStar = (game, side) => game.players[side].board.some(u=>u.hp>0&&card(u.id).named);
 const maxHp = (unit) => card(unit.id).hp + (unit.tempEarth||0) - (unit.penalty||0) +
-  unit.items.reduce((total, item) => total + (card(item.id).hpBonus ?? 0), 0);
+  unit.items.reduce((total, item) => total + attachmentHpBonus(unit, card(item.id)), 0);
 const fireballDamage = (mana) => 1 + mana;
 const missingAffinities = player => ELEMENTS.filter(e=>!player.affinities.includes(e)&&!player.broken?.[e]);
 function power(unit, game) {
@@ -481,7 +485,7 @@ function applyCardDamage(target, amount, source, strike) {
 }
 
 function hitWithCard(game, target, amount, source, strike) {
-  if(target.convert){target.hp=Math.min(target.maxHP??maxHp(target),target.hp+amount);return 0}
+  if(target.convert&&!(source.id==="starlight-javelin"&&source.unpreventable)){target.hp=Math.min(target.maxHP??maxHp(target),target.hp+amount);return 0}
   if(target.prevent&&!source.unpreventable)return 0
   const kind = strike ? "clash" : "hit";
   const reaction = !source.unpreventable && damageReaction(target, amount, source, strike);
@@ -842,12 +846,14 @@ export function incomingDamage(game, side, move = game.window?.queue.at(-1)) {
   let amount;
   if (effect?.kind === "fireball") amount = fireballDamage(resolutionMana(game, move.side));
   else if (effect?.kind === "damage") amount = effect.amount;
+  else if (effect?.kind === "starlightJavelin" && !card(target.id)?.aerial) amount = 4;
   else if (effect?.kind === "shatter" && !isShatterable(target)) amount = effect.amount;
   else return null;
   const copy = { ...target, facilitiesUsed: [...(target.facilitiesUsed ?? [])] };
-  const damage = applyCardDamage(copy, amount, source);
+  const resolvedSource = source.id==="starlight-javelin" ? {...source,unpreventable:controlsStar(game,move.side)} : source;
+  const damage = applyCardDamage(copy, amount, resolvedSource);
   return { source: source.name, target: target.uid === undefined ? "Workshop" : card(target.id).name,
-    amount, damage, unpreventable: !!source.unpreventable, hp: target.hp, lethal: copy.hp <= 0, move };
+    amount, damage, unpreventable: !!resolvedSource.unpreventable, hp: target.hp, lethal: copy.hp <= 0, move };
 }
 
 function targetLabel(game, key, effect) {
@@ -856,7 +862,7 @@ function targetLabel(game, key, effect) {
   if (key === HEAL_WORKSHOP) return "Heal your Workshop by 1 HP";
   if(key==="self")return "Fenna herself"
   if(key==="decline")return "Skip Haste"
-  if (key === SKIP_RETURN) return "Skip return";
+  if (key === SKIP_RETURN) return effect?.target==="optionalBlindedEnemy"?"Skip Stasis":"Skip return";
   const uid = Number(key.slice(1));
   switch (key[0]) {
     case "u": {
@@ -868,6 +874,7 @@ function targetLabel(game, key, effect) {
         return `Freeze ${card(found.unit.id).name} · ${owner}${power(found.unit, game)}/${found.unit.hp}`;
       }
       const label = `${owner}${card(found.unit.id).name} · ${power(found.unit, game)}/${found.unit.hp}`;
+      if(effect?.kind==="starlightJavelin"&&card(found.unit.id).aerial)return label+" · Delete";
       return effect?.kind === "shatter" ? `${label} · ${isShatterable(found.unit) ? "Delete" : "Deal 1 damage"}` : label;
     }
     case "p": return effect?.target === "player" ? `${name(game, uid)} · Draw ${effect.amount} cards` :
@@ -901,6 +908,9 @@ function targets(game, side, effect) {
     case "lightningAlly":return [...keys(game.players[side].board.filter(x=>card(x.id).element==="Lightning")),"self"]
     case "fast":return keys(visible.filter(x=>x.time==="Haste"))
     case "allyStopped":return keys(game.players[side].board.filter(x=>stopped(x)&&!locked(x)))
+    case "allyStasisCost":return keys(game.players[side].board.filter(x=>!stopped(x)&&!locked(x)&&x.hp>0))
+    case "radiantStasisEnemy":return keys(game.players[other(side)].board.filter(x=>!x.hidden&&(x.blinded?!locked(x):statusCanAffect("blind",x))))
+    case "optionalBlindedEnemy":return [...keys(game.players[other(side)].board.filter(x=>x.blinded&&!x.hidden&&!locked(x))),SKIP_RETURN]
     case "empty":return visible.length?[]:[""]
     case "capacity":return [1-side,side].filter(i=>{
       const {capacity,affinities}=game.players[i]
@@ -987,7 +997,7 @@ function deployDeleteChoices(player, cardIds) {
 export const deployableCards = player => [...(player.faceDown ?? []), ...player.hand];
 
 function playable(game, side = actor(game)) {
-  if (game.requests?.some(r=>r.earth) || side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
+  if (game.requests?.some(r=>r.earth||r.noelle) || side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
   const player = game.players[side];
   if (game.window?.used[side]) return [];
   return deployableCards(player).flatMap((entry) => {
@@ -1021,7 +1031,7 @@ function playable(game, side = actor(game)) {
 }
 
 function recyclable(game, side = game.active) {
-  if (!isDeploymentPhase(game.phase) || side !== game.active) return [];
+  if (game.requests?.some(r=>r.noelle) || !isDeploymentPhase(game.phase) || side !== game.active) return [];
   const { hand, mana } = game.players[side];
   return hand.filter(({ id }) => {
     const cost = card(id).recycleCost;
@@ -1567,7 +1577,8 @@ function resolveCard(game, side, entry, definition, target, returns = [], mode) 
     if (definition.statusImmune) {
       battleEffect(game, bearer, definition, "New statuses blocked");
     }
-    if (definition.hpBonus) bearer.hp = definition.healOnAttach ? maxHp(bearer) : bearer.hp + definition.hpBonus;
+    const hpBonus=attachmentHpBonus(bearer,definition);
+    if (hpBonus) bearer.hp = definition.healOnAttach ? maxHp(bearer) : bearer.hp + hpBonus;
     battleEffect(game, bearer, definition, definition.type === "Tactic" ? "Enchant attached" : "Item attached");
   } else {
     if(instruction.kind==="bind"){
@@ -1593,6 +1604,7 @@ function closeWindow(game) {
     const independentHeal = cardEffect(definition, move.mode)?.independentHeal;
     // The Brush's affinity choice is conditional. Losing Shiori leaves its Ward intact.
     if (!move.canceled && (definition.effect?.kind === "protectWorkshop" ||
+        (definition.effect?.kind==="borrowedSalvation"&&move.stasisPaid) ||
         cardTargets(game, move.side, definition, move.mode).includes(move.target))) {
       log(game, `${definition.name} resolves.`);
       resolveCard(game, move.side, move.entry, definition, move.target, move.returns, move.mode);
@@ -1675,6 +1687,14 @@ function play(game, uid, target = "", sacrifices = [], returns = [], deletions =
     if(player.deploymentDiscount&&definition.type==="Unit"&&undiscounted>0)player.deploymentDiscount=false;
   }
   player.hand = player.hand.filter((item) => item.uid !== uid);
+  if(definition.id==="borrowed-salvation"){
+    const paid=findUnit(game,Number(target.slice(1)))?.unit;
+    setTime(paid,"Stasis",game.turn+1);
+    move.stasisPaid=true;
+    log(game,card(paid.id).name+" gains Stasis through the next End Step as Borrowed Salvation’s deployment cost.");
+    battleEffect(game,paid,definition,"Stasis · Deployment cost");
+    syncSiren(game);
+  }
   for (const key of [target, ...returns]) triggerFragile(game, key, definition, side);
   if (game.phase === "interrupt" && targetEffect?.kind === "usableMana") {
     resolveCard(game, side, entry, definition, target);
@@ -1714,7 +1734,7 @@ function play(game, uid, target = "", sacrifices = [], returns = [], deletions =
 }
 
 function lockDeployment(game) {
-  if (!isDeploymentPhase(game.phase)) return false;
+  if (game.requests?.length || !isDeploymentPhase(game.phase)) return false;
   syncSiren(game);if(game.phase==="deploy")finishGlitch(game,0);else openWindow(game,"post-deployment");
   return true;
 }
@@ -1898,6 +1918,7 @@ function lockBlocks(game, blocks) {
     const blocker = eligible.find(({ uid }) => uid === block);
     const definition = card(blocker.id);
     if(blocker.id==="sentinel")setTime(blocker,"Stasis",game.turn);if (definition.blockWard) grantWard(game, blocker, definition.blockWard, definition);
+    blocker.boost+=blockAttackBonus(blocker);
     if (definition.blockBlind) {
       const target = findUnit(game, attack);
       if (target) applyStatus(game, "blind", target.unit, target.side, definition);
@@ -1931,7 +1952,7 @@ function combatPreview(game, blocks = game.blocks) {
     let damageToDefender = !blocker && defender.protectedThroughTurn != null
       ? 0 : damageAfterWard(damageBeforeWard(blocker ?? defender, strike, card(attacker.id), true), ward);
     let damageToAttacker = blocker
-      ? damageAfterWard(damageBeforeWard(attacker, power(blocker, game), card(blocker.id), true), attacker.ward) : 0;
+      ? damageAfterWard(damageBeforeWard(attacker, power(blocker, game)+(game.phase==="block"&&!blocker.blinded?blockAttackBonus(blocker):0), card(blocker.id), true), attacker.ward) : 0;
     if (blocker && speed(attacker)!==speed(blocker)) {
       if (speed(attacker)>speed(blocker) && damageToDefender >= blocker.hp) damageToAttacker = 0;
       if (speed(blocker)>speed(attacker) && damageToAttacker >= attacker.hp) damageToDefender = 0;
@@ -2055,6 +2076,16 @@ function combat(game) {
   finishRoot(game)
   for (const { trigger, source } of onHitEffects) effect(game, side, trigger, "", source);
   if (checkWin(game)) return;
+  // Select Noelle’s retaliation only after all combat damage and defeat effects.
+  for(const {blocker} of game.lastClash){
+    if(blocker?.id!=="noelle-sanctis"||blocker.hp<=0||!allUnits(game).includes(blocker))continue;
+    const defender=other(side),source=card(blocker.id);
+    const choices=game.players[side].board.filter(u=>u.hp>0&&!u.hidden&&!immuneTo(u,source))
+      .sort((a,b)=>(Number(b.hp+b.ward<=1)-Number(a.hp+a.ward<=1))||power(b,game)-power(a,game))
+      .map(u=>({id:String(u.uid),label:targetLabel(game,unitKey(u.uid),{target:"enemyUnit"})}));
+    if(choices.length)ask(game,defender,"Noelle Sanctis · Deal 1 damage to a rival Unit",choices,{noelle:true});
+  }
+  if(game.requests?.some(r=>r.noelle)){game.phase="post-deploy";return}
   resumeAfterThaw(game, "after-damage");
 }
 
@@ -2184,6 +2215,13 @@ export function decide(g,id){
  g.requests.shift()
  const p=g.players[r.side],u=findUnit(g,+id)?.unit
  if(r.earth){resolveEarthChoice(g,r,id,r.earth.uid?findUnit(g,r.earth.uid)?.unit:u);return true}
+ if(r.noelle){
+  const source=card("noelle-sanctis")
+  if(u&&ownerOf(g,u)!==r.side&&!u.hidden&&!immuneTo(u,source)&&!triggerFragile(g,unitKey(u.uid),source,r.side))hitWithCard(g,u,1,source)
+  cleanDefeated(g)
+  if(!checkWin(g)&&!g.requests.some(x=>x.noelle))resumeAfterThaw(g,"after-damage")
+  return true
+ }
  if(r.salvage){
   const index=p.discard.findIndex(e=>String(e.uid)===id)
   if(index>=0)p.hand.push(...p.discard.splice(index,1))
@@ -2298,6 +2336,20 @@ function timeEffect(g,s,k,key,source,origin){
  const self=origin,turn=g.turn
  const slow=x=>setTime(x,"Slow",turn)
  switch(k){
+ case "starlightJavelin":
+  if(u&&card(u.id).aerial){
+   log(g,source.name+" Deletes "+card(u.id).name+".");moveUnitsOffField(g,[{side:ownerOf(g,u),unit:u,label:"Deleted"}],source)
+  }else if(t)hitWithCard(g,t,4,{...source,unpreventable:controlsStar(g,s)})
+  break
+ case "borrowedSalvation":effect(g,s,{kind:"healWorkshop",amount:4},"",source);break
+ case "radiantHeal":
+  if(u&&!stopped(u)&&!locked(u)){setTime(u,"Stasis",turn+1);battleEffect(g,u,source,"Stasis");effect(g,s,{kind:"healWorkshop",amount:2},"",source)}
+  break
+ case "radiantBlind":
+  if(u?.blinded&&!locked(u)){setTime(u,"Stasis",turn+1);battleEffect(g,u,source,"Stasis")}
+  else if(u)applyStatus(g,"blind",u,ownerOf(g,u),source)
+  break
+ case "lightbearer":if(u?.blinded&&!locked(u)){setTime(u,"Stasis",turn+1);battleEffect(g,u,source,"Stasis")}break
  case "earthPause":setTime(u,"Stasis",turn);break
  case "earthWard":u.persistentThisTurn=true;grantWard(g,u,2,source);break
  case "earthClay":summon(g,s,{id:"clay",uid:++g.seq});break

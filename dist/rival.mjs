@@ -1,6 +1,6 @@
-import {decide,abilities} from "./game.mjs?v=persist2";
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=persist2";
-import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=persist2";
+import {decide,abilities} from "./game.mjs?v=light-alpha3";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=light-alpha3";
+import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=light-alpha3";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -74,11 +74,22 @@ function rateEffect(game, side, option, key, returns = []) {
   const target = targetUnit(game, key);
   const involved = answerThreat(game, target);
   const pending = game.window?.queue.at(-1);
-  if (pending && card(pending.entry.id).unpreventable &&
+  if (pending && (card(pending.entry.id).unpreventable || (pending.entry.id==="starlight-javelin"&&game.players[pending.side].board.some(u=>u.hp>0&&card(u.id).named))) &&
       ["ward", "windWall", "protectWorkshop"].includes(kind)) return 0;
   const sweepValue = enemy.board.reduce((sum, unit) =>
     sum + (unit.hp + unit.ward <= amount ? 3 + power(unit, game) / 2 : 0.5), 0);
   switch (kind) {
+    case "starlightJavelin": {
+      const star=mine.board.some(u=>u.hp>0&&card(u.id).named);
+      if(!target)return enemy.hp+(star?0:enemy.ward)<=4?60:2;
+      if(card(target.id).aerial)return 5+power(target,game);
+      return target.hp+(star?0:target.ward)<=4?4+power(target,game)+involved:2+involved;
+    }
+    case "borrowedSalvation":case "radiantHeal":
+      return (Math.min(kind==="borrowedSalvation"?4:2,(mine.maxHP??20)-mine.hp)*(mine.hp<=8?1.7:0.9))-(target?.exhausted||target?.fresh?0:1+power(target,game)*0.4);
+    case "radiantBlind":return target?.blinded?3+power(target,game)*0.5:involved?4:2;
+    case "clearStasis":return target&&mine.board.includes(target)?3+power(target,game)*0.3:0;
+    case "lightbearer":return target?.blinded?3:0;
     case "stonePulse": return mine.deck.length?2:0;
     case "earthClay": return mine.board.length<FIELD_LIMIT?2:0;
     case "earthWard": case "rootGuard": return involved?4:0;
@@ -186,7 +197,7 @@ function rateEffect(game, side, option, key, returns = []) {
     case "ward": {
       const lead = game.window?.queue.at(-1);
       const threat = lead && effectForTarget(game, lead.side, cardEffect(card(lead.entry.id), lead.mode), lead.target);
-      const directDamage = ["damage", "fireball"].includes(threat?.kind) ||
+      const directDamage = ["damage", "fireball", "starlightJavelin"].includes(threat?.kind) ||
         (threat?.kind === "shatter" && target && !isShatterable(target));
       const direct = directDamage && lead.target === key;
       const sweep = target && (["icicleDisaster", "fireWall", "galeVolley"].includes(threat?.kind) ||
@@ -390,7 +401,7 @@ function bestPlay(game, side, { funds, passing, reserve, forecast }, sources, ex
       ? 3 + definition.attack * 0.75 + definition.hp * 0.3 + Number(Boolean(definition.rush)) / 2
       : rateEffect(game, side, option, target, returns);
     const enterKind = definition.enter?.kind;
-    const enterScore = ["damage", "attune", "bounce", "velmiraSupport", "freeze", "freezeExhaustedOrDraw"].includes(enterKind) ? rateEffect(game, side, option, target) : 0;
+    const enterScore = ["damage", "attune", "bounce", "velmiraSupport", "freeze", "freezeExhaustedOrDraw", "lightbearer"].includes(enterKind) ? rateEffect(game, side, option, target) : 0;
     let wardScore = 0;
     if (enterKind === "ward") {
       const friendlyTarget = target === workshopKey(side) || mine.board.includes(targetUnit(game, target));

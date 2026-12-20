@@ -105,6 +105,21 @@ add("faultline-turn","Faultline Turn",3,"Interrupt Tactic:Conjuration / Evocatio
 add("citadel-circuit","Citadel Circuit",5,"Tactic:Conjuration / Evocation","Up to three target rival Units gain Stasis until the end of their controller’s next turn. +Mizuki — You may apply Petrify instead to one of them.","circuit","none",art("citadel-circuit"))
 add("earthen-hourglass","Earthen Hourglass",1,hour,"",[["Give a Unit Stasis this turn","earthPause","anyUnit"],["Give an allied Unit Ward 2 and Persistent this turn","earthWard","allyUnit"],["Deploy a 1/1 Clay Construct token with Persistent" ,"earthClay","none"]],null,{...art("earthen-hourglass"),flavor:"Even the smallest grain of sand knows when to stand still."})
 
+// Community Alpha 3 — Light cards. Append to preserve all earlier gallery slots.
+element="Light"
+add("noelle-sanctis","Noelle Sanctis, Paladin of Light",3,"2/3:Paladin","Quickstrike. Persistent.\nOn Block, this Unit gains Ward 1 until end of turn.\nWhenever this Unit survives combat as a blocker, deal 1 damage to target rival Unit.",null,"none",{...unique,...art("noelle-sanctis"),named:true,characterId:"noelle-sanctis",characterName:"Noelle Sanctis",identities:["Human"],quickstrike:true,persistent:true,blockWard:1,flavor:"I don’t have to stand in front of everyone to protect them."})
+add("starlight-javelin","Starlight Javelin",3,"Tactic:Artillery Evocation","Deal 4 damage to target rival Unit or Workshop. If the targeted Unit has Aerial, Delete it instead. If you control a Star Unit, this Tactic ignores Ward and its damage cannot be prevented.","starlightJavelin","enemy",{...req,...art("starlight-javelin"),flavor:"One is enough for a wyvern. With enough practice, even the dragon behind it. — Proctor Surine Lunaclaire"})
+add("borrowed-salvation","Borrowed Salvation",2,"Tactic","Requires an allied Unit that isn’t in Stasis.\nApply Stasis to that Unit until the end of the next turn as part of the deployment cost.\nHeal your Workshop by 4.\nRecycle (2), Drop this card to Draw a card.","borrowedSalvation","allyStasisCost",{...art("borrowed-salvation"),recycleCost:2,requirements:["Requires an allied Unit that isn’t in Stasis."]})
+add("radiant-hourglass","Radiant Hourglass",1,hour,"",[
+ ["Apply Stasis to target allied Unit that isn’t in Stasis until the end of the next turn, then heal your Workshop by 2","radiantHeal","allyStasisCost"],
+ ["Apply Blind to target rival Unit. If it is already Blinded, apply Stasis instead until the end of the next turn","radiantBlind","radiantStasisEnemy"],
+ ["Remove Stasis from target allied Unit","clearStasis","allyStopped"]
+],null,{...art("radiant-hourglass"),flavor:"Even light must wait for its moment to shine."})
+additions.find(c=>c.id==="radiant-hourglass").rule=additions.find(c=>c.id==="radiant-hourglass").rule.trimStart()
+const sacredHilt=add("sacred-hilt","Sacred Hilt",2,"Item","Attach to an allied Unit. It has +1 ATK while this Item is attached.\nWhen the attached Unit blocks, it gains an additional +1 ATK until end of turn.\nIf attached to Noelle Sanctis, she also has +1 HP while this Item is attached.","attach","allyUnit",{...art("sacred-hilt"),blockAttack:1,bearerHpBonus:{characterId:"noelle-sanctis",amount:1},flavor:"A sword without an edge, until its wielder gives it one."})
+sacredHilt.effect.amount=1
+add("theocracy-lightbearer","Theocracy Lightbearer",2,"2/2:Cleric","On Deploy, you may apply Stasis to target Blinded rival Unit until the end of the next turn.","lightbearer","optionalBlindedEnemy",{...art("theocracy-lightbearer"),identities:["Human"],flavor:"Let the light still your restless soul."})
+
 export function install(cards,presets){
  const patch=(id,fields)=>Object.assign(cards.find(c=>c.id===id),fields)
  for(const id of ["aelune","evelyne"])patch(id,{attack:2,hp:3})
@@ -123,6 +138,7 @@ export function install(cards,presets){
  ["stormguard","Fenna’s Stormguard Hour","Overcharge your attackers, then release Stasis.","spark-hopper* spark capacitor thunderstep* paralysis-eel overcharger* riona fenna thunderclap-behemoth voltaic-hourglass* hand-taser air-taser lightning-punch arc short-circuit storm-bolt overdrive"],
  ["scorched-earth","Mira’s Scorched Earth","Break Mana Capacity and finish with Fireball.","runner* goblin-shaman* demolitionist* mira-golden-howitzer aelune snap cleansing-wildfire* cryoclasm* fire-wall* fireball* blazing* firebrew*"],
  ["unmoving-hour","Mizuki’s Unmoving Hour","Anchor your defense with Mizuki, recover key cards and attack with Constructs.","rosewood-elf stone-bullet rooted-guard stone-pulse earthen-hourglass* clayguard safe-passage racoon* salvage-racoon spellblade-barrier-elf velmira-vaelthorne bastion-wedge faultline-turn mizuki petrification citadel-circuit automaton stone-quarry-golem marble-golem"],
+ ["guiding-light","Noelle’s Guiding Light","Protect the field with Noelle, use Blind and conditional Stasis, and recover the Workshop with Sister Celestine.","acolyte* white-slime* noelle-sanctis radiant-barrier-elf* paladin* celestine theocracy-lightbearer flash radiant-barrier borrowed-salvation* starlight-javelin* execute radiant-hourglass* sacred-hilt"],
  ["community","Community Alpha 1","Try community creations and Glitchy.","stray* weasel* racoon* prank* apotheosis sprinter* fractured* swamp* blazing* midnight-elixir* death-knight*"]
- ])presets.push({id,name,role:id==="unmoving-hour"?"Community Alpha 3":["stormguard","scorched-earth"].includes(id)?"Community Alpha 2":"Community Alpha 1",plan,cards:list.split(" ").flatMap(x=>x.endsWith("*")?Array(2).fill(x.slice(0,-1)):x)})
+ ])presets.push({id,name,role:["unmoving-hour","guiding-light"].includes(id)?"Community Alpha 3":["stormguard","scorched-earth"].includes(id)?"Community Alpha 2":"Community Alpha 1",plan,cards:list.split(" ").flatMap(x=>x.endsWith("*")?Array(2).fill(x.slice(0,-1)):x)})
 }
