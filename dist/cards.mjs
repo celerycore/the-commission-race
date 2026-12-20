@@ -371,11 +371,12 @@ const cards = [
   unit("astra-slime", "Astra Slime", "Lightning", 4, 2, 2, "Slime",
     `${rushRule}\nOn Hit Workshop, draw a card.`,
     { art: "./art/astra-slime.webp", rush: true, onHit: { against: "Workshop", kind: "draw", amount: 1 } }),
-  item("knuckle-dusters", "Chrome Knuckle Dusters", "Lightning", 1, 1),
+  { ...item("knuckle-dusters", "Chrome Knuckle Dusters", "Lightning", 1, 1, { grantsPierce: true }),
+    rule: "Attach to an allied Unit. It has +1 ATK and Pierce while this Item is attached." },
   item("coil", "Reactive Coil", "Lightning", 2, 2, { interrupt: true }),
   {
     ...interruptTactic("lightning-punch", "Lightning Punch", "Lightning", 2,
-      "Deal 3 damage to an attacking or blocking rival Unit.", "damage", 3, "enemyCombatUnit"),
+      "Deal 4 damage to an attacking or blocking rival Unit.", "damage", 4, "enemyCombatUnit"),
     subtype: "Technique",
   },
   {
@@ -383,7 +384,7 @@ const cards = [
       "Deal 3 damage to any Unit or Workshop.", "damage", 3, "any"),
     subtype: "Evocation", requiresAttunement: true, art: "./art/lightning-bolt.webp",
   },
-  interruptTactic("static", "Static Cut", "Lightning", 1, "Deal 2 to a rival Unit.", "damage", 2, "enemyUnit"),
+  tactic("static", "Static Cut", "Lightning", 1, "Deal 2 to a rival Unit.", "damage", 2, "enemyUnit"),
 
   unit("radiant-barrier-elf", "Radiant Barrier Elf", "Light", 3, 1, 3, "Mage",
     "When this Unit blocks, apply Blind to the attacking Unit.",

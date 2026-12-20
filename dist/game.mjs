@@ -2023,7 +2023,7 @@ function combat(game) {
     if (!early && earlyCasualties.has(dealer)) continue;
     const before=target.hp
     const damage = hitWithCard(game, target, amount, source, strike);
-    if(source.pierce&&!strike.counter&&target!==enemy&&before>0&&target.hp<=0&&damage>before)
+    if((source.pierce || dealer.items?.some(item => card(item.id)?.grantsPierce)) && !strike.counter&&target!==enemy&&before>0&&target.hp<=0&&damage>before)
       hitWithCard(game,enemy,damage-before,source,strike)
     if(damage>0&&target!==enemy)lightningHit(game,dealer,target)
     if (early && target.hp <= 0) earlyCasualties.add(target);
