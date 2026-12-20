@@ -171,7 +171,7 @@ const cards = [
       "attach", 0, "anyUnit", "Evocation Enchant"),
     hpBonus: 2, healOnAttach: true, onBearerLeaveDamage: 2,
   },
-  fireTactic("fireball", "Fireball", 3, "Deal 1 damage plus your remaining mana to any Unit or Workshop. Set your mana to 0 as this resolves.", "fireball", 1, "any"),
+  { ...fireTactic("fireball", "Fireball", 3, "Deal 1 damage plus your remaining mana to any Unit or Workshop. Set your mana to 0 as this resolves.", "fireball", 1, "any"), requiresAttunement: true },
 
   unit("tidemote", "Tidemote", "Water", 1, 1, 2, "Elemental", ""),
   unit("keeper", "Veylport Tidekeeper", "Water", 3, 2, 3, "Mage", "On Deploy, heal your Workshop by 2.", { enter: { kind: "healWorkshop", amount: 2 } }),
