@@ -279,7 +279,11 @@ body:has(.sunset) {background:radial-gradient(ellipse,#523641,#160f19 82%);min-h
   z-index:3;font:bold calc(3.05 * var(--u))/1.18 var(--serif);text-align:center;
   pointer-events:none;text-wrap:balance;margin:0;max-height:none;overflow:visible;
 }
-#app .sunset .phase-label p {top:10.2%}
+/* Keep phase guidance above the command row and clear of the mana orb. */
+#app .sunset .phase-label p {
+  top:auto;bottom:33.6%;left:54%;translate:-50% 0;max-width:70%;
+  font-size:calc(2.95 * var(--u));padding:.08em .48em;line-height:1.12;background:#1a1425f5;z-index:8;
+}
 #app .sunset .arena-message {top:21.5%;opacity:0;max-width:93%;font-size:calc(var(--u)*2.75)}
 #app .sunset.incoming-hit .arena-message,#app[inert] .sunset .arena-message:not(:empty) {opacity:1}
 #app .sunset.incoming-hit .arena-message {background:#78152be8;color:#fff}
