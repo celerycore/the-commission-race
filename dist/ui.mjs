@@ -69,7 +69,7 @@ let custom = readDecks();
 let draft = { id: null, name: "Workshop brew", cards: [], source: "rush", query: "", element: "", type: "", interruptOnly: false };
 let notice = "";
 let view = "duel";
-const gallery = { sort: "number", order: "asc", layout: "grid", query: "", element: "", gcOnly: false, tokensOnly: false };
+const gallery = { type: "", sort: "number", order: "asc", layout: "grid", query: "", element: "", gcOnly: false, tokensOnly: false };
 const catalogDate = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 let game;
 let mode = "solo";
@@ -655,6 +655,7 @@ function galleryEntries() {
   const entries = cardCatalog.filter(({ definition, number }) => {
     if (gallery.tokensOnly && !definition.token) return false;
     if (gallery.gcOnly && !definition.commissionOnly) return false;
+    if (gallery.type && definition.type !== gallery.type) return false;
     if (gallery.element && definition.element !== gallery.element) return false;
     if (!query) return true;
     if (/^\d+$/.test(query)) return catalogNumber(number) === query || String(number) === query;
@@ -714,6 +715,9 @@ function galleryView() {
       </select></label>
     </div>
     <div class="section-head">
+      <label>Card Type<select id="gallery-type" aria-controls="gallery-results">
+        ${option("", "All Types", gallery.type)}${CARD_TYPES.map(type => option(type, type + "s", gallery.type)).join("")}
+      </select></label>
       <label>Sort by<select id="gallery-sort" aria-controls="gallery-results">
         ${option("number", "Card #", gallery.sort)}${option("type", "Type", gallery.sort)}
         ${option("attack", "ATK", gallery.sort)}${option("hp", "HP", gallery.sort)}${option("cost", "Cost", gallery.sort)}
@@ -3004,8 +3008,8 @@ app.addEventListener("change", (event) => {
     app.querySelector("#gallery-gc").checked = gallery.gcOnly;
     app.querySelector("#gallery-tokens").checked = gallery.tokensOnly;
     renderGalleryResults();
-  } else if (id === "gallery-sort" || id === "gallery-order") {
-    gallery[id === "gallery-sort" ? "sort" : "order"] = value;
+  } else if (id === "gallery-type" || id === "gallery-sort" || id === "gallery-order") {
+    gallery[id.slice("gallery-".length)] = value;
     renderGalleryResults();
   } else if (id === "gallery-affinity") {
     gallery.element = value;
