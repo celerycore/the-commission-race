@@ -69,7 +69,7 @@ let custom = readDecks();
 let draft = { id: null, name: "Workshop brew", cards: [], source: "rush", query: "", element: "", type: "", interruptOnly: false };
 let notice = "";
 let view = "duel";
-const gallery = { layout: "grid", query: "", element: "", gcOnly: false, tokensOnly: false };
+const gallery = { sort: "number", order: "asc", layout: "grid", query: "", element: "", gcOnly: false, tokensOnly: false };
 const catalogDate = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 let game;
 let mode = "solo";
@@ -652,7 +652,7 @@ function galleryEntries() {
     }
     return false;
   };
-  return cardCatalog.filter(({ definition, number }) => {
+  const entries = cardCatalog.filter(({ definition, number }) => {
     if (gallery.tokensOnly && !definition.token) return false;
     if (gallery.gcOnly && !definition.commissionOnly) return false;
     if (gallery.element && definition.element !== gallery.element) return false;
@@ -661,6 +661,16 @@ function galleryEntries() {
     return [definition.name, recycleSources.get(definition.id), definition.rule,
       `${definition.commissionOnly ? "Grand Commission " : ""}${typeLabel(definition)} ${definition.subtype ?? ""} ${definition.identities?.join(" ") ?? ""}`
     ].some(text => text && matches(text));
+  });
+  const direction = gallery.order === "asc" ? 1 : -1;
+  return entries.sort((a, b) => {
+    if (gallery.sort === "number") return direction * (a.number - b.number);
+    const left = a.definition[gallery.sort];
+    const right = b.definition[gallery.sort];
+    // Keep cards without the selected stat last in either direction.
+    if (left == null || right == null) return Number(left == null) - Number(right == null);
+    const comparison = gallery.sort === "type" ? left.localeCompare(right) : left - right;
+    return direction * comparison || a.number - b.number;
   });
 }
 
@@ -704,6 +714,13 @@ function galleryView() {
       </select></label>
     </div>
     <div class="section-head">
+      <label>Sort by<select id="gallery-sort" aria-controls="gallery-results">
+        ${option("number", "Card #", gallery.sort)}${option("type", "Type", gallery.sort)}
+        ${option("attack", "ATK", gallery.sort)}${option("hp", "HP", gallery.sort)}${option("cost", "Cost", gallery.sort)}
+      </select></label>
+      <label>Order<select id="gallery-order" aria-controls="gallery-results">
+        ${option("asc", "Ascending ↑", gallery.order)}${option("desc", "Descending ↓", gallery.order)}
+      </select></label>
       <label class="interrupt-filter" title="Show only Grand Commission exclusives"><input id="gallery-gc" type="checkbox" aria-controls="gallery-results" ${gallery.gcOnly ? "checked" : ""}> GC only</label>
       <label class="interrupt-filter"><input id="gallery-tokens" type="checkbox" aria-controls="gallery-results" ${gallery.tokensOnly ? "checked" : ""}> Tokens only</label>
       <p id="gallery-count" class="muted" role="status"></p>
@@ -2986,6 +3003,9 @@ app.addEventListener("change", (event) => {
     gallery.tokensOnly = id === "gallery-tokens" && event.target.checked;
     app.querySelector("#gallery-gc").checked = gallery.gcOnly;
     app.querySelector("#gallery-tokens").checked = gallery.tokensOnly;
+    renderGalleryResults();
+  } else if (id === "gallery-sort" || id === "gallery-order") {
+    gallery[id === "gallery-sort" ? "sort" : "order"] = value;
     renderGalleryResults();
   } else if (id === "gallery-affinity") {
     gallery.element = value;
