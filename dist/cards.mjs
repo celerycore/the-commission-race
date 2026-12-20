@@ -397,7 +397,7 @@ const cards = [
   { ...tactic("photonic-lance", "Photonic Lance", "Light", 2,
     "Deal 1 damage to target rival Unit. If that Unit is Blinded, deal 3 damage instead.", "damage", 1, "enemyUnit"),
     subtype: "Evocation", effect: { kind: "damage", amount: 1, target: "enemyUnit", blindBonus: 2 } },
-  unit("acolyte", "Lantern Acolyte", "Light", 1, 1, 2, "Cleric", "On Deploy, heal your Workshop by 1.", { enter: { kind: "healWorkshop", amount: 1 } }),
+  unit("acolyte", "Lantern Acolyte", "Light", 1, 1, 1, "Cleric", "On Deploy, heal your Workshop by 3.", { requiresAttunement: true, enter: { kind: "healWorkshop", amount: 3 } }),
   unit("white-slime", "White Alchemy Slime", "Light", 2, 1, 2, "Slime", "On Deploy, heal your Workshop by 2.",
     { art: "./art/white-alchemy-slime.webp", enter: { kind: "healWorkshop", amount: 2 } }),
   withRecycle(unit("celestine", "Sister Celestine", "Light", 7, 3, 5, "Cleric",
