@@ -204,6 +204,7 @@ for (const phase of ["deploy","post-deploy"]) {
     p.mana=q.mana=10;
     p.hand=[{id:"luminous",uid:++g.seq}];
     q.hand=[{id:"arc",uid:++g.seq}];
+    q.affinities=["Lightning"];
     lockDeployment(g);
     assert.ok(play(g,q.hand[0].uid,"p0"));
     assert.equal(actor(g),0);
@@ -213,3 +214,17 @@ for (const phase of ["deploy","post-deploy"]) {
     assert.equal(p.hp,20);
   });
 }
+
+test("Lightning Bolt requires Lightning even with spare mana", () => {
+  const g=duel();
+  attune(g,"Fire");
+  g.phase="deploy";
+  const p=g.players[0];
+  p.hand=[{id:"arc",uid:++g.seq}];
+  p.mana=10;
+  assert.equal(playable(g).length,0);
+  p.affinities.push("Lightning");
+  p.mana=1;
+  assert.equal(playable(g)[0].cost,1);
+  assert.ok(play(g,p.hand[0].uid,"p1"));
+});

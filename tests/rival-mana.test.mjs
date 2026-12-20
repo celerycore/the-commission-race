@@ -175,11 +175,11 @@ test("casts Elysra as a real Anti-Air blocker rather than deleting her for a one
   assert.equal(g.blocks[0].attack, swift.uid);
 });
 
-test("combines mana to finish the enemy Workshop with an Interrupt before combat", () => {
+test("uses one mana source to finish the enemy Workshop with an Interrupt before combat", () => {
   const g = position([guide, ritual, "arc"], 0);
   g.players[0].hp = 3;
   lockDeployment(g);
-  assert.equal(respond(g), 3);
+  assert.equal(respond(g), 2);
   assert.equal(g.winner, 1);
 });
 
