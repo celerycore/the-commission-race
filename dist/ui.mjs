@@ -1,3 +1,4 @@
+import * as chapterStory from "./graduation.mjs?v=1";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=persist2";
 import {openRoom,applyMove} from "./rooms.mjs?v=persist2"
@@ -3041,12 +3042,18 @@ app.addEventListener("change", (event) => {
 });
 
 render();
-if(new URLSearchParams(location.search).get("chapter")==="7"){
-  const {graduation}=await import("./graduation.mjs?v=1");
+function openGraduation(){
+  if(game || document.querySelector('dialog[open]'))return;
+  const {graduation}=chapterStory;
   const story=graduation((duel,final)=>{
     chapterMatch={duel,final,story};
     activateDuel(duel,"solo",0);
   });
+}
+const chapterButton=document.getElementById("graduation");
+if(chapterButton){
+  chapterButton.onclick=openGraduation;
+  if(new URLSearchParams(location.search).get("chapter")==="7")openGraduation();
 }
 setInterval(paintClock, 160);
 
