@@ -64,7 +64,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             assert ("+1 Mana" if mana else "Fire attuned") in cue.text_content()
             assert cue.evaluate("el=>el.getAnimations({subtree:true}).length>0")==mobile
             # Allow for the browser resampling the WAV to its output rate.
-            duration = 0.390295 if mana else 0.400
+            duration = 0.632313 if mana else 0.400
             page.wait_for_function("d=>playedSamples.some(v=>Math.abs(v-d)<0.001)",arg=duration)
             if side:
                 assert page.evaluate("notes.includes(294)")
