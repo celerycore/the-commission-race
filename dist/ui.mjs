@@ -1,7 +1,7 @@
 import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=fire2"
 import {starterDeck,editStep} from "./starter.mjs"
 import {progress} from "./story-progress.mjs"
-import {showDialogue} from "./dialogue.mjs"
+import {showDialogue} from "./dialogue.mjs?v=coach1"
 import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs?v=tour1"
 function scripted(){return chapterMatch?.duel===game&&chapterMatch?.n>0&&chapterMatch.n<7}
 import {entry} from "./story-progress.mjs"

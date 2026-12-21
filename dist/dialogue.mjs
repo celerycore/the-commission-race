@@ -51,5 +51,9 @@ export function showDialogue(app,g,side,local){
   bar.querySelector('strong').textContent=who
   bar.querySelector('span').textContent=text
  }
+ const prompt=app.querySelector('.sunset .phase-label p[role="status"]')
+ bar.querySelector('p[role="status"]')?.remove()
+ if(prompt)bar.querySelector('strong').after(prompt)
+ bar.querySelector('section').scrollTop=0
  app.append(bar)
 }
