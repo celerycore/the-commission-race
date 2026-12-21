@@ -933,6 +933,7 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 /* Split the painted table at the bottom of the unit grid. Both pieces
    retain their original scale and all controls retain their hit areas. */
 #app:has(>.coach){
+  isolation:isolate;
   position:relative;
   --tableH:calc(100dvh - var(--guideH));
   --guideY:calc(var(--tableH) * .645);
@@ -961,6 +962,7 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
   bottom:calc(35.5% + var(--guideH));
 }
 #app>.coach{
+  z-index:-1; /* Behind the isolated duel, inside the app stacking context. */
   position:absolute;inset:var(--guideY) 0 auto;
   border-bottom:2px solid #deb875;
 }
@@ -975,4 +977,8 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 
 @media (max-height:450px){
   #app:has(>.coach) .sunset .pile-button span{top:49%}
+}
+/* Keep status text above the floating mana buttons while they are available. */
+#app:has(>.coach) .sunset:has(.mana-actions button) .phase-label p{
+  bottom:calc(37.8% + var(--guideH));
 }

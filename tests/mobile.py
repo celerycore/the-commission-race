@@ -65,6 +65,18 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         if w < h:
             arena, mana, hand, deck, tools, slot, discard = initial
             guide = page.locator("#app > .coach").bounding_box()
+            # Probe the bottom edge of a mana button where it extends over dialogue.
+            assert page.locator(".mana-actions").evaluate("""row => {
+                const button = document.createElement("button");
+                button.textContent = "Capacitor +1";
+                row.append(button);
+                const r = button.getBoundingClientRect();
+                const y = r.bottom - 3;
+                const bar = document.querySelector("#app > .coach").getBoundingClientRect();
+                const hit = document.elementFromPoint(r.x + r.width / 2, y);
+                button.remove();
+                return y > bar.top && y < bar.bottom && hit === button;
+            }""")
             assert abs(guide["height"] - .1*h) < 1
             table = h - guide["height"]
             assert arena[2] < arena[3] and .63*table < arena[3] < .66*table
