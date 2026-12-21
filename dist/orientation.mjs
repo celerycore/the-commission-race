@@ -12,7 +12,22 @@ const pages=[
  ['Rules', 'Mana pays for cards. 2/2 means two available out of two capacity.',mana],
  ['Controls', 'The 2 on the Guard’s top-left gem is its Mana cost.',hand+' .jewel-cost, '+hand,hand+' .jewel-cost']
 ]
+const brand='.hand-card[data-id="capital-guild-firebrand"]', ball='.hand-card[data-id="fireball"]'
+const firePages=[
+ ['Firebrand','No Fire? Pay 1 extra Mana. The gem already shows 2 + 1 = 3.',brand,brand+' .attune-state'],
+ ['Fireball','Red lock? Fireball needs Fire. Even 12 Mana won’t open that lock.',ball,ball+' .attune-state'],
+ ['Attuned','Green means attuned! Firebrand is back to 2 Mana. We still have all five.',brand+', '+mana,brand+' .jewel-cost'],
+ ['Unlocked','Fireball costs 3. The 2 Mana left boost its damage from 1 to 3.',ball,ball+' .attune-state']
+]
 export function firstDay(match,g,s){
+ if(match.n===4 && g.phase!=='over'){
+  const i=match.page??0
+  if(g.phase==='attune' && i<2)return firePages[i]
+  if(g.phase==='deploy' && i>=2 && i<4)return firePages[i]
+  if(s?.action==='attune')Object.assign(s,{text:'Tap Fire to attune. Watch both cards change without spending Mana.',related:brand+', '+ball})
+  if(s?.action==='target')s.text='Aim at the rival Workshop. Fireball deals 1 + 2 damage and uses all remaining Mana.'
+  return
+ }
  if(match.n!==1||g.phase==='over')return
  const index=match.page??0
  if(index<pages.length)return pages[index]
@@ -48,7 +63,7 @@ function pointer(el,box,bar,readOnly){
   [r.left-5,y,0,-1,0],[r.right+5,y,180,1,0],
   [x,r.top-5,90,0,-1],[x,r.bottom+5,-90,0,1]
  ]
- const prefer=el.matches('.workshop,.workshop-hp,.turn-progress')?3:
+ const prefer=el.matches('.attune-state')?(x<box.left+box.width/2?0:1):el.matches('.workshop,.workshop-hp,.turn-progress')?3:
   el.matches('.jewel-cost,.hand-card,.field-card')?0:2
  const score=([a,b,angle,dx,dy],i)=>{
   const endX=a+dx*reach,endY=b+dy*reach
@@ -78,13 +93,13 @@ export function spotlight(app,match,g,s,page,resume){
  bar.setAttribute('aria-live','polite')
  if(page){
   const index=match.page??0
-  label.textContent='Gart · '+page[0]+(index<pages.length?' '+(index+1)+'/8':'')
+  label.textContent=match.n===4 ? `Aelune · ${page[0]} ${index+1}/4` : 'Gart · '+page[0]+(index<pages.length?' '+(index+1)+'/8':'')
   line.textContent=page[1]
   const next=document.createElement('button')
   next.className='tour-next'
   next.textContent='Next'
   next.onclick=()=>{
-   if(index<pages.length)match.page=index+1
+   if(match.n===4||index<pages.length)match.page=index+1
    else if(g.active===1)match.watched=true
    else match.refill=true
    resume()

@@ -1,5 +1,5 @@
 import {perform} from './stage.mjs'
-import {lessons} from './lessons.mjs?v=tour1'
+import {lessons} from './lessons.mjs?v=fire2'
 let last,guide
 export function coach(app,match,g,input,human,chosen,ready,canAttack,spoken){
  const table=app.querySelector('.sunset')

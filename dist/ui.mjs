@@ -1,4 +1,4 @@
-import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=arrows1"
+import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=fire2"
 import {starterDeck,editStep} from "./starter.mjs"
 import {progress} from "./story-progress.mjs"
 import {showDialogue} from "./dialogue.mjs"
@@ -6,8 +6,8 @@ import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs?v=tour1"
 function scripted(){return chapterMatch?.duel===game&&chapterMatch?.n>0&&chapterMatch.n<7}
 import {entry} from "./story-progress.mjs"
 import {confirmSkip} from "./skip.mjs?v=2"
-import {coach} from "./guide.mjs?v=tour1"
-import * as chapterStory from "./graduation.mjs?v=tour1";
+import {coach} from "./guide.mjs?v=fire2"
+import * as chapterStory from "./graduation.mjs?v=fire2";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=cr021";
 import {openRoom,applyMove} from "./rooms.mjs?v=matchlog1"
@@ -1334,16 +1334,24 @@ function hand(side, choices) {
       const picked = opening ? input.mulligan.includes(entry.uid) : input.card === entry.uid;
       const price = free ? 0 : opening ? definition.cost : manaCost(player, definition);
       const needsDefeat = definition.requiresDefeat && game.lastDefeatTurn !== game.turn;
-      const needsAttunement = definition.requiresAttunement && cardElements(definition).some((element) => !player.affinities.includes(element));
+      const elements = cardElements(definition);
+      const missing = elements.filter(element => !player.affinities.includes(element));
+      const needsAttunement = definition.requiresAttunement && missing.length > 0;
+      const state = !elements.length ? "" : !missing.length ? "attuned" : needsAttunement ? "blocked" : "extra";
+      const badge = state === "attuned" ? "✓ Attuned" : needsAttunement ? "🔒 Locked" : free ? "Untuned" : "+" + missing.length + " Mana";
+      const explanation = !state ? "" : state === "attuned" ? "Attuned to " + elements.join(" and ") :
+        "Not attuned to " + missing.join(" or ") + (needsAttunement ? ". Locked until attuned." :
+          free ? ". Free this turn." : ". Displayed cost includes " + missing.length + " extra Mana.");
       const recycleLabel = choice?.canRecycle ? `Recycle for ${definition.recycleCost} mana` : "";
       const type = recycleLabel && !choice.targets.length ? recycleLabel
         : needsAttunement ? `Attune ${cardElements(definition).filter((element) => !player.affinities.includes(element)).join(" / ")} first` : needsDefeat ? "Needs a Defeat this turn" : typeLabel(definition);
       return `<div style="--tilt:${fan*4}deg;--lift:${fan*fan*.56}" data-uid="${entry.uid}" class="hand-entry${free ? " gambit-card" : ""}${input.preview === entry.uid ? " is-inspected" : ""}">
         <button type="button" data-id="${escape(entry.id)}" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
           data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
-          aria-label="${escape(accessibleCardName(definition))}, ${price} mana${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement || needsDefeat ? `, ${type}` : ""}" aria-pressed="${picked}">
+          aria-label="${escape(accessibleCardName(definition))}, ${price} mana${explanation ? ", " + escape(explanation) : ""}${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement || needsDefeat ? `, ${type}` : ""}" aria-pressed="${picked}">
           ${cardArt(definition, entry.specialArt)}
           ${cardTrim(definition,price,escape)}
+          ${state ? `<span aria-hidden="true" class="attune-state ${state}" title="${escape(explanation)}">${badge}</span>` : ""}
           ${definition.requiresAttunement ? `<span class="hand-req ${needsAttunement || needsDefeat ? "locked" : "met"}" aria-hidden="true">${mark(definition.element, {iconOnly:true})}${needsAttunement || needsDefeat ? "🔒" : "✓"}</span>` : ""}
           ${free ? '<span class="gambit-tag">Free this turn</span>' : ""}
         </button>${detailsButton(definition, entry.specialArt)}</div>`;
