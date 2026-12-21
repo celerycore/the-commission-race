@@ -690,6 +690,7 @@ function startTurn(game, side) {
   for (const [owner, { board }] of game.players.entries()) {
     for (const unit of board) {
       const wasFrozen = isFrozen(unit);
+      if (unit.frozenUntil != null && game.turn >= unit.frozenUntil) delete unit.frozenUntil;
       if (thawLockEnded) delete unit.thawLocked;
       if (wasFrozen && !isFrozen(unit)) triggerOnThaw(game, owner, unit);
     }
@@ -1841,10 +1842,6 @@ function endTurn(game) {
       unit.boost = 0;
       if (unit.confusedUntil != null && game.turn >= unit.confusedUntil) delete unit.confusedUntil;
       if (unit.stunnedUntil != null && game.turn >= unit.stunnedUntil) delete unit.stunnedUntil;
-      if (unit.frozenUntil != null && game.turn >= unit.frozenUntil) {
-        delete unit.frozenUntil;
-        if (!isFrozen(unit)) triggerOnThaw(game, side, unit);
-      }
       if (!boundWet(unit)&&unit.soaked && unit.foughtThisTurn && --unit.soaked === 0) delete unit.soaked;
       delete unit.foughtThisTurn;
       delete unit.quickstrikeThisTurn;

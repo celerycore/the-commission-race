@@ -1,8 +1,8 @@
 import * as chapterStory from "./graduation.mjs?v=guildledger1";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
-import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=light-alpha3a";
+import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=cr021";
 import {openRoom,applyMove} from "./rooms.mjs?v=light-alpha3a"
-import {abilities,decide} from "./game.mjs?v=light-alpha3a"
+import {abilities,decide} from "./game.mjs?v=cr021"
 let room,seat=0
 import { createPlayer } from "./player.mjs?v=guildledger1";
 import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=time1";
@@ -12,10 +12,10 @@ import { randomRun, stages, beginRun, commitReward, configure, editReward, faceO
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=gc10";
 import { commissionScreens } from "./commission-ui.mjs?v=gc10";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=light-alpha3a";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=light-alpha3a";
+import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=cr021";
 import { rivalStep } from "./rival.mjs?v=light-alpha3a";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=light-alpha3a";
-import { mechanics, relatedMechanics } from "./glossary.mjs?v=light-alpha3a";
+import { mechanics, relatedMechanics } from "./glossary.mjs?v=cr021";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=impact1";
 

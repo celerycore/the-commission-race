@@ -1,4 +1,4 @@
-import { mechanics } from "./glossary.mjs?v=light-alpha3a";
+import { mechanics } from "./glossary.mjs?v=cr021";
 
 const meanings = new Map(mechanics);
 const aliases = {

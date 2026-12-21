@@ -49,7 +49,7 @@ const mechanics = [
   ["Exhausted", "Attacking exhausts a Unit unless it has Restless. An Exhausted Unit waits until its controller’s next turn to ready and take part in combat again."],
   ["Fatigue", "Drawing from an empty deck deals damage to your Workshop. The damage starts at 1 and increases by 1 with each failed draw."],
   ["Field", `The area where deployed Units stay. Each Workshop has room for up to ${FIELD_LIMIT} Units.`],
-  ["Frozen", "A Frozen Unit cannot attack, block, or be sacrificed. It thaws at the end of the freezing player’s next turn. Fire damage or Burn is prevented and thaws the Unit early unless thawing is locked. Freeze clears Confuse, Stunned, Blind, Burn and Soaked, and can coexist with Sleep or Petrify."],
+  ["Frozen", "A Frozen Unit cannot attack, block, or be sacrificed. It thaws at the beginning of the freezing player’s next turn. Reapplying Freeze resets the duration. Fire damage or Burn is prevented and thaws the Unit early unless thawing is locked. Freeze clears Confuse, Stunned, Blind, Burn and Soaked, and can coexist with Sleep or Petrify."],
   ["Heal", "Restore lost HP on a Unit or Workshop, up to its current maximum HP."],
   ["HP", "Hit points. Damage lowers HP and normally persists between turns. A Unit is defeated at zero HP."],
   ["Interrupt", "A supertype that lets you queue a Unit, Tactic, or Item in an Interrupt window as well as deploy it during either Deployment phase. Each player may queue one card per window and pays its mana when queuing it."],
