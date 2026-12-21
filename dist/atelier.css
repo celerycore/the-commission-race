@@ -1000,8 +1000,5 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 .attune-state.attuned{background:#045839;color:#eefff3}
 #app .sunset .gambit-card .attune-state{top:32%}
 #app .sunset .hand-card:has(.attune-state.blocked) .card-art{box-shadow:inset 0 0 0 2px #ff3d52,0 0 6px 2px #ff2036}
-#app .sunset .hand-card:has(.attune-state.extra) .jewel-cost{color:#ffe680;filter:drop-shadow(0 0 3px #ff9300)}
-@media (prefers-reduced-motion:no-preference){
- .attune-state:is(.blocked,.extra){animation:affinityAlert .85s ease-in-out 3 alternate}
- @keyframes affinityAlert{to{box-shadow:0 0 5px 2px #fff1b5;filter:brightness(1.16)}}
-}
+#app .sunset .hand-card:has(.attune-state.extra) .jewel-cost{color:#ffe680}
+
