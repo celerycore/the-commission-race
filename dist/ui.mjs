@@ -1,4 +1,4 @@
-import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=tour1"
+import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=arrows1"
 import {starterDeck,editStep} from "./starter.mjs"
 import {progress} from "./story-progress.mjs"
 import {showDialogue} from "./dialogue.mjs"

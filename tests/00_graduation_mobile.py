@@ -71,8 +71,21 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         assert topic in page.locator(".coach strong").inner_text()
         assert page.locator(".hand-card").is_disabled()
         page.locator(".tour-light mask rect").first.wait_for(state="attached")
+        page.locator(".tour-pointer").first.wait_for(state="attached")
+        if topic == "Controls":
+            for width,height in [(320,568),(390,844),(360,800)]:
+                page.set_viewport_size(dict(width=width,height=height))
+                page.wait_for_function("""() => {
+                  const tip=document.querySelector('.tour-pointer')?.getScreenCTM()
+                  const gem=document.querySelector('.hand-card .jewel-cost').getBoundingClientRect()
+                  return tip && Math.abs(tip.e-gem.left+5)<2 &&
+                    Math.abs(tip.f-gem.top-gem.height/2)<2 &&
+                    document.querySelectorAll('.tour-pointer').length===1
+                }""")
         next_page.tap()
     def required(action):
+        page.locator(".lesson-focus[data-action="+action+"]").wait_for()
+        page.locator(".tour-pointer").first.wait_for(state="attached")
         page.locator(".lesson-focus[data-action="+action+"]").tap()
     for action in ["choose-card","cast","deploy","attacks"]:
         required(action)

@@ -920,11 +920,6 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 }
 #app .sunset .lesson-card {z-index:12}
 #app .sunset .lesson-card .hand-card {outline-offset:-4px}
-#app .sunset .lesson-card:after{
- content:"▼";position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);color:#ffea77;
- text-shadow:0 2px 3px #3e1800,0 0 5px #3e1800;font-size:clamp(16px,5vw,26px);
- z-index:15;pointer-events:none
-}
 @keyframes lessonGlow{from{filter:brightness(1)}to{filter:brightness(1.16) drop-shadow(0 0 4px #ffd754)}}
 @media(prefers-reduced-motion:reduce){#app .sunset button.lesson-focus{animation:none}}
 #app .sunset button.lesson-locked:not([aria-pressed=true]){opacity:.58;cursor:default}
@@ -988,3 +983,8 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 #app:has(>.tour-light)>.coach section{font:clamp(11px,min(3.25vw,1.98dvh),16px)/1.1 system-ui}
 #app:has(>.tour-light) .sunset button:disabled:not(.lesson-locked){opacity:1}
 #app:has(>.tour-next) .sunset :not(.tutorial-skip){pointer-events:none}
+.tour-pointer {pointer-events:none;filter:drop-shadow(0 2px 3px #000b)}
+@media (prefers-reduced-motion:no-preference){
+ .tour-nudge {animation:point-at-step .62s ease-in-out infinite alternate}
+ @keyframes point-at-step {from{transform:translateX(-8px)}to{transform:translateX(0)}}
+}
