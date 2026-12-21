@@ -10,3 +10,9 @@ for(const file of files){
  assert(bytes.length>44)
 }
 console.log('Verified duel audio assets',files)
+
+const ui=fs.readFileSync('dist/ui.mjs','utf8')
+assert.ok(files.includes('ManaBoost.wav'))
+assert.ok(ui.includes('playSampleEvents("ManaBoost", priorBoosts, totalBoosts(game))'))
+assert.ok(ui.includes('playSampleEvents("ManaBoost", totalBoosts(game), totalBoosts(next))'))
+assert.ok(!ui.includes('playSampleEvents("Cure",'))

@@ -174,7 +174,7 @@ function unlockSound() {
       output.connect(context.destination);
       prepareSample("glass");
       prepareSample("Heal");
-      prepareSample("Cure");
+      prepareSample("ManaBoost");
       prepareSample("Attune");
       prepareSample("Poof");
     }

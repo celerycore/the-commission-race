@@ -2483,7 +2483,7 @@ function advance(change, recycleUid) {
   }
   playSampleEvents("glass", priorBreaks, game.glassBreaks);
   playSampleEvents("Attune", priorAttunes, game.elementAttunes);
-  playSampleEvents("Cure", priorBoosts, totalBoosts(game));
+  playSampleEvents("ManaBoost", priorBoosts, totalBoosts(game));
   playSampleEvents("Heal", priorRecoveries, game.manaRecoveries);
   if(mode==="online"){input=emptyInput();closeActionPopup();render();return}
   if (inCommission()) saveRun();
@@ -2592,7 +2592,7 @@ function start(randomized = false) {
           else {
             playSampleEvents("glass", game.glassBreaks, next.glassBreaks)
             playSampleEvents("Attune", game.elementAttunes, next.elementAttunes)
-            playSampleEvents("Cure", totalBoosts(game), totalBoosts(next))
+            playSampleEvents("ManaBoost", totalBoosts(game), totalBoosts(next))
             playSampleEvents("Heal", game.manaRecoveries, next.manaRecoveries)
           }
           game=next;input=emptyInput();render();systemNotice()
