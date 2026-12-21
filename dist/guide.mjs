@@ -1,5 +1,5 @@
 import {perform} from './stage.mjs'
-import {lessons} from './lessons.mjs'
+import {lessons} from './lessons.mjs?v=tour1'
 let last,guide
 export function coach(app,match,g,input,human,chosen,ready,canAttack){
  const table=app.querySelector('.sunset')
@@ -12,7 +12,7 @@ export function coach(app,match,g,input,human,chosen,ready,canAttack){
   if(g.winner===null)return 'A draw! Tap Continue to try again.'
   if(g.winner!==0)return 'Let’s try another round. Tap Continue.'
   if(n===7)return 'You beat me! Tap Talk to Gart to join me at the table.'
-  return ['','Your Raider landed the final hit. Tap Continue.','That extra Mana paid off. Tap Continue.','The Shield survived and struck back. Tap Continue.','Three damage, right on target! Tap Continue.','You stopped my strike in time. Tap Continue.','Your barrier held. Tap Continue to face Gart.'][n]
+  return ['','Your Guard landed the final hit. Tap Continue.','That extra Mana paid off. Tap Continue.','The Shield survived and struck back. Tap Continue.','Three damage, right on target! Tap Continue.','You stopped my strike in time. Tap Continue.','Your barrier held. Tap Continue to face Gart.'][n]
  }
  if(!human)return g.active===1?'Watch the rival’s move. Save Mana for an Interrupt.':'Give them a moment to respond.'
  if(g.requests?.length)return normal||'Resolve the card’s effect first.'
@@ -34,7 +34,7 @@ export function coach(app,match,g,input,human,chosen,ready,canAttack){
  if(n===4&&g.turn===1&&p.hand.length)return p.affinities.includes('Fire')?'Select Fireball. I’m on your field, ready to cast!':'Attune Fire on your next turn to unlock Fireball.'
  if(n<=5)return 'End Deploy to move toward combat.'
  return 'Deploy a Unit or Tactic. Keep Mana for a response if you need it.'
- case 'attack':return input.attackers.length?'Tap Attack to confirm your attackers.':!canAttack?'Skip Attack. Your new Units need time to ready.':n===1?'Select the ready Raider. The new Guard waits a turn.':'Select a ready Unit to attack the rival Workshop.'
+ case 'attack':return input.attackers.length?'Tap Attack to confirm your attackers.':!canAttack?'Skip Attack. Your new Units need time to ready.':n===1?'Select your Guard. It’s ready to attack now.':'Select a ready Unit to attack the rival Workshop.'
  case 'block':return input.blocksConfirmed?'Lock Combat when your blocks are set.':input.blocks.length?'Confirm your blockers.':n===3?(input.lane?'Tap Practice Shield to block.':'Tap the attacking Raider, then Practice Shield.'):normal
  case 'interrupt':
  if(n===5&&g.turn===1&&g.window.lane==='pre-block'&&p.hand.some(x=>x.id==='stasis')&&!g.window.used[0])return 'Select Frostbound Stasis now, before blocking.'

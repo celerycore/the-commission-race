@@ -1,12 +1,13 @@
+import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=tour1"
 import {starterDeck,editStep} from "./starter.mjs"
 import {progress} from "./story-progress.mjs"
 import {showDialogue} from "./dialogue.mjs"
-import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs"
+import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs?v=tour1"
 function scripted(){return chapterMatch?.duel===game&&chapterMatch?.n>0&&chapterMatch.n<7}
 import {entry} from "./story-progress.mjs"
 import {confirmSkip} from "./skip.mjs?v=2"
-import {coach} from "./guide.mjs?v=result1"
-import * as chapterStory from "./graduation.mjs?v=skip1";
+import {coach} from "./guide.mjs?v=tour1"
+import * as chapterStory from "./graduation.mjs?v=tour1";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=cr021";
 import {openRoom,applyMove} from "./rooms.mjs?v=matchlog1"
@@ -1989,6 +1990,7 @@ let lastTurn = 0;
 const fieldSnapshot = arena => new Map([...arena.querySelectorAll(".field-entry")].map(({dataset:d}) =>
   [d.battleTarget, {time: d.time + ":" + d.until, form: d.form}]));
 function render({ focus = false, resetHand = false } = {}) {
+  clearLight()
   clearDrag();
   const sheet = app.querySelector("#workshop-sheet[open]");
   const sheetScroll = sheet?.scrollTop;
@@ -2078,7 +2080,13 @@ function render({ focus = false, resetHand = false } = {}) {
   }
   if (battleLog.open) updateBattleLog();
   renderActionPopup();
-  if(scripted())hint(app,lessonStep(chapterMatch.n,game,input))
+  if(scripted()){
+    const step=lessonStep(chapterMatch.n,game,input)
+    const page=firstDay(chapterMatch,game,step)
+    chapterMatch.paused=!!page
+    if(!page)hint(app,step)
+    spotlight(app,chapterMatch,game,step,page,()=>{render();scheduleRival()})
+  }
   if (focus && !document.querySelector("dialog[open]")) {
     app.querySelector("#phase-title")?.focus({ preventScroll: true });
   }
@@ -2095,7 +2103,8 @@ function armClock() {
 function scheduleRival(delay = 230) {
   clearTimeout(aiTimer);
   if (view !== "duel" || !game || mode !== "solo" || actor(game) !== 1) return;
-  aiTimer = setTimeout(() => advance(() => scripted()?rivalLesson(game):rivalStep(game)), delay);
+  if(chapterMatch?.paused)return
+  aiTimer = setTimeout(() => advance(() => scripted()?rivalLesson(game):rivalStep(game)), chapterMatch?.n===1?1000:delay);
 }
 
 function recycleNotice(message) {
@@ -2343,6 +2352,7 @@ function cardReveal(arena, step, side) {
 }
 
 function command(op,...args){
+  if(chapterMatch?.paused)return false
   if(scripted()&&!validMove(lessonStep(chapterMatch.n,game,input),op,args))return false
   if(mode==="online"&&seat){room.send(op,args);return false}
   return applyMove(game,op,args)

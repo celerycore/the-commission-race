@@ -1,7 +1,7 @@
 import {card,presets} from './cards.mjs?v=light-alpha3a'
 import {newGame,mulligan,lockAttacks,normalizeConfig} from './game.mjs?v=matchlog1'
 export const lessons=[
-['You’re Hired!','Gart','Gart','Welcome to Falkirk Ruins Workshop! You’re our new Workshop Assistant. I’m Gart, the alchemist. Mind that flask!','Miko','Master Gart, you forgot orientation again. Our Assistant will run the temporary Workshop during the Race. That makes you Kōbōchō.','Gart','Right! Deploy the Workshop Guard. The Raider already on our side can attack this turn. Their Workshop has two hearts left.'],
+['You’re Hired!','Gart','Gart','Welcome to Falkirk Ruins Workshop! You’re our new Workshop Assistant. I’m Gart, the alchemist. Mind that flask!','Miko','Master Gart, you forgot orientation again. Our Assistant will run the temporary Workshop during the Race. That makes you Kōbōchō.','Gart','Right! First, let’s find our way around the table. I’ve set up a short practice duel. I’ll wait for you at each step.'],
 ['Nothing Is Free','Miko','Miko','I keep Gart’s ingredients in order. Let’s do the same with your Mana. That Raider costs two. How much do you have?','Gart','One. Could we put the rest on my tab?','Miko','No. Choose +1 Mana Boost during Attunement, then deploy the Raider. It can attack on your next turn.'],
 ['Protect the Workshop!','Mizuki','Mizuki','Mizuki Harrow. I hold the line. Your Workshop has one heart left and that Raider hits for two. Where do you want the Shield?','Gart','Between that thing and my glassware, please.','Mizuki','Pass to blocking. Assign the Practice Shield. Two ATK defeats the Raider and three HP lets the Shield survive. Counterattack next turn.'],
 ['A Little Firepower','Aelune','Aelune','I’m Aelune, Guildmaster of the Capital Guild. Gart asked me to keep this Fire demonstration small.','Gart','I said outdoors.','Aelune','Attune Fire. Spend three of your five Mana on Fireball. Aim at the rival Workshop. The two Mana left make it hit for three!'],
@@ -23,7 +23,7 @@ export function practice(n,pairs,conf){
  const hands=[[],['wg'],['pr'],[],['fireball'],['stasis'],[]]
  a.hand=hands[n].map(id=>take(a,id))
  b.hp=[0,2,2,2,3,3,3][n]
- if(n===1){field(a,'pr');a.mana=a.capacity=a.baseCapacity=2;g.phase='deploy'}
+ if(n===1){b.hp=3;a.mana=a.capacity=a.baseCapacity=2;g.phase='deploy'}
  if(n===4){field(a,'aelune');a.mana=a.capacity=a.baseCapacity=5}
  if(defending){
  if(n!==6)a.hp=1;field(a,n===3?'ps':'wg')
