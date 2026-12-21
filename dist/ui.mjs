@@ -1,3 +1,4 @@
+import {showDialogue} from "./dialogue.mjs"
 import * as chapterStory from "./graduation.mjs?v=guildledger1";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=cr021";
@@ -1989,6 +1990,7 @@ function render({ focus = false, resetHand = false } = {}) {
       opening.append(help);
     }
   } else app.innerHTML = view === "gallery" ? galleryView() : view === "builder" ? deckLab() : game ? matchView() : setup();
+  if(game && !chapterMatch && !inCommission() && view==="duel" && cover===null)showDialogue(app,game,viewer(),mode==="local")
   if (view === "builder" && portraitSetup.matches) {
     const editor = app.querySelector(".builder-deck");
     const stats = document.createElement("details");

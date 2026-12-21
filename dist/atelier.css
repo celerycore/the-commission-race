@@ -905,3 +905,48 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 #card-details .attached-card summary {padding:.65rem;font-weight:700}
 #card-details .attached-card[open] summary {margin:0}
 #card-details .live-effects {display:flex;gap:.5rem;flex-wrap:wrap}
+#app:has(>.coach){--guideH:clamp(56px,10dvh,94px);--u:min(1vw,calc((100dvh - var(--guideH)) * .005625));width:calc(var(--u)*100);display:flex;flex-direction:column}
+#app:has(>.coach) .sunset{height:calc(100dvh - var(--guideH));--h:calc((100dvh - var(--guideH)) / 100)}
+#app>.coach{box-sizing:border-box;height:var(--guideH);flex:none;display:flex;align-items:center;background:linear-gradient(110deg,#84593380,#101e28ee 28%,#122b32fa),#17373c;color:#fff7df;border-top:2px solid #deb875;overflow:hidden}
+.coach>div,.coach canvas{height:100%;aspect-ratio:1;display:block}
+.coach section{padding:2px 7px;line-height:1.15;font-size:clamp(11px,calc(3.28 * var(--u)),16px)}
+.coach strong{display:block;color:#ffd697;margin-bottom:2px;font-family:Georgia,serif}
+#app>.coach section{min-width:0;max-height:100%;overflow:auto}
+/* Split the painted table at the bottom of the unit grid. Both pieces
+   retain their original scale and all controls retain their hit areas. */
+#app:has(>.coach){
+  position:relative;
+  --tableH:calc(100dvh - var(--guideH));
+  --guideY:calc(var(--tableH) * .645);
+  overflow:clip;
+}
+#app:has(>.coach) .sunset{
+  flex:none;
+  margin-top:var(--guideH);
+  overflow:visible;
+  background:none;
+}
+#app:has(>.coach) .sunset::before,
+#app:has(>.coach) .sunset::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:#2f201d url(art/sunset-table.webp) center/100% 100% no-repeat;
+}
+#app:has(>.coach) .sunset::before{
+  translate:0 calc(-1 * var(--guideH));
+  clip-path:inset(0 0 35.5% 0);
+}
+#app:has(>.coach) .sunset::after{clip-path:inset(64.5% 0 0 0)}
+#app:has(>.coach) .sunset :is(#battlefields,#phase-title,.clock,.field-modes,.mana-actions){
+  translate:0 calc(-1 * var(--guideH));
+}
+#app:has(>.coach) .sunset .phase-label p{
+  bottom:calc(35.5% + var(--guideH));
+}
+#app>.coach{
+  position:absolute;inset:var(--guideY) 0 auto;
+  border-bottom:2px solid #deb875;
+}
+.match-dialogue>div{flex:none;background-size:200% 200%;background-repeat:no-repeat;animation:duel-talk .31s steps(1) 6,duel-blink 4.2s steps(1) infinite}
+@keyframes duel-talk{0%,62%{background-position-x:0%}26%{background-position-x:100%}}
+@keyframes duel-blink{0%,97%{background-position-y:0%}94%{background-position-y:100%}}
+@media(prefers-reduced-motion:reduce){.match-dialogue>div{animation:none}}
