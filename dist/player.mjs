@@ -39,6 +39,30 @@ export function createPlayer(toggleAudio) {
         "name": "WIT GAME",
         "duration": 148.032,
         "src": "./ost/5.mp3"
+    },
+    {
+        "name": "Willy",
+        "duration": 219.648,
+        "src": "./ost/6.mp3",
+        "album": "The Commissioner's Guild Official Soundtrack"
+    },
+    {
+        "name": "Punch you in the dick",
+        "duration": 105.048,
+        "src": "./ost/7.mp3",
+        "album": "The Commissioner's Guild Official Soundtrack"
+    },
+    {
+        "name": "Cold Side of the Door",
+        "duration": 258.408,
+        "src": "./ost/8.mp3",
+        "album": "The Commissioner's Guild Official Soundtrack"
+    },
+    {
+        "name": "No Pickles",
+        "duration": 82.152,
+        "src": "./ost/9.mp3",
+        "album": "The Commissioner's Guild Official Soundtrack"
     }
 ];
   let index = tracks[settings.track] ? settings.track : 0;
@@ -132,6 +156,7 @@ export function createPlayer(toggleAudio) {
     audio.load();
     index = i;
     if (tracks[i].src) settings.track = i;
+    $("albumName").textContent = tracks[i].album ?? "The Commissioner's Race Official Soundtrack";
     $("album").hidden = !tracks[i].src;
     if ("mediaSession" in navigator && window.MediaMetadata) {
       navigator.mediaSession.metadata = new MediaMetadata({
