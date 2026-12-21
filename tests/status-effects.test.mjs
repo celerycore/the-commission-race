@@ -194,10 +194,12 @@ test("Freeze can coexist with Sleep and Petrify, blocks Soaked, and thaws on Fir
   assert.equal(target.petrified, true);
   game.players[0].mana = 2;
   cast(game, "stasis", target);
+  const freezingPlayer = game.active;
   endTurn(game);
-  endTurn(game);
+  assert.notEqual(game.active, freezingPlayer);
   assert.equal(isFrozen(target), true);
   endTurn(game);
+  assert.equal(game.active, freezingPlayer);
   assert.equal(isFrozen(target), false);
   assert.equal(target.petrified, true);
 });
