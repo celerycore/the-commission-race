@@ -22,8 +22,8 @@ export function createPlayer(toggleAudio) {
     },
     {
         "name": "Don’t Bully, I’ll Come",
-        "duration": 248.52,
-        "src": "./ost/2.mp3"
+        "duration": 252.96,
+        "src": "./ost/2.mp3?v=252960"
     },
     {
         "name": "cutely thinking about doing tax evasion",
