@@ -87,7 +87,7 @@ export const validCommissionDeck = ids => deckCards(ids) && ids.length >= DECK_S
 
 const other = (side) => 1 - side;
 const bare = e=>baseEntry(e.original||e); const baseEntry = ({ id, uid, specialArt }) => specialArt ? { id, uid, specialArt } : { id, uid };
-const log = (game, text, sound) => game.log.unshift({ turn: game.turn, text, sound });
+const log = (game, text, sound) => game.log.unshift({ turn: game.turn, activeName: game.turn ? game.players[game.active].name : "", text, sound });
 const name = (game, side) => game.players[side].name;
 
 function battleEffect(game, target, source, label, kind = "status", strike, cue) {
@@ -358,6 +358,7 @@ function applyFreeze(game, side, unit, source) {
   }
   clearOverriddenStatuses(unit);
   unit.frozenUntil = game.turn + (game.active === side ? 2 : 1);
+  log(game, source.name + " freezes " + (unit.hidden ? "a hidden Unit" : card(unit.id).name) + " until the start of " + game.players[side].name + "’s next turn unless Thawed earlier.");
   battleEffect(game, unit, source, "Frozen");
   return true;
 }
@@ -509,6 +510,10 @@ function hitWithCard(game, target, amount, source, strike) {
     const label = damage > 0 ? `−${damage} HP${wardLabel ? ` · ${wardLabel}` : ""}`
       : amount === 0 ? "0 damage"
       : wardLabel || "Damage prevented";
+    const owner = game.players.find(p => p.board.includes(target));
+    const recipient = target.name || (owner ? owner.name + "’s " : "") + (target.hidden ? "hidden Unit" : card(target.id).name);
+    const lane = strike ? "Lane " + strike.lane + (strike.counter ? " counter" : "") + " · " : "";
+    log(game, lane + (source?.name || "Damage") + " → " + recipient + " · " + label + " (" + Math.max(0, target.hp) + " HP left).");
     battleEffect(game, target, source, label, kind, strike);
   }
   return damage;
@@ -541,6 +546,8 @@ function putDeckCardInHand(game, player, entry) {
 
 function draw(game, side, count) {
   const player = game.players[side];
+  const drawn = Math.min(count, player.deck.length);
+  if (drawn) log(game, player.name + " draws " + drawn + " card" + (drawn === 1 ? "" : "s") + " (" + (player.deck.length - drawn) + " left in deck).");
   for (let i = 0; i < count; i++) {
     if (player.deck.length) putDeckCardInHand(game, player, player.deck.shift());
     else {
@@ -553,6 +560,7 @@ function draw(game, side, count) {
 
 function triggerOnThaw(game, side, unit) {
   const definition = card(unit.id);
+  log(game, game.players[side].name + "’s " + (unit.hidden ? "hidden Unit" : definition.name) + " thaws.");
   if (definition.onThaw) {
     battleEffect(game, unit, game.players[side], "On Thaw", "on-thaw");
     game.thaws.push({ side, id: unit.id });
@@ -1685,7 +1693,9 @@ function play(game, uid, target = "", sacrifices = [], returns = [], deletions =
     log(game, player.name + " reveals " + definition.name + " from Fortune’s Gambit for 0 Mana.");
   } else {
     const undiscounted=definition.cost+(definition.requiresAttunement?0:cardElements(definition).filter(e=>!player.affinities.includes(e)).length);
-    spendMana(player,mode==="wakeDoll"?5:cost);
+    const paidMana = mode==="wakeDoll"?5:cost;
+    spendMana(player,paidMana);
+    log(game, player.name + " pays " + paidMana + " mana for " + definition.name + " (" + player.mana + " remaining).");
     if(player.deploymentDiscount&&definition.type==="Unit"&&undiscounted>0)player.deploymentDiscount=false;
   }
   player.hand = player.hand.filter((item) => item.uid !== uid);
@@ -1875,6 +1885,10 @@ function lockAttacks(game, ids) {
     openWindow(game,"post-deployment");
   } else {
     game.attacks = [...ids];
+    log(game, "Attack order · " + ids.map((id,i) => {
+      const u = legal.find(unit => unit.uid === id);
+      return (i+1) + ". " + card(u.id).name + " (" + power(u,game) + "/" + u.hp + ")";
+    }).join(", "));
     for (const unit of legal) {
       if (ids.includes(unit.uid) && !restless(unit)) unit.exhausted = true;
     }
@@ -1914,6 +1928,7 @@ function lockBlocks(game, blocks) {
     blocks.length ? "block" : undefined);
   for (const { block, attack } of game.blocks) {
     const blocker = eligible.find(({ uid }) => uid === block);
+    log(game, card(blocker.id).name + " blocks " + card(attackers.find(a => a.uid === attack).id).name + ".");
     const definition = card(blocker.id);
     if(blocker.id==="sentinel")setTime(blocker,"Stasis",game.turn);if (definition.blockWard) grantWard(game, blocker, definition.blockWard, definition);
     blocker.boost+=blockAttackBonus(blocker);

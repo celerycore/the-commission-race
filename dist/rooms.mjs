@@ -1,4 +1,4 @@
-import * as engine from "./game.mjs?v=light-alpha3a"
+import * as engine from "./game.mjs?v=matchlog1"
 const protocol="cr-alpha2-"
 const allowed=new Set(["mulligan","attune","play","recycle","lockDeployment","lockAttacks","lockBlocks","passInterrupt","chooseDepthCard","resolveThaw","useFacility","useManaAction","decide"])
 export function applyMove(g,op,args){
@@ -19,7 +19,6 @@ export function guestView(g){
  const count=copy.depths?.side===1&&!copy.depths.searchUnit?copy.depths.count:
  engine.facilityOptions(g,1).some(x=>x.id==="observe")?2:0
  guest.deck=[...guest.deck.slice(0,count),...guest.deck.slice(count).sort((a,b)=>a.uid-b.uid)]
- copy.log=copy.log.slice(0,75)
  return copy
 }
 async function getPeer(){

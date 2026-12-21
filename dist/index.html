@@ -27,6 +27,13 @@
       body:has(#app > .duel-lobby) .masthead nav #graduation {left:66.6666%;background:#35263b}
     }
   </style>
+  <style>
+    #battle-log {max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+    #battle-log .match-summary {white-space:pre-line;font-size:.875rem;line-height:1.45}
+    #battle-log .copy-controls {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}
+    #battle-log textarea {width:100%;box-sizing:border-box;font-size:1rem;user-select:text}
+    #battle-log ol {max-height:45dvh;user-select:text;line-height:1.45}
+  </style>
 </head>
 <body>
   <button type="button" id="sound-note" aria-label="Game sound" aria-pressed="true"><i class="ruby" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></i><span aria-hidden="true">♪</span></button>
@@ -123,6 +130,9 @@
 
   <dialog id="battle-log" class="match-log" aria-labelledby="battle-log-title">
     <header class="section-head"><h2 id="battle-log-title">Battle Log</h2><form method="dialog"><button autofocus>Close</button></form></header>
+    <div class="match-summary"></div>
+    <div class="copy-controls"><button type="button" id="copy-match">Copy match details</button> <small role="status"></small></div>
+    <div hidden><textarea readonly aria-label="Match details" rows="4"></textarea></div>
     <ol aria-label="Battle events"></ol>
   </dialog>
   <dialog id="duel-menu" aria-labelledby="duel-menu-title">
@@ -144,7 +154,7 @@
     <div id="battle-action-content"></div>
   </dialog>
   <p id="battle-effect-announcement" class="battle-effect-announcement" role="status"></p>
-  <script type="module" src="./ui.mjs?v=cr021"></script>
+  <script type="module" src="./ui.mjs?v=matchlog1"></script>
 </body>
 </html>
 
