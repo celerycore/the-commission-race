@@ -1337,7 +1337,7 @@ function hand(side, choices) {
       const elements = cardElements(definition);
       const missing = elements.filter(element => !player.affinities.includes(element));
       const needsAttunement = definition.requiresAttunement && missing.length > 0;
-      const state = !elements.length ? "" : !missing.length ? "attuned" : needsAttunement ? "blocked" : "extra";
+      const state = opening || !elements.length ? "" : !missing.length ? "attuned" : needsAttunement ? "blocked" : "extra";
       const badge = state === "attuned" ? "✓ Attuned" : needsAttunement ? "🔒 Locked" : free ? "Untuned" : "+" + missing.length + " Mana";
       const explanation = !state ? "" : state === "attuned" ? "Attuned to " + elements.join(" and ") :
         "Not attuned to " + missing.join(" or ") + (needsAttunement ? ". Locked until attuned." :
