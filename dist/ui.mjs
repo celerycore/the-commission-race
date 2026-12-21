@@ -13,7 +13,7 @@ import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=cr021
 import {openRoom,applyMove} from "./rooms.mjs?v=matchlog1"
 import {abilities,decide} from "./game.mjs?v=matchlog1"
 let room,seat=0
-import { createPlayer } from "./player.mjs?v=guildledger1";
+import { createPlayer } from "./player.mjs?v=duelmusic1";
 import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=time1";
 import { buildCommission } from "./builder.mjs?v=light-alpha3a";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
@@ -2619,6 +2619,7 @@ function start(randomized = false) {
 function activateDuel(next, playerMode, clock) {
   resetEngine()
   unlockSound();
+  player.startDuelMusic();
   view = "duel";
   game = next;
   mode = playerMode;

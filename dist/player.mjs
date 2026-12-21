@@ -6,7 +6,7 @@ const clock = seconds => [Math.floor(seconds/60), Math.floor(seconds%60)]
 
 export function createPlayer(toggleAudio) {
   const settings = {master:100, music:50, effects:100, musicMute:false, effectsMute:false,
-    shuffle:false, repeat:false, track:0};
+    duelMusic:true, shuffle:false, repeat:false, track:0};
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     for (const k in settings) {
@@ -114,6 +114,9 @@ export function createPlayer(toggleAudio) {
   </div><div>${["master","music","effects"].map((k,i)=>`<div class="row"><label for="${k}">${["Master","Music","SFX"][i]}</label>
     <input type="range" id="${k}" value="${settings[k]}"><output id="${k}Value"></output>
     <button id="${k}Mute" aria-label="Mute ${k}">Mute</button></div>`).join("")}
+  <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+    <input type="checkbox" id="duelMusic" style="width:20px;flex:none">Auto-shuffle at duel start if music is paused or stopped
+  </label>
   <footer><span id="count"></span><button id="add">+ Local files</button></footer>
   <input type="file" hidden multiple accept="audio/*" id="files"><div id="list"></div></div></main>`;
   const wide = matchMedia("(max-height:500px) and (min-width:600px)");
@@ -137,6 +140,11 @@ export function createPlayer(toggleAudio) {
   for (const k of ["master","music","effects"]) {
     $(k).oninput = () => { settings[k] = +$(k).value; sync(); };
   }
+  $("duelMusic").checked = settings.duelMusic;
+  $("duelMusic").onchange = () => {
+    settings.duelMusic = $("duelMusic").checked;
+    save();
+  };
   $("masterMute").onclick = toggleAudio;
   for (const k of ["musicMute","effectsMute","shuffle","repeat"]) {
     $(k).onclick = () => { settings[k] = !settings[k]; sync(); };
@@ -254,7 +262,15 @@ export function createPlayer(toggleAudio) {
   select(index);
   $("close").onclick = () => dialog.close();
   dialog.onclose = draw;
-  return {sync, toggle() {
+  function startDuelMusic() {
+    if (!settings.duelMusic || (!audio.paused && !audio.ended)) return;
+    if (!soundEnabled() || settings.musicMute || !settings.music || !settings.master) return;
+    settings.shuffle = true;
+    settings.repeat = false;
+    sync();
+    jump(Math.floor(Math.random() * tracks.length));
+  }
+  return {sync, startDuelMusic, toggle() {
     if (dialog.open) return dialog.close();
     dialog.showModal();
     draw();
