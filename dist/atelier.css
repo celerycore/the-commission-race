@@ -972,3 +972,7 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 .edit-tip{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:5px;flex-wrap:wrap;background:#152e34;border:1px solid #efc67c;padding:8px;border-radius:8px;color:#ffedc8}
 .edit-tip span{width:100%;font-size:14px}
 .edit-tip button{min-height:38px;padding:5px 8px}
+
+@media (max-height:450px){
+  #app:has(>.coach) .sunset .pile-button span{top:49%}
+}
