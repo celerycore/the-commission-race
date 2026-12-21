@@ -10,7 +10,7 @@ const pages=[
  ['Rules', 'Hearts are Workshop HP. Protect our 20. Bring theirs to zero to win.', '.workshop-hp'],
  ['Rules', 'I gave them just 3 HP for practice. An unblocked Unit hits their Workshop.',rival],
  ['Rules', 'Mana pays for cards. 2/2 means two available out of two capacity.',mana],
- ['Controls', 'The Guard costs 2. Tap a card to select it, then Deploy to pay for it.',hand+', '+mana]
+ ['Controls', 'Top left is the cost. Tap to select a card. Deploy pays for it.',hand+' .jewel-cost, '+hand+', '+mana]
 ]
 export function firstDay(match,g,s){
  if(match.n!==1||g.phase==='over')return
@@ -18,17 +18,17 @@ export function firstDay(match,g,s){
  if(index<pages.length)return pages[index]
  if(g.active===1&&!match.watched)return ['Rival turn','Skip Attack ended your turn. Watch the rival build Mana and pass.',turn+', '+rival]
  if(g.active===0&&g.turn>1&&g.phase==='attune'&&!match.refill)
-   return ['Your turn','Your Mana refilled. You drew a card and your Guard is ready!',mana+', '+hand+', '+guard]
+   return ['Your turn','Mana grew to 3 and refilled. You drew a card. The Guard is ready!',mana+', '+hand+', '+guard]
  if(!s)return
  const first=g.turn===1
  const lines={
-  'choose-card':['Tap Workshop Guard at the bottom. Selecting it is free.',mana],
+  'choose-card':['Gold means tap. Select Workshop Guard at the bottom for free.',mana],
   cast:['Tap Deploy to spend 2 Mana and put the Guard on our field.',hand+', '+mana],
   deploy:first?['There’s our Guard! Both Mana spent. Tap End Deploy to enter combat.',guard+', '+mana]:
    ['Save the new card. Tap End Deploy to attack with your Guard.',guard],
   attune:['Start with Attunement. Tap +1 Mana to raise your capacity by one.',mana],
   'attack-unit':['Tap the Guard on the green field. The sparkles are gone, so it can attack.',turn],
-  attacks:s.ids?.length?['Tap Attack. Our Guard hits for 3. That’s all the HP they have!',guard+', '+rival]:
+  attacks:s.ids?.length?['Tap Attack. The sword shows 3 damage. That’s all their HP!',guard+' .field-stats, '+guard+', '+rival]:
     ['✨ means new. Our Guard must wait. Tap Skip Attack to end this turn.',guard]
  }
  if(lines[s.action]){

@@ -1,7 +1,7 @@
 import {perform} from './stage.mjs'
 import {lessons} from './lessons.mjs?v=tour1'
 let last,guide
-export function coach(app,match,g,input,human,chosen,ready,canAttack){
+export function coach(app,match,g,input,human,chosen,ready,canAttack,spoken){
  const table=app.querySelector('.sunset')
  if(!match||!table){last=null;return}
  const n=match.n,who=lessons[n-1][1],p=g.players[0],phase=g.phase
@@ -13,6 +13,12 @@ export function coach(app,match,g,input,human,chosen,ready,canAttack){
   if(g.winner!==0)return 'Let’s try another round. Tap Continue.'
   if(n===7)return 'You beat me! Tap Talk to Gart to join me at the table.'
   return ['','Your Guard landed the final hit. Tap Continue.','That extra Mana paid off. Tap Continue.','The Shield survived and struck back. Tap Continue.','Three damage, right on target! Tap Continue.','You stopped my strike in time. Tap Continue.','Your barrier held. Tap Continue to face Gart.'][n]
+ }
+ if(!human&&n===1){
+  if(g.active===0)return 'No blocker in the way! Watch their Workshop lose its last 3 HP.'
+  if(phase==='attune')return 'The rival gets to choose a boost now. Just watch.'
+  if(phase==='deploy')return 'They took more Mana and chose to play no cards.'
+  return 'No rival Units can attack. Your turn is next.'
  }
  if(!human)return g.active===1?'Watch the rival’s move. Save Mana for an Interrupt.':'Give them a moment to respond.'
  if(g.requests?.length)return normal||'Resolve the card’s effect first.'
@@ -43,7 +49,7 @@ export function coach(app,match,g,input,human,chosen,ready,canAttack){
  default:return normal
  }
  }
- const text=line()||'Follow the highlighted battlefield prompt.'
+ const text=spoken||line()||'Follow the highlighted battlefield prompt.'
  const key=who+text
  if(key!==last){
  guide=document.createElement('aside');guide.className='coach'
@@ -52,5 +58,9 @@ export function coach(app,match,g,input,human,chosen,ready,canAttack){
  guide.querySelector('span').textContent=text
  last=key
  app.append(guide);perform(guide.firstChild,who,text)
- }else app.append(guide)
+ }else {
+  guide.querySelector("strong").textContent=who+" · "+lessons[n-1][0]
+  guide.querySelector("span").textContent=text
+  app.append(guide)
+ }
 }

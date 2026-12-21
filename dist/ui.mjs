@@ -2018,9 +2018,11 @@ function render({ focus = false, resetHand = false } = {}) {
     }
   } else app.innerHTML = view === "gallery" ? galleryView() : view === "builder" ? deckLab() : game ? matchView() : setup();
   if(game && !chapterMatch && !inCommission() && view==="duel" && cover===null)showDialogue(app,game,viewer(),mode==="local")
+  const step=scripted()?lessonStep(chapterMatch.n,game,input):null
+  const page=scripted()?firstDay(chapterMatch,game,step):null
   if(chapterMatch?.duel===game && game){
     const human=isHuman(),pick=human?selectedPlay(handActions(viewer())):null
-    coach(app,chapterMatch,game,input,human,pick,pick&&playReady(pick),game.phase==="attack"&&eligibleAttackers(game).length)
+    coach(app,chapterMatch,game,input,human,pick,pick&&playReady(pick),game.phase==="attack"&&eligibleAttackers(game).length,page?.[1]??step?.text)
   }
   if (view === "builder" && portraitSetup.matches) {
     const editor = app.querySelector(".builder-deck");
@@ -2081,8 +2083,6 @@ function render({ focus = false, resetHand = false } = {}) {
   if (battleLog.open) updateBattleLog();
   renderActionPopup();
   if(scripted()){
-    const step=lessonStep(chapterMatch.n,game,input)
-    const page=firstDay(chapterMatch,game,step)
     chapterMatch.paused=!!page
     if(!page)hint(app,step)
     spotlight(app,chapterMatch,game,step,page,()=>{render();scheduleRival()})
