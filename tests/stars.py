@@ -13,6 +13,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     browser = pw.chromium.launch(executable_path=which("chromium"))
     page = browser.new_page(viewport=dict(width=375, height=667), has_touch=True, is_mobile=True)
     page.set_default_timeout(4000)
+    page.add_init_script("localStorage.setItem('cr-story-v1', '{}')")  # Returning player opens the lobby.
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.tap('nav [data-value=gallery]:visible')
     for card_id, labels in [("gart", ["Human", "Homunculus"]), ("archer-barrier-elf", ["Elf", "Construct"])]:

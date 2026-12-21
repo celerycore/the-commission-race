@@ -83,6 +83,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
         b.set_viewport_size({"width":390,"height":844})
         for page,deck in [(a,"ebb-flow"),(b,"eternal-winter")]:
             page.on("pageerror",lambda e:errors.append(str(e)))
+            page.add_init_script("localStorage.setItem('cr-story-v1', '{}')")  # Returning player opens the lobby.
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             choose_deck(page, "#yours", deck)
             page.select_option("[data-setting=mode]","online")

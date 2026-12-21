@@ -28,6 +28,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         return board.locator("#battlefields").evaluate("e => e.offsetWidth")
 
     page.goto(base)
+    page.get_by_role("button",name="Skip",exact=True).click()
+    page.locator("#tutorial-exit").get_by_text("Cancel").click()
+    page.get_by_role("button",name="Skip",exact=True).click()
+    page.locator("#tutorial-exit").get_by_text("Skip to lobby").click()
     page.locator('button[data-action="start"]').click()
     width = battlefield()
     for entry in ("", "chapter-7.html", "?chapter=7"):
@@ -35,6 +39,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         if not entry:
             page.locator("#graduation").click()
             assert page.url == base
+            page.get_by_text("The Real Deal", exact=False).click()
+        for _ in range(2):
+            page.get_by_text("Next ▸", exact=True).click()
+        if not entry:
             page.get_by_text("Register my deck", exact=True).click()
             for i in range(2):
                 page.get_by_role("button", name=f"Defense Potion · {i} / 2").click()
@@ -47,5 +55,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         page.locator('[data-action="mulligan"]').click()
         page.locator('[data-action="attune"][data-value="mana"]').wait_for()
         print("Verified 360px graduation battlefield and Mana Boost", entry or "lobby")
+    page.goto(base+"?chapter=1")
+    for _ in range(2):
+        page.get_by_text("Next ▸",exact=True).click()
+    page.get_by_text("To the battlefield",exact=True).click()
+    page.locator(".tutorial-skip").click()
+    page.locator("#tutorial-exit").get_by_text("Skip to lobby").click()
+    page.locator('button[data-action="start"]').wait_for()
     browser.close()
     server.shutdown()

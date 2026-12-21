@@ -1,13 +1,18 @@
+import {confirmSkip} from "./skip.mjs?v=2"
+import {progress,remember,complete} from "./story-progress.mjs"
 import {card,presets} from "./cards.mjs?v=light-alpha3a";
 import {FACILITIES,configCost,normalizeConfig,validDeck,newGame} from "./game.mjs?v=light-alpha3a";
 
-const pairs="wg pr ps capital-guild-firebrand fireball stasis snap white-slime luminous defense-potion".split(" ").flatMap(id=>[id,id]);
+import {pairs} from "./starter.mjs"
 const dialogue=[['Gart','“Wait. I lost? But I was actually trying!”'],['Miko','“We noticed, Master Gart.”'],['Gart','“This morning I had to show you how to put a Guard on the field. Now I’m sitting here trying to work out where I lost you.”'],['Narrator','Gart gathers her cards, leaves one face down, and comes around to sit beside you.'],['Gart','“I hired you because I needed someone to keep track of my ingredients. And occasionally find my notes.”'],['Shiori','“Occasionally?”'],['Gart','“Fine. Daily. But you just ran a whole duel on your own. I kept wanting to lean over and help you, and then I remembered I was the one in trouble.”'],['Gart','“I trust you to run our Workshop for the Commissioner’s Race. I mean it. You make the calls.”'],['Narrator','She nudges the last card across the table. It’s her own.'],['Gart','“Which leaves me with a small problem. I’d quite like to be on your side next time.”'],['Gart','“So… are you hiring?”']];
 
-export function graduation(launch){
+import {practice,lessons} from "./lessons.mjs?v=script1";
+import {perform} from "./stage.mjs";
+export function graduation(launch,chapter=0,{unlock,edit,home}={}){
+  let n=chapter;
   const dialog=document.createElement("dialog");
-  dialog.setAttribute("aria-label","Chapter 7 · The Real Deal");
-  dialog.style.cssText="padding:0;border:1px solid #cba576;border-radius:16px;width:min(94vw,510px);max-height:94dvh;background:#191a2b;color:#fff2d6;overflow:auto";
+  dialog.setAttribute("aria-label","Workshop training");
+  dialog.style.cssText="padding:0;border:1px solid #cba576;border-radius:16px;width:min(94vw,760px);max-height:94dvh;background:#191a2b;color:#fff2d6;overflow:auto";
   document.body.append(dialog);
   const host=document.createElement("div");
   dialog.append(host);
@@ -24,7 +29,21 @@ export function graduation(launch){
     article{background:#25273b;border-radius:8px;padding:12px}b{color:#f1ce98}
     small{font:13px/1.4 system-ui;color:#ddd2bd}article img{width:64px;height:80px;object-fit:cover;float:left;margin-right:12px;border-radius:4px}
     article:has(img){min-height:104px}em{display:block;font-size:14px;color:#eddbbf}
-  </style><section></section>`;
+  section{background:linear-gradient(#13182399,#121425fa),url(atelier.webp) center/cover;isolation:isolate;position:relative}
+section.vn{height:min(90dvh,720px);grid-template-rows:auto 1fr auto;gap:0;padding:12px;background:linear-gradient(0deg,#081822 0%,transparent 60%),url(atelier.webp) center/cover}
+header button{flex-shrink:0}header{background:#10232bef;padding:5px 9px;border-bottom:1px solid #e1b66a;gap:6px}header button{padding:8px}
+.stage{position:relative;min-height:0;overflow:hidden;mask-image:linear-gradient(black 87%,transparent)}
+.stage img,.stage canvas{width:100%;height:100%;object-fit:contain;display:block}
+.stage img[src="gart.png"]{object-position:75% center}.stage img{animation:arrive .45s ease-out;object-fit:cover;object-position:50% 24%}
+.stage canvas{object-position:center top}
+.speech{background:linear-gradient(116deg,#163e40fa,#111427fa);border:1px solid #d8b475;border-radius:4px 20px 4px 20px;padding:14px;position:relative}
+.speech b{display:inline-block;margin-top:-32px;padding:5px 25px;background:#ffedc8;color:#413119;border:2px solid #bd8c48;border-radius:24px;font-size:18px}
+.speech p{margin:8px 0 14px;min-height:4.2em;line-height:1.45}
+footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer button{padding:9px 13px}
+@keyframes arrive{from{opacity:.4;transform:translateX(12px)}}
+@media(prefers-reduced-motion:reduce){.stage img[src="gart.png"]{object-position:75% center}.stage img{animation:none}}
+@media(max-height:500px){section.vn{grid-template-columns:40% 60%;grid-template-rows:auto 1fr;height:auto;min-height:89dvh}header{grid-column:1/-1}.speech{align-self:center;margin-top:15px}.stage{height:65dvh}}
+</style><section></section>`;
   const panel=root.querySelector("section");
   let conf=normalizeConfig(),count=18,name="Workshop Fundamentals",current=null;
   function node(tag,text,cls=""){
@@ -34,12 +53,15 @@ export function graduation(launch){
     const el=node("button",label,primary?"primary":"");el.disabled=disabled;el.onclick=fn;return el;
   }
   function close(){dialog.close();dialog.remove()}
-  dialog.oncancel=close;
+  function lobby(){close();home?.()}
+  function leave(){if(n)confirmSkip(lobby);else lobby()}
+  function teach(){close();edit(name)}
+  dialog.oncancel=event=>{event.preventDefault();leave()};
   function page(label,portrait=false){
-    panel.replaceChildren();
-    const header=node("header","VII  /  "+label);
-    header.append(action("Lobby",close));
-    if(portrait)node("img","","portrait").src=card("gart").art;
+    panel.className="";panel.replaceChildren();
+    const header=node("header",(n?"Chapter "+n+"  /  ":"")+label);
+    header.prepend(action(n?"Skip":"Lobby",leave));
+    if(portrait)perform(node("div","","stage portrait"),"Gart",label);
     dialog.scrollTop=0;
     if(!dialog.open)dialog.showModal();
   }
@@ -51,16 +73,34 @@ export function graduation(launch){
     if(c.rule)row.append(document.createElement("br"),c.rule);
     if(c.flavor){const em=document.createElement("em");em.textContent="“"+c.flavor+"”";row.append(em)}
   }
-  function opening(){
-    page("FALKIRK RUINS WORKSHOP",true);
-    node("h1","The Real Deal");
-    node("article","Gart　“Miko, get the twenty-heart Workshops! And my good deck. The one I hid so I wouldn’t lose it.”");
-    node("p","Miko　“You mean the one I found in the bread bin?”");
-    node("p","Gart　“…Yes. That one.”");
-    action("Register my deck",register,true);
-    action("Duel Gart now",()=>start(false));
-    node("small","Chapter rewards last for this session. Your saved decks stay unchanged.");
+  function menu(){
+    if(n===6)conf=normalizeConfig();n=0;page("FALKIRK RUINS WORKSHOP");node("h1","Your first day");node("small","A couple of months after Tales from the Atelier · Falkirk Ruins")
+    const {done,chapter,line}=progress()
+    if(done.includes(7))action("Deck Lab · Add Gart to a copy",teach)
+    if(done.length<7)action("Continue · Chapter "+chapter+" · "+lessons[chapter-1][0],()=>{n=chapter;opening(line)},true)
+    node("small",done.length+" / 7 complete · Replay any chapter")
+    lessons.forEach(([title,mentor],i)=>action((done.includes(i+1)?"✓ ":"")+String(i+1).padStart(2,"0")+"   "+title+"  ·  "+mentor,()=>{if(n===6)conf=normalizeConfig();n=i+1;opening()},false))
   }
+  function speak(who,line,label){
+    page(label);panel.className="vn"
+    panel.querySelector("header").append(action("Chapters",menu))
+    const stage=node("div","","stage")
+    if(who!=="Narrator")perform(stage,who,line)
+    const box=node("div","","speech");box.append(node("b",who),node("p",line))
+    const foot=node("footer","");box.append(foot);return foot
+  }
+  function opening(i=2){
+    if(n===6&&i===2)conf=normalizeConfig()
+    remember(n,i)
+    const lines=lessons[n-1],foot=speak(lines[i],lines[i+1],lines[0])
+    if(n===1&&i===2)foot.parentNode.insertBefore(node("small","You can return anytime from Story in the lobby."),foot)
+    if(i>2)foot.append(action("Back",()=>opening(i-2)))
+    if(i+2<lines.length)foot.append(action("Next ▸",()=>opening(i+2),true))
+    else if(n===7)foot.append(action("Register my deck",register,true),action("Duel Gart now",()=>start(false)))
+    else foot.append(action(n===6?"Configure Workshop":"To the battlefield",n===6?config:train,true))
+  }
+  function train(){current=practice(n,pairs,conf);dialog.close();launch(current,false,n)}
+  function mark(){complete(n)}
   function register(){
     page("DECK REGISTRATION");
     node("h1",count+" / 21");
@@ -82,10 +122,25 @@ export function graduation(launch){
     action("Back",back);
   }
   function config(){
+    if(n===6){
+      page("WORKSHOP CONFIGURATION")
+      const barrier=conf.modules.includes("barrier")
+      const finish=barrier&&conf.reinforce===2
+      node("h2",(20+conf.reinforce)+" HP · "+(4-configCost(conf))+" CP left")
+      perform(node("div","","stage portrait"),"Shiori","Emergency Barrier and two reinforcements")
+      node("article",!barrier?"Shiori  ·  Fit Emergency Barrier first. It prevents up to two damage from the first hit.":finish?"Shiori  ·  All four points spent. Leave my Raider unblocked so we can test the barrier.":"Shiori  ·  Reinforce for one extra starting and maximum HP per point.")
+      const fit=action((barrier?"✓ ":"")+"Emergency Barrier · 2 CP",()=>{conf.modules=["barrier"];config()},!barrier,barrier)
+      const plus=action("Reinforce +1 HP · "+conf.reinforce+" / 2",()=>{conf.reinforce++;config()},barrier&&!finish,!barrier||finish)
+      const fight=action("Duel Shiori",train,finish,!finish)
+      const next=!barrier?fit:finish?fight:plus
+      next.style.boxShadow="0 0 0 3px #fff5aa,0 0 15px #f4b744"
+      next.focus()
+      return
+    }
     page("WORKSHOP CONFIGURATION");
     const left=4-configCost(conf);
     node("h2",(20+conf.reinforce)+" HP · "+left+" CP left");
-    action("Duel Gart",()=>start(false),true);
+    action(n===6?"Duel Shiori":"Duel Gart",n===6?train:()=>start(false),true);
     action("Reinforce +1",()=>{conf.reinforce++;config()},false,!left);
     for(const [id,f] of Object.entries(FACILITIES)){
       const on=conf.modules.includes(id);
@@ -95,7 +150,7 @@ export function graduation(launch){
       node("small",f.text);
     }
     action("Reset",()=>{conf=normalizeConfig();config()});
-    action("Back",register);
+    action("Back",n===6?()=>opening(6):register);
   }
   function start(final){
     const decks=[pairs.concat(final?"gart":"acolyte"),presets.find(p=>p.id==="gart")?.cards];
@@ -106,39 +161,45 @@ export function graduation(launch){
   function finish(duel,final){
     if(duel!==current||duel.phase!=="over")return;
     current=null;
+    if(n<7){
+      const win=duel.winner===0
+      if(win)mark()
+      const foot=speak(lessons[n-1][1],win?["","There goes the last heart! Now, about your wages…","Your tab is clear. Gart’s is another matter.","The glassware survived. Let’s keep it that way.","Three damage, right on target! Nobody tell Gart about the curtains.","Good timing. I’ll take my blade back once it thaws.","You’re ready. Gart’s been shuffling that deck for ten minutes."][n]:"One more try? "+lessons[n-1][7],win?"Lesson complete":"Practice again")
+      foot.append(action("Retry",n===6?config:train))
+      if(win)foot.append(action("Chapter "+(n+1)+" ▸",()=>{if(n===6)conf=normalizeConfig();n++;opening()},true))
+      return
+    }
     if(final)return epilogue();
-    if(duel.winner===0)return scene(0);
+    if(duel.winner===0){mark();unlock();return scene(0)}
     page(duel.winner===null?"DRAW":"GART WINS",true);
     node("h1","Another round?");
     node("p",duel.winner===null?"Gart　“A draw? Miko, leave the table out!”":"Gart　“YES! I WON! …Oh. Miko’s giving me that look. Come on, sit back down. I want to see what you do next.”");
     action("Rematch",()=>start(false),true);action("Change Workshop",config);
   }
   function scene(i){
-    page("AFTER THE DUEL",true);const [who,line]=dialogue[i];
-    node("h2",who);node("article",line);
-    if(i+1<dialogue.length)action("Continue ▸",()=>scene(i+1),true);
-    else {action("Welcome aboard, Gart.",()=>award(false),true);action("Only if you label your bottles.",()=>award(true))}
+    const [who,line]=dialogue[i];
+    const foot=speak(who,line,"After the duel");
+    if(i+1<dialogue.length)foot.append(action("Continue ▸",()=>scene(i+1),true));
+    else foot.append(action("Welcome aboard, Gart.",()=>award(false),true),action("Only if you label your bottles.",()=>award(true)))
   }
   function award(joke){
     page("FIRST NAMED CARD",true);
     display("gart");
     node("p",joke?"Gart　“I do label them! …All right, I’ll use words this time.”":"Gart　“Gart Bernstein, reporting for duty! You kept those empty potion bottles, right?”");
-    node("p","Shiori takes back her Lantern Acolyte. Gart joins "+name+".");
-    action("View completed deck",()=>review(true,()=>award(joke)));action("Epilogue",epilogue,true);
+    node("p","Your Workshop Fundamentals starter is ready. Lantern Acolyte stays in the deck until you choose to swap her for Gart in Deck Lab.")
+    action("Epilogue",epilogue,true)
   }
-  function epilogue(){
+  function epilogue(i=0){
+    const closing=[["Shiori","So what will you do with all that free time?"],["Gart","Alchemy!"],["Miko","You were already doing that."],["Gart","MORE ALCHEMY!"],["Narrator","Something bubbles behind her."],["Gart","…Assistant? Where did I put the lid?"]]
+    if(typeof i!=="number")i=0
+    if(i<closing.length){const foot=speak(...closing[i],"Welcome to the Workshop");foot.append(action("Next ▸",()=>epilogue(i+1),true));return}
+
     page("TRAINING COMPLETE",true);
-    node("h1","Welcome to the Workshop");
-    node("article","Shiori　“So what will you do with all that free time?”");
-    node("p","Gart　“Alchemy!”");
-    node("p","Miko　“You were already doing that.”");
-    node("p","Gart　“MORE ALCHEMY!”");
-    node("p","Something bubbles behind her.");
-    node("p","Gart　“…Assistant? Where did I put the lid?”");
-    action("Duel with Gart in my deck",()=>start(true),true);
-    action("View completed deck",()=>review(true,epilogue));
+    node("h1","Welcome to the Workshop");node("p","Miko  ·  Your starter has 21 cards. Let’s make a copy, take out Lantern Acolyte and add Gart. The original stays in the lobby.")
+    action("Learn to add Gart · Deck Lab",teach,true)
+    action("Go to lobby",lobby)
     action("Replay graduation",()=>{count=18;opening()});
   }
-  opening();
+  if(n)opening();else menu();
   return {finish,close};
 }

@@ -14,6 +14,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     url = f"http://127.0.0.1:{server.server_port}/"
     page = browser.new_page(viewport=dict(width=360, height=679), has_touch=True, is_mobile=True)
     page.set_default_timeout(7000)
+    page.add_init_script("localStorage.setItem('cr-story-v1', '{}')")  # Returning player opens the lobby.
     page.goto(url)
     note = page.locator("#sound-note")
     def check_note():

@@ -21,6 +21,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.set_default_timeout(10000)
+        page.add_init_script("localStorage.setItem('cr-story-v1', '{}')")  # Returning player opens the lobby.
         page.goto(f"http://127.0.0.1:{server.server_port}/")
 
         choose_deck(page, "#yours", duo)

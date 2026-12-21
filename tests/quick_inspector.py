@@ -14,6 +14,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
     page = browser.new_page(viewport=dict(width=390, height=844), has_touch=True, is_mobile=True)
     page.set_default_timeout(6000)
     page.add_init_script("Math.random = () => 0.999999")
+    page.add_init_script("localStorage.setItem('cr-story-v1', '{}')")  # Returning player opens the lobby.
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     choose_deck(page, "#yours", "rush")
     page.select_option("[data-setting=first]", "0")

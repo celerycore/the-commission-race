@@ -13,6 +13,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     for width, height in [(320,568),(390,844),(844,390),(1280,800)]:
         page = browser.new_page(viewport=dict(width=width,height=height))
         page.set_default_timeout(4000)
+        page.add_init_script("localStorage.setItem('cr-story-v1', '{}')")  # Returning player opens the lobby.
         page.goto(f"http://127.0.0.1:{server.server_port}/")
         page.click('[data-value=gallery]:visible')
         def check(selector):

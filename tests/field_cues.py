@@ -20,6 +20,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.set_default_timeout(16000)
         page.add_init_script("Math.random = () => 0.58")  # D6 face four
+        page.add_init_script("localStorage.setItem('cr-story-v1', '{}')")  # Returning player opens the lobby.
         page.goto(url)
 
         def resume(phase):

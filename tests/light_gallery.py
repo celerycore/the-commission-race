@@ -12,6 +12,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
     browser = pw.chromium.launch(executable_path=which("chromium"))
     page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     page.set_default_timeout(5000)
+    page.add_init_script("localStorage.setItem('cr-story-v1', '{}')")  # Returning player opens the lobby.
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.click("nav [data-value=gallery]:visible")
     for number, id in enumerate(("noelle-sanctis", "starlight-javelin", "borrowed-salvation", "radiant-hourglass", "sacred-hilt", "theocracy-lightbearer"), 229):

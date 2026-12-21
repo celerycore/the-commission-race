@@ -1,5 +1,12 @@
+import {starterDeck,editStep} from "./starter.mjs"
+import {progress} from "./story-progress.mjs"
 import {showDialogue} from "./dialogue.mjs"
-import * as chapterStory from "./graduation.mjs?v=guildledger1";
+import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs"
+function scripted(){return chapterMatch?.duel===game&&chapterMatch?.n>0&&chapterMatch.n<7}
+import {entry} from "./story-progress.mjs"
+import {confirmSkip} from "./skip.mjs?v=2"
+import {coach} from "./guide.mjs?v=result1"
+import * as chapterStory from "./graduation.mjs?v=skip1";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=cr021";
 import {openRoom,applyMove} from "./rooms.mjs?v=matchlog1"
@@ -68,6 +75,19 @@ function readDecks() {
 }
 
 let custom = readDecks();
+let graduated=progress().done.includes(7),teaching=false
+if(graduated)options.yours=starterDeck.id
+function unlockStarter(){graduated=true;options.yours=starterDeck.id;render()}
+function editStarter(name){
+  loadDraft(starterDeck.id)
+  draft.name=(name?.trim()||starterDeck.name)+" · Gart"
+  draft.query="";draft.element="";draft.type="";draft.interruptOnly=false
+  teaching=true;labPane="deck";view="builder";render()
+}
+function editTip(){
+ const [action,value,line,label]=editStep(draft.cards)
+ return '<div class="edit-tip"><span>'+line+'</span>'+button(action,label,{value,primary:true})+button("stop-lesson","Dismiss")+'</div>'
+}
 let draft = { id: null, name: "Workshop brew", cards: [], source: "rush", query: "", element: "", type: "", interruptOnly: false };
 let notice = "";
 let view = "duel";
@@ -191,7 +211,7 @@ function commissionAction(action, value) {
   else if (workshopOpen) app.querySelector(".gc-workshop").open = true;
 }
 
-const decks = () => [...presets, ...custom];
+const decks = () => [...(graduated?[starterDeck]:[]), ...presets, ...custom];
 const getDeck = (id) => decks().find((deck) => deck.id === id);
 const isHuman = () => game && actor(game) !== null && (mode === "local" || actor(game) === (mode==="online"?seat:0));
 const viewer = () => mode==="online"?seat: mode === "solo" ? 0 : actor(game) ?? lastViewer;
@@ -1013,7 +1033,7 @@ function deckLab() {
       <div class="curve" aria-label="Printed mana curve">
         ${stats.counts.map((count, index) => `<div><b>${count}</b><span style="--bar:${Math.round(100 * count / Math.max(...stats.counts, 1))}%"></span><small>${index === 5 ? "5+" : index} mana</small></div>`).join("")}
       </div>
-      <div class="deck-list">${sorted.length ? sorted.map(([id, count]) => `<div class="deck-row${count > copyLimit(id) ? " over-limit" : ""}">
+      <div class="deck-list">${teaching?editTip():""}${sorted.length ? sorted.map(([id, count]) => `<div class="deck-row${count > copyLimit(id) ? " over-limit" : ""}">
         ${mark(card(id).element, { iconOnly: true })} <button type="button" class="deck-card-name" data-action="card-details" data-value="${escape(id)}"
           aria-label="Details for ${escape(accessibleCardName(card(id)))}">${cardName(card(id))}</button><b>×${count}</b>
         ${button("remove", "−", { value: id, key: `remove-${id}`, accessible: `Remove ${card(id).name}` })}
@@ -1056,6 +1076,7 @@ function saveDeck() {
 }
 
 function loadDraft(source) {
+  teaching=false
   const deck = getDeck(source);
   draft = {
     ...draft, id: custom.some((item) => item.id === source) ? source : null,
@@ -1422,6 +1443,7 @@ function playReady(chosen) {
 }
 
 function fieldPlay(chosen) {
+  if(scripted()&&chosen)return true
   if (!chosen) return false;
   const keys = chosen.modes?.flatMap(m => m.targets) ?? chosen.targets;
   return keys.some(k => isBoardTarget(k) || k.startsWith("x")) ||
@@ -1648,8 +1670,8 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
   let controls = "";
   if (phase === "over") {
     if (chapterMatch?.duel===game) {
-      prompt="Chapter 7 · The Real Deal";
-      controls=button("graduation-result",chapterMatch.final?"Epilogue":game.winner===0?"Talk to Gart":"Continue",{primary:true});
+      prompt="";
+      controls=button("graduation-result",chapterMatch.n<7?"Continue":chapterMatch.final?"Epilogue":game.winner===0?"Talk to Gart":"Continue",{primary:true});
     } else if (inCommission()) {
       prompt = `Grand Commission · Duel ${round(run)} of ${stages(run)}`;
       controls = button("gc-result", game.winner === 0 ? "Claim cards" : game.winner === null ? "Rematch" : "Run summary", { primary: true });
@@ -1755,6 +1777,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
       phase==="interrupt" ? "Queue Interrupt" : input.sacrifices.length ? "Sacrifice" : "Deploy",
       {key:"confirm-cast",primary:true,disabled:!ready || (!input.sacrifices.length && game.players[actor(game)].mana < chosen.cost)});
   }
+  if(scripted()&&isHuman())prompt=""
   const hideTip = !chosen && phase === "deploy" && canChoose && choices.length;
   return `<section data-step="${phase}" class="battle-actions${notice ? " interrupt-notice" : ""}" aria-labelledby="phase-title">
     <div class="phase-strip">
@@ -1792,6 +1815,7 @@ function matchView() {
     ? `Resolve · ${queueText(game.window.queue)}` : pending ? pendingMessage(pending) : effectSummary || game.log[0]?.text || "";
 
   return `<div class="duel-layout battlefield-screen sunset${hit ? " incoming-hit" : ""}" data-phase="${game.phase}" data-turn="${game.turn}" data-priority="${isHuman()?"self":"rival"}" data-chosen="${Boolean(chosen)}" data-recycle="${Boolean(chosen?.canRecycle)}" data-targeting="${boardTargets.size>0}">
+    ${chapterMatch?.duel===game && game.phase!=="over" ? '<button type="button" class="tutorial-skip" data-action="restart" aria-label="Skip tutorial">Skip</button>' : ""}
     ${recycleButton(chosen)}
     <section class="arena battlefield-frame" id="battlefields" aria-label="Battlefield">
       ${turnProgress()}
@@ -1816,6 +1840,7 @@ const updateBattleLog = mountLog(battleLog, () => game, () => mode, FACILITIES);
 let handDrag;
 let suppressDragClick = false;
 function dragChoice(uid) {
+  if(scripted())return null
   if (!game || view !== "duel" || !isHuman() || cover !== null || showingEffects ||
       (deadline !== null && Date.now() >= deadline) || document.querySelector("dialog[open]")) return;
   return playable(game).find(option => option.entry.uid === uid);
@@ -1991,6 +2016,10 @@ function render({ focus = false, resetHand = false } = {}) {
     }
   } else app.innerHTML = view === "gallery" ? galleryView() : view === "builder" ? deckLab() : game ? matchView() : setup();
   if(game && !chapterMatch && !inCommission() && view==="duel" && cover===null)showDialogue(app,game,viewer(),mode==="local")
+  if(chapterMatch?.duel===game && game){
+    const human=isHuman(),pick=human?selectedPlay(handActions(viewer())):null
+    coach(app,chapterMatch,game,input,human,pick,pick&&playReady(pick),game.phase==="attack"&&eligibleAttackers(game).length)
+  }
   if (view === "builder" && portraitSetup.matches) {
     const editor = app.querySelector(".builder-deck");
     const stats = document.createElement("details");
@@ -2028,6 +2057,7 @@ function render({ focus = false, resetHand = false } = {}) {
     rail.addEventListener("scroll",curve,{passive:true});
     curve();
   }
+  if(teaching&&view==="builder"){const list=app.querySelector(".deck-list");if(list)list.scrollTop=0}
   laneObserver?.disconnect();
   const board = app.querySelector(".arena");
   if (!game || !game.turn) lastTurn = 0;
@@ -2048,6 +2078,7 @@ function render({ focus = false, resetHand = false } = {}) {
   }
   if (battleLog.open) updateBattleLog();
   renderActionPopup();
+  if(scripted())hint(app,lessonStep(chapterMatch.n,game,input))
   if (focus && !document.querySelector("dialog[open]")) {
     app.querySelector("#phase-title")?.focus({ preventScroll: true });
   }
@@ -2064,7 +2095,7 @@ function armClock() {
 function scheduleRival(delay = 230) {
   clearTimeout(aiTimer);
   if (view !== "duel" || !game || mode !== "solo" || actor(game) !== 1) return;
-  aiTimer = setTimeout(() => advance(() => rivalStep(game)), delay);
+  aiTimer = setTimeout(() => advance(() => scripted()?rivalLesson(game):rivalStep(game)), delay);
 }
 
 function recycleNotice(message) {
@@ -2312,6 +2343,7 @@ function cardReveal(arena, step, side) {
 }
 
 function command(op,...args){
+  if(scripted()&&!validMove(lessonStep(chapterMatch.n,game,input),op,args))return false
   if(mode==="online"&&seat){room.send(op,args);return false}
   return applyMove(game,op,args)
 }
@@ -2791,10 +2823,11 @@ document.addEventListener("click", (event) => {
       if (!draft.cards.includes(draft.face)) draft.face = "";
       notice = ""; render(); return;
     }
-    case "save": saveDeck(); render(); return;
+    case "stop-lesson": teaching=false;render();return;
+    case "save": teaching=false;saveDeck(); render(); return;
     case "use": {
       const id = saveDeck();
-      if (id) { options.yours = id; view = "duel"; restartSetup(); }
+      if (id) { teaching=false;options.yours = id; view = "duel"; restartSetup(); }
       return;
     }
     case "workshops": app.querySelector("#workshop-sheet").showModal(); return;
@@ -2829,12 +2862,16 @@ document.addEventListener("click", (event) => {
       story.finish(duel,final);
       return;
     }
-    case "restart": if (duelMenu.open) duelMenu.close(); restartSetup(); return;
+    case "restart": {
+      const exit=()=>{if(duelMenu.open)duelMenu.close();restartSetup()}
+      if(chapterMatch)confirmSkip(exit);else exit()
+      return
+    }
     case "ready": cover = null; armClock(); render({ focus: true }); return;
     case "battle-log": updateBattleLog(); battleLog.showModal(); return;
     case "duel-menu":
       duelMenu.querySelector('[data-action="surrender"]').hidden=mode!=="online"||game.phase==="over"
-      duelMenu.querySelector('[data-action="restart"]').textContent = inCommission() ? "Pause run & exit" : "New duel";
+      duelMenu.querySelector('[data-action="restart"]').textContent = chapterMatch ? "Skip to lobby" : inCommission() ? "Pause run & exit" : "New duel";
       document.querySelector("#duel-menu-title").textContent = inCommission() ? `Grand Commission · ${round(run)}/${stages(run)}` : "Duel menu";
       renderFacilityMenu();
       if (inCommission()) {
@@ -2959,7 +2996,7 @@ document.addEventListener("click", (event) => {
         break;
       }
       const act=()=>advance(()=>command("attune",value))
-      if (value === "mana") confirmChoice("Do you want to advance your Mana capacity?", act)
+      if (value === "mana" && !scripted()) confirmChoice("Do you want to advance your Mana capacity?", act)
       else if (value === "recover") confirmChoice(game.players[game.active].boostBlocked ? "Recover 1 Mana Capacity? Mana Boost is blocked, so this adds no mana now." : "Recover 1 Mana Capacity?", act)
       else act()
       break
@@ -2994,7 +3031,7 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (showingEffects || event.key !== "Escape" || view !== "duel" || input.card === null ||
+  if (scripted() || showingEffects || event.key !== "Escape" || view !== "duel" || input.card === null ||
       !isHuman() || cover !== null || document.querySelector("dialog[open]")) return;
   event.preventDefault();
   cancelPlay();
@@ -3056,18 +3093,26 @@ app.addEventListener("change", (event) => {
 });
 
 render();
-function openGraduation(){
+function openGraduation(ch=0){
   if(game || document.querySelector('dialog[open]'))return;
   const {graduation}=chapterStory;
-  const story=graduation((duel,final)=>{
-    chapterMatch={duel,final,story};
+  const story=graduation((duel,final,n=7)=>{
+    chapterMatch={duel,final,story,n};
     activateDuel(duel,"solo",0);
-  });
+  },ch,{unlock:unlockStarter,edit:editStarter,home:()=>{view="duel";render()}});
 }
 const chapterButton=document.getElementById("graduation");
 if(chapterButton){
-  chapterButton.onclick=openGraduation;
-  if(new URLSearchParams(location.search).get("chapter")==="7")openGraduation();
+  chapterButton.onclick=()=>openGraduation();
+  const ch=entry(location.search)
+  if(ch){
+    openGraduation(ch)
+    const url=new URL(location.href)
+    if(url.searchParams.has("chapter")){
+      url.searchParams.delete("chapter")
+      history.replaceState(history.state,"",url)
+    }
+  }
 }
 setInterval(paintClock, 160);
 

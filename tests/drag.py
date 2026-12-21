@@ -20,6 +20,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.add_init_script("Math.random = () => .999999")
+        page.add_init_script("localStorage.setItem('cr-story-v1', '{}')")  # Returning player opens the lobby.
         page.goto(url)
         choose_deck(page, '#yours', 'rush')
         page.select_option('[data-setting=first]', '0')

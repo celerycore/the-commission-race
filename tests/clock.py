@@ -16,6 +16,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
                                 has_touch=True, is_mobile=True)
         page.set_default_timeout(4000)
         page.clock.install()
+        page.add_init_script("localStorage.setItem('cr-story-v1', '{}')")  # Returning player opens the lobby.
         page.goto(f"http://127.0.0.1:{server.server_port}/")
         page.select_option("[data-setting=first]", "0")
         page.select_option("[data-setting=seconds]", str(seconds))

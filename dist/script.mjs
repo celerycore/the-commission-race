@@ -1,0 +1,72 @@
+import {actor,eligibleAttackers,attune,lockDeployment,lockAttacks,lockBlocks,passInterrupt} from './game.mjs?v=matchlog1'
+export function lessonStep(n,g,i){
+ if(!n||n>6||!g||g.phase==='over'||actor(g)!==0)return null
+ const [a,b]=g.players
+ const step=(action,text,value)=>({action,text,value})
+ const required=(id,target='')=>{
+  const e=a.hand.find(x=>x.id===id)
+  if(!e)return null
+  const label={wg:'Workshop Guard',pr:'Practice Raider',fireball:'Fireball',stasis:'Frostbound Stasis'}[id]
+  if(i.card!==e.uid)return step('choose-card','Tap '+label+' in your hand.',e.uid)
+  if(target&&i.target!==target)return step('target',n===4?'Aim Fireball at my Workshop.':'Target Edelweiss, the attacking Unit.',target)
+  return {...step('cast',n===5?'Tap Queue Interrupt to freeze me.':'Tap Deploy to play '+label+'.'),uid:e.uid,target}
+ }
+ switch(g.phase){
+ case 'attune':return n===4?step('attune','Tap Fire to attune. Keep all five Mana.','Fire'):step('attune',n===2&&g.turn===1?'Tap +1 Mana to afford the Raider.':n===6?'The barrier absorbed two damage. Tap +1 Mana.':'Tap +1 Mana before the counterattack.','mana')
+ case 'deploy':
+  return (g.turn===1&&(n===1?required('wg'):n===2?required('pr'):n===4?required('fireball','p1'):null))||step('deploy','Tap End Deploy to move to combat.')
+ case 'post-deploy':return step('deploy','Tap End Turn. Your Unit will ready next turn.')
+ case 'interrupt':
+  if(n===5&&g.turn===1&&g.window.lane==='pre-block'&&!g.window.used[0]&&a.hand.some(e=>e.id==='stasis'))return required('stasis','u'+b.board[0].uid)
+  return step('pass',n===3?'Pass to the blocking step.':n===6?'Pass. Let’s test your Emergency Barrier.':'Pass priority to continue.')
+ case 'attack':{
+  const u=eligibleAttackers(g)[0]
+  if(!u)return {...step('attacks','Tap Skip Attack. Your new Unit needs a turn.'),ids:[]}
+  return i.attackers.includes(u.uid)?{...step('attacks','Tap Attack to confirm.'),ids:[u.uid]}:step('attack-unit','Tap the ready '+({wg:'Workshop Guard',ps:'Practice Shield',pr:'Practice Raider'}[u.id])+' to attack.',u.uid)
+ }
+ case 'block':{
+  const attack=g.attacks[0],block=a.board[0]?.uid
+  if(n===3&&!i.blocks.length)return i.lane===attack?step('block-unit','Tap Practice Shield to block the Raider.',block):step('lane','Tap the attacking Practice Raider.',attack)
+  if(!i.blocksConfirmed)return step('confirm-blocks',n===6?'Confirm without blocking. The barrier will catch the hit.':'Tap Confirm to set your block.')
+  return {...step('blocks','Tap Lock Combat to resolve the strike.'),blocks:n===3?[{attack,block}]:[]}
+ }
+ }
+}
+export function validMove(s,op,args){
+ if(!s)return false
+ const [v,t]=args
+ switch(op){
+ case 'play':return s.action==='cast'&&v===s.uid&&t===s.target&&args.slice(2).every(x=>x==null||Array.isArray(x)&&!x.length)
+ case 'attune':return s.action==='attune'&&v===s.value
+ case 'lockDeployment':return s.action==='deploy'
+ case 'passInterrupt':return s.action==='pass'
+ case 'lockAttacks':return s.action==='attacks'&&JSON.stringify(v)===JSON.stringify(s.ids)
+ case 'lockBlocks':return s.action==='blocks'&&v.length===s.blocks.length&&v.every((x,j)=>x.attack===s.blocks[j].attack&&x.block===s.blocks[j].block)
+ default:return false
+ }
+}
+export function rivalLesson(g){
+ switch(g.phase){
+ case 'attune':return attune(g,'mana')
+ case 'deploy':case 'post-deploy':return lockDeployment(g)
+ case 'attack':return lockAttacks(g,[])
+ case 'block':return lockBlocks(g,[])
+ case 'interrupt':return passInterrupt(g)
+ }
+ return false
+}
+const moves=new Set('cancel-play choose-card choose-playable card-mode target cast delete-cost recycle mulligan attune deploy pass attack-unit attacks lane block-unit confirm-blocks blocks mana-action unit-ability time-ability resolve-choice'.split(' '))
+export function hint(app,s){
+ if(!s)return
+ for(const b of app.querySelectorAll('button[data-action]')){
+  const {action,value}=b.dataset
+  if(!moves.has(action))continue
+  const ok=action===s.action&&(s.value==null||String(s.value)===value)
+  if(!ok){b.disabled=true;b.classList.add("lesson-locked");b.classList.remove('board-target');continue}
+  b.classList.add('lesson-focus')
+  b.setAttribute('aria-describedby','lesson-tip')
+  if(action==='choose-card')b.closest('.hand-entry')?.classList.add('lesson-card')
+ }
+ const tip=app.querySelector('.coach span')
+ if(tip){tip.id='lesson-tip';tip.textContent=s.text}
+}

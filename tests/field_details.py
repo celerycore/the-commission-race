@@ -21,6 +21,7 @@ window.fixture=()=>{
  app.innerHTML=battlefield(0,[],new Set(),{liveCombat:false});
 };window.inspectDef=id=>showCardDetails(id);
 """))
+  pg.add_init_script("localStorage.setItem('cr-story-v1', '{}')")  # Returning player opens the lobby.
   pg.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='load')
   pg.evaluate('fixture()')
   pg.set_default_timeout(2000)
