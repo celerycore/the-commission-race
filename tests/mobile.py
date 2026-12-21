@@ -64,9 +64,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         assert page.locator(".battlefield-screen").get_by_text("Shuffle", exact=True).count() == 0
         if w < h:
             arena, mana, hand, deck, tools, slot, discard = initial
-            assert arena[2] < arena[3] and .63*h < arena[3] < .66*h
-            assert .68*h < mana[1] + mana[3]/2 < .71*h
-            assert arena[3] <= mana[1] < hand[1] < mana[1] + mana[3]
+            guide = page.locator("#app > .coach").bounding_box()
+            assert abs(guide["height"] - .1*h) < 1
+            table = h - guide["height"]
+            assert arena[2] < arena[3] and .63*table < arena[3] < .66*table
+            assert 0 <= guide["y"] - arena[1] - arena[3] <= .006*table
+            assert .68*table < mana[1] + mana[3]/2 - guide["height"] < .71*table
+            assert guide["y"] + guide["height"] <= mana[1] < hand[1] < mana[1] + mana[3]
             assert deck[0] + deck[2] <= tools[0] < tools[0]+tools[2] <= discard[0]
             assert deck[1] == discard[1] and deck[1] >= .89*h
             assert abs(slot[2] * 6 - .93*arena[2]) < 2
