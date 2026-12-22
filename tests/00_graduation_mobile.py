@@ -106,12 +106,40 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
     brand = page.locator('.hand-card[data-id="capital-guild-firebrand"]')
     ball = page.locator('.hand-card[data-id="fireball"]')
     brand.locator(".attune-state.extra").wait_for()
+    # Exercise future two-element hands without changing the tutorial deck.
+    await_row = """async card => {
+      const {handSeals}=await import(document.querySelector('script[src*="ui.mjs"]').src);
+      const {elementCosts}=await import(new URL('game.mjs', document.baseURI));
+      const dual={elements:['Fire','Water'],cost:3};
+      const row=card.querySelector('.element-seals');
+      const original=row.innerHTML;
+      try {
+        for(const affinities of [[],['Fire'],['Water'],['Fire','Water']]){
+          const seals=elementCosts({affinities},dual);
+          const html=handSeals(seals,false,false,5-affinities.length,false);
+          const tmp=document.createElement('div');
+          tmp.innerHTML=html;
+          row.innerHTML=tmp.firstChild.innerHTML;
+          const expected=['+2','+1',''][affinities.length];
+          if(row.textContent!==expected || row.offsetLeft+row.offsetWidth>card.clientWidth*.87+1)
+            throw Error('Surcharge or row width: '+row.textContent);
+          const icons=row.querySelectorAll('.element-icon');
+          if(icons.length!==2) throw Error('Missing element');
+          icons.forEach((icon,i)=>{
+            const gray=getComputedStyle(icon).filter.includes('grayscale');
+            if(gray===affinities.includes(dual.elements[i])) throw Error('Wrong element color');
+          });
+        }
+      } finally {row.innerHTML=original}
+    }"""
     assert "+1" in brand.inner_text() and "2" in brand.locator(".jewel-cost").inner_text()
     assert ball.locator(".attune-state.blocked.required-element").is_visible()
     assert "🔒" in ball.inner_text()
     assert "Attuned" not in brand.inner_text() + ball.inner_text()
     for w,h in [(320,568),(390,844),(360,800)]:
         page.set_viewport_size({"width":w,"height":h})
+        brand.evaluate(await_row)
+        assert brand.evaluate("card=>card.querySelector('.element-seals').offsetTop < card.clientHeight*.1")
         assert page.locator(".attune-state").evaluate_all("els=>els.every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1)")
     next_page.tap()
     next_page.tap()

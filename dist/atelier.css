@@ -989,9 +989,11 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
  @keyframes point-at-step {from{transform:translateX(-8px)}to{transform:translateX(0)}}
 }
 /* Reserve the name scroll and upper cost gem. Leave room for the next card in the fan. */
-/* Keep each element's modifier next to its symbol, below the printed gem. */
+/* Reserve the right edge for the overlapping card in a fanned hand. */
 #app .sunset .element-seals{
- position:absolute;display:flex;gap:3cqw;left:3%;top:26%;z-index:3;
+ position:absolute;display:flex;align-items:center;left:28%;top:0;z-index:3;
+ height:26cqw;gap:1cqw;background:#151326f5;border-radius:14cqw;
+ box-shadow:0 1px 3px #120922;white-space:nowrap;
 }
 #app .sunset .hand-card .attune-state{
  display:flex;position:relative;align-items:center;justify-content:center;
@@ -1009,7 +1011,17 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 .element-seals b{font:bold 15cqw/1 system-ui;color:#ffcf50;padding:0 3cqw 0 1cqw;white-space:nowrap}
 .element-seals .blocked b{background:#a91636;border-radius:50%;padding:2cqw;font-size:14cqw}
 .element-seals i{position:absolute;left:0;font:normal 17cqw/1 system-ui}
-.element-seals:has(>:nth-child(2)){flex-direction:column;gap:2cqw}
+#app .element-seals .extra-total{padding:0 3cqw 0 1cqw;font-size:16cqw;line-height:1}
+#app .sunset .hand-card .element-seals:has(.attune-state + .attune-state) .attune-state{
+ min-width:16cqw;height:19cqw;padding:0;
+}
+#app .element-seals:has(.attune-state + .attune-state) .element-icon{width:16cqw;height:16cqw}
+#app .element-seals:has(.attune-state + .attune-state) .extra-total{font-size:13cqw;padding:0 1cqw}
+#app .element-seals:has(.attune-state + .attune-state) .blocked b{
+ position:absolute;top:85%;left:0;font-size:12cqw;
+}
+#app .element-seals .waived .element-icon{filter:grayscale(1)}
+#app .element-seals .attuned .element-icon{filter:brightness(1.2) saturate(1.4)}
 .coach section:has(.seal-tip)>span{display:none}
 .seal-tip{grid-column:1/-1;color:#fff2bf;font-size:1em;line-height:1.1}
 

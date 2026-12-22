@@ -1,4 +1,4 @@
-import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=seals1"
+import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=costrow1"
 import {starterDeck,editStep} from "./starter.mjs"
 import {progress} from "./story-progress.mjs"
 import {showDialogue} from "./dialogue.mjs?v=coach1"
@@ -637,7 +637,7 @@ function showCardDetails(id, specialArt, soaked, source) {
       ${definition.flavor ? `<p><em>“${escape(definition.flavor)}”</em></p>` : ""}
       <h3>How to use it</h3>
       ${cardExplanation(definition).map((note) => `<p>${escape(note)}</p>`).join("")}
-      ${!definition.token && !definition.requiresAttunement ? '<p class="details-cost">' + (definition.element === ELEMENTLESS ? "Elementless cards always use their printed mana cost." : "Pay 1 extra Mana for each missing element marked +1. The gem shows the printed cost.") + "</p>" : ""}
+      ${!definition.token && !definition.requiresAttunement ? '<p class="details-cost">' + (definition.element === ELEMENTLESS ? "Elementless cards always use their printed mana cost." : "The gem shows the printed cost. The number after the symbols totals the extra Mana for missing elements.") + "</p>" : ""}
       ${definition.type === "Unit" && fieldAbilityList(definition).length
         ? `<h3>Field icons</h3><div class="field-legend">${fieldAbilityIcons(definition, true)}</div>` : ""}
     </div></div>
@@ -1337,9 +1337,17 @@ function sealHint(s,free,opening) {
 function handSeal(s,free,opening,price,locked) {
   const state=opening?"printed":s.locked?"blocked":s.active?"attuned":free?"waived":"extra";
   const hint=sealHint(s,free,opening)+(opening||locked?"":" Total: "+price+" Mana.");
-  const tag=s.locked?"🔒":state==="extra"?"+1":"";
+  const tag=s.locked?"🔒":"";
   return '<span class="attune-state '+state+(s.mandatory?' required-element':'')+'" aria-hidden="true" title="'+escape(hint)+'">'+
     mark(s.element,{iconOnly:true})+(s.broken?'<i>🚫</i>':'')+(tag?'<b>'+tag+'</b>':'')+'</span>';
+}
+
+export function handSeals(seals,free,opening,price,locked) {
+  if (!seals.length) return "";
+  const extra = free || opening ? 0 : seals.filter(s=>s.extra).length;
+  const icons = seals.map(s=>handSeal(s,free,opening,price,locked)).join("");
+  const total = extra ? '<b class="extra-total" aria-hidden="true">+'+extra+'</b>' : "";
+  return '<span class="element-seals">'+icons+total+'</span>';
 }
 
 let sealTimer;
@@ -1383,7 +1391,7 @@ function hand(side, choices) {
           aria-label="${escape(accessibleCardName(definition))}, ${price} mana${explanation ? ", " + escape(explanation) : ""}${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement || needsDefeat ? `, ${type}` : ""}" aria-pressed="${picked}">
           ${cardArt(definition, entry.specialArt)}
           ${cardTrim(definition,definition.cost,escape)}
-          ${seals.length ? '<span class="element-seals">'+seals.map(s=>handSeal(s,free,opening,price,needsAttunement)).join("")+'</span>' : ""}
+          ${handSeals(seals,free,opening,price,needsAttunement)}
           ${free ? '<span class="gambit-tag">Free this turn</span>' : ""}
         </button>${detailsButton(definition, entry.specialArt)}</div>`;
     }).join("") : '<p class="empty-hand">Your hand is empty.</p>'}</div>

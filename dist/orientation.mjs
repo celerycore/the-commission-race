@@ -14,7 +14,7 @@ const pages=[
 ]
 const brand='.hand-card[data-id="capital-guild-firebrand"]', ball='.hand-card[data-id="fireball"]'
 const firePages=[
- ['Firebrand','The gem stays at 2. See +1 by Fire? That makes 3 Mana. Each missing element adds its own +1.',brand,brand+' .attune-state'],
+ ['Firebrand','Gray Fire adds 1. The gem stays at 2, so you pay 3. Two missing elements would show +2.',brand,brand+' .attune-state'],
  ['Fireball','Gold means required. Fireball’s lock needs Fire. Gart tried paying extra. Twice.',ball,ball+' .attune-state'],
  ['Attuned','See the glow? The +1 is gone. Firebrand costs 2 again. We still have all five.',brand+', '+mana,brand+' .jewel-cost'],
  ['Unlocked','The lock is gone. Pay 3 for Fireball. It spends the last 2 to deal 3 damage.',ball,ball+' .attune-state']
