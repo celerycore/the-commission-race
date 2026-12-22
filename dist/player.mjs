@@ -5,7 +5,7 @@ const clock = seconds => [Math.floor(seconds/60), Math.floor(seconds%60)]
   .map(v => String(v).padStart(2,"0")).join(":");
 
 export function createPlayer(toggleAudio) {
-  const settings = {master:100, music:50, effects:100, musicMute:false, effectsMute:false,
+  const settings = {master:100, music:5, effects:100, musicMute:false, effectsMute:false,
     duelMusic:true, shuffle:false, repeat:false, track:0};
   try {
     const saved = JSON.parse(localStorage.getItem(key));
