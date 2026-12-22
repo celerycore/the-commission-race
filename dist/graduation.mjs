@@ -6,7 +6,7 @@ import {FACILITIES,configCost,normalizeConfig,validDeck,newGame} from "./game.mj
 import {pairs} from "./starter.mjs"
 const dialogue=[['Gart','“Wait. I lost? But I was actually trying!”'],['Miko','“We noticed, Master Gart.”'],['Gart','“This morning I had to show you how to put a Guard on the field. Now I’m sitting here trying to work out where I lost you.”'],['Narrator','Gart gathers her cards, leaves one face down, and comes around to sit beside you.'],['Gart','“I hired you because I needed someone to keep track of my ingredients. And occasionally find my notes.”'],['Shiori','“Occasionally?”'],['Gart','“Fine. Daily. But you just ran a whole duel on your own. I kept wanting to lean over and help you, and then I remembered I was the one in trouble.”'],['Gart','“I trust you to run our Workshop for the Commissioner’s Race. I mean it. You make the calls.”'],['Narrator','She nudges the last card across the table. It’s her own.'],['Gart','“Which leaves me with a small problem. I’d quite like to be on your side next time.”'],['Gart','“So… are you hiring?”']];
 
-import {practice,lessons} from "./lessons.mjs?v=fire2";
+import {practice,lessons} from "./lessons.mjs?v=seals1";
 import {perform} from "./stage.mjs";
 export function graduation(launch,chapter=0,{unlock,edit,home}={}){
   let n=chapter;
@@ -105,9 +105,9 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     page("DECK REGISTRATION");
     node("h1",count+" / 21");
     const input=node("input","");input.value=name;input.maxLength=34;input.setAttribute("aria-label","Deck name");input.oninput=()=>name=input.value;
-    node("p","Gart　“Two Defense Potions. I made a stronger batch!”");
+    node("p","Gart　“Two Defense Potions. Ward 3 apiece. I even labelled the bottles!”");
     display("defense-potion");
-    node("p","Shiori　“You’re still one short. Borrow my Lantern Acolyte.”");
+    node("p","Shiori　“One short? Borrow my Lantern Acolyte. She needs Light. One Mana gets you a 1/2 and heals your Workshop by 3.”");
     action("Defense Potion · "+Math.min(2,count-18)+" / 2",()=>{count++;register()},count<20,count>=20);
     action(count===21?"Lantern Acolyte borrowed":"Borrow Lantern Acolyte",()=>{count++;register()},count===20,count!==20);
     action("Review deck",()=>review(false,register));
@@ -164,7 +164,7 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     if(n<7){
       const win=duel.winner===0
       if(win)mark()
-      const foot=speak(lessons[n-1][1],win?["","There goes the last heart! Now, about your wages…","Your tab is clear. Gart’s is another matter.","The glassware survived. Let’s keep it that way.","Three damage, right on target! Nobody tell Gart about the curtains.","Good timing. I’ll take my blade back once it thaws.","You’re ready. Gart’s been shuffling that deck for ten minutes."][n]:"One more try? "+lessons[n-1][7],win?"Lesson complete":"Practice again")
+      const foot=speak(lessons[n-1][1],win?["","There goes the last heart! Now, about your wages…","Your tab is clear. Gart’s is another matter.","The glassware survived. Let’s keep it that way.","Three damage, right on target! Nobody tell Gart about the curtains.","Good timing. Gart, you can finish writing that down now.","You’re ready. Gart’s been shuffling that deck for ten minutes."][n]:"One more try? "+lessons[n-1][7],win?"Lesson complete":"Practice again")
       foot.append(action("Retry",n===6?config:train))
       if(win)foot.append(action("Chapter "+(n+1)+" ▸",()=>{if(n===6)conf=normalizeConfig();n++;opening()},true))
       return
@@ -190,7 +190,7 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     action("Epilogue",epilogue,true)
   }
   function epilogue(i=0){
-    const closing=[["Shiori","So what will you do with all that free time?"],["Gart","Alchemy!"],["Miko","You were already doing that."],["Gart","MORE ALCHEMY!"],["Narrator","Something bubbles behind her."],["Gart","…Assistant? Where did I put the lid?"]]
+    const closing=[["Shiori","So what will you do with all that free time?"],["Gart","Alchemy!"],["Miko","You were already doing that."],["Gart","MORE ALCHEMY!"],["Narrator","Something bubbles behind her."],["Gart","…Kōbōchō? Remember that flask you caught? I need you to do it again."]]
     if(typeof i!=="number")i=0
     if(i<closing.length){const foot=speak(...closing[i],"Welcome to the Workshop");foot.append(action("Next ▸",()=>epilogue(i+1),true));return}
 

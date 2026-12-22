@@ -14,17 +14,17 @@ const pages=[
 ]
 const brand='.hand-card[data-id="capital-guild-firebrand"]', ball='.hand-card[data-id="fireball"]'
 const firePages=[
- ['Firebrand','No Fire? Pay 1 extra Mana. The gem already shows 2 + 1 = 3.',brand,brand+' .attune-state'],
- ['Fireball','Red lock? Fireball needs Fire. Even 12 Mana won’t open that lock.',ball,ball+' .attune-state'],
- ['Attuned','Green means attuned! Firebrand is back to 2 Mana. We still have all five.',brand+', '+mana,brand+' .jewel-cost'],
- ['Unlocked','Fireball costs 3. The 2 Mana left boost its damage from 1 to 3.',ball,ball+' .attune-state']
+ ['Firebrand','The gem stays at 2. See +1 by Fire? That makes 3 Mana. Each missing element adds its own +1.',brand,brand+' .attune-state'],
+ ['Fireball','Gold means required. Fireball’s lock needs Fire. Gart tried paying extra. Twice.',ball,ball+' .attune-state'],
+ ['Attuned','See the glow? The +1 is gone. Firebrand costs 2 again. We still have all five.',brand+', '+mana,brand+' .jewel-cost'],
+ ['Unlocked','The lock is gone. Pay 3 for Fireball. It spends the last 2 to deal 3 damage.',ball,ball+' .attune-state']
 ]
 export function firstDay(match,g,s){
  if(match.n===4 && g.phase!=='over'){
   const i=match.page??0
   if(g.phase==='attune' && i<2)return firePages[i]
   if(g.phase==='deploy' && i>=2 && i<4)return firePages[i]
-  if(s?.action==='attune')Object.assign(s,{text:'Tap Fire to attune. Watch both cards change without spending Mana.',related:brand+', '+ball})
+  if(s?.action==='attune')Object.assign(s,{text:'Tap Fire. Watch the +1 and the lock disappear. The gems stay the same.',related:brand+', '+ball})
   if(s?.action==='target')s.text='Aim at the rival Workshop. Fireball deals 1 + 2 damage and uses all remaining Mana.'
   return
  }

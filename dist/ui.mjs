@@ -1,4 +1,4 @@
-import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=fire2"
+import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=seals1"
 import {starterDeck,editStep} from "./starter.mjs"
 import {progress} from "./story-progress.mjs"
 import {showDialogue} from "./dialogue.mjs?v=coach1"
@@ -6,12 +6,12 @@ import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs?v=tour1"
 function scripted(){return chapterMatch?.duel===game&&chapterMatch?.n>0&&chapterMatch.n<7}
 import {entry} from "./story-progress.mjs"
 import {confirmSkip} from "./skip.mjs?v=2"
-import {coach} from "./guide.mjs?v=fire2"
-import * as chapterStory from "./graduation.mjs?v=fire2";
+import {coach} from "./guide.mjs?v=seals1"
+import * as chapterStory from "./graduation.mjs?v=seals1";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=cr021";
 import {openRoom,applyMove} from "./rooms.mjs?v=matchlog1"
-import {abilities,decide} from "./game.mjs?v=matchlog1"
+import {abilities,decide} from "./game.mjs?v=seals1"
 let room,seat=0
 import { createPlayer } from "./player.mjs?v=duelmusic1";
 import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=time1";
@@ -21,7 +21,7 @@ import { randomRun, stages, beginRun, commitReward, configure, editReward, faceO
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=gc10";
 import { commissionScreens } from "./commission-ui.mjs?v=gc10";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=light-alpha3a";
-import { passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=matchlog1";
+import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=seals1";
 import { rivalStep } from "./rival.mjs?v=matchlog1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=light-alpha3a";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=cr021";
@@ -458,7 +458,7 @@ const ruleKeywordClass = {
   "on thaw": "keyword-hit",
   "on hit workshop": "keyword-hit",
 };
-const formatCardRule = (definition, interactive = false) => definition.rule.split("\n").map((effect) => {
+const formatCardRule = (definition, interactive = false) => definition.rule.split("\n").filter(line => interactive || !definition.requirements?.includes(line) || !line.endsWith("Attunement")).map((effect) => {
   if (definition.requirements?.includes(effect)) {
     const attune = effect.endsWith("Attunement");
     const hint = attune
@@ -625,7 +625,7 @@ function showCardDetails(id, specialArt, soaked, source) {
     </div>
     <div class="details-body">
       ${source ? liveStats(source,true) : ""}
-      <div class="details-meta">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
+      <div class="details-meta">${printedElements(definition)}${definition.token ? "" : `<span>${definition.cost} mana</span>`}
         ${entry ? `<span class="catalog-number">#${catalogNumber(entry.number)}</span>` : ""}
         <span>${escape(typeLine(definition))}</span>${identityBadges(definition, true)}
         ${definition.commissionOnly ? "<span>Grand Commission only</span>" : ""}
@@ -637,7 +637,7 @@ function showCardDetails(id, specialArt, soaked, source) {
       ${definition.flavor ? `<p><em>“${escape(definition.flavor)}”</em></p>` : ""}
       <h3>How to use it</h3>
       ${cardExplanation(definition).map((note) => `<p>${escape(note)}</p>`).join("")}
-      ${!definition.token && !definition.requiresAttunement ? '<p class="details-cost">' + (definition.element === ELEMENTLESS ? "Elementless cards always use their printed mana cost." : "Each missing affinity adds 1 mana to the printed cost. Attune all of this card’s affinities to pay its printed cost.") + "</p>" : ""}
+      ${!definition.token && !definition.requiresAttunement ? '<p class="details-cost">' + (definition.element === ELEMENTLESS ? "Elementless cards always use their printed mana cost." : "Pay 1 extra Mana for each missing element marked +1. The gem shows the printed cost.") + "</p>" : ""}
       ${definition.type === "Unit" && fieldAbilityList(definition).length
         ? `<h3>Field icons</h3><div class="field-legend">${fieldAbilityIcons(definition, true)}</div>` : ""}
     </div></div>
@@ -661,9 +661,15 @@ function showFullCardArt(id, specialArt, soaked) {
   fullCardArt.showModal();
 }
 
+function printedElements(definition) {
+  const list = elementCosts(null, definition);
+  return list.length ? list.map(({element,mandatory}) =>
+    '<span class="printed-element'+(mandatory?' required-element':'')+'" title="'+element+(mandatory?' required':'')+'">'+mark(element,{iconOnly:true})+'</span>').join("") : mark(ELEMENTLESS,{iconOnly:true});
+}
+
 function cardTop(definition) {
   const { cost, element, token } = definition;
-  return `<span class="card-top">${definition.requiresAttunement ? '<span class="req-lock" aria-label="Required attunement">🔒</span>' : ""}${token ? "" : `<span class="gem" aria-label="${cost} mana">${cost}</span>`}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((affinity) => mark(affinity, { iconOnly: true })).join("")}</span>`;
+  return `<span class="card-top">${token ? "" : `<span class="gem" aria-label="${cost} mana">${cost}</span>`}${printedElements(definition)}</span>`;
 }
 
 function cardText(definition) {
@@ -725,7 +731,7 @@ function galleryCards(entries) {
         <span class="gallery-card-header">${numberTag}${cardTop(definition)}</span>
         <span class="gallery-card-copy">${cardText(definition)}${created}</span>`
         : `${numberTag}<span class="gallery-list-label"><strong>${cardName(definition)}</strong>
-        <small>${identityBadges(definition)}${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")} ${escape(typeLine(definition))}${definition.requiresAttunement ? " 🔒" : ""}${definition.token ? "" : ` · ${definition.cost} mana`}</small></span>${created}`}
+        <small>${identityBadges(definition)}${printedElements(definition)} ${escape(typeLine(definition))}${definition.token ? "" : ` · ${definition.cost} mana`}</small></span>${created}`}
     </button></li>`;
   }).join("")}</ul>`;
 }
@@ -1291,7 +1297,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
       <button class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : defending ? " is-blocking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls} ${canTarget ? "" : `aria-label="${escape(targetName)}"`}>
         <span class="jewel-cost"><b>${definition.cost ?? 0}</b></span><span class="field-artwork">
           ${cardArt(definition, unit.specialArt, unit.soaked)}
-          <span class="field-badges">${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")}${identityBadges(definition)}${fieldAbilityIcons(definition)}</span>
+          <span class="field-badges">${printedElements(definition)}${identityBadges(definition)}${fieldAbilityIcons(definition)}</span>
         </span>
         <span class="field-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</span>
         ${attachments ? `<span class="field-items">${attachments}</span>` : ""}
@@ -1320,6 +1326,36 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
   </section>`;
 }
 
+function sealHint(s,free,opening) {
+  if(opening) return s.element + (s.mandatory ? " required." : ".");
+  const name=s.element+(s.broken?" (broken)":"");
+  if(s.locked) return name+" required. Extra Mana cannot unlock this card.";
+  if(s.extra) return name+(free?" missing. Free this turn.":" missing. Pay 1 extra Mana.");
+  return name+(s.mandatory?" requirement met.":" active. No extra Mana.");
+}
+
+function handSeal(s,free,opening,price,locked) {
+  const state=opening?"printed":s.locked?"blocked":s.active?"attuned":free?"waived":"extra";
+  const hint=sealHint(s,free,opening)+(opening||locked?"":" Total: "+price+" Mana.");
+  const tag=s.locked?"🔒":state==="extra"?"+1":"";
+  return '<span class="attune-state '+state+(s.mandatory?' required-element':'')+'" aria-hidden="true" title="'+escape(hint)+'">'+
+    mark(s.element,{iconOnly:true})+(s.broken?'<i>🚫</i>':'')+(tag?'<b>'+tag+'</b>':'')+'</span>';
+}
+
+let sealTimer;
+function explainSeal(seal) {
+  const panel=app.querySelector(".match-dialogue section");
+  if(!panel) return;
+  clearTimeout(sealTimer);
+  document.querySelectorAll(".seal-tip").forEach(t=>t.remove());
+  const tip=document.createElement("small");
+  tip.className="seal-tip";
+  tip.setAttribute("role","status");
+  tip.textContent=seal.title;
+  panel.append(tip);
+  sealTimer=setTimeout(()=>tip.remove(),3200);
+}
+
 function hand(side, choices) {
   const player = game.players[side];
   const entries = deployableCards(player);
@@ -1335,25 +1371,19 @@ function hand(side, choices) {
       const picked = opening ? input.mulligan.includes(entry.uid) : input.card === entry.uid;
       const price = free ? 0 : opening ? definition.cost : manaCost(player, definition);
       const needsDefeat = definition.requiresDefeat && game.lastDefeatTurn !== game.turn;
-      const elements = cardElements(definition);
-      const missing = elements.filter(element => !player.affinities.includes(element));
-      const needsAttunement = definition.requiresAttunement && missing.length > 0;
-      const state = opening || !elements.length ? "" : !missing.length ? "attuned" : needsAttunement ? "blocked" : "extra";
-      const badge = state === "attuned" ? "✓ Attuned" : needsAttunement ? "🔒 Locked" : free ? "Untuned" : "+" + missing.length + " Mana";
-      const explanation = !state ? "" : state === "attuned" ? "Attuned to " + elements.join(" and ") :
-        "Not attuned to " + missing.join(" or ") + (needsAttunement ? ". Locked until attuned." :
-          free ? ". Free this turn." : ". Displayed cost includes " + missing.length + " extra Mana.");
+      const seals = elementCosts(opening ? null : player, definition);
+      const needsAttunement = seals.some(s => s.locked);
+      const explanation = seals.map(s => sealHint(s,free,opening)).join(" ");
       const recycleLabel = choice?.canRecycle ? `Recycle for ${definition.recycleCost} mana` : "";
       const type = recycleLabel && !choice.targets.length ? recycleLabel
-        : needsAttunement ? `Attune ${cardElements(definition).filter((element) => !player.affinities.includes(element)).join(" / ")} first` : needsDefeat ? "Needs a Defeat this turn" : typeLabel(definition);
+        : needsAttunement ? `Attune ${seals.filter(s=>s.locked).map(s=>s.element).join(" / ")} first` : needsDefeat ? "Needs a Defeat this turn" : typeLabel(definition);
       return `<div style="--tilt:${fan*4}deg;--lift:${fan*fan*.56}" data-uid="${entry.uid}" class="hand-entry${free ? " gambit-card" : ""}${input.preview === entry.uid ? " is-inspected" : ""}">
         <button type="button" data-id="${escape(entry.id)}" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
           data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
           aria-label="${escape(accessibleCardName(definition))}, ${price} mana${explanation ? ", " + escape(explanation) : ""}${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement || needsDefeat ? `, ${type}` : ""}" aria-pressed="${picked}">
           ${cardArt(definition, entry.specialArt)}
-          ${cardTrim(definition,price,escape)}
-          ${state ? `<span aria-hidden="true" class="attune-state ${state}" title="${escape(explanation)}">${badge}</span>` : ""}
-          ${definition.requiresAttunement ? `<span class="hand-req ${needsAttunement || needsDefeat ? "locked" : "met"}" aria-hidden="true">${mark(definition.element, {iconOnly:true})}${needsAttunement || needsDefeat ? "🔒" : "✓"}</span>` : ""}
+          ${cardTrim(definition,definition.cost,escape)}
+          ${seals.length ? '<span class="element-seals">'+seals.map(s=>handSeal(s,free,opening,price,needsAttunement)).join("")+'</span>' : ""}
           ${free ? '<span class="gambit-tag">Free this turn</span>' : ""}
         </button>${detailsButton(definition, entry.specialArt)}</div>`;
     }).join("") : '<p class="empty-hand">Your hand is empty.</p>'}</div>
@@ -1581,7 +1611,7 @@ function renderActionPopup() {
       let label = deleteCosts ? (cost <= game.players[actor(game)].mana ? `${cost} mana or Delete cards` : "0 mana · Delete cards") : `${cost} mana`;
       if (canDelete) label = targets.length ? `${label} or Delete for +1 mana` : "Delete for +1 mana";
       if (canRecycle) label = targets.length ? `${label} or Recycle` : `Recycle for ${definition.recycleCost} mana`;
-      return button("choose-card", `${(cardElements(definition).length ? cardElements(definition) : [ELEMENTLESS]).map((element) => mark(element, { iconOnly: true })).join("")} ${escape(definition.name)} · ${label}`,
+      return button("choose-card", `${printedElements(definition)} ${escape(definition.name)} · ${label}`,
         { value: entry.uid, key: `popup-card-${entry.uid}` });
     }).join("")}</div>`;
   if (game.window && !game.window.earthPaused) {
@@ -1892,7 +1922,7 @@ document.addEventListener("pointerdown", event => {
   suppressDragClick = false;
   clearDrag();
   const source = event.target.closest(".hand-card");
-  if (!source || event.target.closest(".named-unit-star") || !event.isPrimary || event.button !== 0) return;
+  if (!source || event.target.closest(".attune-state,.named-unit-star") || !event.isPrimary || event.button !== 0) return;
   const uid = Number(source.dataset.value);
   const choice = dragChoice(uid);
   if (!choice) return;
@@ -2802,6 +2832,8 @@ document.addEventListener("click", (event) => {
   if (showingEffects) return;
   const target = event.target.closest("button[data-action]");
   if (!target || target.disabled) return;
+  const seal = event.target.closest(".attune-state");
+  if(seal && !scripted() && game?.phase!=="mulligan" && app.querySelector(".match-dialogue")) return explainSeal(seal);
   const { action, value } = target.dataset;
   const uid = Number(value);
   if (action.startsWith("gc-")) return commissionAction(action.slice(3), value);

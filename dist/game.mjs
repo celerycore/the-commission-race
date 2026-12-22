@@ -805,8 +805,20 @@ function attune(game, choice) {
   return true;
 }
 
+export function elementCosts(player, definition) {
+  const required = definition.requiredElements;
+  return cardElements(definition).map(element => {
+    const mandatory = required ? required.includes(element) : !!definition.requiresAttunement;
+    const broken = !!player?.broken?.[element];
+    const active = !!player?.affinities.includes(element) && !broken;
+    return {element, mandatory, active, broken,
+      locked: !!player && mandatory && !active,
+      extra: !!player && !mandatory && !active};
+  });
+}
+const surcharge = (player, definition) => elementCosts(player, definition).filter(e => e.extra).length;
 const manaCost = (player, definition) => Math.max(0,definition.cost +
-  (definition.requiresAttunement ? 0 : cardElements(definition).filter((element) => !player.affinities.includes(element)).length) -
+  surcharge(player, definition) -
   (player.deploymentDiscount&&definition.type==="Unit"?1:0));
 const wardWhenBlocking = (unit) => unit.ward + (card(unit.id).blockWard ?? 0);
 const eligibleAttackers = (game) => game.players[game.active].board.filter((unit) =>
@@ -989,7 +1001,7 @@ function cardTargets(game, side, definition, mode) {
   if(mode==="wakeDoll"&&player.mana<5)return []
   if(!mode&&definition.modes)return [...new Set(definition.modes.flatMap(m=>cardTargets(game,side,definition,m.id)))]
   if (definition.requiresDefeat && game.lastDefeatTurn !== game.turn) return [];
-  if (definition.requiresAttunement && cardElements(definition).some((element) => !player.affinities.includes(element))) return [];
+  if (elementCosts(player, definition).some(e => e.locked)) return [];
   if (definition.type === "Unit" && player.board.length >= FIELD_LIMIT) return [];
   return targets(game, side, cardEffect(definition, mode)).filter(key =>
     key[0] !== "u" || (!game.players[1-side].board.some(u=>u.hidden&&unitKey(u.uid)===key))&&!immuneTo(findUnit(game, Number(key.slice(1)))?.unit, definition));
@@ -1692,7 +1704,7 @@ function play(game, uid, target = "", sacrifices = [], returns = [], deletions =
     player.faceDown.splice(player.faceDown.indexOf(entry), 1);
     log(game, player.name + " reveals " + definition.name + " from Fortune’s Gambit for 0 Mana.");
   } else {
-    const undiscounted=definition.cost+(definition.requiresAttunement?0:cardElements(definition).filter(e=>!player.affinities.includes(e)).length);
+    const undiscounted=definition.cost+surcharge(player,definition);
     const paidMana = mode==="wakeDoll"?5:cost;
     spendMana(player,paidMana);
     log(game, player.name + " pays " + paidMana + " mana for " + definition.name + " (" + player.mana + " remaining).");
