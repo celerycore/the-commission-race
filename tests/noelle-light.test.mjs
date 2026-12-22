@@ -71,7 +71,7 @@ test("Radiant Hourglass all modes, Lightbearer optional target, Stasis expires o
 test("Sacred Hilt gives only Noelle bonus HP and grants extra ATK when blocking; Noelle chooses survivor retaliation",()=>{
  const g=setup(),noelle=put(g,0,"noelle-sanctis"),other=put(g,0,"white-slime");
  cast(g,"sacred-hilt",unitKey(noelle.uid));cast(g,"sacred-hilt",unitKey(other.uid));
- assert.equal(noelle.hp,4);assert.equal(maxHp(noelle),4);assert.equal(other.hp,2);assert.equal(maxHp(other),2);
+ assert.equal(noelle.hp,4);assert.equal(maxHp(noelle),4);assert.equal(other.hp,3);assert.equal(maxHp(other),3);
  assert.equal(power(noelle,g),3);assert.equal(power(other,g),2);
  g.active=1;g.phase="attack";
  const foe=put(g,1,"paladin"),second=put(g,1,"white-slime");
@@ -81,5 +81,5 @@ test("Sacred Hilt gives only Noelle bonus HP and grants extra ATK when blocking;
  assert.ok(lockBlocks(g,blocks));assert.equal(noelle.ward,1);assert.equal(power(noelle,g),4);
  passEmptyInterrupts(g);assert.ok(g.requests?.[0]?.noelle);assert.equal(actor(g),0);
  assert.equal(noelle.hp,4);assert.ok(!g.players[1].board.includes(foe));
- assert.ok(decide(g,String(second.uid)));assert.equal(second.hp,1);assert.equal(g.phase,"post-deploy")
+ assert.ok(decide(g,String(second.uid)));assert.equal(second.hp,2);assert.equal(g.phase,"post-deploy")
 });
