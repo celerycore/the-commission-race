@@ -177,6 +177,7 @@ function unlockSound() {
       prepareSample("ManaBoost");
       prepareSample("Attune");
       prepareSample("Poof");
+      ['Declare', 'Guard', 'Swing', 'Blocked', 'Shield', 'Wound', 'Breach'].forEach(prepareSample);
     }
     if (context.state !== "running") context.resume().catch(() => {});
   } catch {}

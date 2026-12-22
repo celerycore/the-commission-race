@@ -11,8 +11,18 @@ import * as chapterStory from "./graduation.mjs?v=seals1";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=cr021";
 import {openRoom,applyMove} from "./rooms.mjs?v=matchlog1"
-import {abilities,decide} from "./game.mjs?v=seals1"
+import {abilities,decide} from "./game.mjs?v=combat1"
 let room,seat=0
+// Online snapshots skip combat animations. Coalesce simultaneous lane sounds.
+function playCombatChanges(before = {}, after = {}, online) {
+  const cues = ["Declare", "Guard", "Stopped"];
+  if (online) cues.push("Blocked", "Shield", "Wound", "Breach");
+  const changed = new Set();
+  for (const cue of cues) {
+    if ((after[cue] ?? 0) > (before[cue] ?? 0)) changed.add(cue === "Stopped" ? "Shield" : cue);
+  }
+  for (const cue of changed) playSampleEvents(cue, 0, 1);
+}
 import { createPlayer } from "./player.mjs?v=music5";
 import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=time1";
 import { buildCommission } from "./builder.mjs?v=light-alpha3a";
@@ -21,12 +31,12 @@ import { randomRun, stages, beginRun, commitReward, configure, editReward, faceO
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=gc10";
 import { commissionScreens } from "./commission-ui.mjs?v=gc10";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=light-alpha3a";
-import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=seals1";
+import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=combat1";
 import { rivalStep } from "./rival.mjs?v=matchlog1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=light-alpha3a";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=cr021";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=impact1";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=combat1";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -2471,6 +2481,7 @@ function advance(change, recycleUid) {
   const before = actor(game);
   const previousPhase = game.phase;
   const previousLog = game.log[0];
+  const priorSounds = {...game.combatSounds};
   const priorBreaks = game.glassBreaks;
   const priorBoosts = totalBoosts(game);
   const priorAttunes = game.elementAttunes;
@@ -2520,6 +2531,7 @@ function advance(change, recycleUid) {
     delete game.battleEffects;
     delete game.onBattleStep;
   }
+  playCombatChanges(priorSounds, game.combatSounds, mode === "online");
   playSampleEvents("glass", priorBreaks, game.glassBreaks);
   playSampleEvents("Attune", priorAttunes, game.elementAttunes);
   playSampleEvents("ManaBoost", priorBoosts, totalBoosts(game));
@@ -2532,6 +2544,7 @@ function advance(change, recycleUid) {
   for (const event of game.log) {
     if (event === previousLog) break;
     if (!event.sound) continue;
+    if (["attack", "block"].includes(event.sound)) break;
     if (event.sound === "interrupt" && steps.some(step => step.stage === "Interrupt queued")) break;
     const cue = event.sound === "result" && mode === "solo" && game.winner !== null
       ? game.winner === 0 ? "victory" : "defeat"
@@ -2629,6 +2642,7 @@ function start(randomized = false) {
         else {
           if(next.roomRound!==game.roomRound){resetEngine();view="duel"}
           else {
+            playCombatChanges(game.combatSounds, next.combatSounds, true);
             playSampleEvents("glass", game.glassBreaks, next.glassBreaks)
             playSampleEvents("Attune", game.elementAttunes, next.elementAttunes)
             playSampleEvents("ManaBoost", totalBoosts(game), totalBoosts(next))

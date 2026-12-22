@@ -486,9 +486,32 @@ function applyCardDamage(target, amount, source, strike) {
   return hurt(target, damageBeforeWard(target, amount, source, strike), true);
 }
 
+function recordCue(game, name) {
+  const counts = game.combatSounds ??= {};
+  counts[name] = (counts[name] ?? 0) + 1;
+}
+
 function hitWithCard(game, target, amount, source, strike) {
-  if(target.convert&&!(source.id==="starlight-javelin"&&source.unpreventable)){target.hp=Math.min(target.maxHP??maxHp(target),target.hp+amount);return 0}
-  if(target.prevent&&!source.unpreventable)return 0
+  if (!strike) return resolveCardHit(game, target, amount, source, strike);
+  // Keep each contact independent, including Pierce overflow.
+  const contact = {...strike};
+  const damage = resolveCardHit(game, target, amount, source, contact);
+  if (contact.blocked && target.uid !== undefined) recordCue(game, "Blocked");
+  if (amount > 0) {
+    contact.sound = damage > 0 ? (target.uid === undefined ? "Breach" : "Wound") : "Shield";
+    recordCue(game, contact.sound);
+  }
+  return damage;
+}
+
+function resolveCardHit(game, target, amount, source, strike) {
+  if(target.convert&&!(source.id==="starlight-javelin"&&source.unpreventable)){
+    if (strike && amount > 0) battleEffect(game,target,source,"Damage converted","clash",strike);
+    target.hp=Math.min(target.maxHP??maxHp(target),target.hp+amount);return 0}
+  if(target.prevent&&!source.unpreventable){
+    if (strike && amount > 0) battleEffect(game,target,source,"Damage prevented","clash",strike);
+    return 0;
+  }
   const kind = strike ? "clash" : "hit";
   const reaction = !source.unpreventable && damageReaction(target, amount, source, strike);
   if (reaction) {
@@ -1897,6 +1920,7 @@ function lockAttacks(game, ids) {
     openWindow(game,"post-deployment");
   } else {
     game.attacks = [...ids];
+  recordCue(game, "Declare");
     log(game, "Attack order · " + ids.map((id,i) => {
       const u = legal.find(unit => unit.uid === id);
       return (i+1) + ". " + card(u.id).name + " (" + power(u,game) + "/" + u.hp + ")";
@@ -1913,7 +1937,9 @@ function lockAttacks(game, ids) {
 function beginBlocking(game) {
   // Resolve the whole queue and any On Thaw choices before checking which
   // declared attackers remain. Attacking already exhausted most of them.
+  const declaredCount = game.attacks.length;
   game.attacks = combatLanes(game).map(({ attacker }) => attacker.uid);
+  if (game.attacks.length < declaredCount) recordCue(game, "Stopped");
   if (!game.attacks.length) {
     log(game, "No attackers remain to block.");
     beginPostAttackDeployment(game);
@@ -1936,6 +1962,7 @@ function lockBlocks(game, blocks) {
     if(a)blocks.push({attack:a.uid,block:u.uid})
   }
   game.blocks = blocks.map((pair) => ({ ...pair }));
+  if (blocks.length) recordCue(game, "Guard");
   log(game, `${name(game, other(game.active))} assigns ${blocks.length} blocker${blocks.length === 1 ? "" : "s"}.`,
     blocks.length ? "block" : undefined);
   for (const { block, attack } of game.blocks) {
@@ -2039,7 +2066,9 @@ function combat(game) {
     }
     return unit.confusedUntil == null || statusCheck(game, unit, "Confuse", action);
   };
+  const declaredCount = game.attacks.length;
   game.attacks = game.attacks.filter((id) => attemptsCombat(findUnit(game, id)?.unit, "attack"));
+  if (game.attacks.length < declaredCount) recordCue(game, "Stopped");
   game.blocks = game.blocks.filter(({ attack, block }) => game.attacks.includes(attack) &&
     attemptsCombat(findUnit(game, block)?.unit, "block"));
   game.lastClash = combatPreview(game);

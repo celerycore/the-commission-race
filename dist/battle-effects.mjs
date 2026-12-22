@@ -238,12 +238,12 @@ async function combatContact(arena, frame, markers, duration) {
       ],{duration:windup*2});
       origin.animate([{zIndex:9},{zIndex:9}],windup*2);
     }
-    playSound("attack");
+    playSampleEvents("Swing", 0, 1);
     await new Promise(resolve=>setTimeout(resolve,windup));
   }
-  const heavy = hits.some(h=>h.hp && h.damage);
-  if (heavy) playSound("fireball");
-  playSound(hits.some(h=>h.damage) ? "impact" : "block");
+  const cues = new Set(hits.map(h => h.result.strike.sound).filter(Boolean));
+  if (hits.some(h => h.result.strike.blocked && !h.hp)) cues.add("Blocked");
+  for (const cue of cues) playSampleEvents(cue, 0, 1);
   if (!moving) return 0;
   for (const {host,hp,aim,damage} of hits) {
     seal(arena,aim);
