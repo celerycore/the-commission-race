@@ -153,13 +153,21 @@ function facilityOptions(game,side) {
     return id==="observe"?[{id,target:"keep"},{id,target:"swap"}]:[{id,target:""}];
   });
 }
+// Track restored HP separately from damage in the same action or room update.
+function restoreHP(target, amount, cap) {
+  const before = target.hp;
+  target.hp = Math.min(cap, before + amount);
+  if (target.uid === undefined && target.hp > before)
+    target.workshopRestored = (target.workshopRestored ?? 0) + target.hp - before;
+}
+
 function useFacility(game,id,target="") {
   const side=actor(game);
   if(side===null||!facilityOptions(game,side).some(o=>o.id===id&&o.target===target))return false;
   const p=game.players[side];p.facilitiesUsed.push(id);
   switch(id){
     case "medical": {if (triggerFragile(game, unitKey(target), null, side)) break; const u=p.board.find(u=>String(u.uid)===target);u.hp=Math.min(maxHp(u),u.hp+2);break;}
-    case "repair":p.hp=Math.min(p.maxHP,p.hp+2);break;
+    case "repair":restoreHP(p,2,p.maxHP);break;
     case "research":draw(game,side,1);break;
     case "mana":p.mana++;p.temporaryMana=1;break;
     case "observe":if(target==="swap")[p.deck[0],p.deck[1]]=[p.deck[1],p.deck[0]];break;
@@ -507,7 +515,7 @@ function hitWithCard(game, target, amount, source, strike) {
 function resolveCardHit(game, target, amount, source, strike) {
   if(target.convert&&!(source.id==="starlight-javelin"&&source.unpreventable)){
     if (strike && amount > 0) battleEffect(game,target,source,"Damage converted","clash",strike);
-    target.hp=Math.min(target.maxHP??maxHp(target),target.hp+amount);return 0}
+    restoreHP(target,amount,target.maxHP??maxHp(target));return 0}
   if(target.prevent&&!source.unpreventable){
     if (strike && amount > 0) battleEffect(game,target,source,"Damage prevented","clash",strike);
     return 0;
@@ -1329,7 +1337,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       const previous = recipient.hp;
       const { criticalWard } = instruction;
       if (criticalWard && previous <= criticalWard.maxHp) grantWard(game, recipient, criticalWard.amount, source);
-      recipient.hp = Math.min(kind === "heal" && unit ? maxHp(unit) : (recipient.maxHP??START_HP), recipient.hp + amount);
+      restoreHP(recipient, amount, kind === "heal" && unit ? maxHp(unit) : (recipient.maxHP??START_HP));
       battleEffect(game, recipient, source, recipient.hp > previous ? `+${recipient.hp - previous} HP` : "Already at full HP");
       if (instruction.recoverLatest) effect(game, side, { ...instruction.recoverLatest, kind: "recoverLatest" }, "", source);
       if (instruction.afterHeal) effect(game, side, instruction.afterHeal, key, source);
@@ -1340,7 +1348,7 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       if (key === DRAW_CARD) { draw(game, side, 1); }
       else if (key === HEAL_WORKSHOP) {
         const previous = player.hp;
-        player.hp = Math.min(player.maxHP ?? START_HP, player.hp + 1);
+        restoreHP(player, 1, player.maxHP ?? START_HP);
         battleEffect(game, player, source, player.hp > previous ? "+1 HP" : "Already at full HP");
       } else if (key[0] === "d") {
         const entry = player.discard.find((candidate) => candidate.uid === id && card(candidate.id).type === "Unit");

@@ -11,7 +11,7 @@ import * as chapterStory from "./graduation.mjs?v=seals1";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=cr021";
 import {openRoom,applyMove} from "./rooms.mjs?v=matchlog1"
-import {abilities,decide} from "./game.mjs?v=combat1"
+import {abilities,decide} from "./game.mjs?v=restore1"
 let room,seat=0
 // Online snapshots skip combat animations. Coalesce simultaneous lane sounds.
 function playCombatChanges(before = {}, after = {}, online) {
@@ -31,7 +31,7 @@ import { randomRun, stages, beginRun, commitReward, configure, editReward, faceO
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=gc10";
 import { commissionScreens } from "./commission-ui.mjs?v=gc10";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=light-alpha3a";
-import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=combat1";
+import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=restore1";
 import { rivalStep } from "./rival.mjs?v=matchlog1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=light-alpha3a";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=cr021";
@@ -2476,6 +2476,36 @@ function totalBoosts(state) {
   return state.players.reduce((sum, player) => sum + player.manaBoosts, 0);
 }
 
+const restoredTotals = state => state.players.map(p => p.workshopRestored ?? 0);
+
+function showWorkshopHealing(before) {
+  if (!before || document.hidden) return;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let audible = false;
+  restoredTotals(game).forEach((total, side) => {
+    const gain = total - before[side];
+    if (!(gain > 0)) return;
+    audible = true;
+    const hp = app.querySelector(`.workshop[data-battle-target="${workshopKey(side)}"] .workshop-hp`);
+    if (!hp) return;
+    const box = hp.getBoundingClientRect();
+    if (!box.width) return;
+    const badge = document.createElement("strong");
+    badge.className = "workshop-restored";
+    badge.textContent = `+${gain} HP`;
+    const x = Math.max(52, Math.min(innerWidth - 52, box.left + box.width / 2));
+    const y = box.top < 70 ? box.bottom + 18 : box.top - 15;
+    badge.style.cssText = `position:fixed;left:${x}px;top:${y}px;transform:translate(-50%,-50%);pointer-events:none;z-index:10000;background:#083c32;color:#d9ffdf;border:1px solid #91ffc4;border-radius:16px;box-shadow:0 0 14px #54ffaf88;padding:4px 10px;font:bold 15px system-ui;white-space:nowrap`;
+    document.body.append(badge);
+    if (hp.animate) {
+      hp.animate([{filter:"drop-shadow(0 0 6px #64ffae) brightness(1.6)"},{filter:"none"}], 850);
+      badge.animate([{opacity:1,offset:.65},{opacity:0,translate:reduced ? "none" : "0 -14px"}],1050);
+    }
+    setTimeout(() => badge.remove(), 1060);
+  });
+  if (audible) playSampleEvents("WorkshopHeal", 0, 1);
+}
+
 function advance(change, recycleUid) {
   if (showingEffects) return;
   const before = actor(game);
@@ -2486,6 +2516,7 @@ function advance(change, recycleUid) {
   const priorBoosts = totalBoosts(game);
   const priorAttunes = game.elementAttunes;
   const priorRecoveries = game.manaRecoveries;
+  const priorHealing = restoredTotals(game);
   const previousHP = game.players.map(p => p.hp);
   const effects = [];
   const steps = [];
@@ -2536,7 +2567,7 @@ function advance(change, recycleUid) {
   playSampleEvents("Attune", priorAttunes, game.elementAttunes);
   playSampleEvents("ManaBoost", priorBoosts, totalBoosts(game));
   playSampleEvents("Heal", priorRecoveries, game.manaRecoveries);
-  if(mode==="online"){input=emptyInput();closeActionPopup();render();return}
+  if(mode==="online"){input=emptyInput();closeActionPopup();render();showWorkshopHealing(priorHealing);return}
   if (inCommission()) saveRun();
   if (effects.length) captureStep("", null);
   popupTrigger = null;
@@ -2562,6 +2593,7 @@ function advance(change, recycleUid) {
     cover = mode === "local" && after !== null && after !== before ? after : null;
     armClock();
     render({ focus: steps.length > 0 || previousPhase !== game.phase || before !== after, resetHand: before !== after });
+    showWorkshopHealing(priorHealing);
     for (const [i,p] of game.players.entries()) {
       if (p.hp < previousHP[i]) app.querySelector(`.workshop[data-battle-target="${workshopKey(i)}"]`)?.classList.add("struck");
     }
@@ -2640,6 +2672,7 @@ function start(randomized = false) {
         seat=index;closeActionPopup()
         if(!game||mode!=="online")activateDuel(next,"online",0)
         else {
+          const priorHealing = next.roomRound === game.roomRound ? restoredTotals(game) : null;
           if(next.roomRound!==game.roomRound){resetEngine();view="duel"}
           else {
             playCombatChanges(game.combatSounds, next.combatSounds, true);
@@ -2648,7 +2681,7 @@ function start(randomized = false) {
             playSampleEvents("ManaBoost", totalBoosts(game), totalBoosts(next))
             playSampleEvents("Heal", game.manaRecoveries, next.manaRecoveries)
           }
-          game=next;input=emptyInput();render();systemNotice()
+          game=next;input=emptyInput();render();systemNotice();showWorkshopHealing(priorHealing)
         }
       },
       exit:restartSetup,current:()=>game,
