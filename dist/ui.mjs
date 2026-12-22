@@ -1295,6 +1295,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
         </span>
         <span class="field-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</span>
         ${attachments ? `<span class="field-items">${attachments}</span>` : ""}
+        ${fresh ? '<span class="new-unit-glow" aria-hidden="true"></span>' : ""}
         <span class="field-stats">
           <i class="field-stack">
         ${attacking || lane ? `<span class="field-status">

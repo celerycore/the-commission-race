@@ -1014,3 +1014,26 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
   line-height:1.1;overflow-wrap:anywhere;text-wrap:balance;
 }
 #app>.match-dialogue section>span{grid-column:1/-1}
+
+/* New units: keep the light inside the combat and targeting outlines. */
+#battlefields .new-unit-glow {
+  position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;
+  border:clamp(1px,2.5cqw,2px) solid #fffbd0;
+  box-shadow:inset 0 0 6cqw #ffce53,0 0 5cqw #ffea84;
+  animation:new-unit-shine 2.8s ease-in-out infinite alternate;
+}
+#battlefields .new-unit-glow::before,#battlefields .new-unit-glow::after {
+  content:"";position:absolute;width:24cqw;aspect-ratio:1;background:#fffde2;
+  clip-path:polygon(50% 0,60% 37%,100% 50%,60% 61%,50% 100%,40% 61%,0 50%,40% 37%);
+  animation:new-unit-twinkle 3.2s ease-in-out infinite;
+}
+#battlefields .new-unit-glow::before {top:30%;right:-14cqw}
+#battlefields .new-unit-glow::after {bottom:26%;left:-14cqw;animation-delay:-1.6s}
+@keyframes new-unit-shine {from{opacity:.68}to{opacity:1}}
+@keyframes new-unit-twinkle {
+  0%,55%,100%{opacity:0;transform:scale(.25)}
+  24%{opacity:1;transform:scale(1.12)}
+}
+@media (prefers-reduced-motion:reduce) {
+  #battlefields .new-unit-glow,#battlefields .new-unit-glow::before,#battlefields .new-unit-glow::after {animation:none}
+}
