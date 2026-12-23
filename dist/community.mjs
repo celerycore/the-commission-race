@@ -121,6 +121,20 @@ const sacredHilt=add("sacred-hilt","Sacred Hilt",2,"Item","Attach to an allied U
 sacredHilt.effect.amount=1
 add("theocracy-lightbearer","Theocracy Lightbearer",2,"2/2:Cleric","On Deploy, you may apply Stasis to target Blinded rival Unit until the end of the next turn.","lightbearer","optionalBlindedEnemy",{...art("theocracy-lightbearer"),identities:["Human"],flavor:"Let the light still your restless soul."})
 
+element="Wind"
+add("rampaging-sky-mammoth", "Rampaging Sky Mammoth", 1, "4/4:Beast", "As an additional cost to deploy this Unit, break 1 Mana Capacity of your Workshop.", null, "none", {"art": "./art/rampaging-sky-mammoth.webp", "requiresAttunement": true, "identities": ["Beast"], "breakCost": true})
+add("gloamroot-pathfinder", "Gloamroot Pathfinder", 2, "1/2:Elf Construct", "Once per turn, during Deployment or an Interrupt window, you may Recover 1 Mana Capacity of your Workshop as a cost to Ready target allied Unit.", null, "none", {"art": "./art/gloamroot-pathfinder.webp", "requiresAttunement": true, "identities": ["Elf", "Construct"]})
+add("sluice-gate-infiltrator", "Sluice-Gate Infiltrator", 2, "2/2:Human Rogue", "This Unit gets +2 ATK and has Pierce while a Workshop has a broken Mana Capacity.", null, "none", {"art": "./art/sluice-gate-infiltrator.webp", "requiresAttunement": true, "identities": ["Human"]})
+add("vanguard-barrier-elf", "Vanguard Barrier Elf", 2, "4/3:Elf Construct", "Deploy only if you have deployed another Wind card this turn. Pierce.", null, "none", {"art": "./art/vanguard-barrier-elf.webp", "requiresAttunement": true, "identities": ["Elf", "Construct"], "pierce": true})
+add("warrior-barrier-elf", "Warrior Barrier Elf", 2, "2/3:Elf Construct", "On Deploy — You may Recover 1 Mana Capacity of your Workshop. If you do and both Workshops have Recovered Mana Capacity a combined total of five or more times this game, this Unit gets +3 ATK and gains Haste and Fleeting.", "windWarrior", "none", {"art": "./art/warrior-barrier-elf.webp", "requiresAttunement": true, "identities": ["Elf", "Construct"]})
+add("cyclone-roc", "Cyclone Roc", 3, "6/3:Bird", "As an additional cost to deploy this Unit, return another allied Unit to its owner’s hand. Rush. Fleeting.", "rocCost", "allyUnit", {"art": "./art/cyclone-roc.webp", "requiresAttunement": true, "identities": ["Bird"], "rush": true, "fleeting": true})
+add("calamity-of-the-upper-skies", "Calamity of the Upper Skies", 3, "7/5:Elemental", "As an additional cost to deploy this Unit, break 1 Mana Capacity of your Workshop. Rush. Fleeting.", null, "none", {"art": "./art/calamity-of-the-upper-skies.webp", "requiresAttunement": true, "identities": ["Elemental"], "rush": true, "fleeting": true, "breakCost": true})
+add("vela", "Vela, Sluice-Gate Saboteur", 5, "3/3:Human Saboteur", "On Deploy or On Hit Workshop — Choose one:  • Break 1 Mana Capacity of target Workshop. • Remove one elemental Attunement from target Workshop.", "sabotage", "none", {"art": "./art/vela-sluice-gate-saboteur.webp", "requiresAttunement": true, "identities": ["Human"], "unique": true, "named": true, "characterId": "vela", "characterName": "Vela"})
+add("tempest-hourglass", "Tempest Hourglass", 1, "Interrupt Item:Timepiece", "", [["Give target Unit Haste this turn", "haste", "anyUnit"], ["Return target allied Unit to hand", "bounce", "allyUnit"], ["Recover 1 Mana Capacity of your Workshop", "windRestore", "none"]], "none", {"art": "./art/tempest-hourglass.webp"})
+add("collapsing-vortex", "Collapsing Vortex", 1, "Tactic:Evocation", "As an additional cost to deploy this card, break 1 Mana Capacity of your Workshop. Break 1 Mana Capacity of target Workshop.", "loss", "capacity", {"art": "./art/collapsing-vortex.webp", "requiresAttunement": true, "breakCost": true})
+add("pressure-release", "Pressure Release", 1, "Interrupt Tactic", "Recover 1 Mana Capacity of your Workshop as an additional cost to deploy this card. Draw two cards.", "windDraw", "none", {"art": "./art/pressure-release.webp", "requiresAttunement": true})
+add("structural-weakness", "Structural Weakness", 3, "Tactic:Sabotage", "Target Workshop. If that Workshop has no Mana Recovery Points, break 1 Mana Capacity of that Workshop. Otherwise, deal 3 damage to that Workshop.", "structure", "player", {"art": "./art/structural-weakness.webp", "requiresAttunement": true})
+
 export function install(cards,presets){
  const patch=(id,fields)=>Object.assign(cards.find(c=>c.id===id),fields)
  for(const id of ["aelune","evelyne"])patch(id,{attack:2,hp:3})
@@ -131,6 +145,9 @@ export function install(cards,presets){
  patch("gloamroot-wind-scout",{hp:1,rule:"On Deploy, give an ally or your Workshop Ward 1, or another ally Haste this turn.",modes:[{id:"ward",label:"Ward 1",effect:{kind:"ward",amount:1,target:"ally"}},{id:"speed",label:"Haste",effect:action("haste","allyUnit")}]})
  patch("snap",{effect:{...cards.find(c=>c.id==="snap").effect,draw:1},rule:"Deal 1 damage to a rival Unit. Draw a card."})
  Object.assign(additions.find(c=>c.id==="tidal-bind"),{continuousTime:"Stasis"})
+ for(const id of ["gloamroot-wardkeeper","gloamroot-wind-scout","spellblade-barrier-elf","archer-barrier-elf","radiant-barrier-elf","elu-guild-assistant"])
+   patch(id,{identities:["Elf","Construct"]})
+ for(const id of ["gloamroot-wardkeeper","gloamroot-wind-scout","wind-blade","slipstream"])patch(id,art(id))
  cards.push(...additions.map(definition=>({...definition})))
  for(const [id,name,plan,list] of [
  ["pure-dark","Pure Dark","Attune Dark, sacrifice and recover.","bellgrave-raven* death-knight* eclipse-knight* midnight-elixir* chitose-ishioka stray weasel evelyne gart offering* recall void fractured* swamp*"],
@@ -140,6 +157,7 @@ export function install(cards,presets){
  ["scorched-earth","Mira’s Scorched Earth","Break Mana Capacity and finish with Fireball.","runner* goblin-shaman* demolitionist* mira-golden-howitzer aelune snap cleansing-wildfire* cryoclasm* fire-wall* fireball* blazing* firebrew*"],
  ["unmoving-hour","Mizuki’s Unmoving Hour","Anchor your defense with Mizuki, recover key cards and attack with Constructs.","rosewood-elf stone-bullet rooted-guard stone-pulse earthen-hourglass* clayguard safe-passage racoon* salvage-racoon spellblade-barrier-elf velmira-vaelthorne bastion-wedge faultline-turn mizuki petrification citadel-circuit automaton stone-quarry-golem marble-golem"],
  ["guiding-light","Noelle’s Guiding Light","Protect the field with Noelle, use Blind and conditional Stasis, and recover the Workshop with Sister Celestine.","acolyte* white-slime* noelle-sanctis radiant-barrier-elf* paladin* celestine theocracy-lightbearer flash radiant-barrier borrowed-salvation* starlight-javelin* execute radiant-hourglass* sacred-hilt"],
+ ["unbound-tempest","Vela’s Unbound Tempest","Break Capacity, then Recover it to Ready allies. Clear Vela’s path with Riki.","rampaging-sky-mammoth* gloamroot-pathfinder* sluice-gate-infiltrator* vanguard-barrier-elf warrior-barrier-elf* cyclone-roc calamity-of-the-upper-skies vela riki tempest-hourglass* collapsing-vortex pressure-release slipstream wind-blade* structural-weakness"],
  ["community","Community Alpha 1","Try community creations and Glitchy.","stray* weasel* racoon* prank* apotheosis sprinter* fractured* swamp* blazing* midnight-elixir* death-knight*"]
- ])presets.push({id,name,role:["unmoving-hour","guiding-light"].includes(id)?"Community Alpha 3":["stormguard","scorched-earth"].includes(id)?"Community Alpha 2":"Community Alpha 1",plan,cards:list.split(" ").flatMap(x=>x.endsWith("*")?Array(2).fill(x.slice(0,-1)):x)})
+ ])presets.push({id,name,role:["unmoving-hour","guiding-light","unbound-tempest"].includes(id)?"Community Alpha 3":["stormguard","scorched-earth"].includes(id)?"Community Alpha 2":"Community Alpha 1",plan,cards:list.split(" ").flatMap(x=>x.endsWith("*")?Array(2).fill(x.slice(0,-1)):x)})
 }

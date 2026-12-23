@@ -1,5 +1,5 @@
-import { cards, commissionCards, card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=light-alpha3a";
-import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, resumePassedInterrupt, validCommissionDeck } from "./game.mjs?v=light-alpha3a";
+import { cards, commissionCards, card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=wind3a";
+import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, resumePassedInterrupt, validCommissionDeck } from "./game.mjs?v=wind3a";
 
 export const PICK_LIMIT = 5;
 export const FINAL = 5;

@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=light-alpha3a";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=wind3a";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -13,6 +13,9 @@ const maxHp = (unit) => card(unit.id).hp + (unit.tempEarth||0) - (unit.penalty||
   unit.items.reduce((total, item) => total + attachmentHpBonus(unit, card(item.id)), 0);
 const fireballDamage = (mana) => 1 + mana;
 const missingAffinities = player => ELEMENTS.filter(e=>!player.affinities.includes(e)&&!player.broken?.[e]);
+function infiltrating(game,u) {
+  return u.id==="sluice-gate-infiltrator" && !u.blank && game?.players.some(p=>p.loss>0)
+}
 function power(unit, game) {
   if (unit.blinded) return 0;
   const definition = card(unit.id);
@@ -21,7 +24,7 @@ function power(unit, game) {
   const affinityAttack = owner?.affinities.length === ELEMENTS.length
     ? owner.board.reduce((total, ally) => total + (ally.hp > 0 ? card(ally.id).allAffinitySlimeAttack ?? 0 : 0), 0)
     : 0;
-  return Math.max(0, (unit.blank?1:unit.id==="penguin"&&game?allUnits(game).reduce((n,x)=>n+Number(card(x.id).element==="Ice")+Number(isFrozen(x)),0):definition.attack) + (unit.id==="sentinel"&&stopped(unit)?2:0) + unit.boost + equippedAttack + affinityAttack);
+  return Math.max(0, (unit.blank?1:unit.id==="penguin"&&game?allUnits(game).reduce((n,x)=>n+Number(card(x.id).element==="Ice")+Number(isFrozen(x)),0):definition.attack) + (unit.id==="sentinel"&&stopped(unit)?2:0) + unit.boost + equippedAttack + affinityAttack + (infiltrating(game,unit)?2:0));
 }
 function bearerAutoEffect(attachment, unit) {
   if (!attachment.bearerAuto || !unit) return undefined;
@@ -128,6 +131,7 @@ function randomDuelDeck(random = Math.random, source = cards) {
 
 
 const FACILITIES = {
+  reclamation: {name:"Reclamation Mill", cp:2, passive:true, text:"At your End Step, if your Discard has an even number of cards and at least two, Delete one at random, then shuffle another random card from your Discard into your deck."},
   marionette: {name:"Marionette Workshop", cp:2, passive:true, text:"At the end of each of your turns, if you control no Units, deploy a Marionette Prototype (1/1 Construct token). On Leave, Delete it."},
   barrier: {passive:true, name:"Emergency Barrier", cp:2, text:"Automatically prevents up to 2 HP damage from the first hit that would damage your Workshop after Ward."},
   medical: {name:"Medical Station", cp:2, text:"Restore 2 HP to one allied Unit."},
@@ -968,6 +972,7 @@ function targets(game, side, effect) {
     case "capacity":return [1-side,side].filter(i=>{
       const {capacity,affinities}=game.players[i]
       if(capacity<=0)return false
+      if(effect.kind==="loss" && effect.vortex && side===i && capacity<2)return false
       if(effect.kind==="sands")return !affinities.includes("Dark")
       if(effect.kind==="cryo")return affinities.some(e=>["Light","Water","Ice","Earth"].includes(e))
       return true
@@ -1028,13 +1033,15 @@ const cardEffect = (definition, mode) => definition.modes
 
 function cardTargets(game, side, definition, mode) {
   const player = game.players[side];
+  if(definition.id==="vanguard-barrier-elf" && player.windTurn!==game.turn)return []
+  if(mode==="windRestore" && !player.loss)return []
   if(definition.id==="weasel"&&!player.discard.length)return []
   if(mode==="wakeDoll"&&player.mana<5)return []
   if(!mode&&definition.modes)return [...new Set(definition.modes.flatMap(m=>cardTargets(game,side,definition,m.id)))]
   if (definition.requiresDefeat && game.lastDefeatTurn !== game.turn) return [];
   if (elementCosts(player, definition).some(e => e.locked)) return [];
-  if (definition.type === "Unit" && player.board.length >= FIELD_LIMIT) return [];
-  return targets(game, side, cardEffect(definition, mode)).filter(key =>
+  if (definition.type === "Unit" && definition.id!=="cyclone-roc" && player.board.length >= FIELD_LIMIT) return [];
+  return targets(game, side, definition.id==="collapsing-vortex" && !game.window?.queue.some(m=>m.entry.id===definition.id && m.side===side) ? {...definition.effect,vortex:true}:cardEffect(definition, mode)).filter(key =>
     key[0] !== "u" || (!game.players[1-side].board.some(u=>u.hidden&&unitKey(u.uid)===key))&&!immuneTo(findUnit(game, Number(key.slice(1)))?.unit, definition));
 }
 
@@ -1050,11 +1057,12 @@ function deployDeleteChoices(player, cardIds) {
 export const deployableCards = player => [...(player.faceDown ?? []), ...player.hand];
 
 function playable(game, side = actor(game)) {
-  if (game.requests?.some(r=>r.earth||r.noelle) || side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
+  if (game.requests?.some(r=>r.earth||r.noelle||r.wind) || side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
   const player = game.players[side];
   if (game.window?.used[side]) return [];
   return deployableCards(player).flatMap((entry) => {
     const definition = card(entry.id);
+    if(definition.breakCost && !player.capacity || entry.id==="pressure-release" && !player.loss)return []
     if (game.phase === "interrupt" && !definition.interrupt) return [];
     // Only Barrier opens this final response. Normal counters may follow.
     if (game.window?.lane === "after-damage" && !game.window.queue.length && entry.id !== "radiant-barrier") return [];
@@ -1084,7 +1092,7 @@ function playable(game, side = actor(game)) {
 }
 
 function recyclable(game, side = game.active) {
-  if (game.requests?.some(r=>r.noelle) || !isDeploymentPhase(game.phase) || side !== game.active) return [];
+  if (game.requests?.some(r=>r.noelle||r.wind) || !isDeploymentPhase(game.phase) || side !== game.active) return [];
   const { hand, mana } = game.players[side];
   return hand.filter(({ id }) => {
     const cost = card(id).recycleCost;
@@ -1114,6 +1122,7 @@ function summon(game, side, entry, target,mode) {
   if (player.board.length >= FIELD_LIMIT) return;
   const definition = card(entry.id);
   const unit = { ...entry, hp: definition.hp, items: [], boost: 0, ward: 0, fresh: true, exhausted: false };
+  if(definition.fleeting)unit.fleeting=true;
   player.board.push(unit);
   battleEffect(game, unit, definition, "Deployed", "deploy");
   if (game.absoluteZeroSources.size && statusCanAffect("freeze", unit)) {
@@ -1742,6 +1751,10 @@ function play(game, uid, target = "", sacrifices = [], returns = [], deletions =
     if(player.deploymentDiscount&&definition.type==="Unit"&&undiscounted>0)player.deploymentDiscount=false;
   }
   player.hand = player.hand.filter((item) => item.uid !== uid);
+  if(definition.element==="Wind")player.windTurn=game.turn
+  if(definition.breakCost) timeEffect(game,side,"loss",workshopKey(side),definition)
+  if(entry.id==="pressure-release")windRecover(game,player,definition)
+  if(entry.id==="cyclone-roc")effect(game,side,{kind:"bounce",target:"allyUnit"},target,definition)
   if(definition.id==="borrowed-salvation"){
     const paid=findUnit(game,Number(target.slice(1)))?.unit;
     setTime(paid,"Stasis",game.turn+1);
@@ -1852,9 +1865,26 @@ function recoverStatus(game, unit, field, label) {
   if (statusCheck(game, unit, label, "recover", ++unit[field])) delete unit[field];
 }
 
+function reclaimPair(game,p) {
+  if(p.discard.length<2 || p.discard.length%2) return;
+  const take=()=>p.discard.splice(Math.floor(game.random()*p.discard.length),1)[0];
+  const removed=take();
+  if(removed.id==="apotheosis") restore(game,p,removed);
+  else log(game,p.name+"’s Reclamation Mill Deletes "+card(removed.id).name+".");
+  const returned=take();
+  p.deck=shuffled([...p.deck,bare(returned)],game.random);
+  log(game,"Reclamation Mill shuffles "+card(returned.id).name+" into "+p.name+"’s deck.");
+}
+
 function endTurn(game) {
   finishRoot(game)
   log(game, "End Step");
+  for(const [side,p] of game.players.entries()){
+    for(const unit of [...p.board])if(unit.fleeting && p.board.includes(unit)){
+      moveUnitsOffField(game,[{side,unit,destination:p.hand,label:"Fleeting"}],card(unit.id))
+      log(game,card(unit.id).name+" returns to hand (Fleeting).")
+    }
+  }
   for (const owner of game.players) {
     if (!owner.faceDown?.length) continue;
     log(game, "Fortune’s Gambit removes " + owner.faceDown.length + (owner.faceDown.length === 1 ? " face-down card." : " face-down cards."));
@@ -1903,6 +1933,7 @@ function endTurn(game) {
       unit.unblockable = false;
     }
   }
+  if (facilityReady(activePlayer,"reclamation")) reclaimPair(game,activePlayer);
   if (facilityReady(activePlayer, "marionette") && !activePlayer.board.length) {
     log(game, `${activePlayer.name}’s Marionette Workshop deploys Marionette Prototype.`, "deploy");
     summon(game, game.active, {id: "marionette-prototype", uid: ++game.seq});
@@ -2107,7 +2138,7 @@ function combat(game) {
     if (!early && earlyCasualties.has(dealer)) continue;
     const before=target.hp
     const damage = hitWithCard(game, target, amount, source, strike);
-    if((source.pierce || dealer.items?.some(item => card(item.id)?.grantsPierce)) && !strike.counter&&target!==enemy&&before>0&&target.hp<=0&&damage>before)
+    if((source.pierce || infiltrating(game,dealer) || dealer.items?.some(item => card(item.id)?.grantsPierce)) && !strike.counter&&target!==enemy&&before>0&&target.hp<=0&&damage>before)
       hitWithCard(game,enemy,damage-before,source,strike)
     if(damage>0&&target!==enemy)lightningHit(game,dealer,target)
     if (early && target.hp <= 0) earlyCasualties.add(target);
@@ -2122,6 +2153,7 @@ function combat(game) {
       ? `${source.name} strikes ${enemy.name} for ${damage}.`
       : `${source.name} clashes with ${card(target.id).name}.`, "impact");
     const targetType = hitWorkshop ? "Workshop" : "Unit";
+    if(damage>0 && hitWorkshop && dealer.id==="vela" && !dealer.blank)velaChoice(game,side,true)
     const trigger = source.onHit;
     if (damage > 0 && trigger && (!trigger.against || trigger.against === targetType) &&
         (!trigger.requiresOtherBlock || game.lastClash.some(({ number, blocker }) => number !== strike.lane && blocker))) {
@@ -2147,7 +2179,7 @@ function combat(game) {
       .map(u=>({id:String(u.uid),label:targetLabel(game,unitKey(u.uid),{target:"enemyUnit"})}));
     if(choices.length)ask(game,defender,"Noelle Sanctis · Deal 1 damage to a rival Unit",choices,{noelle:true});
   }
-  if(game.requests?.some(r=>r.noelle)){game.phase="post-deploy";return}
+  if(game.requests?.some(r=>r.noelle||r.wind)){game.phase="post-deploy";return}
   resumeAfterThaw(game, "after-damage");
 }
 
@@ -2216,6 +2248,9 @@ export function abilities(g){
  if(!p||(!isDeploymentPhase(g.phase)&&!interrupt)||g.requests?.length)return out
  for(const u of p.board){
   const add=(k,cost,t,label)=>{if(p.mana>=cost)out.push({id:[u.uid,k,t.uid].join("/"),cost,u,t,k,label:card(u.id).name+" · "+label+" ("+cost+")"})}
+  if(u.id==="gloamroot-pathfinder" && !u.blank && !stopped(u) && u.usedTime!==g.turn && p.loss>0){
+   for(const ally of p.board)if(ally.exhausted)add("windReady",0,ally,"Recover 1 Capacity · Ready "+card(ally.id).name+" #"+ally.uid)
+  }
   if(!u.fresh&&!u.exhausted&&!stopped(u)&&canFight(u)){
    if(u.id==="capacitor")add("mana",0,u,"Gain 1 Usable Mana")
    if(u.id==="goblin-shaman"){
@@ -2243,7 +2278,7 @@ export function abilities(g){
    if(u.id==="shizuku"&&t.soaked&&["Slow","Haste"].includes(t.time))add("reverse",1,t,"Reverse · "+label)
   }
  }
- return out.filter(a=>["mana","shaman"].includes(a.k)||!locked(a.t))
+ return out.filter(a=>["mana","shaman","windReady"].includes(a.k)||!locked(a.t))
 }
 export function decide(g,id){
  const r=g.requests?.[0]
@@ -2253,6 +2288,11 @@ export function decide(g,id){
   const {u,t,k,cost}=a
   const side=actor(g)
   spendMana(g.players[side],cost);u.usedTime=g.turn
+  if(k==="windReady"){
+   windRecover(g,g.players[side],card(u.id))
+   if(!triggerFragile(g,unitKey(t.uid),card(u.id),side))t.exhausted=false
+   return true
+  }
   if(k==="mana"||k==="shaman"){
    u.exhausted=true
    if(k==="mana"){
@@ -2276,6 +2316,29 @@ export function decide(g,id){
  if(!r.choices.some(c=>c.id===id))return false
  g.requests.shift()
  const p=g.players[r.side],u=findUnit(g,+id)?.unit
+ if(r.wind){
+  if(r.wind==="warrior"){
+   const warrior=findUnit(g,r.uid)?.unit
+   if(id==="recover" && warrior && windRecover(g,p,card(warrior.id)) && g.manaRecoveries>=5){
+    warrior.boost+=3
+    warrior.fleeting=true
+    setTime(warrior,"Haste",g.turn)
+    battleEffect(g,warrior,card(warrior.id),"+3 ATK · Haste · Fleeting")
+   }
+  }else{
+   const [op,i,element]=id.split("/")
+   const t=g.players[i]
+   if(op==="loss")timeEffect(g,r.side,"loss",workshopKey(+i),card("vela"))
+   else{
+    t.affinities=t.affinities.filter(e=>e!==element)
+    g.glassBreaks=(g.glassBreaks||0)+1
+    log(g,"Vela removes "+element+" Attunement from "+t.name+".")
+    battleEffect(g,t,card("vela"),"−"+element)
+   }
+   if(r.combat&&!checkWin(g)&&!g.requests.length)resumeAfterThaw(g,"after-damage")
+  }
+  return true
+ }
  if(r.earth){resolveEarthChoice(g,r,id,r.earth.uid?findUnit(g,r.earth.uid)?.unit:u);return true}
  if(r.noelle){
   const source=card("noelle-sanctis")
@@ -2392,12 +2455,41 @@ function finishPassage(g,s,u){
  if(hasMizuki(g.players[s])){u.exhausted=false;u.prevent=true}
 }
 
+function windRecover(g,p,source){
+ if(!p.loss)return false
+ p.loss--
+ p.capacity++
+ g.manaRecoveries=(g.manaRecoveries||0)+1
+ log(g,p.name+" recovers 1 Mana Capacity from "+source.name+".")
+ battleEffect(g,p,source,"+1 Capacity")
+ return true
+}
+function velaChoice(g,side,combat=false){
+ const choices=[]
+ for(const i of [1-side,side]){
+  const p=g.players[i]
+  if(p.capacity>0)choices.push({id:"loss/"+i,label:p.name+" · Break 1 Capacity"})
+  for(const e of p.affinities)choices.push({id:"remove/"+i+"/"+e,label:p.name+" · Remove "+e+" Attunement"})
+ }
+ if(choices.length)ask(g,side,"Vela · Choose a Workshop and effect",choices,{wind:"vela",combat})
+}
 function timeEffect(g,s,k,key,source,origin){
  const p=g.players[s],q=g.players[1-s],n=+key.slice(1),u=key.startsWith("u")?findUnit(g,n)?.unit:null
  const t=key.startsWith("p")?g.players[n]:u, units=allUnits(g)
  const self=origin,turn=g.turn
  const slow=x=>setTime(x,"Slow",turn)
  switch(k){
+ case "rocCost":break
+ case "windDraw":draw(g,s,2);break
+ case "windRestore":windRecover(g,p,source);break
+ case "sabotage":velaChoice(g,s);break
+ case "structure":
+  if(t?.loss>0)hitWithCard(g,t,3,source)
+  else if(t?.capacity>0)return timeEffect(g,s,"loss",key,source)
+  break
+ case "windWarrior":
+  if(p.loss>0)ask(g,s,"Warrior Barrier Elf · Recover 1 Capacity? ("+(g.manaRecoveries||0)+" shared)",[{id:"recover",label:"Recover 1 Capacity"},{id:"skip",label:"Skip"}],{wind:"warrior",uid:self.uid})
+  break
  case "starlightJavelin":
   if(u&&card(u.id).aerial){
    log(g,source.name+" Deletes "+card(u.id).name+".");moveUnitsOffField(g,[{side:ownerOf(g,u),unit:u,label:"Deleted"}],source)

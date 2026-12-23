@@ -7,11 +7,11 @@ function scripted(){return chapterMatch?.duel===game&&chapterMatch?.n>0&&chapter
 import {entry} from "./story-progress.mjs"
 import {confirmSkip} from "./skip.mjs?v=2"
 import {coach} from "./guide.mjs?v=seals1"
-import * as chapterStory from "./graduation.mjs?v=seals1";
+import * as chapterStory from "./graduation.mjs?v=wind3a";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=cr021";
-import {openRoom,applyMove} from "./rooms.mjs?v=matchlog1"
-import {abilities,decide} from "./game.mjs?v=restore1"
+import {openRoom,applyMove} from "./rooms.mjs?v=wind3a"
+import {abilities,decide} from "./game.mjs?v=wind3a"
 let room,seat=0
 // Online snapshots skip combat animations. Coalesce simultaneous lane sounds.
 function playCombatChanges(before = {}, after = {}, online) {
@@ -25,15 +25,15 @@ function playCombatChanges(before = {}, after = {}, online) {
 }
 import { createPlayer } from "./player.mjs?v=music5";
 import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=time1";
-import { buildCommission } from "./builder.mjs?v=light-alpha3a";
+import { buildCommission } from "./builder.mjs?v=wind3a";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { randomRun, stages, beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
-  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=gc10";
-import { commissionScreens } from "./commission-ui.mjs?v=gc10";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=light-alpha3a";
-import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=restore1";
-import { rivalStep } from "./rival.mjs?v=matchlog1";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=light-alpha3a";
+  opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=wind3a";
+import { commissionScreens } from "./commission-ui.mjs?v=wind3a";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=wind3a";
+import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=wind3a";
+import { rivalStep } from "./rival.mjs?v=wind3a";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=wind3a";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=cr021";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=combat1";
@@ -827,7 +827,7 @@ const deckLeads = {
   "barrier-elves":"elu-guild-assistant", "all-element":"astra-slime", "aelune-strategems":"aelune",
   rush:"aelune", riona:"riona", control:"edelweiss", reclaim:"evelyne", gart:"gart",
   "riki-edelweiss":"riki", "alchemist-trio":"celia-ivory-vanguard", "pure-dark":"evelyne",
-  "ebb-flow":"shizuku", "eternal-winter":"ylva", "unmoving-hour":"mizuki","guiding-light":"noelle-sanctis",stormguard:"fenna",
+  "ebb-flow":"shizuku", "eternal-winter":"ylva", "unmoving-hour":"mizuki","unbound-tempest":"vela","guiding-light":"noelle-sanctis",stormguard:"fenna",
   "scorched-earth":"mira-golden-howitzer", community:"apotheosis"
 };
 function deckFace(deck) {

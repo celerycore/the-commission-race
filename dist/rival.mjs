@@ -1,6 +1,6 @@
-import {decide,abilities} from "./game.mjs?v=matchlog1";
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=light-alpha3a";
-import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=matchlog1";
+import {decide,abilities} from "./game.mjs?v=wind3a";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=wind3a";
+import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=wind3a";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -71,6 +71,10 @@ function rateEffect(game, side, option, key, returns = []) {
   }
   const { amount } = instruction;
   const kind = instruction.kind === "freezeExhaustedOrDraw" ? "freeze" : instruction.kind;
+  if(kind==="windDraw")return mine.deck.length>=2?4:0;
+  if(kind==="windRestore")return mine.loss?2:0;
+  if(kind==="structure")return key===workshopKey(side)?-10:enemy.loss?6:3;
+  if(option.definition.id==="collapsing-vortex")return key===workshopKey(side)?-10:enemy.capacity>=mine.capacity?3:0;
   const target = targetUnit(game, key);
   const involved = answerThreat(game, target);
   const pending = game.window?.queue.at(-1);
@@ -699,7 +703,7 @@ function attackIds(game) {
 
 function rivalStep(game) {
   if(game.requests?.length)return decide(game,game.requests[0].choices[0].id)
-  if(isDeploymentPhase(game.phase)){const use=abilities(game).find(a=>a.k==="mana"&&game.players[game.active].hand.some(e=>card(e.id).cost===game.players[game.active].mana+1)||a.k==="recharge"||a.k==="shaman"&&a.t===game.players[1-game.active]&&game.players[game.active].hp>1||a.k==="release"||a.k==="wake"||a.k==="halt"&&!game.players[game.active].board.includes(a.t));if(use)return decide(game,use.id)}
+  if(isDeploymentPhase(game.phase)){const use=abilities(game).find(a=>a.k==="mana"&&game.players[game.active].hand.some(e=>card(e.id).cost===game.players[game.active].mana+1)||a.k==="windReady"||a.k==="recharge"||a.k==="shaman"&&a.t===game.players[1-game.active]&&game.players[game.active].hp>1||a.k==="release"||a.k==="wake"||a.k==="halt"&&!game.players[game.active].board.includes(a.t));if(use)return decide(game,use.id)}
   const side = actor(game);
   if (side === null) return false;
   const player = game.players[side];
