@@ -2090,7 +2090,9 @@ function render({ focus = false, resetHand = false } = {}) {
       opening.append(help);
     }
   } else app.innerHTML = view === "gallery" ? galleryView() : view === "builder" ? deckLab() : game ? matchView() : setup();
-  if(game && !chapterMatch && !inCommission() && view==="duel" && cover===null)showDialogue(app,game,viewer(),mode==="local")
+  if (game && view === "duel" && cover === null && chapterMatch?.duel !== game) {
+    showDialogue(app, game, viewer(), mode === "local");
+  }
   const step=scripted()?lessonStep(chapterMatch.n,game,input):null
   const page=scripted()?firstDay(chapterMatch,game,step):null
   if(chapterMatch?.duel===game && game){
