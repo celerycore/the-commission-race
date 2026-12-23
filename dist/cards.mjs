@@ -433,8 +433,8 @@ const cards = [
       enter: { kind: "recoverLatest", cardType: "Item" } }),
   {
     id: "defense-potion", name: "Gart’s Defense Potion", element: "Light", type: "Item", subtype: "Potion", cost: 1, interrupt: true,
-    rule: "Give an allied Unit or your Workshop Ward 3 this turn, then drop this Item.",
-    effect: { kind: "ward", amount: 3, target: "ally" },
+    rule: "Give an allied Unit or your Workshop Ward 3 this turn. If you target a Unit, you may remove one card attached to it. Then drop this Item.",
+    effect: { kind: "ward", amount: 3, target: "ally", removeAttachment: true },
   },
   tactic("renewal", "Divine Renewal", "Light", 2, "Heal an allied Unit or your Workshop by 4.", "heal", 4, "ally"),
   {

@@ -1058,7 +1058,7 @@ function deployDeleteChoices(player, cardIds) {
 export const deployableCards = player => [...(player.faceDown ?? []), ...player.hand];
 
 function playable(game, side = actor(game)) {
-  if (game.requests?.some(r=>r.earth||r.noelle||r.wind) || side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
+  if (game.requests?.some(r=>r.earth||r.detachFrom!=null||r.noelle||r.wind) || side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
   const player = game.players[side];
   if (game.window?.used[side]) return [];
   return deployableCards(player).flatMap((entry) => {
@@ -1434,6 +1434,17 @@ function effect(game, side, instruction, key = "", source, returns = []) {
       const recipient = kind === "ward" ? subject : unit;
       if (!recipient) break;
       grantWard(game, recipient, amount, source);
+      if (instruction.removeAttachment && unit?.items.length) {
+        // The rival chooses the first option. Prefer removing a restraint over losing equipment.
+        const choices = [{id:"keep", label:"Keep all attachments"}];
+        for (const item of unit.items) {
+          const def = card(item.id);
+          const option = {id:String(item.uid), label:`Remove ${def.name} #${item.uid}`};
+          if (def.preventsCombat || def.continuousTime === "Stasis") choices.unshift(option);
+          else choices.push(option);
+        }
+        ask(game, side, `Remove a card attached to ${card(unit.id).name}?`, choices, {detachFrom:unit.uid});
+      }
       break;
     }
     case "radiantBarrier": {
@@ -1653,6 +1664,8 @@ function resolveCard(game, side, entry, definition, target, returns = [], mode) 
   }
 }
 
+// Reuse the existing Earth choice pause so earlier queued effects wait for the decision.
+const pausesResolution = request => request.earth || request.detachFrom != null;
 function closeWindow(game) {
   const window = game.window;
   for (const move of [...window.queue].reverse()) {
@@ -1680,7 +1693,7 @@ function closeWindow(game) {
         log(game, fieldFull ? `${definition.name} has no space to deploy.` : `${definition.name} loses its target.`);
       }
     }
-    if(game.requests?.some(r=>r.earth)){
+    if(game.requests?.some(pausesResolution)){
       window.queue.splice(window.queue.indexOf(move))
       window.earthPaused=true
       return
@@ -2318,6 +2331,20 @@ export function decide(g,id){
  if(!r.choices.some(c=>c.id===id))return false
  g.requests.shift()
  const p=g.players[r.side],u=findUnit(g,+id)?.unit
+ if(r.detachFrom != null){
+  const bearer=findUnit(g,r.detachFrom)?.unit
+  const index=bearer?.items.findIndex(item=>String(item.uid)===id) ?? -1
+  if(index>=0){
+   const [item]=bearer.items.splice(index,1)
+   g.players[item.owner ?? r.side].discard.push(bare(item))
+   bearer.hp=Math.min(bearer.hp,maxHp(bearer))
+   log(g,`Gart’s Defense Potion removes ${card(item.id).name} from ${card(bearer.id).name}.`)
+   battleEffect(g,bearer,card("defense-potion"),"Attachment removed")
+   if(bearer.hp<=0)cleanDefeated(g)
+  }
+  resumeChoice(g)
+  return true
+ }
  if(r.wind){
   if(r.wind==="warrior"){
    const warrior=findUnit(g,r.uid)?.unit
@@ -2446,8 +2473,11 @@ function resolveEarthChoice(g,r,id,u){
   }else if(id==="done")finishEarth(g,s,k,ids)
   else earthSelect(g,s,k,[...ids,+id])
  }
+ resumeChoice(g)
+}
+function resumeChoice(g){
  syncSiren(g)
- if(!checkWin(g)&&!g.requests.some(x=>x.earth)&&g.window?.earthPaused){
+ if(!checkWin(g)&&!g.requests.some(pausesResolution)&&g.window?.earthPaused){
   delete g.window.earthPaused
   closeWindow(g)
  }
