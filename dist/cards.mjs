@@ -3,7 +3,7 @@ import {install} from "./community.mjs?v=wind3a";
 const characterNames = Object.freeze({
   mizuki: "Mizuki", fenna: "Fenna", aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",
   shiori: "Shiori", riki: "Riki", edelweiss: "Edelweiss", "number-five": "Number Five",
-  celestine: "Sister Celestine", "noelle-sanctis": "Noelle Sanctis", riona: "Riona", gart: "Gart", evelyne: "Evelyne", elysra: "Elysra", celia: "Celia", rene: "René", mira: "Mira", chitose: "Chitose",
+  vela: "Vela", celestine: "Sister Celestine", "noelle-sanctis": "Noelle Sanctis", riona: "Riona", gart: "Gart", evelyne: "Evelyne", elysra: "Elysra", celia: "Celia", rene: "René", mira: "Mira", chitose: "Chitose",
 });
 
 export function namedCharacter(characterId) {
