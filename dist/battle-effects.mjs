@@ -327,15 +327,13 @@ async function playBattleEffects(arena, effects, announcement, action = "", cine
       ? Math.max(700, Math.min(budget, 1050))
       : Math.min(budget, frame.style === "targeted" ? 550 : 1050);
     const message = frame.style === "targeted" && action ? action : summarize(frame);
-    banner.textContent = message;
-    banner.title = message;
+    banner.textContent = banner.title = frame.deployOrigin ? frame.source : message;
     const customHit = cinematic && frame.style === "fireball";
     if (!customHit && ["lightning", "fireball", "ward"].includes(frame.style)) playSound(frame.style);
     const markers = [];
     if (frame.deployOrigin) {
       banner.classList.add("deploy-trigger");
       const origin = arena.querySelector(`[data-battle-target="${frame.deployOrigin}"]`);
-      // A lethal hit replays on the previous board, before the new Unit is visible.
       if (!reduceMotion()) {
         for (const key of frame.targets.keys()) {
           const host = arena.querySelector(`[data-battle-target="${key}"]`);
@@ -345,8 +343,10 @@ async function playBattleEffects(arena, effects, announcement, action = "", cine
           beam.classList.add("deploy-bolt");
           markers.push(beam);
         }
-        await new Promise(resolve => setTimeout(resolve, duration * .34));
+        // The arrow travels for .31 of the duration after a .06 delay.
+        await new Promise(resolve => setTimeout(resolve, duration * .37));
       }
+      banner.textContent = banner.title = message;
     }
     if (statusCue) {
       playSound(frame.style);
@@ -382,7 +382,16 @@ async function playBattleEffects(arena, effects, announcement, action = "", cine
         beam.classList.add("cast-" + frame.style);
         markers.push(beam);
       }
-      if (frame.deployOrigin) seal(arena, host.querySelector(".workshop-hp") || host);
+      if (frame.deployOrigin) {
+        seal(arena, host.querySelector(".workshop-hp") || host);
+        if (frame.style === "hit") {
+          playSound("impact");
+          if (!reduceMotion()) host.querySelector(".field-card")?.animate([
+            {translate:"0",filter:"brightness(1.9)"}, {translate:"-5px 2px"},
+            {translate:"4px -1px"}, {translate:"-2px 0"}, {translate:"0",filter:"none"}
+          ], {duration:270,easing:"ease-out"});
+        }
+      }
       const marker = showMarker(host, frame, result, duration);
       if (customHit) marker.querySelector(".battle-effect-shapes")?.remove();
       markers.push(marker);

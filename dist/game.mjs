@@ -1134,6 +1134,10 @@ function summon(game, side, entry, target,mode) {
   syncSiren(game)
   const enter=cardEffect(definition,mode)
   if (enter) {
+    // Capture the occupied slot before On Deploy can change HP or remove a target.
+    // This synchronous replay cue never hands priority to another player.
+    if (target !== undefined) game.onBattleStep?.("Deployed", {side, entry, target, mode,
+      targetName: targetLabel(game, target, enter)});
     const origin = unitKey(unit.uid);
     if(!timeEffect(game,side,enter.kind,target||origin,definition,unit))effect(game, side, enter, target || origin, { ...definition, deployOrigin: origin });
   }

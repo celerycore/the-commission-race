@@ -13,7 +13,7 @@ import {coach} from "./guide.mjs?v=day1"
 import * as chapterStory from "./graduation.mjs?v=day1";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=mana5";
-import {openRoom,applyMove} from "./rooms.mjs?v=capacity3"
+import {openRoom,applyMove} from "./rooms.mjs?v=deployfx1"
 import {abilities,decide} from "./game.mjs?v=tempest3"
 let room,seat=0
 // Online snapshots skip combat animations. Coalesce simultaneous lane sounds.
@@ -35,11 +35,11 @@ import { randomRun, stages, beginRun, commitReward, configure, editReward, faceO
 import { commissionScreens } from "./commission-ui.mjs?v=capacity3";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=tempest3";
 import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatLanes, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=tempest3";
-import { rivalStep } from "./rival.mjs?v=tempest3";
+import { rivalStep } from "./rival.mjs?v=deployfx1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=tempest3";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=mana5";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=combat1";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=deployfx1";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -2372,7 +2372,7 @@ function cardReveal(arena, step, side) {
   if (!move) return;
   const definition = card(move.entry.id);
   const stopped = stage === "Canceled" || stage === "Target lost";
-  if (definition.type === "Unit" || (!reveal && !stopped)) return;
+  if (stage !== "Deployed" && (definition.type === "Unit" || (!reveal && !stopped))) return;
   const panel = document.createElement("div");
   panel.className = "field-card-reveal " + elementClass(definition.element);
   panel.dataset.card = definition.id;
@@ -2425,7 +2425,7 @@ function cardReveal(arena, step, side) {
     </div>
     ${move.targetName ? `<b class="reveal-target">${escape(move.targetName)}</b>` : ""}`;
   effectAnnouncement.textContent = [owner, info, definition.name, detail, move.targetName].filter(Boolean).join(". ");
-  return showFieldCue(arena, panel, detail.length > 56 ? 2150 : 1680);
+  return showFieldCue(arena, panel, stage === "Deployed" ? 950 : detail.length > 56 ? 2150 : 1680);
 }
 
 function command(op,...args){
@@ -2618,7 +2618,7 @@ function advance(change, recycleUid) {
     const cue = event.sound === "result" && mode === "solo" && game.winner !== null
       ? game.winner === 0 ? "victory" : "defeat"
       : event.sound;
-    if (cue !== "impact" || !steps.some(step => step.effects.some(e => e.aeluneCutIn || e.strike))) playSound(cue);
+    if (cue !== "impact" || !steps.some(step => step.effects.some(e => e.aeluneCutIn || e.strike || (e.deployOrigin && e.kind === "hit")))) playSound(cue);
     break;
   }
   const after = actor(game);
@@ -2676,13 +2676,21 @@ function advance(change, recycleUid) {
         return arrivals(arena, prior, effectAnnouncement);
       };
       // Keep the original Units and status badges in view until their checks and strikes finish.
-      const showBefore = step.effects.some(({ kind }) => ["leave", "clash", "roll", "recovery"].includes(kind));
+      const showBefore = step.effects.some(({ kind, deployOrigin }) => deployOrigin || ["leave", "clash", "roll", "recovery"].includes(kind));
 
       const title = move ? card(move.entry.id).name : "Battlefield";
       const action = move ? `${stage} · ${nameOf(move.side)}` : "Action resolving";
       strip.innerHTML = `<div class="action-replay" data-stage="${stage}">${move ? cardArt(card(move.entry.id), move.entry.specialArt) : ""}
         <div><small>${escape(action)}</small><strong>${escape(title)}</strong></div></div>`;
       const message = hit ? warningText(hit) : step.order ? "Resolve · " + step.order : move ? [stage, pendingMessage(move)].join(" · ") : "";
+      if (stage === "Deployed") {
+        await cardReveal(arena, step, side);
+        await updateBoard();
+        // The portrait flight already shows the deployment.
+        const extras = step.effects.filter(event => event.kind !== "deploy");
+        if (extras.length) summary = await playBattleEffects(arena, extras, effectAnnouncement);
+        continue;
+      }
       if (step.effects.some(isMiraHit)) await miraCutIn();
       const cast = step.effects.find(event => event.aeluneCutIn);
       const cinematic = cast ? await fireballCutIn(arena, cast.target) : false;
