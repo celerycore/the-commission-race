@@ -149,16 +149,22 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         assert brand.evaluate("card=>card.querySelector('.element-seals').offsetTop < card.clientHeight*.1")
         assert page.locator(".attune-state").evaluate_all("els=>els.every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1)")
     assert page.locator('[data-action="attune"][data-value="mana"]').inner_text().strip().lower() == "mana boost"
-    for topic in ["Attunement 1/5", "Extra Cost 2/5", "Required 3/5"]:
+    for topic in ["Attunement 1/7", "Extra Cost 2/7", "Locks 3/7", "Firebrand 4/7", "Fireball 5/7"]:
         assert topic in page.locator(".coach strong").inner_text()
-        assert "costs 1 extra Mana" in page.locator(".coach span").inner_text() or "Extra Cost" not in topic
+        text = page.locator(".coach span").inner_text()
+        if "Extra Cost" in topic:
+            assert "costs 1 extra Mana" in text
+        if "Firebrand" in topic:
+            assert "2 + 1" in text
+        if "Fireball" in topic:
+            assert "5 Mana" in text
         next_page.tap()
     required("attune")
     brand.locator(".attune-state.attuned").wait_for()
     assert "2" in brand.locator(".jewel-cost").inner_text()
     assert ball.locator(".attune-state.attuned.required-element").is_visible()
     assert "+1" not in brand.inner_text() and "🔒" not in ball.inner_text()
-    for topic in ["Attuned 4/5", "Unlocked 5/5"]:
+    for topic in ["Attuned 6/7", "Unlocked 7/7"]:
         assert topic in page.locator(".coach strong").inner_text()
         next_page.tap()
     for action in ["choose-card","target","cast"]:

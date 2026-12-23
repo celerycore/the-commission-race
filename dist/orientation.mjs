@@ -13,20 +13,23 @@ const pages=[
  ['Controls', 'The 2 on the Guard’s top-left gem is its Mana cost.',hand+' .jewel-cost, '+hand,hand+' .jewel-cost']
 ]
 const brand='.hand-card[data-id="capital-guild-firebrand"]', ball='.hand-card[data-id="fireball"]'
+const elements='.affinity-rail'
 const firePages=[
- ['Attunement','Without Fire Attunement, Fire cards cost extra Mana or stay locked.',brand+', '+ball,brand+' .attune-state, '+ball+' .attune-state'],
- ['Extra Cost','Gray Fire means Firebrand costs 1 extra Mana. Pay 3 instead of 2.',brand,brand+' .attune-state'],
- ['Required','Fireball is locked until you attune to Fire. Extra Mana won’t unlock it.',ball,ball+' .attune-state'],
- ['Attuned','The extra cost is gone! Firebrand costs 2 Mana again.',brand+', '+mana,brand+' .jewel-cost'],
+ ['Attunement','At the start of a duel, neither Workshop is attuned to any element.',elements],
+ ['Extra Cost','A gray icon with +1 means the card costs 1 extra Mana.',brand,brand+' .attune-state'],
+ ['Locks','See a lock? Attune to that element. Extra Mana won’t help.',ball,ball+' .attune-state'],
+ ['Firebrand','See the gray Fire icon? Firebrand costs 2 + 1 = 3 Mana.',brand,brand+' .attune-state'],
+ ['Fireball','We have 5 Mana, but Fireball is locked until we attune to Fire.',ball+', '+mana,ball+' .attune-state'],
+ ['Attuned','We’re attuned to Fire! Firebrand now costs just 2 Mana.',brand+', '+mana,brand+' .jewel-cost'],
  ['Unlocked','Fireball is unlocked! Pay 3 Mana to cast it.',ball,ball+' .attune-state']
 ]
-const beforeFire = 3
+const beforeFire = 5
 export function firstDay(match,g,s){
  if(match.n===4 && g.phase!=='over'){
   const i=match.page??0
   if(g.phase==='attune' && i<beforeFire)return firePages[i]
   if(g.phase==='deploy' && i>=beforeFire && i<firePages.length)return firePages[i]
-  if(s?.action==='attune')Object.assign(s,{text:'Select Fire to attune your Workshop. Watch both cards change.',related:brand+', '+ball})
+  if(s?.action==='attune')Object.assign(s,{text:'Select Fire to attune your Workshop. Watch the +1 and the lock disappear.',related:brand+', '+ball})
   if(s?.action==='target')s.text='Aim at the rival Workshop. Fireball spends your last 2 Mana for 3 damage.'
   return
  }

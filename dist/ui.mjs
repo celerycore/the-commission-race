@@ -1,5 +1,5 @@
 import {turnSteps,stripMarkup} from "./turn-strip.mjs?v=1";
-import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=mana5"
+import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=fire7"
 import {starterDeck,editStep} from "./starter.mjs"
 import {progress} from "./story-progress.mjs"
 import {showDialogue} from "./dialogue.mjs?v=coach1"
@@ -7,8 +7,8 @@ import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs?v=mana5"
 function scripted(){return chapterMatch?.duel===game&&chapterMatch?.n>0&&chapterMatch.n<7}
 import {entry} from "./story-progress.mjs"
 import {confirmSkip} from "./skip.mjs?v=2"
-import {coach} from "./guide.mjs?v=mana5"
-import * as chapterStory from "./graduation.mjs?v=mana5";
+import {coach} from "./guide.mjs?v=fire7"
+import * as chapterStory from "./graduation.mjs?v=fire7";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=mana5";
 import {openRoom,applyMove} from "./rooms.mjs?v=capacity3"

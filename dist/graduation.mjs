@@ -6,7 +6,7 @@ import {FACILITIES,configCost,normalizeConfig,validDeck,newGame} from "./game.mj
 import {pairs} from "./starter.mjs"
 const dialogue=[['Gart','“Wait. I lost? But I was actually trying!”'],['Miko','“We noticed, Master Gart.”'],['Gart','“This morning I had to show you how to put a Guard on the field. Now I’m sitting here trying to work out where I lost you.”'],['Narrator','Gart gathers her cards, leaves one face down, and comes around to sit beside you.'],['Gart','“I hired you because I needed someone to keep track of my ingredients. And occasionally find my notes.”'],['Shiori','“Occasionally?”'],['Gart','“Fine. Daily. But you just ran a whole duel on your own. I kept wanting to lean over and help you, and then I remembered I was the one in trouble.”'],['Gart','“I trust you to run our Workshop for the Commissioner’s Race. I mean it. You make the calls.”'],['Narrator','She nudges the last card across the table. It’s her own.'],['Gart','“Which leaves me with a small problem. I’d quite like to be on your side next time.”'],['Gart','“So… are you hiring?”']];
 
-import {practice,lessons} from "./lessons.mjs?v=mana5";
+import {practice,lessons} from "./lessons.mjs?v=fire7";
 import {perform} from "./stage.mjs";
 export function graduation(launch,chapter=0,{unlock,edit,home}={}){
   let n=chapter;
