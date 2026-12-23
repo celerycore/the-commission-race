@@ -72,6 +72,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         assert page.locator(".hand-card").is_disabled()
         page.locator(".tour-light mask rect").first.wait_for(state="attached")
         page.locator(".tour-pointer").first.wait_for(state="attached")
+        if "Table 4/8" in page.locator(".coach strong").inner_text():
+            strip = page.locator(".turn-progress")
+            assert strip.locator("b").inner_text() == "Deploy"
+            assert "Attack" in strip.locator("span").inner_text()
+            for width,height in [(320,568),(390,844),(1366,768)]:
+                page.set_viewport_size(dict(width=width,height=height))
+                assert strip.evaluate("s=>[...s.children].every(e=>e.scrollWidth<=e.clientWidth+1)")
         if topic == "Controls":
             for width,height in [(320,568),(390,844),(360,800)]:
                 page.set_viewport_size(dict(width=width,height=height))
@@ -141,15 +148,19 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         brand.evaluate(await_row)
         assert brand.evaluate("card=>card.querySelector('.element-seals').offsetTop < card.clientHeight*.1")
         assert page.locator(".attune-state").evaluate_all("els=>els.every(e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1)")
-    next_page.tap()
-    next_page.tap()
+    assert page.locator('[data-action="attune"][data-value="mana"]').inner_text().strip().lower() == "mana boost"
+    for topic in ["Attunement 1/5", "Extra Cost 2/5", "Required 3/5"]:
+        assert topic in page.locator(".coach strong").inner_text()
+        assert "costs 1 extra Mana" in page.locator(".coach span").inner_text() or "Extra Cost" not in topic
+        next_page.tap()
     required("attune")
     brand.locator(".attune-state.attuned").wait_for()
     assert "2" in brand.locator(".jewel-cost").inner_text()
     assert ball.locator(".attune-state.attuned.required-element").is_visible()
     assert "+1" not in brand.inner_text() and "🔒" not in ball.inner_text()
-    next_page.tap()
-    next_page.tap()
+    for topic in ["Attuned 4/5", "Unlocked 5/5"]:
+        assert topic in page.locator(".coach strong").inner_text()
+        next_page.tap()
     for action in ["choose-card","target","cast"]:
         required(action)
     page.locator("[data-action=graduation-result]").wait_for(timeout=20000)

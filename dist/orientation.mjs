@@ -6,7 +6,7 @@ const pages=[
  ['Table', 'Our Workshop is on the left. Our rival runs the one on the right.',own+', '+rival],
  ['Table', 'Green spaces hold our Units. Red spaces belong to our rival.',rows],
  ['Table', 'These are your cards. Draw from the Deck on the left into your hand.',hand+', [data-pile="deck"]','[data-pile="deck"]'],
- ['Table', 'Read this strip to see whose turn it is and which step comes next.',turn],
+ ['Table', 'Your turn! Gold shows the current step. Attack is next.',turn],
  ['Rules', 'Hearts are Workshop HP. Protect our 20. Bring theirs to zero to win.', '.workshop-hp'],
  ['Rules', 'I gave them just 3 HP for practice. An unblocked Unit hits their Workshop.',rival,rival+' .workshop-hp'],
  ['Rules', 'Mana pays for cards. 2/2 means two available out of two capacity.',mana],
@@ -14,17 +14,19 @@ const pages=[
 ]
 const brand='.hand-card[data-id="capital-guild-firebrand"]', ball='.hand-card[data-id="fireball"]'
 const firePages=[
- ['Firebrand','Gray Fire adds 1 Mana. Attune to Fire to pay 2 instead of 3.',brand,brand+' .attune-state'],
- ['Fireball','The lock means you need Fire Attunement to play Fireball.',ball,ball+' .attune-state'],
- ['Attuned','The +1 is gone! Firebrand costs 2 Mana again.',brand+', '+mana,brand+' .jewel-cost'],
- ['Unlocked','Unlocked! Pay 3 Mana. Damage is 1 + remaining Mana.',ball,ball+' .attune-state']
+ ['Attunement','Without Fire Attunement, Fire cards cost extra Mana or stay locked.',brand+', '+ball,brand+' .attune-state, '+ball+' .attune-state'],
+ ['Extra Cost','Gray Fire means Firebrand costs 1 extra Mana. Pay 3 instead of 2.',brand,brand+' .attune-state'],
+ ['Required','Fireball is locked until you attune to Fire. Extra Mana won’t unlock it.',ball,ball+' .attune-state'],
+ ['Attuned','The extra cost is gone! Firebrand costs 2 Mana again.',brand+', '+mana,brand+' .jewel-cost'],
+ ['Unlocked','Fireball is unlocked! Pay 3 Mana to cast it.',ball,ball+' .attune-state']
 ]
+const beforeFire = 3
 export function firstDay(match,g,s){
  if(match.n===4 && g.phase!=='over'){
   const i=match.page??0
-  if(g.phase==='attune' && i<2)return firePages[i]
-  if(g.phase==='deploy' && i>=2 && i<4)return firePages[i]
-  if(s?.action==='attune')Object.assign(s,{text:'Select Fire to attune. Watch the +1 and the lock disappear.',related:brand+', '+ball})
+  if(g.phase==='attune' && i<beforeFire)return firePages[i]
+  if(g.phase==='deploy' && i>=beforeFire && i<firePages.length)return firePages[i]
+  if(s?.action==='attune')Object.assign(s,{text:'Select Fire to attune your Workshop. Watch both cards change.',related:brand+', '+ball})
   if(s?.action==='target')s.text='Aim at the rival Workshop. Fireball spends your last 2 Mana for 3 damage.'
   return
  }
@@ -41,7 +43,7 @@ export function firstDay(match,g,s){
   cast:['Tap Deploy to spend 2 Mana and put the Guard on our field.',hand+', '+mana],
   deploy:first?['There’s our Guard! Both Mana spent. Tap End Deploy to enter combat.',guard+', '+mana]:
    ['Save the new card. Tap End Deploy to attack with your Guard.',guard],
-  attune:['Start with Attunement. Tap +1 Mana to raise your capacity by one.',mana],
+  attune:['Tap Mana Boost to gain 1 Mana and raise Capacity by 1.',mana],
   'attack-unit':['Tap the Guard on the green field. The sparkles are gone, so it can attack.',turn],
   attacks:s.ids?.length?['Tap Attack. The sword shows 3 damage. That’s all their HP!',guard+' .field-stats, '+guard+', '+rival]:
     ['✨ means new. Our Guard must wait. Tap Skip Attack to end this turn.',guard]
@@ -93,7 +95,7 @@ export function spotlight(app,match,g,s,page,resume){
  bar.setAttribute('aria-live','polite')
  if(page){
   const index=match.page??0
-  label.textContent=match.n===4 ? `Aelune · ${page[0]} ${index+1}/4` : 'Gart · '+page[0]+(index<pages.length?' '+(index+1)+'/8':'')
+  label.textContent=match.n===4 ? `Aelune · ${page[0]} ${index+1}/${firePages.length}` : 'Gart · '+page[0]+(index<pages.length?' '+(index+1)+'/8':'')
   line.textContent=page[1]
   const next=document.createElement('button')
   next.className='tour-next'

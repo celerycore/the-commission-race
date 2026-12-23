@@ -28,7 +28,7 @@ const mechanics = [
   ["Affinity", `A card’s element. The affinities are ${affinities}, and a deck can mix them.`],
   ["ATK", "Attack power. This is how much damage a Unit deals when it attacks or blocks."],
   ["Attack", "Commit ready Units to combat on your turn. The Units you declare become Exhausted unless they have Restless."],
-  ["Attune", "Choose a new affinity or a Mana Boost at the start of your turn. Some effects let you attune an additional missing affinity. Required attunements must be met. Otherwise each missing affinity adds 1 mana, up to 2 for dual-affinity cards. Fully attuned cards pay printed cost."],
+  ["Attune", "Choose an element for your Workshop during Attunement. Each missing optional element increases the card’s Mana cost by 1. A missing required element locks the card until you attune to it. Some effects let you attune to an additional element."],
   ["Auto", "An Auto effect triggers once on its controller’s turn, after Attune and before Deployment. If the turn skips Attune, it triggers before Deployment."],
   ["Block", "Assign a ready Unit to an attacking Unit. Each blocker covers one attacker. If the assigned blocker leaves play or its block fails, the lane opens."],
   ["Cancel", "Void Screen can cancel a pending rival Tactic or any pending rival card with Interrupt. An Item without Interrupt is ineligible. Discard the canceled card. Any costs already paid stay spent."],

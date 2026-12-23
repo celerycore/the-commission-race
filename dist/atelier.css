@@ -720,23 +720,23 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 }
 
 /* Use the seam below Workshop health without moving any target. */
+/* Keep the strip in the gap between the Workshops and first row. */
 .sunset .turn-progress {
-  position:absolute; top:32.25%; left:4%; width:92%; height:4.1%; z-index:2;
-  pointer-events:none; display:flex; align-items:center; gap:.75em; padding:0 .9em;
-  background:linear-gradient(90deg,#162339,#21182c 65%,#291a26);
-  border-block:1px solid #c9995d; border-radius:1em; box-shadow:0 1px 3px #170d1e99;
-  font:650 min(calc(var(--u)*3.05),1.78dvh)/1 system-ui; color:#fff2d5; white-space:nowrap;
+  position:absolute;top:32.25%;left:3.5%;width:93%;height:4.1%;z-index:2;
+  pointer-events:none;display:grid;grid-template-columns:31fr 31fr 38fr;
+  align-items:stretch;box-sizing:border-box;
+  background:#152432;color:#fff4db;border-block:1px solid #c9995d;
+  border-radius:.44em;box-shadow:0 1px 3px #170d1e99;white-space:nowrap;
+  font:650 min(calc(var(--u)*3.5),2dvh)/1 system-ui;
 }
-.turn-progress strong {color:#9af6e3}
+.turn-progress > * {display:flex;align-items:center;justify-content:center;min-width:0}
+.turn-progress strong {color:#a5fae8;font-size:.94em}
 .turn-progress[data-own=false] strong {color:#ffb6ae}
-.turn-progress strong {min-width:6.4em}
-.turn-progress > span:last-child {margin-left:auto}
-.turn-track {flex:0 1 26%;display:flex;align-items:center;justify-content:space-between;
-  background:linear-gradient(#907959,#907959) center/100% 1px no-repeat}
-.turn-track i {width:.55em;height:.55em;border:1px solid #b39b79;background:#241c30;border-radius:50%}
-.turn-track .past {background:#d6a461}
-.turn-track .current {background:#fff7c7;border-color:#ffe99e;border-radius:1px;
-  transform:rotate(45deg) scale(1.35);box-shadow:0 0 .45em #ffbf44}
+.turn-progress b {background:linear-gradient(#ffe6a1,#e9b966);color:#251a17;
+  clip-path:polygon(0 0,94% 0,100% 50%,94% 100%,0 100%,5% 50%)}
+.turn-progress span {gap:.38em;font-size:.94em}
+.turn-progress small {font-size:.86em;color:#f3cd87}
+.turn-progress b:last-child {grid-column:2 / -1}
 
 #app .sunset .arena-message.deploy-trigger {
   opacity:1; background:#17223df5; color:#fff4ce; border-color:#ffdc83;

@@ -1,15 +1,16 @@
-import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=fireguide1"
+import {turnSteps,stripMarkup} from "./turn-strip.mjs?v=1";
+import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=mana5"
 import {starterDeck,editStep} from "./starter.mjs"
 import {progress} from "./story-progress.mjs"
 import {showDialogue} from "./dialogue.mjs?v=coach1"
-import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs?v=tour1"
+import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs?v=mana5"
 function scripted(){return chapterMatch?.duel===game&&chapterMatch?.n>0&&chapterMatch.n<7}
 import {entry} from "./story-progress.mjs"
 import {confirmSkip} from "./skip.mjs?v=2"
-import {coach} from "./guide.mjs?v=seals1"
-import * as chapterStory from "./graduation.mjs?v=wind3a";
+import {coach} from "./guide.mjs?v=mana5"
+import * as chapterStory from "./graduation.mjs?v=mana5";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
-import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=cr021";
+import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=mana5";
 import {openRoom,applyMove} from "./rooms.mjs?v=capacity3"
 import {abilities,decide} from "./game.mjs?v=tempest3"
 let room,seat=0
@@ -31,10 +32,10 @@ import { randomRun, stages, beginRun, commitReward, configure, editReward, faceO
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=wind3a";
 import { commissionScreens } from "./commission-ui.mjs?v=capacity3";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=tempest3";
-import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=tempest3";
+import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatLanes, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=tempest3";
 import { rivalStep } from "./rival.mjs?v=tempest3";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=tempest3";
-import { mechanics, relatedMechanics } from "./glossary.mjs?v=cr021";
+import { mechanics, relatedMechanics } from "./glossary.mjs?v=mana5";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=combat1";
 
@@ -647,7 +648,7 @@ function showCardDetails(id, specialArt, soaked, source) {
       ${definition.flavor ? `<p><em>“${escape(definition.flavor)}”</em></p>` : ""}
       <h3>How to use it</h3>
       ${cardExplanation(definition).map((note) => `<p>${escape(note)}</p>`).join("")}
-      ${!definition.token && !definition.requiresAttunement ? '<p class="details-cost">' + (definition.element === ELEMENTLESS ? "Elementless cards always use their printed mana cost." : "The gem shows the printed cost. The number after the symbols totals the extra Mana for missing elements.") + "</p>" : ""}
+      ${!definition.token && !definition.requiresAttunement ? '<p class="details-cost">' + (definition.element === ELEMENTLESS ? "Elementless cards always use their printed mana cost." : "The gem shows the printed cost. Each missing optional element increases this card’s Mana cost by 1.") + "</p>" : ""}
       ${definition.type === "Unit" && fieldAbilityList(definition).length
         ? `<h3>Field icons</h3><div class="field-legend">${fieldAbilityIcons(definition, true)}</div>` : ""}
     </div></div>
@@ -1116,27 +1117,14 @@ function heading() {
 }
 
 function turnProgress() {
-  const stages = ["attune", "deploy", "attack", "block", "post-deploy"];
-  const lane = game.window?.lane;
-  const step = {
-    deployment: "deploy", "pre-block": "attack", clash: "block",
-    "after-damage": "block", "post-deployment": "post-deploy",
-    "tactic-response": game.window?.resumePhase,
-  }[lane] ?? game.depths?.resume ?? game.thawResume ?? game.phase;
-  const stage = {combat:"block", "after-damage":"block", "finish-combat":"block",
-    "start-deployment":"deploy", "end-turn":"post-deploy"}[step] ?? step;
-  const index = game.phase === "over" ? stages.length : stages.indexOf(stage);
+  const own = game.active === viewer();
   const owner = mode === "local" ? (game.active ? "B · Turn" : "A · Turn")
-    : game.active === viewer() ? "Your turn" : "Rival turn";
+    : own ? "Your turn" : "Rival turn";
   const label = game.turn ? `${owner} ${game.turn}` : "Setup";
-  const phase = game.phase === "interrupt" && lane === "tactic-response"
-    ? `${phaseTitle[stage]} · Response` : heading();
-  return `<div class="turn-progress" role="status" aria-atomic="true" data-own="${game.active === viewer()}">
-    <strong>${label}</strong>
-    <span class="turn-track" aria-hidden="true">${stages.map((key,i) =>
-      `<i class="${i === index ? "current" : i < index ? "past" : ""}"></i>`).join("")}</span>
-    <span>${escape(phase)}</span>
-  </div>`;
+  const remain = game.window?.lane !== "pre-block" || combatLanes(game).length > 0;
+  const attacking = game.phase === "attack" &&
+    (isHuman() ? input.attackers.length > 0 : eligibleAttackers(game).length > 0);
+  return stripMarkup(label, own, escape(heading()), turnSteps(game, remain, attacking));
 }
 
 function boardTargetAttrs(key) {
@@ -1772,13 +1760,13 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         const player = game.players[actor(game)];
         const boost = manaBoostAmount(player);
         const allAttuned = !availableElements(player).length;
-        prompt = allAttuned ? (boost ? "Gain +1 Mana or continue." : "Continue to Deployment.")
-          : boost ? "Tap an unblocked gray element or gain +1 Mana." : "Tap a gray element or use Auto.";
+        prompt = allAttuned ? (boost ? "Choose Mana Boost or continue." : "Continue to Deployment.")
+          : boost ? "Choose an available element or Mana Boost." : "Tap a gray element or use Auto.";
         if (player.boostBlocked) {
           const options = [player.loss && "recover capacity", !allAttuned && "attune an element"].filter(Boolean);
           prompt = "Mana Boost blocked. " + (options.length ? "Choose to " + options.join(" or ") + "." : "Continue to Deployment.");
         }
-        controls = (player.loss?button("attune","Recover +1",{value:"recover"}):"")+(boost ? button("attune", "+1 Mana", { value: "mana", accessible: `Increase mana and capacity by 1. ${MAX_MANA_BOOSTS - player.manaBoosts} boosts left.` }) : "") +
+        controls = (player.loss?button("attune","Recover +1",{value:"recover"}):"")+(boost ? button("attune", "Mana Boost", { value: "mana", accessible: `Mana Boost. Increase mana and capacity by 1. ${MAX_MANA_BOOSTS - player.manaBoosts} boosts left.` }) : "") +
           (allAttuned ? (player.boostBlocked && player.loss ? "" : button("attune", "Continue to Deployment", { value: "skip", primary: true })) : !boost ? button("attune","Auto",{value:"auto",primary:true,accessible:"Auto · Attune a random available element"}) : "");
         break;
       }

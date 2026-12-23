@@ -1,5 +1,5 @@
 import {perform} from './stage.mjs'
-import {lessons} from './lessons.mjs?v=seals1'
+import {lessons} from './lessons.mjs?v=mana5'
 let last,guide
 export function coach(app,match,g,input,human,chosen,ready,canAttack,spoken){
  const table=app.querySelector('.sunset')
@@ -30,7 +30,7 @@ export function coach(app,match,g,input,human,chosen,ready,canAttack,spoken){
  switch(phase){
  case 'mulligan':return 'Kōbōchō, keep an affordable Unit. Tap cards to replace or keep your hand.'
  case 'attune':
- if(n===2&&g.turn===1)return 'Tap +1 Mana. That gives you two for the Practice Raider.'
+ if(n===2&&g.turn===1)return 'Tap Mana Boost. That gives you two for the Practice Raider.'
  if(n===4&&g.turn===1)return 'Tap the Fire symbol to attune. Save all five Mana.'
  if(p.loss)return 'Recover restores one lost capacity and uses this Attunement.'
  return 'Attune an Element for your hand or take an available Mana Boost.'
