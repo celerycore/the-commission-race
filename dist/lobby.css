@@ -468,3 +468,10 @@ dialog.deck-shelf {
   .stray-spark {animation:stray-light 2.2s ease-in-out infinite}
   .stray-pulse {animation:stray-thread 1.9s linear infinite}
 }
+
+/* Nine facilities fit in three rows, including on short portrait screens. */
+#workshop-sheet .config-modules {grid-template-columns:repeat(3,minmax(0,1fr))}
+#workshop-sheet .config-modules button {min-width:0;overflow-wrap:anywhere}
+@media(max-width:380px){
+  #workshop-sheet .config-modules button {font-size:11px;padding:2px}
+}
