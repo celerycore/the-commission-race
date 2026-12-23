@@ -2071,12 +2071,12 @@ main:has(.battlefield-screen) { height: 100dvh; padding-block: .45rem; }
 .incoming-hit .decision-controls [data-action="choose-playable"] {
   background: linear-gradient(#dcfff7, #5ce3c5); border-color: #c4fff4; color: #102f34;
 }
-.incoming-hit .hand-card:not(.inspect-only) {
+.incoming-hit .hand-card[data-play-now] {
   outline: 3px solid #78ffdf;
   outline-offset: -2px;
   box-shadow: 0 0 .55rem #4fffe0;
 }
-.incoming-hit .hand-card:not(.inspect-only)::after {
+.incoming-hit .hand-card[data-play-now]::after {
   content: "↯"; position: absolute; bottom: 23%; right: .12rem; z-index: 2;
   width: 1.22rem; height: 1.22rem; border-radius: 50%; color: #002a29; background: #89ffe8;
   font: 900 1rem/1.22rem system-ui; text-align: center; pointer-events: none;

@@ -1,17 +1,19 @@
-import {confirmSkip} from "./skip.mjs?v=2"
+import {confirmSkip} from "./skip.mjs?v=day1"
 import {progress,remember,complete} from "./story-progress.mjs"
 import {card,presets} from "./cards.mjs?v=wind3a";
-import {FACILITIES,configCost,normalizeConfig,validDeck,newGame} from "./game.mjs?v=wind3a";
+import {FACILITIES,configCost,normalizeConfig,validDeck,newGame,passEmptyInterrupts} from "./game.mjs?v=wind3a";
 
 import {pairs} from "./starter.mjs"
-const dialogue=[['Gart','“Wait. I lost? But I was actually trying!”'],['Miko','“We noticed, Master Gart.”'],['Gart','“This morning I had to show you how to put a Guard on the field. Now I’m sitting here trying to work out where I lost you.”'],['Narrator','Gart gathers her cards, leaves one face down, and comes around to sit beside you.'],['Gart','“I hired you because I needed someone to keep track of my ingredients. And occasionally find my notes.”'],['Shiori','“Occasionally?”'],['Gart','“Fine. Daily. But you just ran a whole duel on your own. I kept wanting to lean over and help you, and then I remembered I was the one in trouble.”'],['Gart','“I trust you to run our Workshop for the Commissioner’s Race. I mean it. You make the calls.”'],['Narrator','She nudges the last card across the table. It’s her own.'],['Gart','“Which leaves me with a small problem. I’d quite like to be on your side next time.”'],['Gart','“So… are you hiring?”']];
+const dialogue=[["Gart","Wait. I lost? But I was actually trying!"],["Miko","We noticed, Master Gart."],["Gart","Halfway through, I nearly told you which card to play. I had my finger right over it."],["Shiori","I saw. You pretended to pick a crumb off it."],["Gart","There was a crumb."],["Narrator","Gart gathers her cards. She leaves one face down and pulls her chair around to your side of the table."],["Gart","This morning I was worried I’d have to lean over your shoulder for the whole Race."],["Gart","Then you played something I wouldn’t have picked. I spent the rest of the duel trying to work out how to stop you."],["Miko","How did that go?"],["Gart","I’m sitting over here now, aren’t I?"],["Gart","Kōbōchō, I meant what I said this morning. When the Commissioner’s Race starts, you run the Workshop. I trust you."],["Narrator","She turns over the last card. It’s Gart Bernstein, Master Alchemist."],["Gart","There’s just one thing. I’d quite like to be on your side next time."],["Gart","So… are you hiring?"]];
+const lessonWins=["","See? I knew you were a good hire. Miko, what are we paying them?","Paid in full. Now, where’s the off switch? …Gart? Why are there two of them?","Two Raiders stopped. Not a scratch on the Workshop. Gart, you can put the glasses down now.","Three damage, right on target. If Gart asks, that scorch mark was here when we arrived.","You caught my first step. Good. Gart, you can stop watching my foot now. It’s frozen to the floor.","See that little circle in the ink? Gart put the soup down before it dried. I think I’ll leave it. It looks like a signature."]
+const lessonRetries=["","Let’s give the Guard another go. Deploy him, skip the first attack, then send him in next turn.","Let’s work it out again. Start with Mana Boost. Then you’ll have exactly 2 Mana for the Raider.","Back behind me. This time, select the attacking Raider first, then assign your Practice Shield.","One more spark. Attune to Fire first, then aim Fireball at the rival Workshop.","Watch my heel this time. Queue Frostbound Stasis on me before blocking begins.","Fresh sheet. Fit Emergency Barrier, reinforce twice, then leave the Raider unblocked."]
 
-import {practice,lessons} from "./lessons.mjs?v=fire7";
+import {practice,lessons,questions,catches} from "./lessons.mjs?v=day1";
 import {perform} from "./stage.mjs";
 export function graduation(launch,chapter=0,{unlock,edit,home}={}){
   let n=chapter;
   const dialog=document.createElement("dialog");
-  dialog.setAttribute("aria-label","Workshop training");
+  dialog.setAttribute("aria-label","Your first day at Falkirk Ruins");
   dialog.style.cssText="padding:0;border:1px solid #cba576;border-radius:16px;width:min(94vw,760px);max-height:94dvh;background:#191a2b;color:#fff2d6;overflow:auto";
   document.body.append(dialog);
   const host=document.createElement("div");
@@ -93,21 +95,40 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     if(n===6&&i===2)conf=normalizeConfig()
     remember(n,i)
     const lines=lessons[n-1],foot=speak(lines[i],lines[i+1],lines[0])
-    if(n===1&&i===2)foot.parentNode.insertBefore(node("small","You can return anytime from Story in the lobby."),foot)
+    if(n===1&&i===2)foot.parentNode.insertBefore(node("small","Return anytime from Story in the lobby."),foot)
+    if(n===1&&i===2){
+      catches.forEach(([label,reply],index)=>foot.append(action(label,()=>{
+        const buttons=speak('Gart',reply,lines[0])
+        buttons.append(action('Next ▸',()=>opening(4),true))
+      },!index)))
+      return
+    }
     if(i>2)foot.append(action("Back",()=>opening(i-2)))
     if(i+2<lines.length)foot.append(action("Next ▸",()=>opening(i+2),true))
     else if(n===7)foot.append(action("Register my deck",register,true),action("Duel Gart now",()=>start(false)))
-    else foot.append(action(n===6?"Configure Workshop":"To the battlefield",n===6?config:train,true))
+    else foot.append(action(["","Take Gart’s chair","Check the ledger","Save the glassware","Open the window","Face Edelweiss","Configure Workshop"][n],n===6?config:train,true))
+    if(i===lines.length-2){
+      const [question,answer]=questions[n]
+      foot.append(action(question,()=>{
+        const buttons=speak(lines[1],answer,lines[0])
+        buttons.append(action('Got it',()=>opening(i),true))
+      }))
+    }
   }
-  function train(){current=practice(n,pairs,conf);dialog.close();launch(current,false,n)}
+  function train(){
+    current=practice(n,pairs,conf)
+    passEmptyInterrupts(current)
+    dialog.close()
+    launch(current,false,n)
+  }
   function mark(){complete(n)}
   function register(){
     page("DECK REGISTRATION");
     node("h1",count+" / 21");
     const input=node("input","");input.value=name;input.maxLength=34;input.setAttribute("aria-label","Deck name");input.oninput=()=>name=input.value;
-    node("p","Gart　“Two Defense Potions. Ward 3 apiece. I even labelled the bottles!”");
+    node("p","Gart　“We need 21 cards. Add both Defense Potions. Each gives Ward 3. See? I drew a shield on the bottle.”");
     display("defense-potion");
-    node("p","Shiori　“One short? Borrow my Lantern Acolyte. She needs Light. One Mana gets you a 1/2 and heals your Workshop by 3.”");
+    node("p","Shiori　“Oh, shields! I thought those were tulips. Borrow my Lantern Acolyte for the last slot. Attune to Light to play her. She’ll heal your Workshop by 3.”");
     action("Defense Potion · "+Math.min(2,count-18)+" / 2",()=>{count++;register()},count<20,count>=20);
     action(count===21?"Lantern Acolyte borrowed":"Borrow Lantern Acolyte",()=>{count++;register()},count===20,count!==20);
     action("Review deck",()=>review(false,register));
@@ -128,7 +149,7 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
       const finish=barrier&&conf.reinforce===2
       node("h2",(20+conf.reinforce)+" HP · "+(4-configCost(conf))+" CP left")
       perform(node("div","","stage portrait"),"Shiori","Emergency Barrier and two reinforcements")
-      node("article",!barrier?"Shiori  ·  Fit Emergency Barrier first. It prevents up to two damage from the first hit.":finish?"Shiori  ·  All four points spent. Leave my Raider unblocked so we can test the barrier.":"Shiori  ·  Reinforce for one extra starting and maximum HP per point.")
+      node("article",!barrier?"Shiori  ·  First, fit Emergency Barrier. That’s the outline. It prevents up to 2 damage from the first hit.":finish?"Shiori  ·  There. Four points, two coats. Leave my Raider unblocked so we can see the barrier work.":"Shiori  ·  Trace the outline again. Each tap of Reinforce adds 1 to your starting and maximum HP.")
       const fit=action((barrier?"✓ ":"")+"Emergency Barrier · 2 CP",()=>{conf.modules=["barrier"];config()},!barrier,barrier)
       const plus=action("Reinforce +1 HP · "+conf.reinforce+" / 2",()=>{conf.reinforce++;config()},barrier&&!finish,!barrier||finish)
       const fight=action("Duel Shiori",train,finish,!finish)
@@ -164,16 +185,16 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     if(n<7){
       const win=duel.winner===0
       if(win)mark()
-      const foot=speak(lessons[n-1][1],win?["","There goes the last heart! Now, about your wages…","Your tab is clear. Gart’s is another matter.","The glassware survived. Let’s keep it that way.","Three damage, right on target! Nobody tell Gart about the curtains.","Good timing. Gart, you can finish writing that down now.","You’re ready. Gart’s been shuffling that deck for ten minutes."][n]:"One more try? "+lessons[n-1][7],win?"Lesson complete":"Practice again")
-      foot.append(action("Retry",n===6?config:train))
-      if(win)foot.append(action("Chapter "+(n+1)+" ▸",()=>{if(n===6)conf=normalizeConfig();n++;opening()},true))
+      const foot=speak(lessons[n-1][1],win?lessonWins[n]:lessonRetries[n],win?"Back at the Workshop":"Another chance")
+      foot.append(action(win?"Play again":"Try again",n===6?config:train))
+      if(win)foot.append(action(lessons[n][0]+" ▸",()=>{if(n===6)conf=normalizeConfig();n++;opening()},true))
       return
     }
     if(final)return epilogue();
     if(duel.winner===0){mark();unlock();return scene(0)}
     page(duel.winner===null?"DRAW":"GART WINS",true);
     node("h1","Another round?");
-    node("p",duel.winner===null?"Gart　“A draw? Miko, leave the table out!”":"Gart　“YES! I WON! …Oh. Miko’s giving me that look. Come on, sit back down. I want to see what you do next.”");
+    node("p",duel.winner===null?"Gart　“A draw! Miko, leave the table out. I’ve just had an idea.”":"Gart　“Ha! I won! …Oh, that was close. Stay a minute, Kōbōchō. I want to see if I can get away with that twice.”");
     action("Rematch",()=>start(false),true);action("Change Workshop",config);
   }
   function scene(i){
@@ -185,20 +206,20 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
   function award(joke){
     page("FIRST NAMED CARD",true);
     display("gart");
-    node("p",joke?"Gart　“I do label them! …All right, I’ll use words this time.”":"Gart　“Gart Bernstein, reporting for duty! You kept those empty potion bottles, right?”");
+    node("p",joke?"Gart　“I do label them! …Fine. I’ll use words this time.”":"Gart　“Gart Bernstein, reporting for duty! May I make a suggestion? …Oh. You’re already doing it.”");
     node("p","Your Workshop Fundamentals starter is ready. Lantern Acolyte stays in the deck until you choose to swap her for Gart in Deck Lab.")
     action("Epilogue",epilogue,true)
   }
   function epilogue(i=0){
-    const closing=[["Shiori","So what will you do with all that free time?"],["Gart","Alchemy!"],["Miko","You were already doing that."],["Gart","MORE ALCHEMY!"],["Narrator","Something bubbles behind her."],["Gart","…Kōbōchō? Remember that flask you caught? I need you to do it again."]]
+    const closing=[["Shiori","Now that Kōbōchō’s running the Workshop, what will you do with all that free time?"],["Gart","Alchemy!"],["Miko","You were already doing that."],["Gart","MORE ALCHEMY!"],["Narrator","Pop! The flask from this morning sails off the shelf."],["Gart","Kōbōchō! Catch the—"],["Miko","They caught it, Master Gart. That’s twice. I’m putting them down for a raise."]]
     if(typeof i!=="number")i=0
-    if(i<closing.length){const foot=speak(...closing[i],"Welcome to the Workshop");foot.append(action("Next ▸",()=>epilogue(i+1),true));return}
+    if(i<closing.length){const foot=speak(...closing[i],"Welcome to the Workshop");foot.append(action(i===5?"Catch it!":"Next ▸",()=>epilogue(i+1),true));return}
 
-    page("TRAINING COMPLETE",true);
-    node("h1","Welcome to the Workshop");node("p","Miko  ·  Your starter has 21 cards. Let’s make a copy, take out Lantern Acolyte and add Gart. The original stays in the lobby.")
-    action("Learn to add Gart · Deck Lab",teach,true)
+    page("THE END OF YOUR FIRST DAY",true);
+    node("h1","Welcome to the Workshop");node("p","Miko  ·  First, let’s make a copy of your 21-card starter. Swap Lantern Acolyte for Gart in the copy. I’ll keep the original safe in the lobby.")
+    action("Put Gart in my deck",teach,true)
     action("Go to lobby",lobby)
-    action("Replay graduation",()=>{count=18;opening()});
+    action("Face Gart again",()=>{count=18;opening()});
   }
   if(n)opening();else menu();
   return {finish,close};

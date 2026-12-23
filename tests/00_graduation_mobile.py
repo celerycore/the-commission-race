@@ -56,60 +56,59 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         page.locator('[data-action="attune"][data-value="mana"]').wait_for()
         print("Verified 360px graduation battlefield and Mana Boost", entry or "lobby")
     page.goto(base+"?chapter=1")
+    page.get_by_text("Catch the flask",exact=True).click()
     for _ in range(2):
         page.get_by_text("Next ▸",exact=True).click()
-    page.get_by_text("To the battlefield",exact=True).click()
+    page.get_by_text("Take Gart’s chair",exact=True).click()
     page.locator(".tutorial-skip").click()
     page.locator("#tutorial-exit").get_by_text("Skip to lobby").click()
     page.locator('button[data-action="start"]').wait_for()
     page.goto(base+"?chapter=1")
+    page.get_by_text("Catch the flask",exact=True).click()
     for _ in range(2):
         page.get_by_text("Next ▸",exact=True).click()
-    page.get_by_text("To the battlefield",exact=True).click()
+    page.get_by_text("Take Gart’s chair",exact=True).click()
     next_page = page.locator(".tour-next")
-    for topic in ["Table"]*4 + ["Rules"]*3 + ["Controls"]:
-        assert topic in page.locator(".coach strong").inner_text()
-        assert page.locator(".hand-card").is_disabled()
-        page.locator(".tour-light mask rect").first.wait_for(state="attached")
-        page.locator(".tour-pointer").first.wait_for(state="attached")
-        if "Table 4/8" in page.locator(".coach strong").inner_text():
-            strip = page.locator(".turn-progress")
-            assert strip.locator("b").inner_text() == "Deploy"
-            assert "Attack" in strip.locator("span").inner_text()
-            for width,height in [(320,568),(390,844),(1366,768)]:
-                page.set_viewport_size(dict(width=width,height=height))
-                assert strip.evaluate("s=>[...s.children].every(e=>e.scrollWidth<=e.clientWidth+1)")
-        if topic == "Controls":
-            for width,height in [(320,568),(390,844),(360,800)]:
-                page.set_viewport_size(dict(width=width,height=height))
-                page.wait_for_function("""() => {
-                  const tip=document.querySelector('.tour-pointer')?.getScreenCTM()
-                  const gem=document.querySelector('.hand-card .jewel-cost').getBoundingClientRect()
-                  return tip && Math.abs(tip.e-gem.left+5)<2 &&
-                    Math.abs(tip.f-gem.top-gem.height/2)<2 &&
-                    document.querySelectorAll('.tour-pointer').length===1
-                }""")
-        next_page.tap()
+    assert next_page.count() == 0
+    strip = page.locator(".turn-progress")
+    assert strip.locator("b").inner_text() == "Deploy"
+    assert "Attack" in strip.locator("span").inner_text()
+    for w,h in [(320,568),(390,844),(1366,768),(360,800)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        assert strip.evaluate("s=>[...s.children].every(e=>e.scrollWidth<=e.clientWidth+1)")
+        assert page.locator(".coach section").evaluate("s=>s.scrollHeight<=s.clientHeight+1")
+    page.locator(".story-help").tap()
+    page.locator(".story-hand.future").wait_for(state="attached")
+    assert page.locator(".hand-card").is_enabled()
+    assert page.locator(".viewer-side .field-entry").count() == 0
+
     def required(action):
-        page.locator(".lesson-focus[data-action="+action+"]").wait_for()
-        page.locator(".tour-pointer").first.wait_for(state="attached")
-        page.locator(".lesson-focus[data-action="+action+"]").tap()
+        page.locator(".lesson-focus[data-action="+action+"]").first.tap()
+
     for action in ["choose-card","cast","deploy","attacks"]:
         required(action)
-    next_page.wait_for()
-    assert "Rival turn" in page.locator(".coach strong").inner_text()
-    next_page.tap()
-    next_page.wait_for()
-    assert "Your turn" in page.locator(".coach strong").inner_text()
-    next_page.tap()
     for action in ["attune","deploy","attack-unit","attacks"]:
         required(action)
     page.locator("[data-action=graduation-result]").wait_for()
     assert "Your Guard landed" in page.locator(".coach").inner_text()
+    page.goto(base+"?chapter=3")
+    for _ in range(2):
+        page.get_by_text("Next ▸",exact=True).click()
+    page.get_by_text("Save the glassware",exact=True).click()
+    for action in ["lane","block-unit","confirm-blocks","blocks","attune",
+                   "choose-card","cast","deploy","attack-unit","attacks","deploy"]:
+        required(action)
+    page.locator(".story-quiet [data-action=lane]").wait_for()
+    page.locator(".story-help").tap()
+    assert "Raider" in page.locator(".coach span").inner_text()
+    for action in ["lane","block-unit","confirm-blocks","blocks","attune","deploy",
+                   "attack-unit","attacks"]:
+        required(action)
+    page.locator("[data-action=graduation-result]").wait_for()
     page.goto(base+"?chapter=4")
     for _ in range(2):
         page.get_by_text("Next ▸",exact=True).click()
-    page.get_by_text("To the battlefield",exact=True).click()
+    page.get_by_text("Open the window",exact=True).click()
     brand = page.locator('.hand-card[data-id="capital-guild-firebrand"]')
     ball = page.locator('.hand-card[data-id="fireball"]')
     brand.locator(".attune-state.extra").wait_for()
@@ -153,13 +152,24 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         assert topic in page.locator(".coach strong").inner_text()
         text = page.locator(".coach span").inner_text()
         if "Extra Cost" in topic:
-            assert "costs 1 extra Mana" in text
+            assert "adds 1 Mana to the card’s cost" in text
         if "Firebrand" in topic:
             assert "2 + 1" in text
         if "Fireball" in topic:
             assert "5 Mana" in text
-        next_page.tap()
+        page.locator(".story-inspect").tap()
+    assert page.locator(".hand-card[data-play-now]").count() == 0
+    tiles = page.locator(".affinity-rail button")
+    assert tiles.count() == 8
+    assert tiles.evaluate("els=>els[0].offsetWidth>35 && els[4].offsetTop>els[0].offsetTop")
     required("attune")
+    confirm = page.locator(".confirm-element")
+    assert "Fire" in confirm.inner_text()
+    confirm.get_by_role("button", name="No", exact=True).tap()
+    assert ball.locator(".attune-state.blocked").is_visible()
+    assert page.locator(".mana-panel strong").inner_text() == "5/5"
+    required("attune")
+    confirm.get_by_role("button", name="Yes", exact=True).tap()
     brand.locator(".attune-state.attuned").wait_for()
     assert "2" in brand.locator(".jewel-cost").inner_text()
     assert ball.locator(".attune-state.attuned.required-element").is_visible()
@@ -167,6 +177,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
     for topic in ["Attuned 6/7", "Unlocked 7/7"]:
         assert topic in page.locator(".coach strong").inner_text()
         next_page.tap()
+    assert ball.get_attribute("data-play-now") == "Play"
+    assert brand.get_attribute("data-play-now") is None
     for action in ["choose-card","target","cast"]:
         required(action)
     page.locator("[data-action=graduation-result]").wait_for(timeout=20000)

@@ -176,7 +176,7 @@ body:has(.sunset) {background:radial-gradient(ellipse,#523641,#160f19 82%);min-h
   box-shadow:0 0 0 1px #593b25,0 2px 5px #2b1216ad, inset 0 0 0 1px #fffae2;
   touch-action:none;opacity:1;text-align:center;
 }
-#app .sunset:not([data-phase=mulligan]) .hand-entry .hand-card:not(.inspect-only,[aria-pressed=true]) {
+#app .sunset:not([data-phase=mulligan]) .hand-entry .hand-card[data-play-now]:not([aria-pressed=true]) {
   box-shadow:0 0 0 1px #fff1b4,0 0 8px #fff19b,0 2px 6px #2b1216ad;
 }
 #app .sunset .hand-card[aria-pressed=true],#app .sunset .hand-card:focus-visible {
@@ -1082,3 +1082,124 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 #battlefields .recovery-stock {display:flex;align-items:center;gap:.23em;color:#83f5ec;border-left:1px solid #ffe6b457;margin-left:.18em;padding-left:.4em}
 #battlefields .workshop-protection {bottom:41%;max-width:78%;font-size:clamp(9px,calc(2.5 * var(--u)),12px)}
 #battlefields .workshop-counts {max-height:88dvh;overflow:auto;box-sizing:border-box}
+
+/* First day. Help lives on the portrait, below the board controls. */
+#app>.story-help{
+ position:absolute;z-index:21;top:var(--guideY);left:0;height:var(--guideH);
+ width:var(--guideH);min-width:44px;min-height:44px;display:grid;align-items:end;
+ padding:0 0 4px;background:linear-gradient(transparent 53%,#08142bf5 80%);
+ border:0;border-bottom:2px solid #deb875;border-radius:0;
+ color:#fff1b3;font:bold clamp(11px,1.55dvh,14px)/1.1 system-ui;text-shadow:0 1px 3px black;
+}
+#app>.story-help:focus-visible{outline:3px solid #ffe399;outline-offset:-3px}
+#app>.story-hand{
+ position:absolute;z-index:23;pointer-events:none;translate:-50% 0;
+ width:0;height:0;white-space:nowrap;color:transparent;font-size:0;
+}
+#app>.story-hand:not(:empty)::before{
+ content:"☝";position:absolute;font:36px/1 system-ui;color:#ffda69;left:-12px;top:0;
+ filter:drop-shadow(0 2px 2px #080719) drop-shadow(0 0 2px #080719)
+}
+#app>.story-hand:not(:empty)::after{
+ content:attr(data-caption);position:absolute;top:39px;left:var(--caption-x);
+ translate:-50% 0;background:#101f34;color:#ffe997;border:1px solid #ffd37c;
+ border-radius:8px;padding:4px 8px;font:bold 13px/1.1 system-ui;
+}
+#app>.story-hand.preview::after{background:#125468;color:white;border-color:#79f8ff}
+#app>.story-hand.above::before{rotate:180deg;top:-36px;left:-22px}
+#app>.story-hand.above::after{top:-65px}
+#app .sunset.story-active:not(.story-pulse) .lesson-focus{animation:none}
+#app .sunset.story-quiet button.lesson-focus{outline:none!important;box-shadow:none!important;filter:none}
+#app .sunset.story-quiet button.lesson-locked{opacity:1}
+#app .sunset.story-active .lesson-card:has([aria-pressed=true]){translate:0 calc(-2.5 * var(--h))}
+#app .sunset.story-active[data-phase=block] .viewer-side .workshop-hp{box-shadow:0 0 10px #ff6450}
+#app .sunset.story-active[data-phase=block]:has(.is-blocking) .viewer-side .workshop-hp{box-shadow:none}
+#app .sunset.story-active .field-card.is-blocking{outline:2px solid #8ceaff}
+#app .sunset.story-active .field-entry:has(.lesson-focus) .fresh-mark{pointer-events:none}
+#app>.gart-help{width:min(92vw,390px);max-height:78dvh;padding:18px;border:2px solid #e0b771;border-radius:16px;background:#112631;color:#fff6df;line-height:1.35}
+#app>.gart-help::backdrop{background:#070e1aca}
+#app>.gart-help strong,#app>.gart-help b{color:#fbd78d}
+#app>.gart-help p{margin:5px 0 14px}
+#app>.gart-help button{position:sticky;bottom:0;width:100%;min-height:44px;background:#f5ce87;color:#15213a}
+@media(prefers-reduced-motion:no-preference){
+ #app>.story-hand{transition:top .36s ease,left .36s ease}
+ #app .sunset.story-active .lesson-card{animation:story-lift .32s ease-out}
+}
+@keyframes story-lift{from{translate:0 0}to{translate:0 -4%}}
+#app>.story-inspect,#app>.story-inspect:hover{
+ position:absolute;z-index:21;min-width:0;min-height:0;padding:0;
+ background:transparent;border:none;box-shadow:none;touch-action:manipulation
+}
+#app>.story-inspect:focus-visible{outline:3px solid #ffe578}
+#app>.story-hand.future::before{
+ content:attr(data-action-label);left:0;top:0;translate:-50% -50%;rotate:none;
+ display:grid;place-items:center;height:calc(6.3 * var(--h, .9dvh));width:calc(32 * var(--u));
+ border:2px solid #91f2ff;border-radius:14px;background:#0d4759;color:#fff;
+ font:bold clamp(11px,calc(3 * var(--u)),15px)/1.1 system-ui;
+}
+#app>.story-hand.future::after{content:"Preview"}
+#app .sunset.story-active .lesson-card:not(:has([aria-pressed=true])){translate:0 -4%}
+
+/* During the choice only, give each of the eight elements its own large tile. */
+#app .sunset[data-phase=attune][data-priority=self] .affinity-rail{
+ left:19.6%;width:46.4%;top:64.8%;height:9.6%;
+ grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+ gap:2px;align-items:stretch
+}
+#app .sunset[data-phase=attune] .affinity-rail button.affinity-state{
+ border:1px solid #d3b47b;border-radius:20%;background:linear-gradient(#34475b,#131624);
+ box-shadow:inset 0 0 4px #f9e6b751;cursor:pointer
+}
+#app .sunset[data-phase=attune] .affinity-rail button.affinity-state .mark{
+ width:auto;height:100%;max-width:100%;aspect-ratio:1;opacity:1
+}
+#app .sunset[data-phase=attune] .affinity-rail button:disabled:not(.lesson-locked){
+ cursor:default;border-color:#615e5b;background:#171524;box-shadow:none
+}
+#app .sunset[data-phase=attune] .affinity-rail button:enabled:is(:hover,:focus-visible){background:#44445b;outline:2px solid #ffe199}
+#app .sunset[data-phase=attune] .decision-controls:has([data-value=recover], [data-value=mana]+[data-value=skip]) button[data-action=attune]{
+ left:67%;width:32%;top:69.7%;height:4.5%;padding:0 2px;
+ background:linear-gradient(#395579,#16223e);border:1px solid #d7b678;
+ border-radius:8px;font-size:calc(3.1 * var(--u))
+}
+#app .sunset[data-phase=attune] .decision-controls:has([data-value=recover], [data-value=mana]+[data-value=skip]) button[data-action=attune]:first-child{
+ top:64.9%
+}
+#app .sunset[data-phase=attune] .decision-controls:has([data-value=recover]+[data-value=mana]+[data-value=skip]) button:is([data-value=mana],[data-value=recover]){
+ left:67%;width:15.8%;top:64.9%;font-size:calc(2.7 * var(--u))
+}
+#app .sunset[data-phase=attune] .decision-controls:has([data-value=recover]+[data-value=mana]+[data-value=skip]) button[data-value=mana]{left:83.2%}
+.room-dialog.confirm-element{box-sizing:border-box;width:min(90vw,360px);text-align:center;background:linear-gradient(#1c3541,#141728);color:#fff5dd}
+.room-dialog.confirm-element h3{margin:0;color:#ffdf98;display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px}
+.room-dialog.confirm-element .mark{width:38px;height:38px;justify-content:center}
+.room-dialog.confirm-element p{font-size:16px;line-height:1.35;margin:14px 0}
+.room-dialog.confirm-element button{width:43%;min-height:46px;border-radius:9px;background:#283553;color:#fff1cf;border:1px solid #cca967}
+.room-dialog.confirm-element button:first-of-type{background:#f7d88f;color:#162231}
+
+/* The small action label remains visible when cards overlap. */
+#app .sunset .hand-entry .hand-card[data-play-now]:not([aria-pressed=true],.lesson-locked){
+ --ready:#63ffcf;
+ outline:2px solid var(--ready);outline-offset:-2px;
+ box-shadow:0 0 1px 2px #0f473f,0 0 9px 2px var(--ready)
+}
+#app .sunset .hand-card[data-play-now=Respond]{--ready:#82e9ff!important}
+#app .sunset .hand-card .play-now,#app .sunset .field-card .field-ready{
+ position:absolute;z-index:3;left:4%;bottom:32%;display:block;
+ padding:.18em .35em;white-space:nowrap;border:1px solid currentColor;
+ background:#052b2bed;border-radius:5px;color:var(--ready,#7effde);
+ font:bold clamp(8px,12cqw,13px)/1 system-ui;pointer-events:none;text-shadow:0 1px #000
+}
+#app .sunset .field-card .field-ready{left:50%;translate:-50% 0;bottom:30%;color:#ffe08c;background:#39261cf5;font-size:calc(2.5 * var(--u))}
+#app .sunset .hand-card[aria-pressed=true] .play-now{display:none}
+#app .sunset .hand-entry .hand-card[data-play-now][aria-pressed=true]{outline:3px solid #ffec9f;outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){
+ #app .sunset:not(.story-active) .hand-card[data-play-now]:not([aria-pressed=true]) .play-now{animation:ready-light 1.35s ease-in-out infinite alternate}
+}
+@keyframes ready-light{to{box-shadow:0 0 6px currentColor}}
+
+#app[inert] .sunset .hand-entry .hand-card[data-play-now]{outline:none;box-shadow:none}
+#app[inert] .sunset :is(.play-now,.field-ready){visibility:hidden}
+#app .sunset.story-active[data-turn="1"][data-phase=deploy]:has(.viewer-side .field-entry[data-form="wg"]) .mana-panel::after{
+ content:"−2 Mana";position:absolute;top:64%;left:50%;translate:-50% 0;white-space:nowrap;
+ color:#fff7b3;background:#152747;border-radius:6px;padding:2px 4px;font: bold 11px system-ui
+}

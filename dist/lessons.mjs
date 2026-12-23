@@ -1,13 +1,28 @@
 import {card,presets} from './cards.mjs?v=light-alpha3a'
 import {newGame,mulligan,lockAttacks,normalizeConfig} from './game.mjs?v=matchlog1'
 export const lessons=[
-["You’re Hired!","Gart","Gart","You caught it! Excellent reflexes. You’re hired. I’m Gart Bernstein. Welcome to Falkirk Ruins Workshop. You can put the flask down now.","Miko","Master Gart, you were supposed to interview them. I’m Miko. During the Race, you’ll run our temporary Workshop. We call you Kōbōchō.","Gart","First order of business, Kōbōchō. Help me find my notes. Oh. You’re holding them upside down. Here, let’s start with this Guard."],
-["Nothing Is Free","Miko","Miko","One Mana in the Workshop. Two on the Raider’s gem. Master Gart, how did you usually settle the difference?","Gart","Put it on my tab?","Miko","That tab has its own shelf. Choose Mana Boost, Kōbōchō. The Raider can deploy today and attack next turn."],
-["Protect the Workshop!","Mizuki","Mizuki","Mizuki Harrow. Before you ask, yes, that’s a real Raider. One heart left. Where do you want my Shield?","Gart","Between that thing and my glassware, please.","Mizuki","Good. Let the attack come. Block with the Practice Shield. It hits for two and survives with one HP. Then we hit back."],
-["A Little Firepower","Aelune","Aelune","Aelune, Guildmaster of the Capital Guild. Gart gave me permission to demonstrate a small fire.","Gart","I gave you directions to the courtyard.","Aelune","We’ll open a window. Here’s how Elemental Attunement works. Attune your Workshop to Fire, and Fire cards lose their extra Mana cost or unlock. Let’s try it."],
-["Not So Fast!","Edelweiss","Edelweiss","You’ve been watching my sword, Kōbōchō. Watch my feet. Once I step forward, I’ve committed to the attack.","Gart","Edelweiss, could you do that again? I was writing down the bit about the feet.","Edelweiss","Once is enough. You have Ice and two Mana. Use Frostbound Stasis before blocks. Your Guard can finish this on your turn."],
-["Totally Prepared","Shiori","Shiori","Shiori here. Hold this corner while I draw. Four Configuration Points and one Earth Core brush. What are we protecting?","Gart","The cupboard with the expensive ingredients. And the little jar behind it. That’s my lunch.","Shiori","I’ll draw a door this time. Fit Emergency Barrier and reinforce twice. Let the Raider through. We’ll see if my ink holds."],
-["The Real Deal","Gart","Gart","Miko, bring out the twenty-heart Workshops. And my good deck. The one I put somewhere safe.","Miko","The bread bin, Master Gart. I’ve taken the crumbs out of the sleeves.","Gart","…Thank you. Kōbōchō, come sit across from me. I want to see what you do when I stop telling you what to do."]
+["You’re Hired!","Gart","Gart","Quick, catch that flask! The blue one!","Miko","I’m Miko. Here, let me take that. Master Gart, weren’t you going to interview them first?","Gart","That was the interview. You’ll run our Workshop in the Race, Kōbōchō. That means you’re in charge. Ours is on the left. Get the one on the right down to zero hearts and we win."],
+["Nothing Is Free","Miko","Miko","About your wages, Kōbōchō… First, let’s try paying for this Raider. It costs 2 Mana. We have 1. Suggestions, Master Gart?","Gart","Put it on my tab?","Miko","Your tab has its own shelf. Kōbōchō, can you find one more Mana? I’d like to see what we’re paying for."],
+["Protect the Workshop!","Mizuki","Mizuki","Mizuki Harrow. I heard you got the Raiders walking. Did anyone show them how to stop? Gart, what’s rattling behind me?","Gart","It’s the good glassware. I’m trying to hold it very still.","Mizuki","Stay behind me. If that Raider gets through, we lose the Workshop. Let’s put a Shield in its way."],
+["A Little Firepower","Aelune","Aelune","Aelune, Guildmaster of the Capital Guild. I hear you’ve saved the glassware. How fortunate. Gart’s agreed to a small demonstration of Fire magic.","Gart","I said outdoors.","Aelune","And I opened the window. See these two Fire cards? One’s expensive. The other won’t budge. A single spark will fix both."],
+["Not So Fast!","Edelweiss","Edelweiss","Edelweiss. You’ve stopped a Raider. Think you can stop me? Watch my front foot, Kōbōchō. When my heel lifts, I’m committed.","Gart","Could you lift it again? I was watching the sword.","Edelweiss","Too late, Gart. Kōbōchō, you have a moment before the blow lands. That’s your Interrupt. We’ve got Ice and 2 Mana. Freeze me."],
+["Totally Prepared","Shiori","Shiori","I’m Shiori. Hold the paper flat, would you? I can paint a barrier to keep the next surprise out. Gart, what’s most precious to you?","Gart","The jar on the sill. It took me all morning to get the proportions right. …It’s soup.","Shiori","Then I’ll draw around the jar. Four points to spend, Kōbōchō. We’ll paint the barrier first. You can help me with the second coat."],
+["The Real Deal","Gart","Gart","Miko, get the twenty-heart Workshops. And my good deck. The one I hid so I wouldn’t lose it.","Miko","Here you are, Master Gart. The bread can go back in the bread bin now.","Gart","…Thank you. Keep the chair, Kōbōchō. I’ll sit across from you. This time I’m playing to win."]
+]
+// Optional questions live beside the action. They never gate story progress.
+export const questions=[
+ null,
+ ['What does Deploy mean?', 'Take a card from your hand and put it to work. Tap the Guard first. Deploy pays his 2 Mana and puts him on the field. I tried paying him in soup once.'],
+ ['What’s Mana?', 'Our spending money for cards. The number in the corner is the price. Mana refills on your turn. Your wages, sadly, do not.'],
+ ['How do I block?', 'Pick the threat first. Tap the attacking Raider, then our Shield. Confirm the pairing. Lock Combat makes them fight instead of letting the Raider hit us.'],
+ ['Why can’t I just pay more?', 'For the gray +1, you can. A lock needs the matching element. Think of it as a very particular little door.'],
+ ['What’s an Interrupt?', 'A moment when you can respond during a move. Tap Frostbound Stasis, tap me, then Queue Interrupt. I’ll keep my foot up. Briefly.'],
+ ['Why let the Raider through?', 'This barrier catches the first 2 damage. If we block with a Unit, we won’t see the ink work. I tested it on my lunch before I risked Gart’s.'],
+ ['What if I get stuck?', 'Tap Ask Gart under my portrait. I’ll explain the move and your cards. I draw the line at telling you how to beat me.']
+]
+export const catches=[
+ ['Catch the flask','Good hands! You’re hired. I’m Gart Bernstein. Welcome to Falkirk Ruins Workshop!'],
+ ['Catch both','Both? Oh, that’s where my tea went. You’re hired. I’m Gart Bernstein. Welcome to Falkirk Ruins Workshop!']
 ]
 export function practice(n,pairs,conf){
  const ids=pairs.concat('acolyte'),enemy=ids.slice()
@@ -27,11 +42,18 @@ export function practice(n,pairs,conf){
  if(n===4){field(a,'aelune');a.mana=a.capacity=a.baseCapacity=5}
  if(defending){
  if(n!==6)a.hp=1;field(a,n===3?'ps':'wg')
+ if(n===3){
+   // The first Shield attacks back, leaving the second one to defend.
+   b.hp=4
+   a.baseCapacity=a.capacity=a.mana=1
+   field(b,'pr')
+ }
  if(n===5){a.affinities=['Ice'];a.baseCapacity=a.mana=a.capacity=2}
  const attacker=field(b,n===5?'edelweiss':'pr')
  g.phase='attack';lockAttacks(g,[attacker.uid])
  }
  for(const p of [a,b])p.deck.sort((x,y)=>x.uid-y.uid)
- g.log=[{turn:g.turn,activeName:g.players[g.active].name,text:'Practice position · '+lessons[n-1][0]}]
+ if(n===3)a.deck.unshift(take(a,'ps'))
+ g.log=[{turn:g.turn,activeName:g.players[g.active].name,text:'Falkirk Ruins · '+lessons[n-1][0]}]
  return g
 }

@@ -1,27 +1,17 @@
+import {assist} from './help.mjs?v=day1'
 // Read the actual duel UI. Blue frames identify context, gold frames identify actions.
 const own='.viewer-side .workshop', rival='.rival-side .workshop'
-const rows='.viewer-side .battlefield, .rival-side .battlefield'
 const guard='.viewer-side .field-entry', hand='.hand-card', mana='.mana-panel strong', turn='.turn-progress'
-const pages=[
- ['Table', 'Our Workshop is on the left. Our rival runs the one on the right.',own+', '+rival],
- ['Table', 'Green spaces hold our Units. Red spaces belong to our rival.',rows],
- ['Table', 'These are your cards. Draw from the Deck on the left into your hand.',hand+', [data-pile="deck"]','[data-pile="deck"]'],
- ['Table', 'Your turn! Gold shows the current step. Attack is next.',turn],
- ['Rules', 'Hearts are Workshop HP. Protect our 20. Bring theirs to zero to win.', '.workshop-hp'],
- ['Rules', 'I gave them just 3 HP for practice. An unblocked Unit hits their Workshop.',rival,rival+' .workshop-hp'],
- ['Rules', 'Mana pays for cards. 2/2 means two available out of two capacity.',mana],
- ['Controls', 'The 2 on the Guard’s top-left gem is its Mana cost.',hand+' .jewel-cost, '+hand,hand+' .jewel-cost']
-]
 const brand='.hand-card[data-id="capital-guild-firebrand"]', ball='.hand-card[data-id="fireball"]'
 const elements='.affinity-rail'
 const firePages=[
- ['Attunement','At the start of a duel, neither Workshop is attuned to any element.',elements],
- ['Extra Cost','A gray icon with +1 means the card costs 1 extra Mana.',brand,brand+' .attune-state'],
- ['Locks','See a lock? Attune to that element. Extra Mana won’t help.',ball,ball+' .attune-state'],
- ['Firebrand','See the gray Fire icon? Firebrand costs 2 + 1 = 3 Mana.',brand,brand+' .attune-state'],
- ['Fireball','We have 5 Mana, but Fireball is locked until we attune to Fire.',ball+', '+mana,ball+' .attune-state'],
- ['Attuned','We’re attuned to Fire! Firebrand now costs just 2 Mana.',brand+', '+mana,brand+' .jewel-cost'],
- ['Unlocked','Fireball is unlocked! Pay 3 Mana to cast it.',ball,ball+' .attune-state']
+ ['Attunement','We start with no elements. Tap the row of symbols.',elements],
+ ['Extra Cost','Tap the gray +1. It adds 1 Mana to the card’s cost.',brand,brand+' .attune-state'],
+ ['Locks','Tap the lock. It needs that element, even if you can pay.',ball,ball+' .attune-state'],
+ ['Firebrand','Tap Firebrand. Without Fire, it costs 2 + 1 = 3 Mana.',brand,brand+' .attune-state'],
+ ['Fireball','Try Fireball. Even with 5 Mana, we need Fire first.',ball+', '+mana,ball+' .attune-state'],
+ ['Attuned','Tap Firebrand. No more +1. Just 2 Mana again!',brand+', '+mana,brand+' .jewel-cost'],
+ ['Unlocked','No lock! Fireball costs 3. We still have all 5 Mana.',ball,ball+' .attune-state']
 ]
 const beforeFire = 5
 export function firstDay(match,g,s){
@@ -29,32 +19,62 @@ export function firstDay(match,g,s){
   const i=match.page??0
   if(g.phase==='attune' && i<beforeFire)return firePages[i]
   if(g.phase==='deploy' && i>=beforeFire && i<firePages.length)return firePages[i]
-  if(s?.action==='attune')Object.assign(s,{text:'Select Fire to attune your Workshop. Watch the +1 and the lock disappear.',related:brand+', '+ball})
-  if(s?.action==='target')s.text='Aim at the rival Workshop. Fireball spends your last 2 Mana for 3 damage.'
+  if(s?.action==='attune')Object.assign(s,{text:'Tap Fire, then Yes. Watch the +1 and the lock vanish.',related:brand+', '+ball})
+  if(s?.action==='choose-card')s.text='Tap Fireball. Let’s see how well Gart opened that window.'
+  if(s?.action==='target')s.text='Tap their Workshop. Fireball spends the last 2 Mana for 1 + 2 damage.'
   return
  }
- if(match.n!==1||g.phase==='over')return
- const index=match.page??0
- if(index<pages.length)return pages[index]
- if(g.active===1&&!match.watched)return ['Rival turn','Skip Attack ended your turn. Watch the rival build Mana and pass.',turn+', '+rival,turn]
- if(g.active===0&&g.turn>1&&g.phase==='attune'&&!match.refill)
-   return ['Your turn','Mana grew to 3 and refilled. You drew a card. The Guard is ready!',mana+', '+hand+', '+guard,guard]
- if(!s)return
+ if(!s||g.phase==='over')return
  const first=g.turn===1
- const lines={
-  'choose-card':['Tap Workshop Guard in your hand. Selecting it costs nothing.',mana],
-  cast:['Tap Deploy to spend 2 Mana and put the Guard on our field.',hand+', '+mana],
-  deploy:first?['There’s our Guard! Both Mana spent. Tap End Deploy to enter combat.',guard+', '+mana]:
-   ['Save the new card. Tap End Deploy to attack with your Guard.',guard],
-  attune:['Tap Mana Boost to gain 1 Mana and raise Capacity by 1.',mana],
-  'attack-unit':['Tap the Guard on the green field. The sparkles are gone, so it can attack.',turn],
-  attacks:s.ids?.length?['Tap Attack. The sword shows 3 damage. That’s all their HP!',guard+' .field-stats, '+guard+', '+rival]:
-    ['✨ means new. Our Guard must wait. Tap Skip Attack to end this turn.',guard]
+ const target='.viewer-side .empty-slot[data-tile="0"]'
+ const shield='.viewer-side .empty-slot[data-tile="2"]'
+ const threat='.rival-side [data-strike]'
+ const block='.viewer-side .field-card.is-blocking'
+ const action=s.action
+ // A repeat starts as a goal. The explicit instruction is still available on demand.
+ function cue(text,related,help,goal){
+  Object.assign(s,{text:goal||text,related,help:help||text,independent:!!goal})
  }
- if(lines[s.action]){
-  const [text,related]=lines[s.action]
-  Object.assign(s,{text,related})
+ if(match.n===1){
+  switch(action){
+   case 'choose-card':s.demonstrate=true;return cue('Your cards are at the bottom. Tap the Guard to pick him.',mana,'Tap Workshop Guard in your hand at the bottom.')
+   case 'cast':return cue('Tap Deploy Guard. He’ll join our side for 2 Mana.',mana+', '+target,'Tap Deploy Guard on the right. He’ll land on the left.')
+   case 'deploy':return first?
+    cue('There he is! We spent both Mana. Tap End Deploy.',guard+', '+mana,'End Deploy means we’re done playing cards for now.'):
+    cue('Our Guard is ready. Tap End Deploy to start the attack.',guard+', '+turn)
+   case 'attacks':return s.ids.length?
+    cue('Tap Attack. Their hearts drop to zero and we win!',rival+' .workshop-hp, '+guard+' .field-stats','An open path! Tap Attack to hit their Workshop.'):
+    cue('✨ means new. He needs a turn. Tap Skip Attack.',guard,'Tap Skip Attack. He’ll be ready on our next turn.')
+   case 'attune':return cue('Our Mana refilled! Tap Mana Boost for 1 more.',mana,'Mana pays for cards. Boost raises our limit by 1, too.')
+   case 'attack-unit':return cue('Tap our Guard on the left. His sword means 3 damage.',guard+', '+rival,'Tap the Guard on the field to choose him as an attacker.')
+  }
  }
+ if(match.n===2&&first){
+  if(action==='attune')cue('Tap Mana Boost. We need 2 Mana for that Raider.',mana+', '+hand,'Mana Boost raises our limit from 1 to 2. Tap it.')
+  if(action==='choose-card')cue(s.text,mana,s.text,'Two Mana in the till. Let’s hire that Raider.')
+  if(action==='cast')cue(s.text,target+', '+mana,'Tap Deploy to pay 2 Mana and put the Raider in play.','He’s on the invoice. Can you get him onto the field?')
+ }
+ if(match.n===3){
+  const again=g.turn===3
+  if(action==='pass'&&g.window.lane==='pre-block')cue('The red line leads to us. Pass so we can block.',own+' .workshop-hp, '+threat)
+  if(action==='lane'&&!again)s.demonstrate=true
+  if(action==='lane')cue('Tap the attacking Raider on the right first.',own+' .workshop-hp, '+threat,'Follow the red line to the Raider. Tap it first.',again?'Here comes the other one. Keep it away from Gart.':null)
+  if(action==='block-unit')cue('Now tap our Shield on the left to stop that Raider.',threat,'Tap the ready Shield on our side to block.',again?'Good. Who’s still on their feet?':null)
+  if(action==='confirm-blocks')cue('The line ends at our Shield. Tap Confirm to keep it.',block+', '+threat,s.text,again?'Check where the attack will land. Happy with that?':null)
+  if(action==='blocks')cue('Our Shield will take 2 damage. Tap Lock Combat.',block+', '+threat,'Tap Lock Combat to let the two Units fight.',again?'That’s the block set. Let them clash.':null)
+  if(action==='attune')cue(g.turn===2?'You blocked it! Tap Mana Boost for another Shield.':'Both stopped. Tap Mana Boost. Let’s finish this.',guard+', '+mana)
+  if(action==='choose-card')cue(s.text,mana,s.text,'Another Raider’s coming. Get a fresh Shield out.')
+  if(action==='cast')cue(s.text,shield+', '+mana,'Tap Deploy to pay 3 Mana for the new Shield.','The fresh Shield can block as soon as it lands.')
+  if(action==='deploy'&&g.phase==='post-deploy')cue('Tap End Turn. The fresh Shield can cover us.',guard)
+  if(action==='attack-unit'&&g.turn===4)cue('Either Shield can finish this. Tap one to attack.',guard)
+  if(action==='attack-unit'&&g.turn===2)cue('Tap the first Shield to strike back. It still has 1 HP.',guard)
+ }
+ if(match.n===2&&!first&&action==='attack-unit')cue(s.text,guard,s.text,'I’d like to see what we paid for. Send in the Raider.')
+ if(match.n===2&&first&&action==='deploy')cue('Paid in full. Tap End Deploy to close the books.',guard+', '+mana)
+ if(match.n===5&&action==='attune')cue('Nice timing. I can’t move. Tap Mana Boost.',mana)
+ if(match.n===5&&action==='choose-card')cue('Quick. Tap Frostbound Stasis before I strike.',threat)
+ if(match.n===6&&action==='blocks')cue('Tap Lock Combat. Watch the barrier catch the blow.',own+' .workshop-hp, '+threat)
+ if(action==='pass'&&!s.help)cue('Pass to let the next move happen.',turn)
 }
 const related={attune:mana,cast:hand,'choose-card':mana,deploy:turn,attacks:'.viewer-side .field-entry',lane:'.viewer-side .field-entry','block-unit':'.rival-side .field-entry',pass:turn,blocks:turn,'confirm-blocks':turn,target:'.hand-card[aria-pressed=true]'}
 // Anchor the tip outside the target. Keep the shaft off the dialogue and inside the table.
@@ -86,8 +106,10 @@ function pointer(el,box,bar,readOnly){
    <path d="M-40 -4 -34 0 -40 4 M-30 -4 -24 0 -30 4" fill="none" stroke="#30183c" stroke-width="3"/>
   </g></g>`
 }
-let observer,frame
+let observer,frame,stopAssistance
 export function clearLight(){
+ stopAssistance?.()
+ stopAssistance=null
  observer?.disconnect()
  cancelAnimationFrame(frame)
 }
@@ -98,27 +120,43 @@ export function spotlight(app,match,g,s,page,resume){
  bar.setAttribute('aria-live','polite')
  if(page){
   const index=match.page??0
-  label.textContent=match.n===4 ? `Aelune · ${page[0]} ${index+1}/${firePages.length}` : 'Gart · '+page[0]+(index<pages.length?' '+(index+1)+'/8':'')
+  label.textContent=`Aelune · ${page[0]} ${index+1}/${firePages.length}`
   line.textContent=page[1]
   const next=document.createElement('button')
   next.className='tour-next'
   next.textContent='Next'
   next.onclick=()=>{
-   if(match.n===4||index<pages.length)match.page=index+1
-   else if(g.active===1)match.watched=true
-   else match.refill=true
+   match.page=index+1
    resume()
   }
   app.append(next)
+  // A tap on the real icon advances the conversation without playing a card.
+  // Keep Next as a keyboard-accessible alternative.
+  const inspect=document.createElement('button')
+  inspect.type='button'
+  inspect.className='story-inspect'
+  inspect.setAttribute('aria-label','Inspect '+page[0])
+  inspect.onclick=next.onclick
+  app.append(inspect)
   for(const b of app.querySelectorAll('.sunset button:not(.tutorial-skip)'))b.disabled=true
- }else if(match.n===1)label.textContent='Gart · '+(g.turn===1&&g.phase==='deploy'?'Controls':'Mechanics')
+ }else label.textContent=label.textContent.split('·')[0].trim()
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  svg.classList.add('tour-light')
  svg.setAttribute('aria-hidden','true')
  app.append(svg)
+ let level=0
  function paint(){
   if(!svg.isConnected)return
+  if(s?.independent&&!page&&level<1){svg.innerHTML='';return}
   const box=app.getBoundingClientRect()
+  if(page){
+   const button=app.querySelector('.story-inspect')
+   const card=app.querySelector(page[2])
+   if(button&&card){
+    const r=card.getBoundingClientRect()
+    Object.assign(button.style,{left:r.left-box.left+'px',top:r.top-box.top+'px',width:r.width+'px',height:r.height+'px'})
+   }
+  }
   const rect=(el,color)=>{
    const r=el.getBoundingClientRect()
    if(!r.width||!r.height)return ''
@@ -129,10 +167,11 @@ export function spotlight(app,match,g,s,page,resume){
   const holes=rings.replaceAll('fill="none"','fill="black"')
   const aim=page?(page[3]||page[2]):'.lesson-focus'
   const guideBox=bar.getBoundingClientRect()
-  const arrows=[...app.querySelectorAll(aim)].map(el=>pointer(el,box,guideBox,!!page)).join('')
+  const arrows=!page&&level<2?'':[...app.querySelectorAll(aim)].map(el=>pointer(el,box,guideBox,!!page)).join('')
   svg.innerHTML='<defs><mask id="lesson-holes" maskUnits="userSpaceOnUse"><rect width="100%" height="100%" fill="white"/>'+holes+group('.coach,.tutorial-skip','black').replaceAll('fill="none"','fill="black"')+'</mask></defs><rect width="100%" height="100%" fill="#020614" opacity="'+(page?'.72':'.44')+'" mask="url(#lesson-holes)"/>'+rings+arrows
  }
  const refresh=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}
+ if(!page)stopAssistance=assist(app,s,g,line,stage=>{level=stage;refresh()})
  observer=new ResizeObserver(refresh)
  observer.observe(app)
  app.querySelector('.hand-scroll')?.addEventListener('scroll',refresh)

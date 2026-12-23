@@ -1,14 +1,16 @@
+import {playCue,fieldCues,timeAbility} from './highlights.mjs?v=day1'
+import {askGart} from './help.mjs?v=day1'
 import {turnSteps,stripMarkup} from "./turn-strip.mjs?v=1";
-import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=fire7"
+import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=day1"
 import {starterDeck,editStep} from "./starter.mjs"
 import {progress} from "./story-progress.mjs"
 import {showDialogue} from "./dialogue.mjs?v=coach1"
-import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs?v=mana5"
+import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs?v=day1"
 function scripted(){return chapterMatch?.duel===game&&chapterMatch?.n>0&&chapterMatch.n<7}
 import {entry} from "./story-progress.mjs"
-import {confirmSkip} from "./skip.mjs?v=2"
-import {coach} from "./guide.mjs?v=fire7"
-import * as chapterStory from "./graduation.mjs?v=fire7";
+import {confirmSkip} from "./skip.mjs?v=day1"
+import {coach} from "./guide.mjs?v=day1"
+import * as chapterStory from "./graduation.mjs?v=day1";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=mana5";
 import {openRoom,applyMove} from "./rooms.mjs?v=capacity3"
@@ -1248,6 +1250,8 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
   const blockers = game.phase === "block" && isHuman() && !input.blocksConfirmed ? eligibleBlockers(game) : [];
   const selectedAttacker = blockableAttackers(game).find((unit) => unit.uid === input.lane);
   const blockable = selectedAttacker && side === actorSide ? blockers.filter((unit) => canBlockAttacker(unit, selectedAttacker)) : [];
+  const effects = !opposing && !scripted() && isHuman() && cover===null && input.card===null
+    ? fieldCues(game,side) : null;
   const tiles = formation(game, player.board, FIELD_LIMIT, opposing);
   const body = player.board.map((unit, index) => {
     const definition = card(unit.id);
@@ -1305,7 +1309,8 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
       return `<small title="${label}">${label}</small>`;
     }).join(" ");
     const attack = power(unit, game);
-    const targetName = `${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${attacking ? ", Attacking" : defending ? ", Blocking" : ""}${statuses.length ? ", " + statuses.map(s => s.label).join(", ") : ""}, ${player.name}, slot ${index + 1}`;
+    const effectLabel=effects?.get(unit.uid);
+    const targetName = `${effectLabel ? effectLabel+" available. " : ""}${accessibleCardName(definition)}, ${attack} ATK, ${unit.hp} HP${attacking ? ", Attacking" : defending ? ", Blocking" : ""}${statuses.length ? ", " + statuses.map(s => s.label).join(", ") : ""}, ${player.name}, slot ${index + 1}`;
     const controls = canTarget ? `${boardTargetAttrs(key)} aria-label="Target ${escape(targetName)}"` :
       action ? `type="button" data-action="${action}" data-value="${unit.uid}" data-key="unit-${unit.uid}" aria-pressed="${pressed}"` : `type="button" data-action="inspect-unit" data-value="${unit.uid}" data-key="unit-${unit.uid}"`;
     return `<div ${atTile(tiles[index])} data-uid="${unit.uid}" data-form="${unit.id}" ${liveCombat && lane && !blocking ? `data-strike="${lane.blocker ? unitKey(lane.blocker.uid) : workshopKey(other(side))}" data-lane="${lane.number}"` : game.phase === "attack" && attacking ? `data-strike="${workshopKey(other(side))}" data-lane="${input.attackers.indexOf(unit.uid)+1}"` : ""} data-time="${timeIcon ? unit.time : ""}" data-until="${unit.until ?? ""}" class="field-entry${unit.id==="apotheosis"?" glitch-frame":""}${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
@@ -1316,6 +1321,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
         </span>
         <span class="field-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</span>
         ${attachments ? `<span class="field-items">${attachments}</span>` : ""}
+        ${effectLabel ? `<span class="field-ready" aria-hidden="true">${effectLabel}</span>` : ""}
         ${fresh ? '<span class="new-unit-glow" aria-hidden="true"></span>' : ""}
         <span class="field-stats">
           <i class="field-stack">
@@ -1379,7 +1385,7 @@ function explainSeal(seal) {
   sealTimer=setTimeout(()=>tip.remove(),3200);
 }
 
-function hand(side, choices) {
+function hand(side, choices, step) {
   const player = game.players[side];
   const entries = deployableCards(player);
   const opening = game.phase === "mulligan";
@@ -1391,6 +1397,7 @@ function hand(side, choices) {
       const definition = card(entry.id);
       const choice = choices.find((item) => item.entry.uid === entry.uid);
       const active = isHuman() && (opening || Boolean(choice));
+      const cue = active && !opening ? playCue(game,side,choice,step) : "";
       const picked = opening ? input.mulligan.includes(entry.uid) : input.card === entry.uid;
       const price = free ? 0 : opening ? definition.cost : manaCost(player, definition);
       const needsDefeat = definition.requiresDefeat && game.lastDefeatTurn !== game.turn;
@@ -1402,10 +1409,11 @@ function hand(side, choices) {
         : needsAttunement ? `Attune ${seals.filter(s=>s.locked).map(s=>s.element).join(" / ")} first` : needsDefeat ? "Needs a Defeat this turn" : typeLabel(definition);
       return `<div style="--tilt:${fan*4}deg;--lift:${fan*fan*.56}" data-uid="${entry.uid}" class="hand-entry${free ? " gambit-card" : ""}${input.preview === entry.uid ? " is-inspected" : ""}">
         <button type="button" data-id="${escape(entry.id)}" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
-          data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
-          aria-label="${escape(accessibleCardName(definition))}, ${price} mana${explanation ? ", " + escape(explanation) : ""}${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement || needsDefeat ? `, ${type}` : ""}" aria-pressed="${picked}">
+          ${cue ? `data-play-now="${cue}"` : ""} data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
+          aria-label="${cue ? cue+" now. " : ""}${escape(accessibleCardName(definition))}, ${price} mana${explanation ? ", " + escape(explanation) : ""}${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement || needsDefeat ? `, ${type}` : ""}" aria-pressed="${picked}">
           ${cardArt(definition, entry.specialArt)}
           ${cardTrim(definition,definition.cost,escape)}
+          ${cue ? `<span class="play-now" aria-hidden="true">${cue}</span>` : ""}
           ${handSeals(seals,free,opening,price,needsAttunement)}
           ${free ? '<span class="gambit-tag">Free this turn</span>' : ""}
         </button>${detailsButton(definition, entry.specialArt)}</div>`;
@@ -1713,7 +1721,7 @@ function interruptNotice() {
   };
 }
 
-const timeAbility = a => ["recharge","wake","release","halt","reverse"].includes(a.k);
+
 function actionButtons(play) {
   const options = abilities(game);
   const ability = button("unit-ability", "Ability", {disabled: !options.some(a => !timeAbility(a))});
@@ -1837,7 +1845,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
       count ? `Sacrifice ${input.sacrifices.length}/${count} Units` :
       ready ? targetLabel(game,input.target,cardEffect(chosen.definition,chosen.selectedMode?.id)) : "Tap a highlighted target.";
     controls = button("cancel-play","Cancel") + button("cast",
-      phase==="interrupt" ? "Queue Interrupt" : input.sacrifices.length ? "Sacrifice" : "Deploy",
+      phase==="interrupt" ? "Queue Interrupt" : input.sacrifices.length ? "Sacrifice" : scripted()&&chosen.entry.id==="wg" ? "Deploy Guard" : "Deploy",
       {key:"confirm-cast",primary:true,disabled:!ready || (!input.sacrifices.length && game.players[actor(game)].mana < chosen.cost)});
   }
   if(scripted()&&isHuman())prompt=""
@@ -1856,7 +1864,7 @@ function pendingMessage(move) {
   return [card(move.entry.id).name, move.modeLabel, move.targetName].filter(Boolean).join(" · ");
 }
 
-function matchView() {
+function matchView(step) {
   if (cover !== null) {
     return `<div class="duel-layout battlefield-screen handoff-screen">
       ${actionPanel(null, new Set(), [], [])}
@@ -1878,7 +1886,7 @@ function matchView() {
     ? `Resolve · ${queueText(game.window.queue)}` : pending ? pendingMessage(pending) : effectSummary || game.log[0]?.text || "";
 
   return `<div class="duel-layout battlefield-screen sunset${hit ? " incoming-hit" : ""}" data-phase="${game.phase}" data-turn="${game.turn}" data-priority="${isHuman()?"self":"rival"}" data-chosen="${Boolean(chosen)}" data-recycle="${Boolean(chosen?.canRecycle)}" data-targeting="${boardTargets.size>0}">
-    ${chapterMatch?.duel===game && game.phase!=="over" ? '<button type="button" class="tutorial-skip" data-action="restart" aria-label="Skip tutorial">Skip</button>' : ""}
+    ${chapterMatch?.duel===game && game.phase!=="over" ? '<button type="button" class="tutorial-skip" data-action="restart" aria-label="Skip">Skip</button>' : ""}
     ${recycleButton(chosen)}
     <section class="arena battlefield-frame" id="battlefields" aria-label="Battlefield">
       ${turnProgress()}
@@ -1887,7 +1895,7 @@ function matchView() {
       ${battlefield(other(side), lanes, boardTargets, { liveCombat, opposing: true })}
     </section>
     ${actionPanel(chosen, boardTargets, lanes, choices)}
-    ${hand(side, choices)}
+    ${hand(side, choices, step)}
     ${resources(side)}
     <section class="duel-tools battlefield-frame" aria-label="Duel controls">
       ${button("battle-log", "Log", { key: "open-battle-log", accessible: "Battle Log" })}
@@ -2052,8 +2060,11 @@ let lastTurn = 0;
 const fieldSnapshot = arena => new Map([...arena.querySelectorAll(".field-entry")].map(({dataset:d}) =>
   [d.battleTarget, {time: d.time + ":" + d.until, form: d.form}]));
 function render({ focus = false, resetHand = false } = {}) {
+  document.querySelector(".confirm-element[open]")?.close()
   clearLight()
   clearDrag();
+  const step=scripted()?lessonStep(chapterMatch.n,game,input):null
+  const page=scripted()?firstDay(chapterMatch,game,step):null
   const sheet = app.querySelector("#workshop-sheet[open]");
   const sheetScroll = sheet?.scrollTop;
   const scrollers = [...app.querySelectorAll("#catalog,.deck-list")].map(el => [el.id ? "#catalog" : "."+el.classList[0], el.scrollTop]);
@@ -2078,12 +2089,10 @@ function render({ focus = false, resetHand = false } = {}) {
       opening.querySelector(".gc-banner").remove();
       opening.append(help);
     }
-  } else app.innerHTML = view === "gallery" ? galleryView() : view === "builder" ? deckLab() : game ? matchView() : setup();
+  } else app.innerHTML = view === "gallery" ? galleryView() : view === "builder" ? deckLab() : game ? matchView(scripted() ? (page ? null : step) : undefined) : setup();
   if (game && view === "duel" && cover === null && chapterMatch?.duel !== game) {
     showDialogue(app, game, viewer(), mode === "local");
   }
-  const step=scripted()?lessonStep(chapterMatch.n,game,input):null
-  const page=scripted()?firstDay(chapterMatch,game,step):null
   if(chapterMatch?.duel===game && game){
     const human=isHuman(),pick=human?selectedPlay(handActions(viewer())):null
     coach(app,chapterMatch,game,input,human,pick,pick&&playReady(pick),game.phase==="attack"&&eligibleAttackers(game).length,page?.[1]??step?.text)
@@ -2138,7 +2147,7 @@ function render({ focus = false, resetHand = false } = {}) {
       alertedMoves.add(move);
       playSound("danger");
       effectAnnouncement.textContent = board.querySelector(".arena-message").textContent + ". Interrupt now or pass.";
-      const first = rail?.querySelector(".hand-card:not(.inspect-only)");
+      const first = rail?.querySelector(".hand-card[data-play-now]");
       if (first) rail.scrollLeft += first.getBoundingClientRect().left - rail.getBoundingClientRect().left - 4;
     }
     if (game.turn > lastTurn) announceTurn(board,game.turn,nameOf(game.active),game.active === viewer());
@@ -2150,6 +2159,10 @@ function render({ focus = false, resetHand = false } = {}) {
     chapterMatch.paused=!!page
     if(!page)hint(app,step)
     spotlight(app,chapterMatch,game,step,page,()=>{render();scheduleRival()})
+  }
+  if(view==='duel'&&game&&mode==='solo'&&!scripted()&&game.phase!=='over'&&cover===null&&app.querySelector('.coach')){
+    const pick=isHuman()?selectedPlay(handActions(viewer())):null
+    askGart(app,game,input,pick,pick&&playReady(pick))
   }
   if (focus && !document.querySelector("dialog[open]")) {
     app.querySelector("#phase-title")?.focus({ preventScroll: true });
@@ -2475,9 +2488,27 @@ function pick(title,choices,action){
   dlg.append(b)
  }
  dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal()
+ return dlg
 }
 function confirmChoice(title,action){
- pick(title,[{id:1,label:"Yes"},{id:0,label:"No"}],id=>{if(id)action();else render()})
+ return pick(title,[{id:1,label:"Yes"},{id:0,label:"No"}],id=>{if(id)action();else render()})
+}
+function confirmElement(value){
+ const turn=game.turn,side=actor(game)
+ const auto=value==="auto"
+ const dlg=confirmChoice(auto?"Attune to a random element?":"Attune to "+value+"?",()=>{
+  if(game.phase!=="attune"||turn!==game.turn||actor(game)!==side||game.requests?.length)return
+  if(deadline!==null&&Date.now()>=deadline){expireDecision();return}
+  const pool=availableElements(game.players[side])
+  const element=auto?pool[Math.floor(Math.random()*pool.length)]:value
+  if(pool.includes(element))advance(()=>command("attune",element))
+ })
+ dlg.classList.add("confirm-element")
+ dlg.setAttribute("aria-label",dlg.querySelector("h3").textContent)
+ const detail=document.createElement("p")
+ detail.textContent="This uses your Attunement for this turn. You keep your Mana."
+ dlg.querySelector("h3").after(detail)
+ if(!auto)dlg.querySelector("h3").insertAdjacentHTML("afterbegin",mark(value,{iconOnly:true}))
 }
 function totalBoosts(state) {
   return state.players.reduce((sum, player) => sum + player.manaBoosts, 0);
@@ -3103,11 +3134,9 @@ document.addEventListener("click", (event) => {
     case "recycle": advance(() => command("recycle", uid), uid); break;
     case "mulligan": advance(() => command("mulligan", input.mulligan)); break;
     case "attune":{
-      if (value === "auto") {
-        const pool = availableElements(game.players[game.active]);
-        const element = pool[Math.floor(Math.random()*pool.length)];
-        if (element) advance(()=>command("attune",element));
-        break;
+      if(value==="auto"||ELEMENTS.includes(value)){
+        confirmElement(value)
+        break
       }
       const act=()=>advance(()=>command("attune",value))
       if (value === "mana" && !scripted()) confirmChoice("Do you want to advance your Mana capacity?", act)
