@@ -54,10 +54,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             if not side:
                 page.tap('[data-action=attune][data-value='+('auto' if auto else 'mana' if mana else 'Fire')+']')
                 confirm = page.get_by_role("button",name="Yes",exact=True)
-                if mana:
-                    confirm.tap()
-                else:
-                    assert not confirm.is_visible()
+                if not mana:
+                    panel = page.locator(".confirm-element")
+                    assert ("random element" if auto else "Fire") in panel.inner_text()
+                    panel.get_by_role("button",name="No",exact=True).tap()
+                    assert not page.locator(".attune-cue").is_visible()
+                    page.tap('[data-action=attune][data-value='+('auto' if auto else 'Fire')+']')
+                confirm.tap()
             cue=page.locator(".attune-cue")
             cue.wait_for()
             assert cue.get_attribute("data-owner")==("rival" if side else "self")
