@@ -6,7 +6,7 @@ globalThis.document={getElementById:()=>active,body:{append:d=>active=d},createE
 for(const ok of [false,true]){
  cancel.style={};skip.style={}
  confirmSkip(()=>exits++)
- assert.match(active.innerHTML,/You can go back to this tutorial later/)
+ assert.match(active.innerHTML,/Return through Story in the lobby to replay this scene/)
  if(ok)skip.onclick();else cancel.onclick()
  assert(!active);assert.equal(exits,Number(ok))
 }
