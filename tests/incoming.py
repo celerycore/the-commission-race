@@ -98,7 +98,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     page.tap("[data-action=gc-resume]")
     page.wait_for_selector("#app:not([inert]) [data-action=pass]:enabled")
     assert page.inner_text("#phase-title") == "Unit Response"
-    assert "Before Sister Celestine resolves" in page.inner_text(".phase-label")
+    prompt = page.locator('#app > .match-dialogue p[role="status"]')
+    assert prompt.is_visible()
+    assert "Before Sister Celestine resolves" in prompt.inner_text()
     assert page.locator(".hand-card:not(.inspect-only)").count() == 1
     state = "JSON.parse(localStorage.getItem('cr-grand-commission-v1')).duel"
     assert page.evaluate(f"{state}.players[1].board.length") == 0
