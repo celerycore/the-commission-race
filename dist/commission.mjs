@@ -1,3 +1,4 @@
+import {rewards} from "./guild-rewards.mjs";
 import { cards, commissionCards, card, copyLimit, DECK_SIZE, FIELD_LIMIT, presets } from "./cards.mjs?v=wind3a";
 import { COMMISSION_MAX, configCost, deckCounts, newGame, normalizeConfig, resumePassedInterrupt, validCommissionDeck } from "./game.mjs?v=wind3a";
 
@@ -301,8 +302,21 @@ export function finishDuel(run) {
   return true;
 }
 
-// The source of the reward is always the original encounter list, independent
-// of hand, board, tokens, discard, Delete, or remaining draw pile.
+// The route fixes the offer order across reloads and deck edits.
+export function guildOffers(run) {
+  if (run.randomizer || run.phase !== "reward") return [];
+  let seed = 1;
+  for (const ch of run.route.join("/")) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const random = () => (seed = (Math.imul(seed,1664525)+1013904223) >>> 0) / 4294967296;
+  const regular = shuffle(rewards.filter(c=>!c.unique),random);
+  const rare = shuffle(rewards.filter(c=>c.unique),random);
+  const start = run.history.length * 5;
+  const offer = regular.slice(start,start+5);
+  if (round(run)>=3 || run.honor || run.history.some(h=>h.honor)) offer.push(rare[run.history.length]);
+  return offer.filter(c=>c && !run.deck.includes(c.id)).map(c=>c.id);
+}
+export const rewardStock = run => [...guildOffers(run), ...opponentDeck(run,run.opponent)];
+
 function subtract(source, ids) {
   const remaining = source.slice();
   for (const id of ids) {
@@ -317,7 +331,7 @@ export function editedDeck(run, edits = run.edits) {
   if (!["reward", "trim"].includes(run.phase) || !Array.isArray(edits?.added) || !Array.isArray(edits.removed) ||
       edits.added.length > PICK_LIMIT || edits.removed.length > run.deck.length) return null;
   if (run.phase === "trim" && edits.added.length) return null;
-  if (run.phase === "reward" && !subtract(opponentDeck(run, run.opponent), edits.added)) return null;
+  if (run.phase === "reward" && !subtract(rewardStock(run), edits.added)) return null;
   const kept = subtract(run.deck, edits.removed);
   if (!kept) return null;
   const next = [...kept, ...edits.added];

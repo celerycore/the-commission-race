@@ -376,7 +376,7 @@ function applyFreeze(game, side, unit, source) {
 }
 
 function statusCanAffect(kind, unit) {
-  if (!unit || statusImmune(unit)) return false;
+  if (!unit || statusImmune(unit) || (unit.momentum && ["blind","stun"].includes(kind))) return false;
   const frozen = isFrozen(unit);
   switch (kind) {
     case "freeze": return true;
@@ -483,7 +483,9 @@ function damageReaction(target, amount, source, strike) {
 
 function damageBeforeWard(target, amount, source, strike) {
   if (source?.unpreventable) return amount;
-  if(target.prevent)return 0;
+  if(target.prevent || target.divine)return 0;
+  if (strike && target.id==="guardian-of-the-last-gate" && !target.blank && (strike===true || strike.blocked))
+    amount=Math.max(0,amount-2);
   if (damageReaction(target, amount, source, strike)) return 0;
   return target.petrified ? Math.max(0, amount - 1) : amount;
 }
@@ -517,6 +519,14 @@ function hitWithCard(game, target, amount, source, strike) {
 }
 
 function resolveCardHit(game, target, amount, source, strike) {
+  if (target.divine && !source.unpreventable && amount>0 && target.protectedThroughTurn==null) {
+    delete target.divine;
+    const before=target.hp;
+    restoreHP(target,Math.min(5,amount),target.maxHP??START_HP);
+    log(game,"Divine Intervention prevents "+amount+" damage and heals "+(target.hp-before)+" HP.");
+    battleEffect(game,target,card("divine-intervention"),"Damage prevented","clash",strike);
+    return 0;
+  }
   if(target.convert&&!(source.id==="starlight-javelin"&&source.unpreventable)){
     if (strike && amount > 0) battleEffect(game,target,source,"Damage converted","clash",strike);
     restoreHP(target,amount,target.maxHP??maxHp(target));return 0}
@@ -716,6 +726,7 @@ function startTurn(game, side) {
   game.active = side;
   game.turn++;
   const active=game.players[side]
+  delete active.foundation;
   for(const u of allUnits(game)){
    if(u.revert===game.turn){const {id,hp,glitch,mock}=u.original;Object.assign(u,{id,hp,glitch,mock});delete u.original;delete u.revert}
    if(u.hidden===game.turn)delete u.hidden
@@ -935,7 +946,7 @@ function targetLabel(game, key, effect) {
       if(effect?.kind==="starlightJavelin"&&card(found.unit.id).aerial)return label+" · Delete";
       return effect?.kind === "shatter" ? `${label} · ${isShatterable(found.unit) ? "Delete" : "Deal 1 damage"}` : label;
     }
-    case "p": return effect?.target === "player" ? `${name(game, uid)} · Draw ${effect.amount} cards` :
+    case "p": return effect?.target === "player" && effect.kind==="drawForPlayer" ? `${name(game, uid)} · Draw ${effect.amount} cards` :
       `${name(game, uid)} · ${Math.max(0, game.players[uid].hp)} HP`;
     case "a": return `Attune ${key.slice(1)}`;
     case "d": {
@@ -1058,12 +1069,15 @@ function deployDeleteChoices(player, cardIds) {
 export const deployableCards = player => [...(player.faceDown ?? []), ...player.hand];
 
 function playable(game, side = actor(game)) {
-  if (game.requests?.some(r=>r.earth||r.noelle||r.wind) || side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
+  if (game.requests?.some(r=>r.guild||r.earth||r.noelle||r.wind) || side === null || side !== actor(game) || (!isDeploymentPhase(game.phase) && game.phase !== "interrupt")) return [];
   const player = game.players[side];
   if (game.window?.used[side]) return [];
   return deployableCards(player).flatMap((entry) => {
     const definition = card(entry.id);
-    if(definition.breakCost && !player.capacity || entry.id==="pressure-release" && !player.loss)return []
+    if(entry.id==="last-stand" && player.hp>5) return [];
+    if(entry.id==="eye-of-the-tempest" && game.window?.lane!=="clash") return [];
+    if(entry.id==="whiteout" && !["pre-block","clash"].includes(game.window?.lane)) return [];
+    if(definition.breakCost && (!player.capacity || player.foundation) || entry.id==="pressure-release" && !player.loss)return []
     if (game.phase === "interrupt" && !definition.interrupt) return [];
     // Only Barrier opens this final response. Normal counters may follow.
     if (game.window?.lane === "after-damage" && !game.window.queue.length && entry.id !== "radiant-barrier") return [];
@@ -1093,7 +1107,7 @@ function playable(game, side = actor(game)) {
 }
 
 function recyclable(game, side = game.active) {
-  if (game.requests?.some(r=>r.noelle||r.wind) || !isDeploymentPhase(game.phase) || side !== game.active) return [];
+  if (game.requests?.some(r=>r.guild||r.noelle||r.wind) || !isDeploymentPhase(game.phase) || side !== game.active) return [];
   const { hand, mana } = game.players[side];
   return hand.filter(({ id }) => {
     const cost = card(id).recycleCost;
@@ -1123,6 +1137,7 @@ function summon(game, side, entry, target,mode) {
   if (player.board.length >= FIELD_LIMIT) return;
   const definition = card(entry.id);
   const unit = { ...entry, hp: definition.hp, items: [], boost: 0, ward: 0, fresh: true, exhausted: false };
+  if(definition.id==="guardian-of-the-last-gate") unit.mock=true;
   if(definition.fleeting)unit.fleeting=true;
   player.board.push(unit);
   battleEffect(game, unit, definition, "Deployed", "deploy");
@@ -1242,6 +1257,102 @@ function randomDamage(game, workshops, amount, source, excludedUnit) {
   log(game, `${source.name} deals ${damage} damage to ${targetName}.`, "impact");
 }
 
+// Guild effects use the regular decision queue. No priority passes between choices.
+function guildAsk(g,side,title,choices,guild) {
+  ask(g,side,title,choices,{guild});
+}
+function guildCleanse(g,s,u,source) {
+  for (const field of removableStatuses(u)) {
+    delete u[field];
+    if (field==="frozenUntil") triggerOnThaw(g,s,u);
+  }
+  if (["Stasis","Slow"].includes(u.time)) setTime(u);
+  u.cannotBlock=false;
+  battleEffect(g,u,source,"Cleansed","cleanse");
+}
+function manuscript(g,s,count) {
+  const p=g.players[s];
+  if (!count || !p.deck.length) {
+    p.deck=shuffled(p.deck,g.random);
+    return;
+  }
+  guildAsk(g,s,"Forbidden Manuscript · Choose a card ("+count+" left)",
+    p.deck.map(e=>({id:String(e.uid),label:card(e.id).name})),{kind:"search",count});
+}
+function recruitment(g,s) {
+  const p=g.players[s], shown=p.deck.slice(0,5), choices=[];
+  log(g,"Emergency Recruitment reveals "+shown.map(e=>card(e.id).name).join(", ")+".");
+  for (const e of shown) {
+    const d=card(e.id);
+    if (d.type!=="Unit" || d.cost>3 || d.deploySacrifice || (d.breakCost && (!p.capacity || p.foundation))) continue;
+    for (const mode of d.modes ?? [{}]) {
+      if (mode.id==="wakeDoll") continue;
+      for (const target of cardTargets(g,s,d,mode.id)) {
+        choices.push({id:String(choices.length),uid:e.uid,mode:mode.id,target,
+          label:[d.name,mode.label,target && targetLabel(g,target,cardEffect(d,mode.id))].filter(Boolean).join(" · ")});
+      }
+    }
+  }
+  choices.push({id:"skip",label:"Shuffle without deploying"});
+  guildAsk(g,s,"Emergency Recruitment · Deploy for free",choices,{kind:"recruit"});
+}
+function equalPassage(g,s,kept=[]) {
+  for (const side of [s,1-s]) {
+    const board=g.players[side].board;
+    if (!board.length || board.some(u=>kept.includes(u.uid))) continue;
+    if (board.length===1) { kept.push(board[0].uid); continue; }
+    guildAsk(g,side,"Equal Passage · Choose a Unit to keep",
+      board.map(u=>({id:String(u.uid),label:targetLabel(g,unitKey(u.uid),{})})),{kind:"keep",s,kept});
+    return;
+  }
+  for (const u of allUnits(g)) if (!kept.includes(u.uid) && !immuneTo(u,card("equal-passage"))) u.hp=0;
+}
+function chainHit(g,s,u,n) {
+  const source=card("chain-overload");
+  hitWithCard(g,u,n,source);
+  if (u.hp>0) return;
+  cleanDefeated(g);
+  const keys=n===3 ? cardTargets(g,s,source) : [workshopKey(1-s),workshopKey(s)];
+  if (keys.length) guildAsk(g,s,"Chain Overload · Deal "+(n-1)+" damage",
+    keys.map(id=>({id,label:targetLabel(g,id,{target:"anyUnit"})})),{kind:"chain",n:n-1});
+}
+function guildDecision(g,r,id) {
+  const s=r.side,p=g.players[s],choice=r.choices.find(c=>c.id===id),data=r.guild;
+  switch(data.kind) {
+    case "search":
+      putDeckCardInHand(g,p,p.deck.splice(p.deck.findIndex(e=>e.uid===+id),1)[0]);
+      manuscript(g,s,data.count-1);
+      break;
+    case "recruit": {
+      const entry=id==="skip" ? null : p.deck.splice(p.deck.findIndex(e=>e.uid===choice.uid),1)[0];
+      p.deck=shuffled(p.deck,g.random);
+      if (entry) {
+        const d=card(entry.id);
+        log(g,p.name+" deploys "+d.name+" for free.");
+        if (d.element==="Wind") p.windTurn=g.turn;
+        if (d.breakCost) timeEffect(g,s,"loss",workshopKey(s),d);
+        if (entry.id==="cyclone-roc") effect(g,s,{kind:"bounce",target:"allyUnit"},choice.target,d);
+        triggerFragile(g,choice.target,d,s);
+        summon(g,s,entry,choice.target,choice.mode);
+      }
+      break;
+    }
+    case "keep": equalPassage(g,data.s,[...data.kept,+id]); break;
+    case "chain":
+      if (data.n===2) {
+        if (!triggerFragile(g,id,card("chain-overload"),s)) chainHit(g,s,findUnit(g,+id.slice(1)).unit,2);
+      }
+      else hitWithCard(g,g.players[+id.slice(1)],1,card("chain-overload"));
+      break;
+  }
+  cleanDefeated(g);
+  if (!checkWin(g) && !g.requests.some(x=>x.guild||x.earth) && g.window?.earthPaused) {
+    delete g.window.earthPaused;
+    closeWindow(g);
+  }
+  return true;
+}
+
 function effect(game, side, instruction, key = "", source, returns = []) {
   const player = game.players[side];
   const enemy = game.players[other(side)];
@@ -1252,6 +1363,96 @@ function effect(game, side, instruction, key = "", source, returns = []) {
   const subject = key[0] === "p" ? game.players[id] : unit;
   const { kind, amount } = instruction;
   switch (kind) {
+    case "recruit": recruitment(game,side); break;
+    case "authority":
+      guildCleanse(game,side,unit,source);
+      unit.boost++;
+      reinforce(unit,1);
+      syncSiren(game);
+      draw(game,side,1);
+      break;
+    case "foundation":
+    case "guildRecover":
+      for(let i=0;i<2 && player.loss;i++) windRecover(game,player,source);
+      if (kind==="foundation") player.foundation=true;
+      break;
+    case "lastStand":
+      player.protectedThroughTurn=Math.max(player.protectedThroughTurn??0,game.turn);
+      break;
+    case "scorch":
+      for(const u of allUnits(game)) if(!immuneTo(u,source)) hitWithCard(game,u,3,source);
+      for(const p of game.players) hitWithCard(game,p,2,source);
+      break;
+    case "overwhelm":
+      unit.boost+=2;
+      if(power(unit,game)>=6) unit.boost+=2;
+      unit.pierceThisTurn=true;
+      break;
+    case "reversal":
+      moveUnitsOffField(game,game.players.flatMap((p,s)=>p.board.filter(u=>!immuneTo(u,source))
+        .map(unit=>({side:s,unit,destination:p.hand,label:"Returned to hand"}))),source);
+      draw(game,side,1);
+      draw(game,1-side,1);
+      break;
+    case "tomorrow":
+      setTime(unit,"Stasis",throughNext(game,unit));
+      draw(game,side,1);
+      break;
+    case "whiteout":
+      for(const {attacker} of combatLanes(game)) if(!immuneTo(attacker,source)) applyFreeze(game,side,attacker,source);
+      player.boostBlocked=true;
+      break;
+    case "shatteringPoint":
+      for(const u of enemy.board) if(!immuneTo(u,source)) {
+        if(isFrozen(u)) u.hp=0;
+        else hitWithCard(game,u,2,source);
+      }
+      break;
+    case "chainOverload": chainHit(game,side,unit,3); break;
+    case "momentum":
+      delete unit.blinded;
+      delete unit.stunnedUntil;
+      unit.momentum=true;
+      break;
+    case "tempestEye":
+      game.blocks=[];
+      for(const {attacker} of combatLanes(game)) if(!immuneTo(attacker,source)) attacker.boost--;
+      break;
+    case "favorable":
+      setTime(unit,"Haste",game.turn);
+      unit.pierceThisTurn=true;
+      if(unit.fleeting) draw(game,side,1);
+      break;
+    case "divine": subject.divine=true; break;
+    case "radiantRestore":
+      for(const u of player.board) if(!immuneTo(u,source)) {
+        guildCleanse(game,side,u,source);
+        restoreHP(u,2,maxHp(u));
+      }
+      syncSiren(game);
+      restoreHP(player,3,player.maxHP??START_HP);
+      break;
+    case "equalPassage": equalPassage(game,side); break;
+    case "bargain":
+      hitWithCard(game,player,3,source);
+      draw(game,side,3);
+      break;
+    case "miracle": restoreHP(player,Math.max(0,10-player.hp),player.maxHP??START_HP); break;
+    case "manuscript": manuscript(game,side,2); break;
+    case "finalCommission":
+      for(const u of player.board) {
+        u.boost+=2;
+        setTime(u,"Haste",game.turn);
+        u.pierceThisTurn=true;
+      }
+      break;
+    case "decree": {
+      const defeated=enemy.board.filter(u=>u.hp<=3);
+      for(const u of defeated) u.hp=0;
+      cleanDefeated(game);
+      draw(game,side,Math.min(3,defeated.length));
+      break;
+    }
     case "usableMana":
       gainUsableMana(game, side, amount, source);
       break;
@@ -1648,7 +1849,8 @@ function resolveCard(game, side, entry, definition, target, returns = [], mode) 
       const u=findUnit(game,+target.slice(1))?.unit
       if(u){u.items.push({...entry,owner:side});syncAttachments(u);checkOvercharge(game);return}
     }
-    game.players[side].discard.push(entry);
+    if(!definition.deleteAfter) game.players[side].discard.push(entry);
+    else log(game,definition.name+" is Deleted after resolution.");
     if(!timeEffect(game,side,instruction.kind,target,definition))effect(game, side, instruction, target, definition, returns);
   }
 }
@@ -1680,7 +1882,7 @@ function closeWindow(game) {
         log(game, fieldFull ? `${definition.name} has no space to deploy.` : `${definition.name} loses its target.`);
       }
     }
-    if(game.requests?.some(r=>r.earth)){
+    if(game.requests?.some(r=>r.earth||r.guild)){
       window.queue.splice(window.queue.indexOf(move))
       window.earthPaused=true
       return
@@ -1916,6 +2118,7 @@ function endTurn(game) {
      delete u.persistentThisTurn;delete u.prevent;delete u.convert;delete u.restless
     }
     player.ward = 0;
+    delete player.divine;
     if (player.protectedThroughTurn === game.turn) delete player.protectedThroughTurn;
     for (const unit of player.board) {
       if (card(unit.id).regenerate && unit.hp < maxHp(unit)) {
@@ -1924,6 +2127,7 @@ function endTurn(game) {
       }
       unit.ward = 0;
       unit.boost = 0;
+      delete unit.momentum;
       delete unit.pierceThisTurn;
       if (unit.confusedUntil != null && game.turn >= unit.confusedUntil) delete unit.confusedUntil;
       if (unit.stunnedUntil != null && game.turn >= unit.stunnedUntil) delete unit.stunnedUntil;
@@ -1994,7 +2198,11 @@ function lockBlocks(game, blocks) {
   const eligible = eligibleBlockers(game);
   const attackers = blockableAttackers(game);
   if (new Set(blocks.map(({ attack }) => attack)).size !== blocks.length ||
-      new Set(blocks.map(({ block }) => block)).size !== blocks.length ||
+      blocks.some(({block}) => {
+        const u=eligible.find(x=>x.uid===block);
+        const limit=u?.id==="guardian-of-the-last-gate" && !u.blank && game.players[1-game.active].hp<=5 ? 2 : 1;
+        return blocks.filter(b=>b.block===block).length>limit;
+      }) ||
       blocks.some((pair) => !attackers.some((unit) => unit.uid === pair.attack) ||
         !eligible.some((unit) => unit.uid === pair.block && canBlockAttacker(unit, attackers.find((a) => a.uid === pair.attack))))) return false;
   blocks=[...blocks]
@@ -2036,21 +2244,25 @@ const speed=u=>Number(hasQuickstrike(u))-Number(u.time==="Slow");const hasQuicks
 function combatPreview(game, blocks = game.blocks) {
   const defender = game.players[other(game.active)];
   let workshopWard = defender.ward;
+  let divine = defender.divine;
   let emergency=facilityReady(defender,"barrier");
   return combatLanes(game, blocks).map((lane) => {
     const { attacker, blocker } = lane;
     const strike = game.phase === "block" && blocker && card(blocker.id).blockBlind && statusCanAffect("blind", attacker)
       ? 0 : power(attacker, game);
     const ward = blocker && game.phase === "block" ? wardWhenBlocking(blocker) : blocker?.ward ?? workshopWard;
-    let damageToDefender = !blocker && defender.protectedThroughTurn != null
-      ? 0 : damageAfterWard(damageBeforeWard(blocker ?? defender, strike, card(attacker.id), true), ward);
+    const intercepted = !blocker && divine && strike>0 && defender.protectedThroughTurn==null;
+    if (intercepted) divine=false;
+    const recipient=blocker ?? (defender.divine ? {...defender,divine:false} : defender);
+    let damageToDefender = intercepted || (!blocker && defender.protectedThroughTurn != null)
+      ? 0 : damageAfterWard(damageBeforeWard(recipient, strike, card(attacker.id), true), ward);
     let damageToAttacker = blocker
-      ? damageAfterWard(damageBeforeWard(attacker, power(blocker, game)+(game.phase==="block"&&!blocker.blinded?blockAttackBonus(blocker):0), card(blocker.id), true), attacker.ward) : 0;
+      ? damageAfterWard(damageBeforeWard(attacker, power(blocker, game)+(game.phase==="block"&&!blocker.blinded?blockAttackBonus(blocker):0), card(blocker.id), {counter:true}), attacker.ward) : 0;
     if (blocker && speed(attacker)!==speed(blocker)) {
       if (speed(attacker)>speed(blocker) && damageToDefender >= blocker.hp) damageToAttacker = 0;
       if (speed(blocker)>speed(attacker) && damageToAttacker >= attacker.hp) damageToDefender = 0;
     }
-    if(!blocker&&defender.protectedThroughTurn==null){workshopWard=Math.max(0,workshopWard-(strike-damageToDefender));if(emergency&&damageToDefender>0){emergency=false;damageToDefender=Math.max(0,damageToDefender-2);}}
+    if(!intercepted&&!blocker&&defender.protectedThroughTurn==null){workshopWard=Math.max(0,workshopWard-(strike-damageToDefender));if(emergency&&damageToDefender>0){emergency=false;damageToDefender=Math.max(0,damageToDefender-2);}}
     return { ...lane, damageToDefender, damageToAttacker };
   });
 }
@@ -2181,7 +2393,7 @@ function combat(game) {
       .map(u=>({id:String(u.uid),label:targetLabel(game,unitKey(u.uid),{target:"enemyUnit"})}));
     if(choices.length)ask(game,defender,"Noelle Sanctis · Deal 1 damage to a rival Unit",choices,{noelle:true});
   }
-  if(game.requests?.some(r=>r.noelle||r.wind)){game.phase="post-deploy";return}
+  if(game.requests?.some(r=>r.guild||r.noelle||r.wind)){game.phase="post-deploy";return}
   resumeAfterThaw(game, "after-damage");
 }
 
@@ -2317,6 +2529,7 @@ export function decide(g,id){
  }
  if(!r.choices.some(c=>c.id===id))return false
  g.requests.shift()
+ if(r.guild) return guildDecision(g,r,id);
  const p=g.players[r.side],u=findUnit(g,+id)?.unit
  if(r.wind){
   if(r.wind==="warrior"){
@@ -2631,6 +2844,7 @@ function timeEffect(g,s,k,key,source,origin){
  case "demolition":self.upkeep=turn+2; // fall through to shared Capacity Break
  case "loss":case "sands":case "cryo":case "wildfire":case "karst":{
   if(!(t?.capacity>0))break
+  if(t.foundation){log(g,"Reinforced Foundation prevents the Mana Capacity break.");break}
   t.loss=(t.loss||0)+1
   t.capacity--
   g.glassBreaks=(g.glassBreaks||0)+1

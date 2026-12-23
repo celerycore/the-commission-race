@@ -1,3 +1,4 @@
+import {rewards} from "./guild-rewards.mjs";
 import {install} from "./community.mjs?v=tempest3";
 // Variants share a character ID, never a catalog ID or copy limit.
 const characterNames = Object.freeze({
@@ -731,7 +732,7 @@ cards.push(
   unit("ps", "Practice Shield", ELEMENTLESS, 3, 2, 3, "Construct", "", {
     art: "./art/workshop-training.svg#ps", flavor: "Miko insisted that the second prototype be capable of surviving the first." })
 );
-const registry=new Map([...cards,...commissionCards,...tokens].map(c=>[c.id,c]));
+const registry=new Map([...cards,...commissionCards,...rewards,...tokens].map(c=>[c.id,c]));
 registry.set("vending",{id:"vending",name:"Vending Machine",type:"Unit",subtype:"Construct",identities:["Construct"],element:ELEMENTLESS,cost:0,hp:3,attack:0,cannotAttack:true,rule:"🪵 Transformed. Cannot attack or block."})
 // Pool illustrations are keyed by stable IDs. Keep explicit artwork and variants intact.
 for (const definition of registry.values()) {
@@ -748,5 +749,5 @@ for (const definition of registry.values()) {
   definition.rule = [...definition.requirements, definition.rule].filter(Boolean).join("\n");
 }
 const card = (id) => registry.get(id);
-const copyLimit = (id) => card(id)?.unique ? 1 : MAX_COPIES;
+const copyLimit = (id) => (card(id)?.unique || card(id)?.guildReward) ? 1 : MAX_COPIES;
 export { tokens, ELEMENTS, ELEMENTLESS, CARD_TYPES, DECK_SIZE, MAX_COPIES, START_HP, MAX_MANA, MANA_BOOST, MAX_MANA_BOOSTS, FIELD_LIMIT, cards, commissionCards, card, copyLimit, presets };

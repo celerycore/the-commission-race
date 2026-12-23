@@ -1,3 +1,4 @@
+import {rewards} from "./guild-rewards.mjs";
 import {additions} from "./community.mjs?v=tempest3";
 import { card } from "./cards.mjs?v=tempest3";
 
@@ -169,6 +170,7 @@ const slots = [
   [226, "wg", "2026-12-20"],
   [227, "pr", "2026-12-20"],
   [228, "ps", "2026-12-20"],
+  ...rewards.map((c,i)=>[247+i,c.id,"2026-12-23"]),
 ];
 
 const catalogNumber = (number) => String(number).padStart(3, "0");

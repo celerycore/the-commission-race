@@ -487,7 +487,8 @@ const formatCardRule = (definition, interactive = false) => definition.rule.spli
 
 function cardExplanation(definition) {
   const notes = [];
-  if (definition.commissionOnly) notes.push("Available only in The Grand Commission. Defeat a deck that carries this card to recruit it.");
+  if (definition.guildReward) notes.push("🏅 Grand Commission reward only · One copy per deck." + (definition.unique ? " Unlock with an Honor or three victories." : ""));
+  else if (definition.commissionOnly) notes.push("Available only in The Grand Commission. Defeat a deck that carries this card to recruit it.");
   if (definition.exhaustMana || definition.deleteFromHand || definition.effect?.kind === "usableMana") {
     notes.push("Spend Usable Mana first. It expires at the end of this Deployment or Interrupt window. It never raises your Workshop capacity or uses your regular Interrupt.");
   }
@@ -733,7 +734,7 @@ function galleryCards(entries) {
   if (!entries.length) return '<p class="muted gallery-empty">No matching cards.</p>';
   const grid = gallery.layout === "grid";
   return `<ul class="card-gallery-results ${grid ? "catalog" : "card-gallery-list"}">${entries.map(({ definition, number, date }) => {
-    const numberTag = `<span class="catalog-number">#${catalogNumber(number)}${definition.commissionOnly ? " · GC" : ""}</span>`;
+    const numberTag = `<span class="catalog-number">#${catalogNumber(number)}${definition.guildReward ? " 🏅 GC" : definition.commissionOnly ? " · GC" : ""}</span>`;
     const created = `<time datetime="${date}">${catalogDate.format(new Date(date))}</time>`;
     return `<li><button type="button" class="${grid ? "catalog-card gallery-card" : "gallery-row"}" data-action="card-details"
       data-value="${escape(definition.id)}" aria-label="Details for ${escape(accessibleCardName(definition))}, card ${catalogNumber(number)}">
@@ -2798,7 +2799,11 @@ function setBlock(uid) {
   if (game.phase !== "block" || input.blocksConfirmed || !blockableAttackers(game).some((unit) => unit.uid === attack) ||
       !eligibleBlockers(game).some((unit) => unit.uid === uid && canBlockAttacker(unit, blockableAttackers(game).find((a) => a.uid === attack)))) return;
   const current = input.blocks.find((pair) => pair.attack === attack);
-  input.blocks = input.blocks.filter((pair) => pair.attack !== attack && pair.block !== uid);
+  const guard = game.players[1-game.active];
+  const double = guard.hp <= 5 && guard.board.some(u=>u.uid===uid && u.id==="guardian-of-the-last-gate" && !u.blank);
+  input.blocks = input.blocks.filter(pair => pair.attack !== attack);
+  if (current?.block !== uid && input.blocks.filter(pair=>pair.block===uid).length >= (double ? 2 : 1))
+    input.blocks.splice(input.blocks.findIndex(pair=>pair.block===uid),1);
   if (current?.block !== uid) {
     input.blocks.push({ attack, block: uid });
   }
