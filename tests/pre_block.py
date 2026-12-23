@@ -51,8 +51,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
 
         resume()
         assert page.inner_text("#phase-title") == "Pre-Block Interrupt"
-        assert "Before blockers are declared" in page.inner_text(".phase-label")
-        assert page.locator(".phase-label p").evaluate("p => p.scrollHeight <= p.clientHeight + 1")
+        prompt = page.locator('#app > .match-dialogue p[role="status"]')
+        assert prompt.is_visible()
+        assert "Before blockers are declared" in prompt.inner_text()
+        assert prompt.evaluate("p => p.scrollHeight <= p.clientHeight + 1")
         assert "L1 ⚔️" in page.inner_text(".field-card.is-attacking .combat-link")
         assert not page.locator("[data-action=lane], [data-action=confirm-blocks]").count()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
