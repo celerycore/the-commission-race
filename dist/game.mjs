@@ -810,6 +810,7 @@ function beginDeployment(game) {
 
 function recoverCapacity(game, player, source = "") {
   game.manaRecoveries = (game.manaRecoveries || 0) + 1;
+  player.recoveredCapacityCount=(player.recoveredCapacityCount||0)+1;
   player.loss--;
   player.capacity++;
   if (!player.boostBlocked) player.mana++;
@@ -2457,6 +2458,7 @@ function finishPassage(g,s,u){
 
 function windRecover(g,p,source){
  if(!p.loss)return false
+ p.recoveredCapacityCount=(p.recoveredCapacityCount||0)+1
  p.loss--
  p.capacity++
  g.manaRecoveries=(g.manaRecoveries||0)+1

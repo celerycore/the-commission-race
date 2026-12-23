@@ -1061,3 +1061,19 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 @media (prefers-reduced-motion:reduce) {
   #battlefields .new-unit-glow,#battlefields .new-unit-glow::before,#battlefields .new-unit-glow::after {animation:none}
 }
+
+/* Keep the HP bar, targeting surface and central clock clear. */
+#battlefields .capacity-badge {
+ position:absolute;bottom:22%;left:6%;width:80%;height:18%;display:flex;align-items:center;justify-content:center;
+ gap:.27em;white-space:nowrap;pointer-events:none;box-sizing:border-box;
+ font:700 clamp(10px,2.8vw,calc(2.85 * var(--u)))/1 system-ui,sans-serif;
+ background:#111829f5;border:1px solid #dbb471;border-radius:1em;color:#a5f3d9;
+ box-shadow:0 1px 4px #140c19;
+}
+#battlefields .rival-side .capacity-badge {left:auto;right:6%}
+#battlefields .capacity-badge.fractured {background:#321720f7;border-color:#ff927e;color:#ffad97}
+#battlefields .capacity-badge svg {width:1.17em;height:1.17em;flex:none}
+#battlefields .capacity-badge b {color:white;font-size:1.2em;font-variant-numeric:tabular-nums}
+#battlefields .recovery-stock {display:flex;align-items:center;gap:.23em;color:#83f5ec;border-left:1px solid #ffe6b457;margin-left:.18em;padding-left:.4em}
+#battlefields .workshop-protection {bottom:41%;max-width:78%;font-size:clamp(9px,calc(2.5 * var(--u)),12px)}
+#battlefields .workshop-counts {max-height:88dvh;overflow:auto;box-sizing:border-box}

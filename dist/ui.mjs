@@ -10,8 +10,8 @@ import {coach} from "./guide.mjs?v=seals1"
 import * as chapterStory from "./graduation.mjs?v=wind3a";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=cr021";
-import {openRoom,applyMove} from "./rooms.mjs?v=wind3a"
-import {abilities,decide} from "./game.mjs?v=wind3a"
+import {openRoom,applyMove} from "./rooms.mjs?v=capacity3"
+import {abilities,decide} from "./game.mjs?v=capacity3"
 let room,seat=0
 // Online snapshots skip combat animations. Coalesce simultaneous lane sounds.
 function playCombatChanges(before = {}, after = {}, online) {
@@ -29,10 +29,10 @@ import { buildCommission } from "./builder.mjs?v=wind3a";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { randomRun, stages, beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=wind3a";
-import { commissionScreens } from "./commission-ui.mjs?v=wind3a";
+import { commissionScreens } from "./commission-ui.mjs?v=capacity3";
 import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=wind3a";
-import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=wind3a";
-import { rivalStep } from "./rival.mjs?v=wind3a";
+import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=capacity3";
+import { rivalStep } from "./rival.mjs?v=capacity3";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=wind3a";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=cr021";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
@@ -1143,19 +1143,35 @@ function boardTargetAttrs(key) {
   return `type="button" data-action="target" data-value="${key}" data-key="target-${key}" aria-pressed="${input.target === key || input.sourceUnit === key || (input.target?.startsWith("x") && input.target.endsWith("/"+key.slice(1))) || input.sacrifices.includes(key) || input.returns.includes(key)}"`;
 }
 
+function capacityBadge(player) {
+  const n = player.loss || 0;
+  const crystal = n
+    ? '<path fill="#ff927e" d="M2 7 7 1h4L7 10l4-1-4 10zM14 2l5 6-9 12 5-14-4 1z"/>'
+    : '<path fill="#74edcd" d="M2 7 7 1h7l5 6-9 13z"/><path fill="#ecfffb" d="M4 7 8 2h3L8 7z"/>';
+  return `<span class="capacity-badge ${n?"fractured":"intact"}" role="img" aria-label="${n} broken Mana Capacity, ${n} Recovery Points">
+    <svg viewBox="0 0 21 21" aria-hidden="true">${crystal}</svg>
+    ${n?`<b>${n}</b> Broken`:"Intact"}
+    <span class="recovery-stock"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.3" d="M4 9a6.5 6.5 0 1 1 1 5M1 5l3 5 5-3"/></svg><b>${n}</b> RP</span>
+  </span>`;
+}
+
 function workshop(side, boardTargets, pendingTarget) {
   const player = game.players[side];
   const key = workshopKey(side);
   const health = Math.ceil(4 * player.hp / player.maxHP);
   const canTarget = boardTargets.has(key);
   return `<header data-health="${Math.max(0,health)}" style="--life:${Math.max(0,player.hp/player.maxHP*100)}%" class="workshop ${pendingTarget === key ? "interrupt-target" : ""} ${side === game.active && game.turn ? "turn-player" : ""}${canTarget ? " can-target" : ""}" data-battle-target="${key}">
+    ${capacityBadge(player)}
     <div class="workshop-title"><h3>${escape(player.name)}</h3>
       <span class="workshop-hp" title="Maximum HP ${player.maxHP}; ${escape(player.config.modules.map(id=>FACILITIES[id].name+(facilityReady(player,id)?" (ready)":" (used)")).join(", ")||"No facilities")}" aria-label="${Math.max(0, player.hp)} of ${player.maxHP} HP">${Math.max(0, player.hp)}<small>/${player.maxHP}</small></span><i class="health-fill"></i></div>
-    ${!canTarget ? `<button type="button" class="house-info" popovertarget="house-${side}" aria-label="Inspect ${escape(player.name)}"></button>
+    ${!canTarget ? `<button type="button" class="house-info" popovertarget="house-${side}" aria-label="Inspect ${escape(player.name)} · ${player.loss||0} broken Mana Capacity · ${player.loss||0} Recovery Points"></button>
     <div popover id="house-${side}" class="workshop-counts">
       <strong>${escape(player.name)} · Turn ${game.turn}</strong>
       <span>Hand ${player.hand.length} · Deck ${player.deck.length} · Face down ${player.faceDown?.length||0}</span>
       <span>Mana ${player.mana}/${player.capacity}${player.usableMana ? ' · '+player.usableMana+' temporary' : ''}</span>
+      <span>Broken Mana Capacity <b>${player.loss||0}</b> · Recovery Points (RP) <b>${player.loss||0}</b></span>
+      <span>Each broken Capacity gives 1 RP. Recovering it spends 1 RP.</span>
+      <span>Recoveries this duel · This Workshop <b>${player.recoveredCapacityCount||0}</b> · Both Workshops <b>${game.manaRecoveries||0}</b></span>
       <span>${player.affinities.join(' · ') || 'No attuned elements'}</span>
       <span>${player.config.modules.map(id=>escape(FACILITIES[id].name)+(facilityReady(player,id)?" (ready)":" (used)")).join(", ")||"No facilities"}</span>
       <button type="button" data-browse="discard" data-side="${side}">Discard ${player.discard.length}</button>
