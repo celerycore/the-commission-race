@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=wind3a";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=tempest3";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -1924,6 +1924,7 @@ function endTurn(game) {
       }
       unit.ward = 0;
       unit.boost = 0;
+      delete unit.pierceThisTurn;
       if (unit.confusedUntil != null && game.turn >= unit.confusedUntil) delete unit.confusedUntil;
       if (unit.stunnedUntil != null && game.turn >= unit.stunnedUntil) delete unit.stunnedUntil;
       if (!boundWet(unit)&&unit.soaked && unit.foughtThisTurn && --unit.soaked === 0) delete unit.soaked;
@@ -2139,7 +2140,7 @@ function combat(game) {
     if (!early && earlyCasualties.has(dealer)) continue;
     const before=target.hp
     const damage = hitWithCard(game, target, amount, source, strike);
-    if((source.pierce || infiltrating(game,dealer) || dealer.items?.some(item => card(item.id)?.grantsPierce)) && !strike.counter&&target!==enemy&&before>0&&target.hp<=0&&damage>before)
+    if((source.pierce || dealer.pierceThisTurn || infiltrating(game,dealer) || dealer.items?.some(item => card(item.id)?.grantsPierce)) && !strike.counter&&target!==enemy&&before>0&&target.hp<=0&&damage>before)
       hitWithCard(game,enemy,damage-before,source,strike)
     if(damage>0&&target!==enemy)lightningHit(game,dealer,target)
     if (early && target.hp <= 0) earlyCasualties.add(target);
@@ -2559,6 +2560,13 @@ function timeEffect(g,s,k,key,source,origin){
  case "sprinter":setTime(self,"Haste");break
  case "swamp":self.exhausted=true;setTime(self,"Slow");break
  case "trade":if(u){u.boost+=2;u.hp--;u.penalty=(u.penalty||0)+1}break
+ case "tempestPierce":
+  if(u){
+   u.boost+=1
+   u.pierceThisTurn=true
+   battleEffect(g,u,source,"+1 ATK · Pierce")
+  }
+  break
  case "plus2":if(u)u.boost+=2;break
  case "noBlock":if(u&&!u.mock)u.cannotBlock=true;break
  case "dropChoice":pickDrop(g,n,n);break

@@ -11,7 +11,7 @@ import * as chapterStory from "./graduation.mjs?v=wind3a";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=cr021";
 import {openRoom,applyMove} from "./rooms.mjs?v=capacity3"
-import {abilities,decide} from "./game.mjs?v=capacity3"
+import {abilities,decide} from "./game.mjs?v=tempest3"
 let room,seat=0
 // Online snapshots skip combat animations. Coalesce simultaneous lane sounds.
 function playCombatChanges(before = {}, after = {}, online) {
@@ -30,10 +30,10 @@ import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v
 import { randomRun, stages, beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=wind3a";
 import { commissionScreens } from "./commission-ui.mjs?v=capacity3";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=wind3a";
-import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=capacity3";
-import { rivalStep } from "./rival.mjs?v=capacity3";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=wind3a";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=tempest3";
+import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=tempest3";
+import { rivalStep } from "./rival.mjs?v=tempest3";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=tempest3";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=cr021";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=combat1";
@@ -1300,6 +1300,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     if (unit.blinded) addStatus("🙈", "Blinded");
     if (unit.cannotBlock && !unit.mock) addStatus("🚫", "Can’t block");
     if (unit.exhausted && !attacking) addStatus("⌛", "Exhausted");
+    if (unit.pierceThisTurn && !definition.pierce) addStatus("➤","Pierce until end of turn");
     if (unit.persistentThisTurn && !definition.persistent) addStatus("⚓","Persistent");
     if (unit.ward) addStatus("🛡️", `Ward ${unit.ward}`);
     if (definition.allAffinitySlimeAttack) addStatus("🌈", `${player.affinities.length}/${ELEMENTS.length} affinities`);

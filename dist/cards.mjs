@@ -1,4 +1,4 @@
-import {install} from "./community.mjs?v=wind3a";
+import {install} from "./community.mjs?v=tempest3";
 // Variants share a character ID, never a catalog ID or copy limit.
 const characterNames = Object.freeze({
   mizuki: "Mizuki", fenna: "Fenna", aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",

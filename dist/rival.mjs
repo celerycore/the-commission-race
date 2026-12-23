@@ -1,6 +1,6 @@
-import {decide,abilities} from "./game.mjs?v=capacity3";
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=wind3a";
-import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=capacity3";
+import {decide,abilities} from "./game.mjs?v=tempest3";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=tempest3";
+import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=tempest3";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -115,6 +115,7 @@ function rateEffect(game, side, option, key, returns = []) {
       return enemy.board.includes(target)&&target.time!=="Stasis"?1+Number(target.time==="Haste")*2+involved:0;
     case "restart":return 3;
     case "haste":return mine.board.includes(target)&&!target.exhausted&&target.time!=="Haste"?2:0;
+    case "tempestPierce":
     case "plus2":return mine.board.includes(target)&&(!target.exhausted||involved)?2:0;
     case "noBlock":return enemy.board.includes(target)&&!target.exhausted&&game.active===side?1.5:0;
     case "execute": {

@@ -59,3 +59,29 @@ test("Roc returns ally as cost and leaves at end",()=>{
  cast(g,"cyclone-roc",unitKey(u.uid));assert.equal(p.hand[0].id,"vela")
  g.phase="post-deploy";finishTurn(g);assert.equal(p.board.length,0)
 })
+test("Tempest Hourglass grants temporary Pierce to either side and leaves the Unit in play",()=>{
+ const g=setup(),d=card("tempest-hourglass")
+ assert.deepEqual(d.modes.map(m=>m.id),["haste","tempestPierce","windRestore"])
+ const ally=put(g,0,"vanguard-barrier-elf"),rival=put(g,1,"riki")
+ for(const u of [ally,rival]){
+  cast(g,d.id,unitKey(u.uid),"tempestPierce")
+  assert.equal(power(u,g),5)
+  assert.ok(u.pierceThisTurn)
+ }
+ g.phase="post-deploy";finishTurn(g)
+ for(const [i,u] of [ally,rival].entries()){
+  assert.ok(g.players[i].board.includes(u))
+  assert.equal(power(u,g),4)
+  assert.ok(!u.pierceThisTurn)
+ }
+ assert.ok(card(ally.id).pierce)
+ assert.ok(!card(rival.id).pierce)
+})
+test("Tempest Hourglass delivers excess attack damage once through a blocker",()=>{
+ const g=setup(),q=g.players[1],hp=q.hp
+ const a=put(g,0,"riki"),b=put(g,1,"gloamroot-pathfinder")
+ cast(g,"tempest-hourglass",unitKey(a.uid),"tempestPierce")
+ g.phase="attack";assert.ok(lockAttacks(g,[a.uid]));passEmptyInterrupts(g)
+ assert.ok(lockBlocks(g,[{attack:a.uid,block:b.uid}]));passEmptyInterrupts(g)
+ assert.equal(q.hp,hp-3)
+})
