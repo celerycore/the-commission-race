@@ -161,7 +161,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
     assert page.locator(".hand-card[data-play-now]").count() == 0
     tiles = page.locator(".affinity-rail button")
     assert tiles.count() == 8
-    assert tiles.evaluate("els=>els[0].offsetWidth>35 && els[4].offsetTop>els[0].offsetTop")
+    assert tiles.evaluate_all("els=>els[0].offsetWidth>35 && els[4].offsetTop>els[0].offsetTop")
     required("attune")
     confirm = page.locator(".confirm-element")
     assert "Fire" in confirm.inner_text()
