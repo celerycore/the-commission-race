@@ -121,9 +121,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     tap("restart")
     page.tap('.masthead [data-value="builder"]')
     assert not page.locator('#catalog [data-value="prism-slime"]').count()
+    assert not page.locator('#catalog [data-value="chihiro"]').count()
     page.tap('.masthead [data-value="gallery"]')
     page.fill("#gallery-search", "Grand Commission")
-    assert page.locator(".gallery-card").count() == 36
+    assert page.locator(".gallery-card").count() == 37
     page.tap('.masthead [data-value="duel"]')
     assert "20 HP" in page.inner_text(".config-card:first-child")
     tap("start")
