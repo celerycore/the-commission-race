@@ -13,7 +13,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     Thread(target=server.serve_forever, daemon=True).start()
     browser = pw.chromium.launch(executable_path=which("chromium"))
     url = f"http://127.0.0.1:{server.server_port}/"
-    for name, hp, width in [("draw-bow", 1, 390), ("mira-golden-howitzer", 3, 1280)]:
+    for name, hp, width in [("foxfire", 1, 390), ("draw-bow", 1, 390), ("mira-golden-howitzer", 3, 1280)]:
         page = browser.new_page(viewport=dict(width=width, height=800),has_touch=True)
         page.set_default_timeout(16000)
         errors = []

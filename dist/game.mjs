@@ -1,4 +1,4 @@
-import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=tempest3";
+import { card, cards, copyLimit, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX_MANA_BOOSTS, START_HP } from "./cards.mjs?v=dawn1";
 
 const BASE_MANA_CAP = 8;
 const cardElements = (definition) => [...new Set(definition.elements ?? [definition.element])].filter((element) => ELEMENTS.includes(element));
@@ -1136,8 +1136,9 @@ function summon(game, side, entry, target,mode) {
   if (enter) {
     // Capture the occupied slot before On Deploy can change HP or remove a target.
     // This synchronous replay cue never hands priority to another player.
-    if (target !== undefined) game.onBattleStep?.("Deployed", {side, entry, target, mode,
-      targetName: targetLabel(game, target, enter)});
+    // Summoned tokens such as Foxfire have no selected target, but still land before firing.
+    game.onBattleStep?.("Deployed", {side, entry, target: target ?? "", mode,
+      targetName: target ? targetLabel(game, target, enter) : ""});
     const origin = unitKey(unit.uid);
     if(!timeEffect(game,side,enter.kind,target||origin,definition,unit))effect(game, side, enter, target || origin, { ...definition, deployOrigin: origin });
   }
@@ -2048,7 +2049,10 @@ function combatLanes(game, blocks = game.blocks) {
   });
 }
 
-const speed=u=>Number(hasQuickstrike(u))-Number(u.time==="Slow");const hasQuickstrike = unit => Boolean(unit.quickstrikeThisTurn || card(unit.id).quickstrike);
+export const hasQuickstrike = unit => Boolean(unit.quickstrikeThisTurn || card(unit.id).quickstrike ||
+  unit.items?.some(item => card(item.id)?.grantsQuickstrike));
+export const equippedPierce = unit => Boolean(unit.items?.some(item => card(item.id)?.grantsPierce));
+const speed = unit => Number(hasQuickstrike(unit)) - Number(unit.time === "Slow");
 
 function combatPreview(game, blocks = game.blocks) {
   const defender = game.players[other(game.active)];
@@ -2157,7 +2161,7 @@ function combat(game) {
     if (!early && earlyCasualties.has(dealer)) continue;
     const before=target.hp
     const damage = hitWithCard(game, target, amount, source, strike);
-    if((source.pierce || dealer.pierceThisTurn || infiltrating(game,dealer) || dealer.items?.some(item => card(item.id)?.grantsPierce)) && !strike.counter&&target!==enemy&&before>0&&target.hp<=0&&damage>before)
+    if((source.pierce || dealer.pierceThisTurn || infiltrating(game,dealer) || equippedPierce(dealer)) && !strike.counter&&target!==enemy&&before>0&&target.hp<=0&&damage>before)
       hitWithCard(game,enemy,damage-before,source,strike)
     if(damage>0&&target!==enemy)lightningHit(game,dealer,target)
     if (early && target.hp <= 0) earlyCasualties.add(target);

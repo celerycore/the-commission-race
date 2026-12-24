@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { card, ELEMENTS, presets } from "../dist/cards.mjs";
-import { newGame, passEmptyInterrupts, power, unitKey } from "../dist/game.mjs";
+import { newGame, lockBlocks, passEmptyInterrupts, power, unitKey } from "../dist/game.mjs";
 import { rivalStep } from "../dist/rival.mjs";
 
 const horn = "rally-horn";
@@ -79,4 +79,18 @@ test("Horn breaks a blocker and boosts a Rush deployment without targeting eithe
   assert.ok(rivalStep(g));
   passEmptyInterrupts(g);
   assert.deepEqual(me.board.map(u=>power(u,g)),[5,8]);
+});
+
+test("Icicle Lancer has innate Pierce and remains Fragile", () => {
+  const {g,me,foe} = setup([], ["icicle-lancer"], ["clayguard"]);
+  const lancer = me.board[0];
+  assert.equal(card(lancer.id).fragile, true);
+  assert.equal(card(lancer.id).pierce, true);
+  g.phase = "block";
+  g.attacks = [lancer.uid];
+  const before = foe.hp;
+  assert.ok(lockBlocks(g, [{attack:lancer.uid, block:foe.board[0].uid}]));
+  passEmptyInterrupts(g);
+  assert.equal(foe.board.length, 0);
+  assert.equal(before - foe.hp, 3);
 });

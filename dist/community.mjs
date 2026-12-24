@@ -135,6 +135,11 @@ add("collapsing-vortex", "Collapsing Vortex", 1, "Tactic:Evocation", "As an addi
 add("pressure-release", "Pressure Release", 1, "Interrupt Tactic", "Recover 1 Mana Capacity of your Workshop as an additional cost to deploy this card. Draw two cards.", "windDraw", "none", {"art": "./art/pressure-release.webp", "requiresAttunement": true})
 add("structural-weakness", "Structural Weakness", 3, "Tactic:Sabotage", "Target Workshop. If that Workshop has no Mana Recovery Points, break 1 Mana Capacity of that Workshop. Otherwise, deal 3 damage to that Workshop.", "structure", "player", {"art": "./art/structural-weakness.webp", "requiresAttunement": true})
 
+element="Light"
+add("dawnpiercer", "Dawnpiercer", 2, "Item:Equipment",
+  "Attach to an allied Unit. As long as this Item is attached, that Unit gets +1 ATK and has Quickstrike and Pierce.\nRecycle (1), Drop this card to Draw a card.",
+  "attach", "allyUnit", { grantsQuickstrike:true, grantsPierce:true, recycleCost:1, art:"", catalogDate:"2026-12-24" }).effect.amount = 1
+
 export function install(cards,presets){
  const patch=(id,fields)=>Object.assign(cards.find(c=>c.id===id),fields)
  for(const id of ["aelune","evelyne"])patch(id,{attack:2,hp:3})

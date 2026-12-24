@@ -1,6 +1,6 @@
-import {decide,abilities} from "./game.mjs?v=deployfx1";
-import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=tempest3";
-import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=deployfx1";
+import {decide,abilities,hasQuickstrike} from "./game.mjs?v=dawn1";
+import { card, ELEMENTS, FIELD_LIMIT } from "./cards.mjs?v=dawn1";
+import { combatPreview, removableStatuses, deployableCards, manaActions, useManaAction, incomingDamage, resolutionMana, canBlockAttacker, facilityOptions,useFacility,actor, attune, cardEffect, cardElements, chooseDepthCard, depthChoices, bearerAutoEffect, blockableAttackers, controlsEdelweiss, damageBeforeWard, effectForTarget, executeOutcome, isBound, isFrozen, isShatterable, statusCanAffect, eligibleAttackers, eligibleBlockers, fireballDamage, isDeploymentPhase, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, maxHp, missingAffinities, mulligan, passInterrupt, play, playable, power, RANDOM_ENEMY_UNIT, recyclable, recycle, resolveThaw, thawTargets, unitKey, wardWhenBlocking, workshopKey } from "./game.mjs?v=dawn1";
 
 function targetUnit(game, key) {
   if (key[0] !== "u") return null;
@@ -275,12 +275,12 @@ function rateEffect(game, side, option, key, returns = []) {
       return (statusCanAffect("blind", target) ? power(target, game) + involved : 0) + wardValue;
     }
     case "quickstrike": {
-      if (!target || !mine.board.includes(target) || target.quickstrikeThisTurn || card(target.id).quickstrike) return 0;
+      if (!target || !mine.board.includes(target) || hasQuickstrike(target)) return 0;
       const lane = combatPreview(game).find(l => l.blocker && (l.attacker === target || l.blocker === target));
       if (!lane) return 0;
       const foe = lane.attacker === target ? lane.blocker : lane.attacker;
       const damage = lane.attacker === target ? lane.damageToDefender : lane.damageToAttacker;
-      return !foe.quickstrikeThisTurn && !card(foe.id).quickstrike && damage >= foe.hp ? 4 + power(foe, game) : 0;
+      return !hasQuickstrike(foe) && damage >= foe.hp ? 4 + power(foe, game) : 0;
     }
     case "exhaust":
       return target && enemy.board.includes(target) && !target.exhausted && !card(target.id).restless

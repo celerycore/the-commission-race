@@ -1,4 +1,4 @@
-import {install} from "./community.mjs?v=tempest3";
+import {install} from "./community.mjs?v=dawn1";
 // Variants share a character ID, never a catalog ID or copy limit.
 const characterNames = Object.freeze({
   mizuki: "Mizuki", fenna: "Fenna", aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",
@@ -507,8 +507,8 @@ const cards = [
     "🍷 Fragile. When this Unit becomes the target of a card or effect, sacrifice it.",
     { fragile: true }),
   unit("icicle-lancer", "Icicle Lancer", "Ice", 2, 5, 1, "Lancer",
-    "🍷 Fragile. When this Unit becomes the target of a card or effect, sacrifice it.",
-    { fragile: true }),
+    "Pierce. 🍷 Fragile. When this Unit becomes the target of a card or effect, sacrifice it.",
+    { pierce: true, fragile: true }),
   unit("crystal-sabertooth", "Crystal Sabertooth", "Ice", 3, 5, 4, "Beast",
     "🍷 Fragile. When this Unit becomes the target of a card or effect, sacrifice it.",
     { fragile: true }),

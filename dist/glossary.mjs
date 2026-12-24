@@ -142,7 +142,7 @@ const links = [
 export function relatedMechanics(card) {
   const terms = new Set();
   if (card.requiresAttunement) terms.add("Required Attunement");
-  if (card.pierce) terms.add("Pierce");
+  if (card.pierce || card.grantsPierce) terms.add("Pierce");
   if (card.continuousTime) terms.add("Continuous");
   if (card.modes?.some(mode => mode.effect.independentHeal)) {
     terms.add("Independent healing");

@@ -13,8 +13,8 @@ import {coach} from "./guide.mjs?v=day1"
 import * as chapterStory from "./graduation.mjs?v=day1";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=mana5";
-import {openRoom,applyMove} from "./rooms.mjs?v=deployfx1"
-import {abilities,decide} from "./game.mjs?v=tempest3"
+import {openRoom,applyMove} from "./rooms.mjs?v=dawn1"
+import {abilities,decide,hasQuickstrike,equippedPierce} from "./game.mjs?v=dawn1"
 let room,seat=0
 // Online snapshots skip combat animations. Coalesce simultaneous lane sounds.
 function playCombatChanges(before = {}, after = {}, online) {
@@ -33,11 +33,11 @@ import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v
 import { randomRun, stages, beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=wind3a";
 import { commissionScreens } from "./commission-ui.mjs?v=capacity3";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=tempest3";
-import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatLanes, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=tempest3";
-import { rivalStep } from "./rival.mjs?v=deployfx1";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=tempest3";
-import { mechanics, relatedMechanics } from "./glossary.mjs?v=mana5";
+import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=dawn1";
+import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatLanes, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=dawn1";
+import { rivalStep } from "./rival.mjs?v=dawn1";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=dawn1";
+import { mechanics, relatedMechanics } from "./glossary.mjs?v=dawn1";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=deployfx1";
 
@@ -449,7 +449,7 @@ document.addEventListener("click", event => {
 }, true);
 
 const ruleKeywordClass = {
-  "quickstrike": "keyword-hit", "light immunity": "keyword-hit",
+  "quickstrike": "keyword-hit", "pierce": "keyword-hit", "light immunity": "keyword-hit",
   rush: "keyword-rush",
   "anti-air": "keyword-hit",
   fragile: "keyword-hit",
@@ -483,7 +483,7 @@ const formatCardRule = (definition, interactive = false) => definition.rule.spli
     return interactive ? `<details class="req-help"><summary>${label}</summary>${escape(hint)}</details>` : label;
   }
   if (interactive) return `<span class="rule-effect">${interactiveRule(effect,escape)}</span>`;
-  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Quickstrike|Light Immunity|Anti-Air|Aerial|Fragile|Rush|Restless|Regenerate|Recycle|Drops?|Auto|Usable Mana|On Delete from hand|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
+  const text = escape(effect).replace(/\+(?:Edelweiss|Riki|Shiori)|\b(Quickstrike|Pierce|Light Immunity|Anti-Air|Aerial|Fragile|Rush|Restless|Regenerate|Recycle|Drops?|Auto|Usable Mana|On Delete from hand|On deploy|On leave|On thaw|On hit(?: Workshop)?)\b/gi,
     (keyword) => `<strong class="${ruleKeywordClass[keyword.toLowerCase()]}">${keyword}</strong>`);
   return `<span class="rule-effect">${text}</span>`;
 }).join(" ");
@@ -1277,7 +1277,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     if (unit.hidden) addStatus("👻", "Hidden");
     if (unit.glitch) addStatus("👾", "Glitchy");
     if (unit.convert) addStatus("🫧", "Aqua Shield");
-    if (unit.quickstrikeThisTurn || definition.quickstrike) addStatus("⚡", "Quickstrike");
+    if (hasQuickstrike(unit)) addStatus("⚡", "Quickstrike");
     if (unit.unblockable) addStatus("🏹", "Unblockable");
     if (unit.thawLocked || isFrozen(unit)) {
       addStatus("❄️", "Frozen");
@@ -1292,7 +1292,8 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     if (unit.blinded) addStatus("🙈", "Blinded");
     if (unit.cannotBlock && !unit.mock) addStatus("🚫", "Can’t block");
     if (unit.exhausted && !attacking) addStatus("⌛", "Exhausted");
-    if (unit.pierceThisTurn && !definition.pierce) addStatus("➤","Pierce until end of turn");
+    if (!definition.pierce && equippedPierce(unit)) addStatus("➤","Pierce while equipped");
+    else if (unit.pierceThisTurn && !definition.pierce) addStatus("➤","Pierce until end of turn");
     if (unit.persistentThisTurn && !definition.persistent) addStatus("⚓","Persistent");
     if (unit.ward) addStatus("🛡️", `Ward ${unit.ward}`);
     if (definition.allAffinitySlimeAttack) addStatus("🌈", `${player.affinities.length}/${ELEMENTS.length} affinities`);
@@ -2684,7 +2685,8 @@ function advance(change, recycleUid) {
         <div><small>${escape(action)}</small><strong>${escape(title)}</strong></div></div>`;
       const message = hit ? warningText(hit) : step.order ? "Resolve · " + step.order : move ? [stage, pendingMessage(move)].join(" · ") : "";
       if (stage === "Deployed") {
-        await cardReveal(arena, step, side);
+        // The summoning Tactic has already been revealed.
+        if (!card(move.entry.id).token) await cardReveal(arena, step, side);
         await updateBoard();
         // The portrait flight already shows the deployment.
         const extras = step.effects.filter(event => event.kind !== "deploy");
