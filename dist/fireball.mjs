@@ -65,16 +65,17 @@ function paint(ctx, video) {
 }
 
 // Resolve on the first visible blast frame so HP and combat markers share its cue.
-export async function fireballCutIn(arena,key) {
+async function playClip(arena,key) {
   const host = arena.querySelector('[data-battle-target="'+key+'"]');
   if (!host || reduced() || document.hidden || !Element.prototype.animate) return false;
   prepareFireball();
   const video = clip;
   let layer, raf, timer;
   try {
+    video.muted = true;
     video.currentTime = 0;
     const ready = await Promise.race([
-      Promise.all([video.play(), prepareFireballVoice()]),
+      Promise.all([video.play(), Promise.race([prepareFireballVoice(), new Promise(resolve => setTimeout(resolve,300))])]),
       new Promise(resolve => { timer = setTimeout(resolve, 1800); })
     ]);
     clearTimeout(timer);
@@ -91,7 +92,6 @@ export async function fireballCutIn(arena,key) {
     canvas.style.cssText = 'position:absolute;left:50%;top:50%;width:min(100%,145vh,1200px);mask-image:linear-gradient(black 88%,transparent);transform:translate(-50%,-50%) scaleX('+(mirror?-1:1)+')';
     layer.append(canvas);
     const clock = startFireballVoice(ready[1]);
-    video.muted = !!clock || !soundEnabled();
     let last = -1;
     return await new Promise((resolve,reject) => {
       timer = setTimeout(() => resolve(false), 3400);
@@ -119,6 +119,25 @@ export async function fireballCutIn(arena,key) {
     clearTimeout(timer);
     cancelAnimationFrame(raf);
     layer?.remove();
-    if (video.muted || video.currentTime < impact-.1) video.pause();
+    video.pause();
   }
+}
+
+// A slow connection or disabled video decoder must not suppress the cast.
+export async function fireballCutIn(arena,key) {
+  const host = arena.querySelector('[data-battle-target="'+key+'"]');
+  if (!host || reduced() || document.hidden || !Element.prototype.animate) return false;
+  if (await playClip(arena,key)) return true;
+  if (!host.isConnected || document.hidden) return false;
+  const layer = overlay("aelune-cutin fireball-fallback");
+  try {
+    const banner = document.createElement("div");
+    banner.textContent = "Aelune · Fireball";
+    banner.style.cssText = "position:absolute;top:33%;width:100%;height:30%;display:flex;align-items:center;justify-content:flex-end;padding-right:8%;box-sizing:border-box;color:#fff6cf;font:bold min(5vw,32px) serif;text-shadow:0 2px 6px #470a00;background:linear-gradient(90deg,transparent 12%,#631209ee 50%,#ed6027),url(./art/aelune-battle-witch.webp) left 20%/55% auto no-repeat #37131a;border-block:2px solid #ffcd74";
+    layer.append(banner);
+    await banner.animate([{opacity:0},{opacity:1,offset:.18},{opacity:1,offset:.85},{opacity:0}],700).finished;
+    if (!host.isConnected || document.hidden) return false;
+    burst(host);
+    return true;
+  } finally {layer.remove()}
 }

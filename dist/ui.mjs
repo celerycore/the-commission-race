@@ -27,7 +27,7 @@ function playCombatChanges(before = {}, after = {}, online) {
   for (const cue of changed) playSampleEvents(cue, 0, 1);
 }
 import { createPlayer } from "./player.mjs?v=music5";
-import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=time1";
+import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=duelrail1";
 import { buildCommission } from "./builder.mjs?v=wind3a";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { randomRun, stages, beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
@@ -1720,6 +1720,38 @@ function interruptNotice() {
 }
 
 
+function arrangeDuelControls(root) {
+  const table = root.querySelector(".sunset");
+  if (!table) return;
+  const dock = document.createElement("div");
+  dock.className = "skill-dock";
+  dock.setAttribute("role","group");
+  dock.setAttribute("aria-label","Workshop skills");
+  const icons = {"unit-ability":"✨","time-ability":"⏳","mana-action":"💧","facility-use":"🔋","duel-menu":"⚙️",recycle:"♻️",attune:"💎"};
+  const skills = table.querySelectorAll(".action-buttons [data-action$='-ability'],.mana-actions button,[data-action=attune][data-value=recover],[data-action=recycle]");
+  for (const item of skills) {
+    const action = item.dataset.action;
+    const label = action==="attune" ? "Recover +1 Mana Capacity" : item.getAttribute("aria-label") || item.textContent;
+    item.title = label;
+    item.setAttribute("aria-label",label);
+    item.textContent = icons[action];
+    dock.append(item);
+  }
+  if(dock.childElementCount) table.append(dock);
+  const play = table.querySelector(".action-buttons");
+  if (play) play.replaceWith(...play.children);
+  const guide = root.querySelector(".coach:not(.match-dialogue) section");
+  if (!guide) return;
+  guide.querySelector("p[role=status]")?.remove();
+  const instruction = table.querySelector(".phase-label p[role=status]");
+  if (!instruction) return;
+  if (instruction.textContent === guide.querySelector("span")?.textContent || scripted()) {
+    instruction.remove();
+  } else {
+    guide.querySelector("strong").after(instruction);
+  }
+}
+
 function actionButtons(play) {
   const options = abilities(game);
   const ability = button("unit-ability", "Ability", {disabled: !options.some(a => !timeAbility(a))});
@@ -2095,6 +2127,7 @@ function render({ focus = false, resetHand = false } = {}) {
     const human=isHuman(),pick=human?selectedPlay(handActions(viewer())):null
     coach(app,chapterMatch,game,input,human,pick,pick&&playReady(pick),game.phase==="attack"&&eligibleAttackers(game).length,page?.[1]??step?.text)
   }
+  if (view === "duel" && game) arrangeDuelControls(app);
   if (view === "builder" && portraitSetup.matches) {
     const editor = app.querySelector(".builder-deck");
     const stats = document.createElement("details");
@@ -2566,8 +2599,7 @@ function advance(change, recycleUid) {
     const liveCombat = combatInProgress();
     const lanes = liveCombat ? combatPreview(game) : game.lastClash;
     const queued = stage === "Interrupt queued" || stage.endsWith(" pending");
-    if (queued && move.entry.id === "fireball" && game.players[move.side].board.some(
-      unit => card(unit.id).characterId === "aelune")) prepareFireball();
+    if (queued && move.entry.id === "fireball") prepareFireball();
     const pendingTarget = queued ? move.target : "";
     const reveal = queued || (stage === "Resolved" && !game.window?.resolvingLead &&
       card(move.entry.id).effect?.kind === "usableMana");
@@ -2691,7 +2723,9 @@ function advance(change, recycleUid) {
         continue;
       }
       if (step.effects.some(isMiraHit)) await miraCutIn();
-      const cast = step.effects.find(event => event.aeluneCutIn);
+      // Graduation demonstrates the Fireball cinematic even without Aelune in play.
+      const cast = step.effects.find(event => event.aeluneCutIn ||
+        (chapterMatch?.duel === game && chapterMatch.n === 7 && event.cardId === "fireball" && event.kind === "hit"));
       const cinematic = cast ? await fireballCutIn(arena, cast.target) : false;
       if (!showBefore) await updateBoard();
       [summary] = await Promise.all([

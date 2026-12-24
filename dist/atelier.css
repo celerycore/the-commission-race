@@ -1033,16 +1033,16 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 
 
 /* The speaker and phase instruction share the first row. */
-#app>.match-dialogue section:has(>p[role="status"]){
+#app>.coach section:has(>p[role="status"]){
   flex:1;display:grid;grid-template-columns:auto minmax(0,1fr);
   gap:3px 8px;align-items:end;padding:3px 7px 1px;box-sizing:border-box;
 }
-#app>.match-dialogue section:has(>p) strong{margin:0}
-#app>.match-dialogue section>p[role="status"]{
+#app>.coach section:has(>p) strong{margin:0}
+#app>.coach section>p[role="status"]{
   margin:0;color:#a6f8ef;text-align:right;font-size:clamp(10px,calc(2.95 * var(--u)),15px);
   line-height:1.1;overflow-wrap:anywhere;text-wrap:balance;
 }
-#app>.match-dialogue section>span{grid-column:1/-1}
+#app>.coach section>span{grid-column:1/-1}
 
 /* New units: keep the light inside the combat and targeting outlines. */
 #battlefields .new-unit-glow {
@@ -1141,16 +1141,16 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 #app .sunset.story-active .lesson-card:not(:has([aria-pressed=true])){translate:0 -4%}
 
 /* During the choice only, give each of the eight elements its own large tile. */
-#app .sunset[data-phase=attune][data-priority=self] .affinity-rail{
- left:19.6%;width:46.4%;top:64.8%;height:9.6%;
+#app .sunset[data-phase][data-priority] .affinity-rail{
+ display:grid;left:19.6%;width:46.4%;top:64.8%;height:9.6%;
  grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
  gap:2px;align-items:stretch
 }
-#app .sunset[data-phase=attune] .affinity-rail button.affinity-state{
+#app .sunset[data-phase] .affinity-rail .affinity-state{
  border:1px solid #d3b47b;border-radius:20%;background:linear-gradient(#34475b,#131624);
  box-shadow:inset 0 0 4px #f9e6b751;cursor:pointer
 }
-#app .sunset[data-phase=attune] .affinity-rail button.affinity-state .mark{
+#app .sunset[data-phase] .affinity-rail .affinity-state .mark{
  width:auto;height:100%;max-width:100%;aspect-ratio:1;opacity:1
 }
 #app .sunset[data-phase=attune] .affinity-rail button:disabled:not(.lesson-locked){
@@ -1203,3 +1203,37 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
  content:"−2 Mana";position:absolute;top:64%;left:50%;translate:-50% 0;white-space:nowrap;
  color:#fff7b3;background:#152747;border-radius:6px;padding:2px 4px;font: bold 11px system-ui
 }
+
+/* Keep the two rows visible while selecting targets and responding. */
+#app .sunset[data-phase][data-priority] .affinity-info{
+ display:block;left:19.6%;width:46.4%;top:64.8%;height:9.6%;z-index:5;
+}
+#app .sunset .skill-dock{
+ position:absolute;left:2%;top:7.7%;height:4.2%;max-width:82%;z-index:15;
+ display:flex;gap:3px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;
+}
+#app:has(>.coach) .sunset .skill-dock{translate:0 calc(-1 * var(--guideH))}
+#app .sunset[data-phase][data-priority] .skill-dock button[data-action]{
+ position:static;flex:none;display:grid;place-items:center;box-sizing:border-box;
+ width:auto;min-width:0;min-height:0;aspect-ratio:1;height:100%;padding:0;
+ font-size:clamp(15px,calc(5 * var(--u)),28px);line-height:1;
+ color:white;background:linear-gradient(#24445c,#11162c);
+ border:1px solid #ffe39a;border-radius:25%;touch-action:manipulation;
+}
+#app .sunset .skill-dock button:disabled{filter:grayscale(1);opacity:.6}
+#app .sunset:has(.field-modes) .skill-dock{max-width:24%}
+#app .sunset:has(.skill-dock) .field-modes{left:27%}
+#app .sunset[data-phase][data-priority] .decision-controls:has(>button+button):not(:has([data-action=choose-depth-card]))>button[data-action]{
+ inset:69.7% 1% auto auto;width:32%;height:4.5%;padding:0 2px;
+ background:linear-gradient(#395579,#16223e);border:1px solid #d7b678;
+ color:#fff8de;text-shadow:var(--shadow);border-radius:8px;font-size:calc(3.1 * var(--u))
+}
+#app .sunset[data-phase][data-priority] .decision-controls:has(>button+button):not(:has([data-action=choose-depth-card]))>button[data-action]:first-child{
+ top:64.9%;
+}
+#app .sunset .decision-controls:has(>button+button)>button:disabled{opacity:.6}
+#app>.coach:not(.match-dialogue) section:has(>p[role=status]){
+ grid-template-columns:1fr;gap:1px;line-height:1.04;font-size:clamp(10px,calc(3.05 * var(--u)),15px);
+}
+#app>.coach:not(.match-dialogue) section:has(>p) strong{font-size:.9em}
+#app>.coach:not(.match-dialogue) section>p[role=status]{grid-row:1;text-align:right;color:#a6f8ef}

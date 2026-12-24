@@ -54,6 +54,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         assert battlefield() == width
         page.locator('[data-action="mulligan"]').click()
         page.locator('[data-action="attune"][data-value="mana"]').wait_for()
+        assert page.locator(".phase-label p").count() == 0
+        assert page.locator(".coach section p[role=status]").is_visible()
         print("Verified 360px graduation battlefield and Mana Boost", entry or "lobby")
     page.goto(base+"?chapter=1")
     page.get_by_text("Catch the flask",exact=True).click()
@@ -179,8 +181,22 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         next_page.tap()
     assert ball.get_attribute("data-play-now") == "Play"
     assert brand.get_attribute("data-play-now") is None
+    page.evaluate("""() => {
+        window.sawCast=false;
+        new MutationObserver(records=>{
+          for (const r of records) for (const node of r.addedNodes)
+            if(node.classList?.contains("aelune-cutin")) window.sawCast=true;
+        }).observe(document.body,{childList:true});
+    }""")
     for action in ["choose-card","target","cast"]:
         required(action)
     page.locator("[data-action=graduation-result]").wait_for(timeout=20000)
+    assert page.evaluate("window.sawCast")
+    assert page.locator(".affinity-rail .affinity-state").evaluate_all("""els=>{
+        const boxes=els.map(e=>e.getBoundingClientRect());
+        return boxes.length===8 && boxes.every(b=>b.width>0 && b.height>0)
+          && Math.abs(boxes[0].y-boxes[3].y)<1 && boxes[4].y>boxes[0].y
+          && Math.abs(boxes[4].x-boxes[0].x)<1;
+    }""")
     browser.close()
     server.shutdown()
