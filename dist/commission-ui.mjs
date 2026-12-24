@@ -1,6 +1,6 @@
 import { card, copyLimit, DECK_SIZE } from "./cards.mjs?v=wind3a";
 import { configCost, deckCounts, FACILITIES } from "./game.mjs?v=wind3a";
-import { hasBreak, rivalSingles, budget, capacity, stages, editLimit, editedDeck, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
+import { rewardStock, hasBreak, rivalSingles, budget, capacity, stages, editLimit, editedDeck, objective, opponentConfig, opponentDeck, opponentName, PICK_LIMIT,
   recruitLimit, rivalPicks, round, routes, schools, starter } from "./commission.mjs?v=wind3a";
 
 const workshops = config => [`${20 + config.reinforce} HP`, ...config.modules.map(id => FACILITIES[id].name)].join(" · ");
@@ -19,7 +19,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     return `<button type="button" class="gc-card" data-action="card-details" data-value="${id}"
       aria-label="Details for ${c.name}" data-key="gc-${list}-${id}">
       ${cardArt(c)}
-      <span><strong>${c.named ? "★ " : ""}${c.name}</strong>
+      <span><strong>${c.guildReward ? "🏅 " : ""}${c.named ? "★ " : ""}${c.name}</strong>
       <small>${c.cost} mana · <span class="gc-element">${c.element} · </span>${c.interrupt ? "Interrupt " : ""}${c.type}${stats}${c.unique ? " · Unique" : list === "source" && rivalSingles.includes(id) ? " · Limit 1" : ""}</small></span>
       ${mark(c.element, { iconOnly: true })}</button>`;
   }
@@ -143,7 +143,7 @@ export function commissionScreens({ button, mark, cardArt }) {
       const label = { take: "Take", return: "Return", cut: "Remove", restore: "Restore" }[name];
       return action(name, label, id, { disabled, key: `gc-${list}-${name}-${id}`, accessible: label + " " + card(id).name });
     }
-    const stock = trimming ? [] : [...deckCounts(opponentDeck(run, run.opponent))];
+    const stock = trimming ? [] : [...deckCounts(rewardStock(run))];
     stock.sort(([a], [b]) => Number(!!card(b).commissionOnly) - Number(!!card(a).commissionOnly));
     const loot = stock.map(([id, copies]) => {
       const n = count(taken, id);
@@ -177,15 +177,15 @@ export function commissionScreens({ button, mark, cardArt }) {
     return `<div class="gc-heading"><h2>${title}</h2><span>${run.randomizer && round(run)===stages(run) ? "Final deck" : stage === stages(run) ? "Final" : "Duel " + stage} · ${limit === DECK_SIZE ? limit : `${DECK_SIZE}–${limit}`} cards</span></div>
       ${run.honor ? `<p class="gc-goal">✦ Honor earned · ${objective(run).name}</p>` : ""}
       ${trimming ? "<p>The deck limits changed. Choose which cards to remove before your next duel.</p>" :
-        run.randomizer ? "<p>Take up to five different cards. Remove cards to make room. Keep at least 21 and only one copy of each card.</p>" + (run.requireBreak?"<p>Keep a Mana Capacity Break card. Rivals carry Mana Equalizer from stage 6.</p>":"") : `<p>Take 0–5 cards from the defeated deck. You can stay at 21 or remove cards to make room. You can take Draw Bow, Luna Slime, status cards and Unique cards only if you don’t already have them. Other cards have a two-copy limit.</p>`}
+        run.randomizer ? "<p>Take up to five different cards. Remove cards to make room. Keep at least 21 and only one copy of each card.</p>" + (run.requireBreak?"<p>Keep a Mana Capacity Break card. Rivals carry Mana Equalizer from stage 6.</p>":"") : `<p>Take up to five cards total from Guild rewards 🏅 and the defeated deck. Guild rewards are limited to one copy. Earn an Honor or win three duels to unlock Unique rewards. You can stay at 21 or remove cards to make room. You can take Draw Bow, Luna Slime, status cards and Unique cards only if you don’t already have them. Other cards have a two-copy limit.</p>`}
       ${passed ? `<p class="gc-gains"><b>Commissioner’s picks</b> · ${cardNames(rivalPicks(run, passed))}</p>` : ""}
       <div class="gc-tally"><div role="status"><strong>${trimming ? "" : `${added.length}/${PICK_LIMIT} taken · `}${next.length}/${limit} cards</strong>
         <small>${hint}</small></div><div class="gc-actions">
         ${action("reset", "Reset", "", { disabled: !added.length && !removed.length })}
         ${action("commit", round(run) === stages(run) ? "Finish run" : "Continue", "", { primary: true, disabled: excess > 0 || missingBreak })}</div>
-        ${trimming ? "" : '<div class="gc-jumps"><a href="#gc-loot">Defeated deck</a><a href="#gc-mine">Your deck</a></div>'}</div>
+        ${trimming ? "" : '<div class="gc-jumps"><a href="#gc-loot">Rewards</a><a href="#gc-mine">Your deck</a></div>'}</div>
       <div class="gc-choices gc-lists">
-        ${trimming ? "" : `<section id="gc-loot"><h3>Defeated deck <small>Picked / available</small></h3>${loot}</section>`}
+        ${trimming ? "" : `<section id="gc-loot"><h3>${run.randomizer ? "Defeated deck" : "Guild rewards & defeated deck"} <small>Picked / available</small></h3>${loot}</section>`}
         <section id="gc-mine"><h3>Your deck <small>${removed.length} removed</small></h3>${mine}</section></div>`;
   }
 

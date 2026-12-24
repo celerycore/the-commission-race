@@ -1,3 +1,4 @@
+import {rewards} from "./guild-rewards.mjs";
 import {additions} from "./community.mjs?v=dawn1";
 import { card } from "./cards.mjs?v=dawn1";
 
@@ -165,10 +166,11 @@ const slots = [
   [158, "eclipse-knight", "2026-12-16"],
   [159, "midnight-elixir", "2026-12-16"],
   [160, "chitose-ishioka", "2026-12-16"],
-...additions.map((c,i)=>[161+i+(i>=65?3:0),c.id,c.catalogDate ?? (i>=additions.findIndex(d=>d.id==="rampaging-sky-mammoth")?"2026-12-23":i>=additions.findIndex(d=>d.id==="noelle-sanctis")?"2026-12-21":i>=additions.findIndex(d=>d.id==="salvage-racoon")?"2026-12-20":i>=34?"2026-12-19":"2026-12-18")]),
+...additions.map((c,i)=>[161+i+(i>=65?3:0)+(i>=84?25:0),c.id,c.catalogDate ?? (i>=additions.findIndex(d=>d.id==="rampaging-sky-mammoth")?"2026-12-23":i>=additions.findIndex(d=>d.id==="noelle-sanctis")?"2026-12-21":i>=additions.findIndex(d=>d.id==="salvage-racoon")?"2026-12-20":i>=34?"2026-12-19":"2026-12-18")]),
   [226, "wg", "2026-12-20"],
   [227, "pr", "2026-12-20"],
   [228, "ps", "2026-12-20"],
+  ...rewards.map((c,i)=>[248+i,c.id,"2026-12-23"]),
 ];
 
 const catalogNumber = (number) => String(number).padStart(3, "0");
