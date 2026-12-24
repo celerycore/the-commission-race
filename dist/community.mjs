@@ -140,6 +140,12 @@ add("dawnpiercer", "Dawnpiercer", 2, "Item:Equipment",
   "Attach to an allied Unit. As long as this Item is attached, that Unit gets +1 ATK and has Quickstrike and Pierce.\nRecycle (1), Drop this card to Draw a card.",
   "attach", "allyUnit", { grantsQuickstrike:true, grantsPierce:true, recycleCost:1, art:"", catalogDate:"2026-12-24" }).effect.amount = 1
 
+element="Fire"
+add("rosewood-berserker","Rosewood Berserker",6,"6/1:Berserker",
+ "Haste, Rush. During Deployment or an Interrupt window, Exhaust to deal 3 damage to target Unit or Workshop.",
+ "sprinter",null,{...req,...unique,...art("rosewood-berserker"),rush:true,identities:["Human"],catalogDate:"2026-12-24",
+ flavor:"Armor? If they're still standing long enough to hit me, I haven't swung hard enough."})
+
 export function install(cards,presets){
  const patch=(id,fields)=>Object.assign(cards.find(c=>c.id===id),fields)
  for(const id of ["aelune","evelyne"])patch(id,{attack:2,hp:3})

@@ -2488,11 +2488,11 @@ export function abilities(g){
   }
   if(!u.fresh&&!u.exhausted&&!stopped(u)&&canFight(u)){
    if(u.id==="capacitor")add("mana",0,u,"Gain 1 Usable Mana")
-   if(u.id==="goblin-shaman"){
+   if(u.id==="goblin-shaman"||u.id==="rosewood-berserker"){
     for(const key of targets(g,side,{target:"any"})){
      const t=key[0]==="p"?g.players[+key[1]]:findUnit(g,+key.slice(1))?.unit
      if(!t||t.hidden&&!p.board.includes(t)||immuneTo(t,card(u.id)))continue
-     out.push({id:u.uid+"/shaman/"+key,u,t,k:"shaman",cost:0,label:"Goblin Shaman · "+targetLabel(g,key,{target:"any"})})
+     out.push({id:u.uid+"/shaman/"+key,u,t,k:"shaman",cost:0,label:card(u.id).name+" · "+targetLabel(g,key,{target:"any"})})
     }
    }
   }
@@ -2534,8 +2534,8 @@ export function decide(g,id){
     gainUsableMana(g,side,1,card(u.id))
     setTime(u,"Stasis",g.turn+Number(side===g.active))
    }else{
-    if(!t.id||!triggerFragile(g,unitKey(t.uid),card(u.id),side))hitWithCard(g,t,1,card(u.id))
-    hitWithCard(g,g.players[side],1,card(u.id))
+    if(!t.id||!triggerFragile(g,unitKey(t.uid),card(u.id),side))hitWithCard(g,t,u.id==="rosewood-berserker"?3:1,card(u.id))
+    if(u.id==="goblin-shaman")hitWithCard(g,g.players[side],1,card(u.id))
    }
    syncSiren(g);cleanDefeated(g);checkWin(g)
    return true
