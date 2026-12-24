@@ -16,6 +16,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
 
     for touch in (True, False):
         page = browser.new_page(viewport=dict(width=360, height=679), has_touch=touch, is_mobile=touch)
+        page.clock.install()
         page.set_default_timeout(5000)
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
@@ -44,6 +45,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
             assert not errors, errors
             hit = page.evaluate('([x,y])=>document.elementFromPoint(x,y)?.closest(".hand-card")?.ariaLabel',[x,y])
             assert hit and hit.startswith(name), (hit,x,y,errors)
+            # Keep real pointer events inside the 500 ms hold threshold even
+            # when CI stalls between DevTools calls. Long holds have separate
+            # coverage in quick_inspector.py.
+            page.clock.pause_at(page.evaluate("new Date(Date.now() + 1000).toISOString()"))
             if touch:
                 def send(kind, points):
                     session.send('Input.dispatchTouchEvent', dict(type=kind, touchPoints=points))
@@ -54,6 +59,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
                 page.mouse.move(x, y)
                 page.mouse.down()
                 page.mouse.move(end_x, end_y, steps=6)
+            page.clock.resume()
             assert not errors, errors
             try:
                 page.wait_for_selector('.drag-ghost')
