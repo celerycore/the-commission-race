@@ -136,6 +136,50 @@ const rivalName = id => "Rival " + (1+Math.floor(rivals.indexOf(id)/3)) + " · "
 export const hasBreak = deck => deck.some(id=>breakers.includes(id));
 const breakers = pool.filter(c=>c.effect?.target==="capacity" || c.modes?.some(m=>m.effect?.target==="capacity")).map(c=>c.id);
 const equalizer = "mana-equalizer";
+// Each stage draws without replacement across all three rivals. Deal similar
+// strength triples together, giving the strongest card to the weakest deck.
+function draftStage(run,stage,random) {
+  const size=capacity(run,stage), units=Math.round(size*.56);
+  const guaranteed=shuffle(breakers,random).slice(0,3);
+  const decks=guaranteed.map(id=>[id]);
+  const score=deck=>deck.reduce((sum,id)=>sum+strength.get(id),0);
+  for(const isUnit of [true,false]) {
+    const n=3*(isUnit ? units : size-units-1);
+    const ranked=shuffle(pool.filter(c=>(c.type==="Unit")===isUnit &&
+      c.id!==equalizer && !guaranteed.includes(c.id)).map(c=>c.id),random)
+      .sort((a,b)=>strength.get(a)-strength.get(b));
+    const width=Math.max(n,Math.floor(ranked.length*.53));
+    const start=Math.round((ranked.length-width)*(stage-1)/(STAGES-1));
+    const picks=Array.from({length:n},(_,j)=>{
+      const lo=Math.floor(j*width/n),hi=Math.floor((j+1)*width/n);
+      return ranked[start+lo+Math.floor(random()*(hi-lo))];
+    });
+    if(isUnit && stage>=6) picks[0]=equalizer;
+    picks.sort((a,b)=>strength.get(b)-strength.get(a));
+    for(let j=0;j<n;j+=3) {
+      decks.sort((a,b)=>score(a)-score(b));
+      decks.forEach((deck,k)=>deck.push(picks[j+k]));
+    }
+  }
+  shuffle(decks,random).forEach((deck,i)=>{
+    run.decks[rivals[3*(stage-1)+i]]=deck.reverse();
+  });
+}
+
+// Leave completed encounters and any active duel or reward untouched.
+// Derive the replacement from the old offer so reloading cannot reroll it.
+function upgradeRivalOffers(run) {
+  if(!["route","duel","reward"].includes(run.phase)) return;
+  const first=round(run)+(run.phase==="route"?0:1);
+  for(let stage=first;stage<=STAGES;stage++){
+    const cards=rivals.slice(3*stage-3,3*stage).flatMap(id=>run.decks[id]);
+    if(new Set(cards).size===cards.length) continue;
+    let seed=stage;
+    for(const ch of cards.join("/")) seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;
+    draftStage(run,stage,()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  }
+}
+
 export function randomRun(random=Math.random) {
   const run = {randomizer:true, requireBreak:true, starter:"randomizer", phase:"route", history:[],
     config:normalizeConfig(), route:[...rivals], decks:{},
@@ -146,23 +190,7 @@ export function randomRun(random=Math.random) {
   run.deck = groups.flatMap((ids,i)=>shuffle(ids,random).slice(0,i?9:12));
   const pickBreak=()=>breakers[Math.floor(random()*breakers.length)];
   if(!hasBreak(run.deck))run.deck[20]=pickBreak();
-  for (const [i,id] of rivals.entries()) {
-    const stage = 1+Math.floor(i/3), size = capacity(run,stage);
-    const units = Math.round(size*.56);
-    const guaranteed=pickBreak();
-    run.decks[id] = groups.flatMap((ids,g)=>{
-      const required=g?[guaranteed]:stage>=6?[equalizer]:[];
-      ids=ids.filter(x=>!required.includes(x));
-      const ranked = shuffle(ids,random).sort((a,b)=>strength.get(a)-strength.get(b));
-      const n = (g ? size-units : units)-required.length;
-      const width = Math.max(n,Math.floor(ids.length*.53));
-      const start = Math.round((ids.length-width)*(stage-1)/(STAGES-1));
-      return Array.from({length:n},(_,j)=>{
-        const lo=Math.floor(j*width/n), hi=Math.floor((j+1)*width/n);
-        return ranked[start+lo+(Math.floor(random()*(hi-lo)) + i%3)%(hi-lo)];
-      }).concat(required);
-    });
-  }
+  for(let stage=1;stage<=STAGES;stage++) draftStage(run,stage,random);
   return run;
 }
 
@@ -393,6 +421,7 @@ export function restoreRun(json) {
     const run = JSON.parse(json);
     if (run?.randomizer) {
       if (!validRandomRun(run)) return null;
+      upgradeRivalOffers(run);
     } else {
     if (!run || !starter(run.starter) || !Array.isArray(run.route) ||
         ![FORK_SLOTS + 1, FORK_SLOTS + 2].includes(run.route.length) ||

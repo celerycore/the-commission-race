@@ -16,7 +16,7 @@ for(let trial=0;trial<100;trial++){
   let high=-Infinity;
   for(let stage=0;stage<10;stage++){
     const options=run.route.slice(stage*3,stage*3+3).map(id=>run.decks[id]);
-    assert.equal(new Set(options.map(deck=>deck.slice().sort().join())).size,3);
+    assert.equal(new Set(options.flat()).size,3*(21+stage));
     for(const deck of options){
       assert.equal(deck.length,21+stage);
       assert.equal(new Set(deck).size,deck.length);
@@ -57,3 +57,27 @@ lost.duel.phase="over";lost.duel.winner=1;
 gc.finishDuel(lost);
 assert.equal(resume(lost).phase,"lost");
 assert.equal(gc.stages(gc.beginRun(gc.starterIds[0])),5);
+
+// Older runs could share any number of cards between rival decks.
+const old=gc.randomRun(random);
+for(let i=0;i<30;i+=3) old.decks[old.route[i+1]]=[...old.decks[old.route[i]]];
+const upgrade=()=>gc.restoreRun(gc.serializeRun(old));
+const migrated=upgrade();
+assert.deepEqual(migrated.decks,upgrade().decks);
+assert.deepEqual(migrated.deck,old.deck);
+for(let i=0;i<10;i++){
+  const ids=migrated.route.slice(i*3,i*3+3).flatMap(id=>migrated.decks[id]);
+  assert.equal(new Set(ids).size,3*(21+i));
+}
+assert(gc.faceOpponent(old,old.route[1],random));
+for(const phase of ["duel","reward"]){
+  if(phase==="reward"){
+    old.duel.phase="over";old.duel.winner=0;assert(gc.finishDuel(old));
+    assert(gc.editReward(old,"take",old.encounter.find(id=>!old.deck.includes(id))));
+  }
+  const restored=upgrade();
+  assert.equal(restored.phase,phase);
+  assert.deepEqual(restored.encounter,old.encounter);
+  assert.deepEqual(restored.edits,old.edits);
+  for(const id of old.route.slice(3)) assert.deepEqual(restored.decks[id],migrated.decks[id]);
+}

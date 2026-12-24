@@ -93,7 +93,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     const ids = routes(run);
     if (run.randomizer) return `<div class="gc-heading"><h2>Choose one of three rivals</h2>
       ${action("inspect",`Your deck · ${run.deck.length}/${capacity(run)}`, "mine")}</div>
-      <p class="gc-hint">Singleton · Rivals grow stronger each stage. One loss ends the run. After each win, take up to five cards and gain one slot. Keep at least 21 cards.</p>
+      <p class="gc-hint">No card repeats across these three decks. Rivals grow stronger each stage. One loss ends the run. After each win, take up to five cards and gain one slot. Keep at least 21 cards.</p>
       <p class="gc-goal">✧ Optional honor · <b>${objective(run).name}</b> · ${objective(run).text}</p>
       ${workshop(run)}
       <div class="gc-choices">${ids.map(id=>{
@@ -177,7 +177,7 @@ export function commissionScreens({ button, mark, cardArt }) {
     return `<div class="gc-heading"><h2>${title}</h2><span>${run.randomizer && round(run)===stages(run) ? "Final deck" : stage === stages(run) ? "Final" : "Duel " + stage} · ${limit === DECK_SIZE ? limit : `${DECK_SIZE}–${limit}`} cards</span></div>
       ${run.honor ? `<p class="gc-goal">✦ Honor earned · ${objective(run).name}</p>` : ""}
       ${trimming ? "<p>The deck limits changed. Choose which cards to remove before your next duel.</p>" :
-        run.randomizer ? "<p>Take up to five different cards. Remove cards to make room. Keep at least 21 and only one copy of each card.</p>" + (run.requireBreak?"<p>Keep a Mana Capacity Break card. Rivals carry Mana Equalizer from stage 6.</p>":"") : `<p>Take up to five cards total from Guild rewards 🏅 and the defeated deck. Guild rewards are limited to one copy. Earn an Honor or win three duels to unlock Unique rewards. You can stay at 21 or remove cards to make room. You can take Draw Bow, Luna Slime, status cards and Unique cards only if you don’t already have them. Other cards have a two-copy limit.</p>`}
+        run.randomizer ? "<p>Take up to five different cards. Remove cards to make room. Keep at least 21 and only one copy of each card.</p>" + (run.requireBreak?"<p>Keep a Mana Capacity Break card. From stage 6, one rival per stage carries Mana Equalizer.</p>":"") : `<p>Take up to five cards total from Guild rewards 🏅 and the defeated deck. Guild rewards are limited to one copy. Earn an Honor or win three duels to unlock Unique rewards. You can stay at 21 or remove cards to make room. You can take Draw Bow, Luna Slime, status cards and Unique cards only if you don’t already have them. Other cards have a two-copy limit.</p>`}
       ${passed ? `<p class="gc-gains"><b>Commissioner’s picks</b> · ${cardNames(rivalPicks(run, passed))}</p>` : ""}
       <div class="gc-tally"><div role="status"><strong>${trimming ? "" : `${added.length}/${PICK_LIMIT} taken · `}${next.length}/${limit} cards</strong>
         <small>${hint}</small></div><div class="gc-actions">

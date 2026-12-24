@@ -41,7 +41,8 @@ for(let i=0;i<100;i++){
  assert(gc.hasBreak(r.deck)&&!r.deck.includes("mana-equalizer"));
  r.route.forEach((id,j)=>{
   const d=r.decks[id];
-  assert(gc.hasBreak(d));assert.equal(d.includes("mana-equalizer"),j>=15);
+  assert(gc.hasBreak(d));
+  if(j%3===0) assert.equal(r.route.slice(j,j+3).filter(key=>r.decks[key].includes("mana-equalizer")).length,j>=15?1:0);
   assert.equal(new Set(d).size,d.length);
  });
 }
