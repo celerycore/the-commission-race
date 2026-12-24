@@ -154,7 +154,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         assert topic in page.locator(".coach strong").inner_text()
         text = page.locator(".coach span").inner_text()
         if "Extra Cost" in topic:
-            assert "adds 1 Mana to the card’s cost" in text
+            assert "Firebrand costs 1 extra Mana without Fire." in text
         if "Firebrand" in topic:
             assert "2 + 1" in text
         if "Fireball" in topic:
@@ -202,6 +202,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         return boxes.length===8 && boxes.every(b=>b.width>0 && b.height>0)
           && Math.abs(boxes[0].y-boxes[3].y)<1 && boxes[4].y>boxes[0].y
           && Math.abs(boxes[4].x-boxes[0].x)<1;
+    }""")
+    # The last card's cost gem must sit below the second Attunement row.
+    assert brand.locator(".jewel-cost").evaluate("""gem => {
+        const bottom = document.querySelector('.affinity-rail').getBoundingClientRect().bottom;
+        return gem.getBoundingClientRect().top > bottom;
     }""")
     browser.close()
     server.shutdown()
