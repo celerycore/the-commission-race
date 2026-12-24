@@ -60,15 +60,22 @@ window.Peer=class extends Events{
 }
 """
 def check_buttons(page):
-    page.wait_for_selector(".action-buttons button")
-    buttons = page.locator(".decision-controls .action-buttons button, .decision-controls > button")
+    page.wait_for_selector(".skill-dock [data-action=time-ability]")
+    buttons = page.locator(".skill-dock [data-action=unit-ability], .skill-dock [data-action=time-ability], .decision-controls > button")
     boxes = buttons.evaluate_all("""items => items.map(b => {
         const r = b.getBoundingClientRect()
-        return [r.left, r.right, b.scrollWidth - b.clientWidth, b.textContent]
+        return [r.left, r.right, r.top, r.bottom, b.scrollWidth - b.clientWidth, b.dataset.action]
     })""")
     assert len(boxes) == 4, boxes
-    assert all(a[1] <= b[0] for a,b in zip(boxes,boxes[1:])), boxes
-    assert all(b[2] <= 1 for b in boxes[:3]), boxes
+    assert all(b[1]>b[0] and b[3]>b[2] and b[4]<=1 for b in boxes), boxes
+    grid = page.locator(".affinity-rail").bounding_box()
+    assert grid and grid["width"] > 0
+    assert all(b[0] < grid["x"]+grid["width"] and b[3] < grid["y"]
+               for b in boxes if b[5].endswith("-ability")), boxes
+    boxes.append([grid["x"],grid["x"]+grid["width"],grid["y"],grid["y"]+grid["height"]])
+    for i,a in enumerate(boxes):
+        for b in boxes[i+1:]:
+            assert a[1]<=b[0] or b[1]<=a[0] or a[3]<=b[2] or b[3]<=a[2], boxes
 
 root = Path(__file__).resolve().parents[1] / "dist"
 with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(root))) as server, sync_playwright() as pw:
