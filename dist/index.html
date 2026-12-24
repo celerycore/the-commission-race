@@ -94,8 +94,9 @@
       <p>If you skip attacking, the final Interrupt leads directly to the end of your turn. If you declared an attacker, enter Post-Attack Deployment after combat. Use your remaining mana to deploy cards or hold it for the final Interrupt window.</p>
       <h3>Interrupts and responses</h3>
       <p>During an Interrupt window, you can queue a Unit, Tactic or Item with the Interrupt supertype. Pay its mana when you queue it. Each player may queue one Interrupt per window. Mana actions let you keep priority. The game passes automatically if you have no legal Interrupt or mana action.</p>
-      <p>During either Deployment phase, playing a Tactic opens <strong>Tactic Response</strong>, playing an Item opens <strong>Item Response</strong> and playing a Unit with Interrupt opens <strong>Unit Response</strong>. Each play opens one window before the card resolves.</p>
+      <p>During either Deployment phase, playing a Tactic opens <strong>Tactic Response</strong>, playing an Item opens <strong>Item Response</strong> and playing a Unit with Interrupt opens <strong>Unit Response</strong>. Unanswerable skips that window and immediately resolves any pending queue, newest first.</p>
       <p>Your opponent may queue one legal Interrupt. If they pass, your card resolves immediately. If they respond, you may counter once. Resolve the counter, then the response, then the original card if still legal. Resume the same Deployment phase.</p>
+      <p>Chihiro can Cancel a pending Tactic, Item or Interrupt targeting a Unit or Workshop. Untargetable prevents both players from targeting her with card effects. Combat, random and field effects still apply.</p>
       <p>Void Screen can cancel a pending rival Tactic or any pending rival card with Interrupt. An Item without Interrupt is ineligible.</p>
       <p>At <strong>End Deploy</strong>, <strong>Pre-Block</strong> and <strong>End Turn</strong>, only the non-active player may lead. An opening pass immediately advances play to the next step. If they queue an Interrupt, the active player may answer once.</p>
       <p><strong>Pre-Block Interrupt</strong> opens after attackers are declared. A ready Unit that enters now can block. If no attackers remain when the window closes, go straight to Post-Attack Deployment.</p>
@@ -156,24 +157,28 @@
   <script type="importmap">
 {
   "imports": {
-    "./community.mjs?v=dawn1": "./community.mjs?v=rose26",
-    "./game.mjs?v=tempest3": "./game.mjs?v=rose26",
-    "./cards.mjs?v=tempest3": "./cards.mjs?v=rose26",
-    "./cards.mjs?v=dawn1": "./cards.mjs?v=rose26",
-    "./game.mjs?v=dawn1": "./game.mjs?v=rose26",
-    "./card-catalog.mjs?v=dawn1": "./card-catalog.mjs?v=rose26",
-    "./commission.mjs?v=wind3a": "./commission.mjs?v=rival3",
-    "./commission-ui.mjs?v=capacity3": "./commission-ui.mjs?v=rival3",
-    "./game.mjs?v=capacity3": "./game.mjs?v=rose26",
-    "./game.mjs?v=matchlog1": "./game.mjs?v=rose26",
-    "./game.mjs?v=wind3a": "./game.mjs?v=rose26",
-    "./cards.mjs?v=alpha1": "./cards.mjs?v=rose26",
-    "./cards.mjs?v=light-alpha3a": "./cards.mjs?v=rose26",
-    "./cards.mjs?v=wind3a": "./cards.mjs?v=rose26"
+    "./rival.mjs?v=dawn1": "./rival.mjs?v=chihiro1",
+    "./glossary.mjs?v=dawn1": "./glossary.mjs?v=chihiro1",
+    "./glossary.mjs?v=mana5": "./glossary.mjs?v=chihiro1",
+    "./effect-help.mjs?v=mana5": "./effect-help.mjs?v=chihiro1",
+    "./community.mjs?v=dawn1": "./community.mjs?v=chihiro1",
+    "./game.mjs?v=tempest3": "./game.mjs?v=chihiro1",
+    "./cards.mjs?v=tempest3": "./cards.mjs?v=chihiro1",
+    "./cards.mjs?v=dawn1": "./cards.mjs?v=chihiro1",
+    "./game.mjs?v=dawn1": "./game.mjs?v=chihiro1",
+    "./card-catalog.mjs?v=dawn1": "./card-catalog.mjs?v=chihiro1",
+    "./commission.mjs?v=wind3a": "./commission.mjs?v=chihiro1",
+    "./commission-ui.mjs?v=capacity3": "./commission-ui.mjs?v=chihiro1",
+    "./game.mjs?v=capacity3": "./game.mjs?v=chihiro1",
+    "./game.mjs?v=matchlog1": "./game.mjs?v=chihiro1",
+    "./game.mjs?v=wind3a": "./game.mjs?v=chihiro1",
+    "./cards.mjs?v=alpha1": "./cards.mjs?v=chihiro1",
+    "./cards.mjs?v=light-alpha3a": "./cards.mjs?v=chihiro1",
+    "./cards.mjs?v=wind3a": "./cards.mjs?v=chihiro1"
   }
 }
   </script>
-  <script type="module" src="./ui.mjs?v=races1"></script>
+  <script type="module" src="./ui.mjs?v=chihiro1"></script>
 </body>
 </html>
 

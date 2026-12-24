@@ -96,6 +96,9 @@ export function beginRun(id, random = Math.random) {
     goals: shuffle(Object.keys(goals), random),
     deck: [...deck], history: [], config: normalizeConfig(), phase: "route",
   };
+  // Save one roll per fork before showing rival previews.
+  run.assessors = [3,4].map(stage => random() < .50
+    ? run.route[2*(stage-1)+Math.floor(random()*2)] : null);
   run.rival = opponentDeck(run, "final");
   return run;
 }
@@ -130,6 +133,7 @@ function power(c) {
 const pool = [...cards,...commissionCards].filter(c=>!c.token && c.id!=="vending");
 const strength = new Map(pool.map(c=>[c.id,power(c)]));
 export const deckPower = deck => deck.reduce((n,id)=>n+strength.get(id),0)/deck.length;
+strength.set("chihiro",power(card("chihiro")));
 const rivals = Array.from({length:STAGES*3},(_,i)=>"draft-"+i);
 const rivalName = id => "Rival " + (1+Math.floor(rivals.indexOf(id)/3)) + " · " + "ABC"[rivals.indexOf(id)%3];
 
@@ -155,6 +159,7 @@ function draftStage(run,stage,random) {
       return ranked[start+lo+Math.floor(random()*(hi-lo))];
     });
     if(isUnit && stage>=6) picks[0]=equalizer;
+    if(isUnit && stage>=6 && stage<=9 && random()<.33) picks[1]="chihiro";
     picks.sort((a,b)=>strength.get(b)-strength.get(a));
     for(let j=0;j<n;j+=3) {
       decks.sort((a,b)=>score(a)-score(b));
@@ -237,6 +242,8 @@ export function opponentDeck(run, id) {
   const school = schools[base];
   const limit = capacity(run);
   const deck = [...rivalSingles];
+  const stage = round(run);
+  if (!final && stage >= 3 && stage <= 4 && run.assessors?.[stage-3] === id) deck.push("chihiro");
   const add = key => {
     if (deck.length < limit && deck.filter(c => c === key).length < recruitLimit(key)) deck.push(key);
   };
@@ -278,7 +285,7 @@ export function rivalPicks(run, id) {
   const available = opponentDeck(run, id);
   const recruited = deckCounts(run.history.flatMap(entry => entry.gains));
   for (const pick of [...choices.picks, ...choices.extras, ...available]) {
-    if (rivalSingles.includes(pick) || !available.includes(pick)) continue;
+    if (pick==="chihiro" || rivalSingles.includes(pick) || !available.includes(pick)) continue;
     if (!gained.includes(pick) && (recruited.get(pick) ?? 0) < recruitLimit(pick)) gained.push(pick);
     if (gained.length === 3) break;
   }

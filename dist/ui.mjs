@@ -486,6 +486,7 @@ const formatCardRule = (definition, interactive = false) => definition.rule.spli
 function cardExplanation(definition) {
   const notes = [];
   if (definition.guildReward) notes.push("🏅 Grand Commission reward only · One copy per deck." + (definition.unique ? " Unlock with an Honor or three victories." : ""));
+  else if (definition.id==="chihiro") notes.push("Grand Commission only. One rival may carry her in stages 3–4 (50% per stage) or Randomizer stages 6–9 (33% per stage). Defeat that rival to recruit her.");
   else if (definition.commissionOnly) notes.push("Available only in The Grand Commission. Defeat a deck that carries this card to recruit it.");
   if (definition.exhaustMana || definition.deleteFromHand || definition.effect?.kind === "usableMana") {
     notes.push("Spend Usable Mana first. It expires at the end of this Deployment or Interrupt window. It never raises your Workshop capacity or uses your regular Interrupt.");

@@ -3,7 +3,7 @@ import {install} from "./community.mjs?v=dawn1";
 // Variants share a character ID, never a catalog ID or copy limit.
 const characterNames = Object.freeze({
   mizuki: "Mizuki", fenna: "Fenna", aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",
-  shiori: "Shiori", riki: "Riki", edelweiss: "Edelweiss", "number-five": "Number Five",
+  chihiro: "Chihiro", shiori: "Shiori", riki: "Riki", edelweiss: "Edelweiss", "number-five": "Number Five",
   vela: "Vela", celestine: "Sister Celestine", "noelle-sanctis": "Noelle Sanctis", riona: "Riona", gart: "Gart", evelyne: "Evelyne", elysra: "Elysra", celia: "Celia", rene: "René", mira: "Mira", chitose: "Chitose",
 });
 
@@ -732,7 +732,18 @@ cards.push(
   unit("ps", "Practice Shield", ELEMENTLESS, 3, 2, 3, "Construct", "", {
     art: "./art/workshop-training.svg#ps", flavor: "Miko insisted that the second prototype be capable of surviving the first." })
 );
-const registry=new Map([...cards,...commissionCards,...rewards,...tokens].map(c=>[c.id,c]));
+// Encounter-only cards stay outside starter, builder and unrestricted reward pools.
+export const encounterCards = [
+  unit("chihiro", "Chihiro Sakuraba, Damage Assessor", "Light", 4, 1, 3, "Assessor",
+    "Untargetable. Unanswerable.\nOn Deploy, Cancel a pending Tactic, Item or Interrupt that targets a Unit or Workshop, if able.\nIf deployed during Post-Attack Deployment, draw a card.", {
+      ...namedCharacter("chihiro"), identities: ["Human"], unique: true, interrupt: true,
+      requiresAttunement: true, commissionOnly: true, untargetable: true, unanswerable: true,
+      enter: {kind: "assess", target: "targetedPlay"},
+      art: "./art/chihiro.webp", specialArt: {chance: 0.01, path: "./art/chihiro-special.webp"},
+      flavor: "I was sent here to assess the damage. Please refrain from adding to it.",
+    }),
+];
+const registry=new Map([...cards,...commissionCards,...encounterCards,...rewards,...tokens].map(c=>[c.id,c]));
 registry.set("vending",{id:"vending",name:"Vending Machine",type:"Unit",subtype:"Construct",identities:["Construct"],element:ELEMENTLESS,cost:0,hp:3,attack:0,cannotAttack:true,rule:"🪵 Transformed. Cannot attack or block."})
 // Pool illustrations are keyed by stable IDs. Keep explicit artwork and variants intact.
 for (const definition of registry.values()) {

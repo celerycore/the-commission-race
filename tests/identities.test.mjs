@@ -27,8 +27,8 @@ test("Unit identity badges preserve display order and gameplay subtypes", () => 
 });
 
 test("every registered card including tokens has exactly one Gallery number", async () => {
-  const { cards, commissionCards, tokens } = await import("../dist/cards.mjs");
-  const ids = [...cards, ...commissionCards, ...rewards, ...tokens].map(c => c.id).sort();
+  const { cards, commissionCards, encounterCards, tokens } = await import("../dist/cards.mjs");
+  const ids = [...cards, ...commissionCards, ...encounterCards, ...rewards, ...tokens].map(c => c.id).sort();
   assert.deepEqual(cardCatalog.map(c => c.definition.id).sort(), ids);
   assert.equal(new Set(cardCatalog.map(c => c.number)).size, ids.length);
 });

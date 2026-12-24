@@ -370,6 +370,11 @@ function rateEffect(game, side, option, key, returns = []) {
       return entry ? 2.5 + Math.min(1.5, card(entry.id).cost * 0.2) : 0;
     }
     case "recover": return mine.hand.length < 4 ? 3.4 : 1.7;
+    case "assess": {
+      const move=game.window?.queue.find(m=>"i"+m.entry.uid===key);
+      if(move) return move.side===side ? -100 : 7;
+      return game.phase==="post-deploy" ? 4 : 0;
+    }
     case "cancelOrRemove":
       if (key !== RANDOM_ENEMY_UNIT) return 5;
       return enemy.board.reduce((sum, unit) =>
@@ -406,7 +411,7 @@ function bestPlay(game, side, { funds, passing, reserve, forecast }, sources, ex
       ? 3 + definition.attack * 0.75 + definition.hp * 0.3 + Number(Boolean(definition.rush)) / 2
       : rateEffect(game, side, option, target, returns);
     const enterKind = definition.enter?.kind;
-    const enterScore = ["damage", "attune", "bounce", "velmiraSupport", "freeze", "freezeExhaustedOrDraw", "lightbearer"].includes(enterKind) ? rateEffect(game, side, option, target) : 0;
+    const enterScore = ["assess", "damage", "attune", "bounce", "velmiraSupport", "freeze", "freezeExhaustedOrDraw", "lightbearer"].includes(enterKind) ? rateEffect(game, side, option, target) : 0;
     let wardScore = 0;
     if (enterKind === "ward") {
       const friendlyTarget = target === workshopKey(side) || mine.board.includes(targetUnit(game, target));

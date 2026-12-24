@@ -89,7 +89,7 @@ export const validCommissionDeck = ids => deckCards(ids) && ids.length >= DECK_S
   ids.length <= COMMISSION_MAX && withinCopyLimits(ids);
 
 const other = (side) => 1 - side;
-const bare = e=>baseEntry(e.original||e); const baseEntry = ({ id, uid, specialArt }) => specialArt ? { id, uid, specialArt } : { id, uid };
+const bare = e=>baseEntry(e.original||e); const baseEntry = ({ id, uid, specialArt }) => specialArt || id==="chihiro" ? { id, uid, specialArt } : { id, uid };
 const log = (game, text, sound) => game.log.unshift({ turn: game.turn, activeName: game.turn ? game.players[game.active].name : "", text, sound });
 const name = (game, side) => game.players[side].name;
 
@@ -273,6 +273,10 @@ function newGame(decks, { names = ["Workshop A", "Workshop B"], first = 0, rando
     deck: shuffled(ids.map((id) => ({ id, uid: ++game.seq })), random),
     hand: [], discard: [], board: [],
   }));
+  // Roll once per Chihiro instance, even if revealed or deployed directly from deck.
+  for (const player of game.players) for (const entry of player.deck) {
+    if (entry.id==="chihiro") entry.specialArt=rollArtwork(card(entry.id),random);
+  }
   game.players.forEach((_, side) => draw(game, side, 5));
   log(game, `${name(game, first)} has the first turn.`);
   return game;
@@ -585,7 +589,7 @@ function rollArtwork(definition, random) {
 }
 function putDeckCardInHand(game, player, entry) {
   const definition = card(entry.id);
-  if (definition.artVariants?.length || definition.specialArt || definition.alternateArt) entry.specialArt = rollArtwork(definition, game.random);
+  if (!(entry.id==="chihiro" && entry.specialArt!=null) && (definition.artVariants?.length || definition.specialArt || definition.alternateArt)) entry.specialArt = rollArtwork(definition, game.random);
   player.hand.push(entry);
 }
 
@@ -616,7 +620,7 @@ function triggerOnThaw(game, side, unit) {
 function thawTargets(game) {
   const pending = game.thaws[0];
   if (!pending) return [];
-  return game.players[other(pending.side)].board.filter(unit => statusCanAffect("freeze", unit))
+  return game.players[other(pending.side)].board.filter(unit => canTarget(unit) && statusCanAffect("freeze", unit))
     .map((unit) => unitKey(unit.uid));
 }
 
@@ -964,13 +968,16 @@ function targetLabel(game, key, effect) {
 const sacrificeTargets = (game, side) => game.players[side].board
   .filter((unit) => unit.hp > 0 && !isShatterable(unit)).map((unit) => unitKey(unit.uid));
 
+const canTarget = u => !card(u?.id)?.untargetable;
 function targets(game, side, effect) {
+  if (effect?.kind === "sacrifice") return sacrificeTargets(game, side);
+  return targetChoices(game,side,effect).filter(key =>
+    !/^u[0-9]+$/.test(key) || canTarget(findUnit(game,+key.slice(1))?.unit));
+}
+function targetChoices(game, side, effect) {
   const ally = game.players[side].board.map((unit) => unitKey(unit.uid));
   const foe = game.players[other(side)].board.map((unit) => unitKey(unit.uid));
-  if (effect?.kind === "sacrifice") {
-    return sacrificeTargets(game, side);
-  }
-  const visible=allUnits(game).filter(u=>!u.hidden||ownerOf(game,u)===side),free=visible.filter(u=>!locked(u)),keys=xs=>xs.map(u=>unitKey(u.uid))
+  const visible=allUnits(game).filter(u=>!u.hidden||ownerOf(game,u)===side),free=visible.filter(u=>canTarget(u)&&!locked(u)),keys=xs=>xs.map(u=>unitKey(u.uid))
   switch (effect?.target) {
     case "attackingUnit":return ["pre-block","clash"].includes(game.window?.lane)?keys(combatLanes(game).map(l=>l.attacker)):[]
     case "optionalAlly":return [...ally,"decline"]
@@ -997,6 +1004,14 @@ function targets(game, side, effect) {
      return a.length?a:[""]
     }
     case "transfer":case "exchange":return [...free.filter(a=>a.time).flatMap(a=>free.filter(b=>a!==b).map(b=>"x"+a.uid+"/"+b.uid)),...(effect.target==="transfer"?[SKIP_RETURN]:[])]
+    case "targetedPlay": {
+      const choices = (game.window?.queue ?? []).filter(move => {
+        const c = card(move.entry.id);
+        return !move.canceled && (c.interrupt || c.type==="Tactic" || c.type==="Item")
+          && (/^(?:u[0-9]+|p[01]|x[0-9]+\/[0-9]+)$/.test(move.target) || move.returns?.length);
+      }).map(move => "i"+move.entry.uid);
+      return choices.length ? choices : [""];
+    }
     case "mist":return (game.window?.queue||[]).filter(m=>m.side!==side&&!m.canceled&&(card(m.entry.id).type==="Tactic"||card(m.entry.id).interrupt)&&[...ally,workshopKey(side)].includes(m.target)).map(m=>"i"+m.entry.uid)
     case "player": return [workshopKey(side), workshopKey(other(side))];
     case "ally": return [...ally, workshopKey(side)];
@@ -1368,6 +1383,15 @@ function effect(game, side, instruction, key = "", source, returns = []) {
   const subject = key[0] === "p" ? game.players[id] : unit;
   const { kind, amount } = instruction;
   switch (kind) {
+    case "assess": {
+      const pending = key.startsWith("i") && game.window?.queue.find(m => m.entry.uid === id);
+      if (pending) {
+        pending.canceled = true;
+        log(game, card(pending.entry.id).name+" is canceled.", "counter");
+      }
+      if (game.phase==="post-deploy" || game.window?.resumePhase==="post-deploy") draw(game,side,1);
+      break;
+    }
     case "recruit": recruitment(game,side); break;
     case "authority":
       guildCleanse(game,side,unit,source);
@@ -1932,7 +1956,7 @@ function play(game, uid, target = "", sacrifices = [], returns = [], deletions =
   if (!(selectedMode?.targets ?? option.targets).includes(target)) return false;
   const player = game.players[side];
   const { entry, definition, cost } = option;
-  const opensResponse = definition.interrupt || definition.type === "Tactic" || definition.type === "Item";
+  const opensResponse = !definition.unanswerable && (definition.interrupt || definition.type === "Tactic" || definition.type === "Item");
   if (!Array.isArray(sacrifices) || !Array.isArray(returns) || !Array.isArray(deletions)) return false;
   if (new Set(returns).size !== returns.length || !returns.every((key) => option.returnTargets?.includes(key))) return false;
   const paysWithCards = deletions.length > 0;
@@ -1993,7 +2017,7 @@ function play(game, uid, target = "", sacrifices = [], returns = [], deletions =
     game.window.queue.push(move);
     game.onBattleStep?.("Interrupt queued", move);
     log(game, `${player.name} queues ${definition.name}${targetText}.`, "interrupt");
-    if (game.window.used.every(Boolean)) closeWindow(game);
+    if (definition.unanswerable || game.window.used.every(Boolean)) closeWindow(game);
     else game.window.actor = other(side);
   } else {
     log(game, `${player.name} deploys ${definition.name}${targetText}.`,
@@ -2409,7 +2433,7 @@ function combat(game) {
   for(const {blocker} of game.lastClash){
     if(blocker?.id!=="noelle-sanctis"||blocker.hp<=0||!allUnits(game).includes(blocker))continue;
     const defender=other(side),source=card(blocker.id);
-    const choices=game.players[side].board.filter(u=>u.hp>0&&!u.hidden&&!immuneTo(u,source))
+    const choices=game.players[side].board.filter(u=>canTarget(u)&&u.hp>0&&!u.hidden&&!immuneTo(u,source))
       .sort((a,b)=>(Number(b.hp+b.ward<=1)-Number(a.hp+a.ward<=1))||power(b,game)-power(a,game))
       .map(u=>({id:String(u.uid),label:targetLabel(game,unitKey(u.uid),{target:"enemyUnit"})}));
     if(choices.length)ask(game,defender,"Noelle Sanctis · Deal 1 damage to a rival Unit",choices,{noelle:true});
@@ -2484,7 +2508,7 @@ export function abilities(g){
  for(const u of p.board){
   const add=(k,cost,t,label)=>{if(p.mana>=cost)out.push({id:[u.uid,k,t.uid].join("/"),cost,u,t,k,label:card(u.id).name+" · "+label+" ("+cost+")"})}
   if(u.id==="gloamroot-pathfinder" && !u.blank && !stopped(u) && u.usedTime!==g.turn && p.loss>0){
-   for(const ally of p.board)if(ally.exhausted)add("windReady",0,ally,"Recover 1 Capacity · Ready "+card(ally.id).name+" #"+ally.uid)
+   for(const ally of p.board)if(canTarget(ally)&&ally.exhausted)add("windReady",0,ally,"Recover 1 Capacity · Ready "+card(ally.id).name+" #"+ally.uid)
   }
   if(!u.fresh&&!u.exhausted&&!stopped(u)&&canFight(u)){
    if(u.id==="capacitor")add("mana",0,u,"Gain 1 Usable Mana")
@@ -2504,7 +2528,7 @@ export function abilities(g){
   }
   if(u.usedTime===g.turn)continue
   for(const t of allUnits(g)){
-   if(locked(t)||t.hidden&&!p.board.includes(t))continue
+   if(!canTarget(t)||locked(t)||t.hidden&&!p.board.includes(t))continue
    const label=targetLabel(g,unitKey(t.uid),{target:"anyUnit"})
    if(u.id==="ylva"){
     if(stopped(t)&&p.board.includes(t))add("release",1,t,"Release & draw · "+label)
@@ -2646,7 +2670,7 @@ function finishRoot(g){
 function earthSelect(g,s,k,ids=[]){
  const ally=k==="wedge", pulse=k==="stonePulse", source=card(ally?"bastion-wedge":pulse?"stone-pulse":"citadel-circuit")
  const rival=g.players[1-s], mine=g.players[s]
- const options=(ally?mine:rival).board.filter(x=>!ids.includes(x.uid)&&(ally||!x.hidden)&&!immuneTo(x,source)&&(!pulse||x.exhausted))
+ const options=(ally?mine:rival).board.filter(x=>canTarget(x)&&!ids.includes(x.uid)&&(ally||!x.hidden)&&!immuneTo(x,source)&&(!pulse||x.exhausted))
  const choices=options.map(x=>({id:String(x.uid),label:targetLabel(g,unitKey(x.uid),{target:"anyUnit"})+" #"+x.uid}))
  if(pulse){
   const hand=rival.hand.map(e=>card(e.id))

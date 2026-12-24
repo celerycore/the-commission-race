@@ -3,6 +3,8 @@ import { DECK_SIZE, ELEMENTS, FIELD_LIMIT, MANA_BOOST, MAX_COPIES, MAX_MANA, MAX
 const affinities = new Intl.ListFormat("en", { type: "conjunction" }).format(ELEMENTS);
 
 const mechanics = [
+  ["Untargetable","Neither player can target this Unit with card effects. Random effects, field effects and combat still apply."],
+  ["Unanswerable","No player can respond to this deployment. Resolve the queue immediately, newest first."],
   ["Pierce","When combat damage defeats the blocker, excess damage after prevention hits the rival Workshop."], ["Continuous","Applies while attached. The newest continuous effect wins on its layer. Earlier ones resume when it leaves."],
   ["Persistent","⚓ This Unit can block attackers with Haste. All other blocking restrictions still apply."],
   ["Haste","⏩ Removes New. Only Units with Haste or Persistent can block this Unit. Existing blocks remain."],["Slow","🐌 Blocks only Slow attackers. Deals damage late. Quickstrike restores normal timing."],["Stasis","⏸️ Cannot attack, block or activate abilities except to remove Stasis. Replaces Haste or Slow."],["Mocking","🃏 Must block if able. Ignores 🚫 Cannot Block."],["Transformed","🪵 Reverts on leaving the field or at expiry."],["Glitchy","After each of its controller’s pre-combat Deployments, this Unit rolls once before Interrupts. Either player can be affected. Common results boost ATK, draw, reveal or recycle cards. Higher tiers can force Drops, recover cards, reset Apotheosis or Delete random cards or Units on one or both sides. Later turns, fuller hands and fields, lower Life and smaller Decks raise severity. Check the battle log for the exact result."],
@@ -31,7 +33,7 @@ const mechanics = [
   ["Attune", "Choose an element for your Workshop during Attunement. Each missing optional element increases the card’s Mana cost by 1. A missing required element locks the card until you attune to it. Some effects let you attune to an additional element."],
   ["Auto", "An Auto effect triggers once on its controller’s turn, after Attune and before Deployment. If the turn skips Attune, it triggers before Deployment."],
   ["Block", "Assign a ready Unit to an attacking Unit. Each blocker covers one attacker. If the assigned blocker leaves play or its block fails, the lane opens."],
-  ["Cancel", "Void Screen can cancel a pending rival Tactic or any pending rival card with Interrupt. An Item without Interrupt is ineligible. Discard the canceled card. Any costs already paid stay spent."],
+  ["Cancel", "Chihiro can cancel a pending Tactic, Item or Interrupt targeting a Unit or Workshop. Void Screen can cancel a pending rival Tactic or any pending rival card with Interrupt. An Item without Interrupt is ineligible. Discard the canceled card. Any costs already paid stay spent."],
   ["Can’t block", "The Unit cannot block for the rest of the turn. It can still attack if otherwise eligible."],
   ["Enchant", "An attached Tactic grants its stated effect while its bearer remains on the field. When the bearer leaves, the Tactic goes to its owner’s discard."],
   ["Clash Interrupt", "Once blocks are locked, the attacker may lead or pass to the defender. Either player may answer the other’s lead once, even after passing. Two passes close the empty window. Units entering now cannot block. After the queue resolves, check statuses and resolve Quickstrike before normal combat damage."],
@@ -101,7 +103,7 @@ const mechanics = [
   ["Unblocked", "An attacker with an open combat lane. Its combat damage goes directly to the defending Workshop."],
   ["Unique", "A supertype that limits this card to one copy per deck."],
   ["Unit", "A card that stays on the field after Deployment. Its ATK and HP govern how it fights and how much damage it can take."],
-  ["Unit Response", "Playing a Unit with Interrupt during either Deployment phase opens one window before it enters the field. The opponent may queue one Interrupt. If they do, the active player may counter once. Queuing the Unit in an existing window opens no extra window."],
+  ["Unit Response", "Unless it is Unanswerable, playing a Unit with Interrupt during either Deployment phase opens one window before it enters the field. The opponent may queue one Interrupt. If they do, the active player may counter once. Queuing the Unit in an existing window opens no extra window."],
   ["Unpreventable damage", "This damage bypasses Ward, Petrify, Emergency Barrier and Workshop protection without using them up. You can still cancel a pending Tactic before it resolves."],
   ["Ward", "A temporary shield for a Unit or Workshop. Ward 2 absorbs up to 2 incoming damage in total. Any leftover Ward expires at turn end. Unpreventable damage bypasses Ward."],
   ["On Thaw", "An effect that triggers when this Unit stops being Frozen. Choose any required target when prompted."],
@@ -142,6 +144,8 @@ const links = [
 export function relatedMechanics(card) {
   const terms = new Set();
   if (card.requiresAttunement) terms.add("Required Attunement");
+  if (card.untargetable) terms.add("Untargetable");
+  if (card.unanswerable) terms.add("Unanswerable");
   if (card.pierce || card.grantsPierce) terms.add("Pierce");
   if (card.continuousTime) terms.add("Continuous");
   if (card.modes?.some(mode => mode.effect.independentHeal)) {
