@@ -19,6 +19,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     for card_id, labels in [("gart", ["Human", "Homunculus"]), ("archer-barrier-elf", ["Elf", "Construct"])]:
         icons = page.locator(f".gallery-card[data-value={card_id}] .identity-icon")
         assert icons.evaluate_all("els => els.map(el => el.ariaLabel)") == labels
+    for card_id, positions in [("elysra", ["0%"]), ("gloamroot-wind-scout", ["12.5%", "87.5%"]), ("gloamroot-pathfinder", ["12.5%", "87.5%"])]:
+        icons = page.locator(f".gallery-card[data-value={card_id}] .identity-icon")
+        assert icons.evaluate_all("els => els.map(el => getComputedStyle(el).backgroundPositionX)") == positions
     page.fill("#gallery-search", "Sister Celestine")
     token = page.locator('.gallery-card[data-value="theocracy-initiate"]')
     assert token.count() == 1

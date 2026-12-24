@@ -38,3 +38,17 @@ test("Mira can block Aerial Units while keeping her deployment effect", async ()
   assert.ok(canBlockAttacker({id:"mira-golden-howitzer"}, {id:"sanctuary-fowl"}));
   assert.equal(card("mira-golden-howitzer").enter.discardedItemBonus, 1);
 });
+
+test("race icons match the nine sprite positions and five standalone symbols",async()=>{
+  const {identityBadges}=await import("../dist/identity-icons.mjs");
+  const slots={Human:0,Elf:12.5,Demon:25,Slime:37.5,Beastkin:50,Undead:62.5,Homunculus:75,Construct:87.5,Bird:100};
+  const symbols={Elemental:"💠",Beast:"🐾",Spirit:"👻",Siren:"🐚",Goblin:"👺"};
+  for(const name of unitTypes){
+    const html=identityBadges({identities:[name]},true);
+    assert.ok(html.includes('aria-label="'+name+'"'));
+    assert.ok(name in slots ? html.includes("background-position:"+slots[name]+"% 50%") : symbols[name] && html.includes(symbols[name]));
+  }
+  assert.match(identityBadges(card("elysra"),true),/background-position:0% 50%.*Human/);
+  for(const id of ["gloamroot-wind-scout","gloamroot-pathfinder"])
+    assert.match(identityBadges(card(id)),/background-position:12.5% 50%.*Elf.*background-position:87.5% 50%.*Construct/);
+});

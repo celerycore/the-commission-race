@@ -33,7 +33,8 @@ import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v
 import { randomRun, stages, beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=wind3a";
 import { commissionScreens } from "./commission-ui.mjs?v=capacity3";
-import { unitTypes, card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=dawn1";
+import { identityBadges } from "./identity-icons.mjs";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=dawn1";
 import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatLanes, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=dawn1";
 import { rivalStep } from "./rival.mjs?v=dawn1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=dawn1";
@@ -387,12 +388,6 @@ function cardArt(definition, specialArt, soaked) {
 const typeLabel = (definition) =>
   `${definition.token ? "Token " : ""}${definition.unique ? "Unique " : ""}${definition.interrupt ? "Interrupt " : ""}${definition.type}`;
 const typeLine = (definition) => `${typeLabel(definition)}${definition.subtype ? ` · ${definition.subtype}` : ""}`;
-function identityBadges(definition, labels = false) {
-  if (!definition.identities?.length) return "";
-  return `<span class="unit-identities">${definition.identities.map(name =>
-    `<span class="identity" title="${name}"><span class="identity-icon" style="${unitTypes.indexOf(name)<9?"background-position:"+100*unitTypes.indexOf(name)/8+"% 50%":"background:#271f39;text-align:center"}" role="img" aria-label="${name}">${({Beast:"🐾",Spirit:"👻",Siren:"🐚",Goblin:"👺"})[name]||""}</span>${labels ? name : ""}</span>`
-  ).join("")}</span>`;
-}
 const accessibleCardName = (definition) => `${definition.name}${definition.named ? `, named ${definition.type}, ${definition.characterName} card` : ""}${definition.identities?.length ? ", " + definition.identities.join(", ") : ""}`;
 
 function cardName(definition) {
@@ -737,7 +732,7 @@ function galleryCards(entries) {
   if (!entries.length) return '<p class="muted gallery-empty">No matching cards.</p>';
   const grid = gallery.layout === "grid";
   return `<ul class="card-gallery-results ${grid ? "catalog" : "card-gallery-list"}">${entries.map(({ definition, number, date }) => {
-    const numberTag = `<span class="catalog-number">#${catalogNumber(number)}${definition.guildReward ? " 🏅 GC" : definition.commissionOnly ? " · GC" : ""}</span>`;
+    const numberTag = `<span class="catalog-number">#${catalogNumber(number)}${definition.guildReward ? " · GC 🏅" : definition.commissionOnly ? " · GC" : ""}</span>`;
     const created = `<time datetime="${date}">${catalogDate.format(new Date(date))}</time>`;
     return `<li><button type="button" class="${grid ? "catalog-card gallery-card" : "gallery-row"}" data-action="card-details"
       data-value="${escape(definition.id)}" aria-label="Details for ${escape(accessibleCardName(definition))}, card ${catalogNumber(number)}">
