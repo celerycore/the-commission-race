@@ -27,7 +27,7 @@ function playCombatChanges(before = {}, after = {}, online) {
   for (const cue of changed) playSampleEvents(cue, 0, 1);
 }
 import { createPlayer } from "./player.mjs?v=music5";
-import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=duelrail1";
+import { prepareFireball, fireballCutIn, muteFireball } from "./fireball.mjs?v=lesson4b";
 import { buildCommission } from "./builder.mjs?v=wind3a";
 import { formation, atTile, reserve, cardTrim, dragPreview } from "./table.mjs?v=1.4.1";
 import { randomRun, stages, beginRun, commitReward, configure, editReward, faceOpponent, finishDuel, objective, opponentDeck,
@@ -2599,7 +2599,8 @@ function advance(change, recycleUid) {
     const liveCombat = combatInProgress();
     const lanes = liveCombat ? combatPreview(game) : game.lastClash;
     const queued = stage === "Interrupt queued" || stage.endsWith(" pending");
-    if (queued && move.entry.id === "fireball") prepareFireball();
+    if (queued && move.entry.id === "fireball" && game.players[move.side].board.some(
+      unit => card(unit.id).characterId === "aelune")) prepareFireball();
     const pendingTarget = queued ? move.target : "";
     const reveal = queued || (stage === "Resolved" && !game.window?.resolvingLead &&
       card(move.entry.id).effect?.kind === "usableMana");
@@ -2723,9 +2724,7 @@ function advance(change, recycleUid) {
         continue;
       }
       if (step.effects.some(isMiraHit)) await miraCutIn();
-      // Graduation demonstrates the Fireball cinematic even without Aelune in play.
-      const cast = step.effects.find(event => event.aeluneCutIn ||
-        (chapterMatch?.duel === game && chapterMatch.n === 7 && event.cardId === "fireball" && event.kind === "hit"));
+      const cast = step.effects.find(event => event.aeluneCutIn);
       const cinematic = cast ? await fireballCutIn(arena, cast.target) : false;
       if (!showBefore) await updateBoard();
       [summary] = await Promise.all([
@@ -3286,6 +3285,7 @@ function openGraduation(ch=0){
   const {graduation}=chapterStory;
   const story=graduation((duel,final,n=7)=>{
     chapterMatch={duel,final,story,n};
+    if (n === 4) prepareFireball();
     activateDuel(duel,"solo",0);
   },ch,{unlock:unlockStarter,edit:editStarter,home:()=>{view="duel";render()}});
 }

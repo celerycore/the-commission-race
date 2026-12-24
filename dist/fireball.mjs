@@ -1,4 +1,4 @@
-import { prepareFireballVoice, startFireballVoice, soundEnabled } from "./sound.mjs?v=time1";
+import { prepareFireballVoice, startFireballVoice } from "./sound.mjs?v=time1";
 
 // Measured in Aelune Green Screen v4. Keep the audio tail after the picture fades.
 const shoutEnd = 1.795, impact = 1.935;
@@ -8,12 +8,18 @@ const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export function prepareFireball() {
   if (reduced()) return;
   prepareFireballVoice();
-  if (clip) return;
+  if (clip && !clip.error) return;
   clip = document.createElement("video");
   clip.playsInline = true;
   clip.preload = "auto";
   clip.muted = true;
-  clip.src = new URL("./aelune-v4.mp4?v=2", import.meta.url);
+  for (const [path,type] of [["./aelune-v4.mp4?v=2",'video/mp4; codecs="avc1.42E01E"'],["./aelune-v4.webm",'video/webm; codecs="vp9"']]) {
+    const source = document.createElement("source");
+    source.type = type;
+    source.src = new URL(path,import.meta.url);
+    clip.append(source);
+  }
+  clip.load();
 }
 
 function overlay(name) {
@@ -76,13 +82,13 @@ async function playClip(arena,key) {
     video.currentTime = 0;
     const ready = await Promise.race([
       Promise.all([video.play(), Promise.race([prepareFireballVoice(), new Promise(resolve => setTimeout(resolve,300))])]),
-      new Promise(resolve => { timer = setTimeout(resolve, 1800); })
+      new Promise(resolve => { timer = setTimeout(resolve, 3500); })
     ]);
     clearTimeout(timer);
     if (!ready || document.hidden || !host.isConnected) return false;
     if (video.currentTime > .04) video.currentTime = 0;
     const canvas = document.createElement("canvas");
-    canvas.width = 960; canvas.height = 540;
+    canvas.width = video.videoWidth || 960; canvas.height = video.videoHeight || 540;
     const ctx = canvas.getContext("2d", {willReadFrequently:true});
     if (!ctx) return false;
     layer = overlay("aelune-cutin");
@@ -91,15 +97,15 @@ async function playClip(arena,key) {
     const mirror = box.left + box.width/2 > innerWidth/2;
     canvas.style.cssText = 'position:absolute;left:50%;top:50%;width:min(100%,145vh,1200px);mask-image:linear-gradient(black 88%,transparent);transform:translate(-50%,-50%) scaleX('+(mirror?-1:1)+')';
     layer.append(canvas);
-    const clock = startFireballVoice(ready[1]);
+    startFireballVoice(ready[1]);
     let last = -1;
     return await new Promise((resolve,reject) => {
       timer = setTimeout(() => resolve(false), 3400);
       function tick() {
         try {
           if (!host.isConnected || document.hidden || video.error) return resolve(false);
-          const t = clock ? clock() : video.currentTime;
-          if (t >= impact) {
+          const t = video.currentTime;
+          if (t >= impact && last >= 0) {
             burst(host);
             return resolve(true);
           }

@@ -182,16 +182,21 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
     assert ball.get_attribute("data-play-now") == "Play"
     assert brand.get_attribute("data-play-now") is None
     page.evaluate("""() => {
-        window.sawCast=false;
-        new MutationObserver(records=>{
-          for (const r of records) for (const node of r.addedNodes)
-            if(node.classList?.contains("aelune-cutin")) window.sawCast=true;
-        }).observe(document.body,{childList:true});
+        window.castFrames = new Set();
+        const paint = CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage = function(src,...args) {
+          const result = paint.call(this,src,...args);
+          const layer=this.canvas.closest(".aelune-cutin");
+          if(layer && src instanceof HTMLVideoElement && src.readyState>=2 &&
+             this.canvas.getBoundingClientRect().width>0 && Number(layer.style.opacity)>.15)
+            window.castFrames.add(src.currentTime);
+          return result;
+        };
     }""")
     for action in ["choose-card","target","cast"]:
         required(action)
     page.locator("[data-action=graduation-result]").wait_for(timeout=20000)
-    assert page.evaluate("window.sawCast")
+    assert page.evaluate("window.castFrames.size") >= 2
     assert page.locator(".affinity-rail .affinity-state").evaluate_all("""els=>{
         const boxes=els.map(e=>e.getBoundingClientRect());
         return boxes.length===8 && boxes.every(b=>b.width>0 && b.height>0)
