@@ -49,7 +49,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         return page.evaluate("JSON.parse(localStorage.getItem('cr-grand-commission-v1')).duel")
 
     assert "Lethal" in page.inner_text(".incoming-hit .arena-message")
-    page.tap('.mana-panel [data-action="mana-action"]')
+    page.tap('.skill-dock [data-action="mana-action"]')
     assert state()["players"][0]["usableMana"] == 1
     page.tap('.hand-card[aria-label^="Elysra, Dungeon Guide"]')
     assert page.locator('#battle-action [data-action=cast]').count() == 0
