@@ -6,23 +6,24 @@ export function rehearsal(step,g){
  const focus='.lesson-focus'
  const tap=(selector,label)=>({selector,label})
  const defender='.viewer-side .field-card:not(.is-exhausted)'
- const confirm='[data-action="confirm-blocks"]'
+ // Lock Combat replaces Confirm in this slot. The actual button is hidden until then.
+ const slot='.phase-commands [data-action="confirm-blocks"]'
  const command='.phase-commands [data-action="deploy"],.phase-commands [data-action="pass"]'
  const name=g.phase==='interrupt'?'Queue Interrupt':step.demonstrate?'Deploy Guard':'Deploy'
  const play=tap(command,name)
  const next=tap('[data-action="attacks"]','Attack')
- const lock=tap('.phase-commands [data-action="confirm-blocks"]','Confirm')
+ const finish=[tap(slot,'Confirm'),tap(slot,'Lock Combat')]
  switch(step.action){
  case 'choose-card':{
   const id=g.players[0].hand.find(e=>e.uid===step.value)?.id
   const target=id==='fireball'?'.rival-side .workshop':id==='stasis'?'.rival-side [data-strike]':''
   return [tap(focus,'Select'),...(target?[tap(target,'Target')]:[]),play]
  }
- case 'lane':return [tap(focus,'Attacker'),tap(defender,'Blocker'),lock,tap(confirm,'Lock Combat')]
- case 'block-unit':return [tap(focus,'Blocker'),lock,tap(confirm,'Lock Combat')]
+ case 'lane':return [tap(focus,'Attacker'),tap(defender,'Blocker'),...finish]
+ case 'block-unit':return [tap(focus,'Blocker'),...finish]
  case 'attack-unit':return [tap(focus,'Select'),next]
  case 'target':return [tap(focus,'Target'),tap('.phase-commands [data-action="cast"]',name)]
- default:return [tap(focus,'Tap here')]
+ default:return [tap(focus,'')]
  }
 }
 
@@ -72,17 +73,17 @@ export function assist(app,s,g,line,paint){
  }
  function demonstrate(){
   const path=rehearsal(s,g)
-  path.forEach((step,i)=>wait(i*1150,()=>point(step)))
-  wait(path.length*1150,()=>point({selector:'.lesson-focus',label:'Your turn'}))
+  if(path.length<2)return
+  const interval=['lane','block-unit'].includes(s.action)?2400:1150
+  path.forEach((step,i)=>wait(i*interval,()=>point(step)))
+  wait(path.length*interval,()=>{hand.textContent=''})
  }
- if(s.demonstrate&&!reduced)demonstrate()
  function show(stage){
   if(!focus.isConnected||stage<level||document.querySelector('dialog[open]'))return
   level=stage
   table.classList.remove('story-quiet')
   table.classList.add('story-pulse')
   paint(stage)
-  if(stage>=2)point({selector:'.lesson-focus',label:'Tap here'})
   if(stage>=3){
    line.textContent=s.help||s.text
    line.parentElement.scrollTop=0
@@ -98,6 +99,7 @@ export function assist(app,s,g,line,paint){
   if(!el||el===focus||el.closest('.lesson-focus,.tutorial-skip,.card-info-button'))return
   if(!el.matches('.lesson-locked,.empty-slot,.field-entry,.workshop,[data-action=inspect-unit]'))return
   timers.forEach(clearTimeout)
+  hand.textContent=""
   level=0
   show(3)
   wait(5000,()=>show(4))
@@ -106,8 +108,12 @@ export function assist(app,s,g,line,paint){
   if(s.action==='block-unit'&&el.closest('.is-exhausted'))line.textContent='That Shield just attacked. Tap the fresh one instead.'
  }
  table.addEventListener('pointerdown',missed,true)
- const delays=[3000,6000,10000,15000]
- delays.forEach((ms,i)=>wait(ms,()=>show(i+1)))
+ // Let the full preview finish before idle hints can run.
+ if(s.demonstrate&&!reduced)demonstrate()
+ wait(3000,()=>show(1))
+ wait(6000,()=>show(2))
+ wait(10000,()=>show(3))
+ if(!s.demonstrate||reduced)wait(15000,()=>show(4))
  return ()=>{
   timers.forEach(clearTimeout)
   animation?.cancel()

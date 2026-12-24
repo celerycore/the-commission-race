@@ -85,6 +85,25 @@ test('Gart distinguishes locks from extra costs before and after attuning',()=>{
  assert.match(cardHelp(g)[1][1],/3 Mana/)
 })
 
+function mockGuide(t,reduced){
+ const saved=['document','setTimeout','clearTimeout','matchMedia'].map(k=>[k,globalThis[k]])
+ t.after(()=>{for(const [k,v] of saved)if(v===undefined)delete globalThis[k];else globalThis[k]=v})
+ const pending=new Map(),nodes=[],levels=[]
+ globalThis.setTimeout=(fn,ms)=>{pending.set(fn,ms);return fn}
+ globalThis.clearTimeout=fn=>pending.delete(fn)
+ globalThis.matchMedia=()=>({matches:reduced})
+ const run=ms=>{for(const [fn,time] of pending)if(time===ms){pending.delete(fn);fn()}}
+ function node(){return {
+  animate:()=>({cancel(){}}),isConnected:true,dataset:{},classList:{add(){},remove(){},toggle(){}},
+  style:{setProperty(){}},setAttribute(){},addEventListener(){},removeEventListener(){},
+  closest:()=>null,remove(){this.isConnected=false},
+  getBoundingClientRect:()=>({width:360,height:800,left:0,top:0})
+ }}
+ globalThis.document={createElement:node,querySelector:()=>null}
+ const app={...node(),querySelector:()=>node(),append:n=>nodes.push(n)}
+ return {app,nodes,levels,run,pending}
+}
+
 test('help escalates, demonstrates, and cancels without taking a turn',async t=>{
  const {assist}=await import('../dist/help.mjs')
  const g=practice(2,pairs)
@@ -92,21 +111,7 @@ test('help escalates, demonstrates, and cancels without taking a turn',async t=>
  const step=lessonStep(2,g,{})
  firstDay({n:2},g,step)
  const before=JSON.stringify(g)
- const saved=['document','setTimeout','clearTimeout','matchMedia'].map(k=>[k,globalThis[k]])
- t.after(()=>{for(const [k,v] of saved)if(v===undefined)delete globalThis[k];else globalThis[k]=v})
- const pending=new Map(),nodes=[],levels=[]
- globalThis.setTimeout=(fn,ms)=>{pending.set(fn,ms);return fn}
- globalThis.clearTimeout=fn=>pending.delete(fn)
- globalThis.matchMedia=()=>({matches:true})
- const run=ms=>{for(const [fn,time] of pending)if(time===ms){pending.delete(fn);fn()}}
- function node(){return {
-  isConnected:true,dataset:{},classList:{add(){},remove(){},toggle(){}},
-  style:{setProperty(){}},setAttribute(){},addEventListener(){},removeEventListener(){},
-  closest:()=>null,remove(){this.isConnected=false},
-  getBoundingClientRect:()=>({width:360,height:800,left:0,top:0})
- }}
- globalThis.document={createElement:node,querySelector:()=>null}
- const app={...node(),querySelector:()=>node(),append:n=>nodes.push(n)}
+ const {app,nodes,levels,run,pending}=mockGuide(t,true)
  const line={textContent:step.text,parentElement:{}}
  const stop=assist(app,step,g,line,n=>levels.push(n))
  run(3000);run(6000)
@@ -119,4 +124,27 @@ test('help escalates, demonstrates, and cancels without taking a turn',async t=>
  stop()
  assert.equal(pending.size,0)
  assert.equal(JSON.stringify(g),before)
+})
+
+test('blocking preview survives idle hints and Fire needs only a highlight',async t=>{
+ const {assist}=await import('../dist/help.mjs')
+ const {app,nodes,run,pending}=mockGuide(t,false)
+ const line={parentElement:{}}
+ const game=practice(3,pairs)
+ engine.passEmptyInterrupts(game)
+ const step=lessonStep(3,game,{blocks:[]})
+ firstDay({n:3},game,step)
+ assert.equal(step.action,'lane')
+ const stop=assist(app,step,game,line,()=>{})
+ for(const [time,label] of [[0,'Attacker'],[2400,'Blocker'],[3000,'Blocker'],[4800,'Confirm'],[6000,'Confirm'],[7200,'Lock Combat'],[9600,'']]){
+  run(time)
+  assert.equal(nodes[1].textContent,label)
+ }
+ stop()
+ const fire=practice(4,pairs)
+ const end=assist(app,lessonStep(4,fire,{}),fire,line,()=>{})
+ for(const ms of [3000,6000,10000,15000,0])run(ms)
+ assert.ok(!nodes[3].textContent)
+ end()
+ assert.equal(pending.size,0)
 })

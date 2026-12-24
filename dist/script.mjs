@@ -12,7 +12,7 @@ export function lessonStep(n,g,i){
   return {...step('cast',n===5?'Tap Queue Interrupt now to freeze me.':'Tap Deploy to play '+label+'.'),uid:e.uid,target}
  }
  switch(g.phase){
- case 'attune':return n===4?step('attune','Tap Fire to attune. Keep all five Mana.','Fire'):step('attune',n===2&&g.turn===1?'One Mana short. Tap Mana Boost to afford the Raider.':n===6?'The ink held! Your barrier stopped 2 damage. Tap Mana Boost.':'Tap Mana Boost before the counterattack.','mana')
+ case 'attune':return n===4?step('attune','Tap Fire to add Fire Attunement.','Fire'):step('attune',n===2&&g.turn===1?'One Mana short. Tap Mana Boost to afford the Raider.':n===6?'The ink held! Your barrier stopped 2 damage. Tap Mana Boost.':'Tap Mana Boost before the counterattack.','mana')
  case 'deploy':
   if(n===3&&g.turn===2&&a.board.length===1)return required('ps')
   return (g.turn===1&&(n===1?required('wg'):n===2?required('pr'):n===4?required('fireball','p1'):null))||step('deploy','Tap End Deploy to move to combat.')

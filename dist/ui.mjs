@@ -1,16 +1,16 @@
 import {playCue,fieldCues,timeAbility} from './highlights.mjs?v=day1'
-import {askGart} from './help.mjs?v=day1'
+import {askGart} from './help.mjs?v=lesson4c'
 import {turnSteps,stripMarkup} from "./turn-strip.mjs?v=1";
-import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=day1"
+import {firstDay,spotlight,clearLight} from "./orientation.mjs?v=lesson4c"
 import {starterDeck,editStep} from "./starter.mjs"
 import {progress} from "./story-progress.mjs"
 import {showDialogue} from "./dialogue.mjs?v=coach1"
-import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs?v=day1"
+import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs?v=lesson4c"
 function scripted(){return chapterMatch?.duel===game&&chapterMatch?.n>0&&chapterMatch.n<7}
 import {entry} from "./story-progress.mjs"
 import {confirmSkip} from "./skip.mjs?v=day1"
-import {coach} from "./guide.mjs?v=day1"
-import * as chapterStory from "./graduation.mjs?v=day1";
+import {coach} from "./guide.mjs?v=lesson4c"
+import * as chapterStory from "./graduation.mjs?v=lesson4c";
 import { isMiraHit, miraCutIn, muteMira } from "./mira.mjs?v=3";
 import {effectButton,interactiveRule,enableHelp} from "./effect-help.mjs?v=mana5";
 import {openRoom,applyMove} from "./rooms.mjs?v=dawn1"
@@ -34,10 +34,10 @@ import { randomRun, stages, beginRun, commitReward, configure, editReward, faceO
   opponentName, restoreRun, round, SAVE_KEY, serializeRun, starter, starterOffers } from "./commission.mjs?v=wind3a";
 import { commissionScreens } from "./commission-ui.mjs?v=capacity3";
 import { identityBadges } from "./identity-icons.mjs";
-import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=dawn1";
+import { card, cards, copyLimit, CARD_TYPES, DECK_SIZE, ELEMENTLESS, ELEMENTS, FIELD_LIMIT, MAX_COPIES, MAX_MANA_BOOSTS, presets } from "./cards.mjs?v=latest274";
 import { elementCosts, passClosesWindow, deployableCards, manaActions, useManaAction, incomingDamage, canBlockAttacker, FACILITIES,configCost,normalizeConfig,facilityReady,facilityOptions,useFacility,fireballDamage, isFrozen, actor, attune, cardEffect, cardElements, bearerAutoEffect, blockableAttackers, combatLanes, combatPreview, deckCounts, effectForTarget, eligibleAttackers, eligibleBlockers, hasCollectibleCards, interruptTitle, lockAttacks, lockBlocks, lockDeployment, manaBoostAmount, manaCost, mulligan, newGame, passEmptyInterrupts, passInterrupt, play, playable, power, randomDuelDeck, recyclable, recycle, chooseDepthCard, depthChoices, targetLabel, thawTargets, resolveThaw, unitKey, validDeck, workshopKey } from "./game.mjs?v=dawn1";
 import { rivalStep } from "./rival.mjs?v=dawn1";
-import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=dawn1";
+import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=latest274";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=dawn1";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
 import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=deployfx1";
@@ -106,7 +106,7 @@ function editTip(){
 let draft = { id: null, name: "Workshop brew", cards: [], source: "rush", query: "", element: "", type: "", interruptOnly: false };
 let notice = "";
 let view = "duel";
-const gallery = { type: "", sort: "number", order: "asc", layout: "grid", query: "", element: "", gcOnly: false, tokensOnly: false };
+const gallery = { type: "", sort: "number", order: "desc", layout: "grid", query: "", element: "", gcOnly: false, tokensOnly: false };
 const catalogDate = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 let game;
 let mode = "solo";
@@ -2527,7 +2527,7 @@ function confirmChoice(title,action){
 function confirmElement(value){
  const turn=game.turn,side=actor(game)
  const auto=value==="auto"
- const dlg=confirmChoice(auto?"Attune to a random element?":"Attune to "+value+"?",()=>{
+ const dlg=confirmChoice(auto?"Add a random element?":"Confirm Attunement to "+value+"?",()=>{
   if(game.phase!=="attune"||turn!==game.turn||actor(game)!==side||game.requests?.length)return
   if(deadline!==null&&Date.now()>=deadline){expireDecision();return}
   const pool=availableElements(game.players[side])
@@ -2537,7 +2537,11 @@ function confirmElement(value){
  dlg.classList.add("confirm-element")
  dlg.setAttribute("aria-label",dlg.querySelector("h3").textContent)
  const detail=document.createElement("p")
- detail.textContent="This uses your Attunement for this turn. You keep your Mana."
+ const player=game.players[side]
+ const addition=auto?"one random element":value
+ detail.textContent="Add "+addition+" to your Workshop. This ends your Attunement step. "+
+  (player.affinities.length?"Your other elements stay. ":"")+
+  "Mana Capacity stays at "+player.capacity+"."
  dlg.querySelector("h3").after(detail)
  if(!auto)dlg.querySelector("h3").insertAdjacentHTML("afterbegin",mark(value,{iconOnly:true}))
 }

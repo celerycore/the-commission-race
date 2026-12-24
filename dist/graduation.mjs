@@ -8,7 +8,7 @@ const dialogue=[["Gart","Wait. I lost? But I was actually trying!"],["Miko","We 
 const lessonWins=["","See? I knew you were a good hire. Miko, what are we paying them?","Paid in full. Now, where’s the off switch? …Gart? Why are there two of them?","Two Raiders stopped. Not a scratch on the Workshop. Gart, you can put the glasses down now.","Three damage, right on target. If Gart asks, that scorch mark was here when we arrived.","You caught my first step. Good. Gart, you can stop watching my foot now. It’s frozen to the floor.","See that little circle in the ink? Gart put the soup down before it dried. I think I’ll leave it. It looks like a signature."]
 const lessonRetries=["","Let’s give the Guard another go. Deploy him, skip the first attack, then send him in next turn.","Let’s work it out again. Start with Mana Boost. Then you’ll have exactly 2 Mana for the Raider.","Back behind me. This time, select the attacking Raider first, then assign your Practice Shield.","One more spark. Attune to Fire first, then aim Fireball at the rival Workshop.","Watch my heel this time. Queue Frostbound Stasis on me before blocking begins.","Fresh sheet. Fit Emergency Barrier, reinforce twice, then leave the Raider unblocked."]
 
-import {practice,lessons,questions,catches} from "./lessons.mjs?v=day1";
+import {practice,lessons,questions,catches} from "./lessons.mjs?v=lesson4c";
 import {perform} from "./stage.mjs";
 export function graduation(launch,chapter=0,{unlock,edit,home}={}){
   let n=chapter;

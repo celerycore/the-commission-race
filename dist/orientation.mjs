@@ -1,17 +1,17 @@
-import {assist} from './help.mjs?v=day1'
+import {assist} from './help.mjs?v=lesson4c'
 // Read the actual duel UI. Blue frames identify context, gold frames identify actions.
 const own='.viewer-side .workshop', rival='.rival-side .workshop'
 const guard='.viewer-side .field-entry', hand='.hand-card', mana='.mana-panel strong', turn='.turn-progress'
 const brand='.hand-card[data-id="capital-guild-firebrand"]', ball='.hand-card[data-id="fireball"]'
 const elements='.affinity-rail'
 const firePages=[
- ['Attunement','We start with no elements. Tap the row of symbols.',elements],
- ['Extra Cost','Tap the gray +1. It adds 1 Mana to the card’s cost.',brand,brand+' .attune-state'],
- ['Locks','Tap the lock. It needs that element, even if you can pay.',ball,ball+' .attune-state'],
- ['Firebrand','Tap Firebrand. Without Fire, it costs 2 + 1 = 3 Mana.',brand,brand+' .attune-state'],
- ['Fireball','Try Fireball. Even with 5 Mana, we need Fire first.',ball+', '+mana,ball+' .attune-state'],
- ['Attuned','Tap Firebrand. No more +1. Just 2 Mana again!',brand+', '+mana,brand+' .jewel-cost'],
- ['Unlocked','No lock! Fireball costs 3. We still have all 5 Mana.',ball,ball+' .attune-state']
+ ['Attunement','Tap the symbols. Choose once per turn. Add one element or use Mana Boost for +1 Mana Capacity.',elements],
+ ['Extra Cost','Tap the gray +1. Firebrand costs 1 extra Mana without Fire.',brand,brand+' .attune-state'],
+ ['Locks','Tap the lock. Fireball requires Fire Attunement.',ball,ball+' .attune-state'],
+ ['Firebrand','Tap Firebrand. You can still play it for 2 + 1 = 3 Mana.',brand,brand+' .attune-state'],
+ ['Fireball','Tap Fireball. Even 5 Mana can’t open that lock. Let’s add Fire.',ball+', '+mana,ball+' .attune-state'],
+ ['Attuned','Tap Firebrand. With Fire, it costs 2 Mana instead of 3.',brand+', '+mana,brand+' .jewel-cost'],
+ ['Unlocked','Tap Fireball. It’s unlocked! Casting it costs 3 Mana, leaving 2 for extra damage.',ball,ball+' .attune-state']
 ]
 const beforeFire = 5
 export function firstDay(match,g,s){
@@ -19,9 +19,9 @@ export function firstDay(match,g,s){
   const i=match.page??0
   if(g.phase==='attune' && i<beforeFire)return firePages[i]
   if(g.phase==='deploy' && i>=beforeFire && i<firePages.length)return firePages[i]
-  if(s?.action==='attune')Object.assign(s,{text:'Tap Fire, then Yes. Watch the +1 and the lock vanish.',related:brand+', '+ball})
-  if(s?.action==='choose-card')s.text='Tap Fireball. Let’s see how well Gart opened that window.'
-  if(s?.action==='target')s.text='Tap their Workshop. Fireball spends the last 2 Mana for 1 + 2 damage.'
+  if(s?.action==='attune')Object.assign(s,{text:'Tap Fire, then Yes. Adding Fire removes the +1 and the lock.',related:brand+', '+ball})
+  if(s?.action==='choose-card')s.text='Tap Fireball. Let’s put that open window to good use.'
+  if(s?.action==='target')s.text='Tap my Workshop. Fireball spends the last 2 Mana to deal 3 damage in all.'
   return
  }
  if(!s||g.phase==='over')return
@@ -50,7 +50,7 @@ export function firstDay(match,g,s){
   }
  }
  if(match.n===2&&first){
-  if(action==='attune')cue('Tap Mana Boost. We need 2 Mana for that Raider.',mana+', '+hand,'Mana Boost raises our limit from 1 to 2. Tap it.')
+  if(action==='attune')cue('Tap Mana Boost. We need 2 Mana for that Raider.',mana+', '+hand,'Mana Boost raises Mana Capacity from 1 to 2. Tap it.')
   if(action==='choose-card')cue(s.text,mana,s.text,'Two Mana in the till. Let’s hire that Raider.')
   if(action==='cast')cue(s.text,target+', '+mana,'Tap Deploy to pay 2 Mana and put the Raider in play.','He’s on the invoice. Can you get him onto the field?')
  }
@@ -167,7 +167,7 @@ export function spotlight(app,match,g,s,page,resume){
   const holes=rings.replaceAll('fill="none"','fill="black"')
   const aim=page?(page[3]||page[2]):'.lesson-focus'
   const guideBox=bar.getBoundingClientRect()
-  const arrows=!page&&level<2?'':[...app.querySelectorAll(aim)].map(el=>pointer(el,box,guideBox,!!page)).join('')
+  const arrows=!page?'':[...app.querySelectorAll(aim)].map(el=>pointer(el,box,guideBox,!!page)).join('')
   svg.innerHTML='<defs><mask id="lesson-holes" maskUnits="userSpaceOnUse"><rect width="100%" height="100%" fill="white"/>'+holes+group('.coach,.tutorial-skip','black').replaceAll('fill="none"','fill="black"')+'</mask></defs><rect width="100%" height="100%" fill="#020614" opacity="'+(page?'.72':'.44')+'" mask="url(#lesson-holes)"/>'+rings+arrows
  }
  const refresh=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}

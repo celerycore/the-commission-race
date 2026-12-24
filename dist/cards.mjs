@@ -1,5 +1,5 @@
 import {rewards} from "./guild-rewards.mjs";
-import {install} from "./community.mjs?v=dawn1";
+import {install} from "./community.mjs?v=latest274";
 // Variants share a character ID, never a catalog ID or copy limit.
 const characterNames = Object.freeze({
   mizuki: "Mizuki", fenna: "Fenna", aelune: "Aelune", sasha: "Sasha", elu: "Elu", velmira: "Velmira",

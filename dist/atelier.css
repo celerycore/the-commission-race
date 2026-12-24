@@ -153,20 +153,22 @@ body:has(.sunset) {background:radial-gradient(ellipse,#523641,#160f19 82%);min-h
   border:0;background:none;box-shadow:none;pointer-events:none;z-index:3;
 }
 #app .sunset .hand-scroll {
-  position:absolute;inset:0 0 23%;width:100%;display:flex;align-items:center;justify-content:safe center;
+  /* Center the hand at 83.2% of the table. The element rail ends at 74.4%.
+     Keep the raised cost gem clear without moving the pile or paging buttons. */
+  position:absolute;inset:11% 0 23%;width:100%;display:flex;align-items:center;justify-content:safe center;
   gap:0;padding:0 calc(3 * var(--u));overflow:hidden;scrollbar-width:none;
   pointer-events:auto;background:none;container-type:normal;
-  --card-w:min(calc(20.6 * var(--u)),calc(11.9 * var(--h)));
+  --card-w:min(calc(20.6 * var(--u)),calc(10.4 * var(--h)));
 }
 #app .sunset .wide-hand .hand-scroll {overflow-x:auto;scroll-snap-type:x proximity;justify-content:flex-start}
 #app .sunset .hand-entry {
   flex:none;position:relative;aspect-ratio:5/7;width:var(--card-w);min-width:0;height:auto;
-  padding:0;display:block;background:none;rotate:var(--tilt);
-  translate:0 calc(var(--h) * (var(--lift) - .22));
+  padding:0;display:block;background:none;rotate:calc(var(--tilt) * .5);
+  translate:0 calc(var(--h) * var(--lift) * .08);
   transition:translate .15s, rotate .16s;scroll-snap-align:center;
 }
 #app .sunset .hand-entry + .hand-entry {margin-left:calc(var(--card-w) * -.15)}
-#app .sunset .hand-entry:has([aria-pressed=true]) {translate:0 calc(-2.5 * var(--h));rotate:0deg;z-index:4}
+#app .sunset .hand-entry:has([aria-pressed=true]) {translate:0 calc(-.35 * var(--h));rotate:0deg;z-index:4}
 #app .sunset .hand-entry .card-info-button {display:none}
 #app .sunset .hand-card {
   display:block;position:relative;container-type:inline-size;aspect-ratio:5/7;
@@ -520,12 +522,17 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
   background-position:right bottom;
   clip-path:polygon(0 74%,8% 49%,46% 9.6%,95% 17%,100% 39%,100% 100%,0 100%);
 }
-#app .sunset .six-hand .hand-scroll {--card-w:calc(17.6 * var(--u))}
-#app .sunset .six-hand .hand-entry {top:4%}
-#app .sunset .six-hand .hand-entry:has([aria-pressed=true]) {top:0}
+/* Wider fans extend over the corners of the table where the piles begin. */
+#app .sunset .hand-scroll:has(> .hand-entry:nth-child(4)) {
+  --card-w:min(calc(20.6 * var(--u)),calc(9.3 * var(--h)));
+  inset-block-start:9%;
+}
+#app .sunset .six-hand .hand-scroll:has(> .hand-entry:nth-child(4)) {
+  --card-w:min(calc(17.6 * var(--u)),calc(9.3 * var(--h)));
+}
 @media(prefers-reduced-motion:no-preference) {
   #app .sunset .dealing .hand-entry {animation:fan-open .32s ease-out}
-  @keyframes fan-open {from {rotate:0deg;translate:0 1.5dvh}}
+  @keyframes fan-open {from {rotate:0deg;translate:0 0}}
 }
 #battlefields .fresh-mark {
   display:grid;place-items:center;background:radial-gradient(#59431a,#18132d);
@@ -1111,7 +1118,6 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 #app .sunset.story-active:not(.story-pulse) .lesson-focus{animation:none}
 #app .sunset.story-quiet button.lesson-focus{outline:none!important;box-shadow:none!important;filter:none}
 #app .sunset.story-quiet button.lesson-locked{opacity:1}
-#app .sunset.story-active .lesson-card:has([aria-pressed=true]){translate:0 calc(-2.5 * var(--h))}
 #app .sunset.story-active[data-phase=block] .viewer-side .workshop-hp{box-shadow:0 0 10px #ff6450}
 #app .sunset.story-active[data-phase=block]:has(.is-blocking) .viewer-side .workshop-hp{box-shadow:none}
 #app .sunset.story-active .field-card.is-blocking{outline:2px solid #8ceaff}
@@ -1123,9 +1129,9 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 #app>.gart-help button{position:sticky;bottom:0;width:100%;min-height:44px;background:#f5ce87;color:#15213a}
 @media(prefers-reduced-motion:no-preference){
  #app>.story-hand{transition:top .36s ease,left .36s ease}
- #app .sunset.story-active .lesson-card{animation:story-lift .32s ease-out}
+ #app .sunset.story-active .lesson-card:not(:has([aria-pressed=true])){animation:story-lift .32s ease-out}
 }
-@keyframes story-lift{from{translate:0 0}to{translate:0 -4%}}
+@keyframes story-lift{from{translate:0 0}to{translate:0 -2%}}
 #app>.story-inspect,#app>.story-inspect:hover{
  position:absolute;z-index:21;min-width:0;min-height:0;padding:0;
  background:transparent;border:none;box-shadow:none;touch-action:manipulation
@@ -1138,7 +1144,7 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
  font:bold clamp(11px,calc(3 * var(--u)),15px)/1.1 system-ui;
 }
 #app>.story-hand.future::after{content:"Preview"}
-#app .sunset.story-active .lesson-card:not(:has([aria-pressed=true])){translate:0 -4%}
+#app .sunset.story-active .lesson-card:not(:has([aria-pressed=true])){translate:0 -2%}
 
 /* During the choice only, give each of the eight elements its own large tile. */
 #app .sunset[data-phase][data-priority] .affinity-rail{

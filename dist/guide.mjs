@@ -1,5 +1,5 @@
 import {perform} from './stage.mjs'
-import {lessons} from './lessons.mjs?v=day1'
+import {lessons} from './lessons.mjs?v=lesson4c'
 let last,guide
 export function coach(app,match,g,input,human,chosen,ready,canAttack,spoken){
  const table=app.querySelector('.sunset')
@@ -42,13 +42,13 @@ export function coach(app,match,g,input,human,chosen,ready,canAttack,spoken){
  case 'mulligan':return 'I’d keep a cheap Unit. Tap cards to replace, or tap Keep Hand.'
  case 'attune':
  if(n===2&&g.turn===1)return 'Tap Mana Boost. That gives you two for the Practice Raider.'
- if(n===4&&g.turn===1)return 'Tap the Fire symbol to attune. Save all five Mana.'
+ if(n===4&&g.turn===1)return 'Tap Fire to add Fire Attunement.'
  if(p.loss)return 'Recover restores one lost capacity and uses this Attunement.'
  return 'Attune an Element for your hand or take an available Mana Boost.'
  case 'deploy':
  if(g.turn===1&&n===1&&p.hand.length)return 'Select Workshop Guard in your hand. It costs two Mana.'
  if(n===2&&g.turn===1&&p.hand.length)return p.mana>=2?'Select Practice Raider and deploy it.':'Short on Mana? End Deploy and try on your next turn.'
- if(n===4&&g.turn===1&&p.hand.length)return p.affinities.includes('Fire')?'Select Fireball. I’ll see to the window.':'Attune Fire on your next turn to unlock Fireball.'
+ if(n===4&&g.turn===1&&p.hand.length)return p.affinities.includes('Fire')?'Select Fireball. Aim through the window.':'Attune Fire on your next turn to unlock Fireball.'
  if(n<=5)return 'End Deploy to move toward combat.'
  return 'Deploy a card. I’d save some Mana in case I try something.'
  case 'attack':return input.attackers.length?'Tap Attack to confirm your attackers.':!canAttack?'Skip Attack. Your new Units need time to ready.':n===1?'Select your Guard. It’s ready to attack now.':'Select a ready Unit to attack the rival Workshop.'
