@@ -230,6 +230,7 @@ async function combatContact(arena, frame, markers, duration) {
       const distance = Math.max(1, Math.hypot(dx,dy));
       const fraction = hits.some(h=>h.origin===host) ? .42 : Math.max(.3,1-a.width*.68/distance);
       const move = t => dx*t+"px "+dy*t+"px";
+      strikePose(origin, windup*2);
       origin.animate([
         {translate:"0px 0px",scale:1},
         {translate:move(-6/distance),scale:1.08,offset:.15,easing:"ease-in"},
@@ -273,11 +274,15 @@ async function combatContact(arena, frame, markers, duration) {
       }
     } else {
       host.querySelector(".field-card")?.animate(shake,210);
+      host.querySelector(".unit-sprite")?.animate([
+        {backgroundPositionX:"71.428571%"},{backgroundPositionX:"71.428571%"}
+      ],160);
     }
   }
   return windup;
 }
 
+import { strikePose } from "./unit-view.mjs";
 function showStrike(arena, from, to, strike, duration) {
   const bounds = arena.getBoundingClientRect();
   const origin = from.getBoundingClientRect();

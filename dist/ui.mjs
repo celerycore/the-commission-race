@@ -40,7 +40,7 @@ import { rivalStep } from "./rival.mjs?v=dawn1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=latest274";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=dawn1";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=deployfx1";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=unitview1";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -108,6 +108,10 @@ let notice = "";
 let view = "duel";
 const gallery = { type: "", sort: "number", order: "desc", layout: "grid", query: "", element: "", gcOnly: false, tokensOnly: false };
 const catalogDate = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+import { visualArt, unitViews, spriteRow, spriteMarkup } from "./unit-view.mjs";
+const localViews = unitViews();
+const artChapter = () => scripted() ? chapterMatch.n : 0;
+const unitArt = unit => visualArt(unit,artChapter());
 let game;
 let mode = "solo";
 let input = emptyInput();
@@ -298,6 +302,7 @@ function fieldAbilityIcons(definition, showLabels = false) {
 }
 
 function artPath(definition, specialArt, soaked) {
+  if (definition.id === "wg") return specialArt === "patrol" ? "./art/guard-patrol.webp" : "./art/guard-gate.webp";
   const weightedVariant = definition.artVariants?.find(variant => variant.id === specialArt);
   if (weightedVariant) return weightedVariant.path;
   const variant = (specialArt === "alternate-special" && definition.alternateSpecialArt)
@@ -653,6 +658,41 @@ function showCardDetails(id, specialArt, soaked, source) {
     </div></div>
     ${terms.length ? `<section class="details-terms"><h3>Related rules</h3><dl>${terms.map(([term, meaning]) =>
       `<div><dt><details><summary>${escape(term)}</summary>${escape(meaning)}</details></dt></div>`).join("")}</dl></section>` : ""}`;
+  if (source?.matches(".field-entry") && source.dataset.form === id) {
+    const uid = Number(source.dataset.uid);
+    const unit = game.players.flatMap(p => p.board).find(u => u.uid === uid);
+    if (spriteRow(unit) >= 0) {
+      const seat = viewer();
+      const control = document.createElement("button");
+      control.type = "button";
+      control.className = "unit-view-control";
+      control.textContent = localViews.active(seat,unit) ? "Show this unit as a card" : "Show this unit as a sprite";
+      control.onclick = async () => {
+        control.disabled = true;
+        if (!localViews.active(seat,unit)) {
+          const atlas = new Image();
+          atlas.src = id === "wg" ? "./art/guard-field.webp" : "./art/flicker-field.webp";
+          try { await atlas.decode(); }
+          catch {
+            control.textContent = "Sprite unavailable · Retry";
+            control.disabled = false;
+            return;
+          }
+        }
+        if (!control.isConnected || !cardDetails.open) return;
+        if (source.isConnected && seat === viewer() && !showingEffects) {
+          const art = source.querySelector(".field-artwork");
+          if (localViews.toggle(seat,unit)) {
+            art.insertAdjacentHTML("beforeend",spriteMarkup(unit,artChapter()));
+            art.querySelector(".unit-sprite").classList.add("switching-view");
+          }
+          else art.querySelector(".unit-sprite")?.remove();
+        }
+        cardDetails.close();
+      };
+      cardDetailsContent.querySelector(".details-body").prepend(control);
+    }
+  }
   cardDetails.showModal();
   cardDetails.scrollTop = 0;
 }
@@ -1314,7 +1354,8 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
     return `<div ${atTile(tiles[index])} data-uid="${unit.uid}" data-form="${unit.id}" ${liveCombat && lane && !blocking ? `data-strike="${lane.blocker ? unitKey(lane.blocker.uid) : workshopKey(other(side))}" data-lane="${lane.number}"` : game.phase === "attack" && attacking ? `data-strike="${workshopKey(other(side))}" data-lane="${input.attackers.indexOf(unit.uid)+1}"` : ""} data-time="${timeIcon ? unit.time : ""}" data-until="${unit.until ?? ""}" class="field-entry${unit.id==="apotheosis"?" glitch-frame":""}${pendingTarget === key ? " interrupt-target" : ""}${input.preview === unit.uid ? " is-inspected" : ""}" role="listitem" data-battle-target="${key}">
       <button ${effectLabel ? `aria-description="${effectLabel} available"` : ""} class="field-card ${elementClass(definition.element)}${attacking ? " is-attacking" : defending ? " is-blocking" : ""}${unit.exhausted && !attacking ? " is-exhausted" : ""}${canTarget ? " board-target" : ""}" ${controls} ${canTarget ? "" : `aria-label="${escape(targetName)}"`}>
         <span class="jewel-cost"><b>${definition.cost ?? 0}</b></span><span class="field-artwork">
-          ${cardArt(definition, unit.specialArt, unit.soaked)}
+          ${cardArt(definition, unitArt(unit), unit.soaked)}
+          ${localViews.active(viewer(),unit) ? spriteMarkup(unit,artChapter()) : ""}
           <span class="field-badges">${printedElements(definition)}${identityBadges(definition)}${fieldAbilityIcons(definition)}</span>
         </span>
         <span class="field-name" title="${escape(accessibleCardName(definition))}">${cardName(definition)}</span>
@@ -1333,7 +1374,7 @@ function battlefield(side, lanes, boardTargets, { liveCombat, opposing = false, 
           <span><b>${unit.hp}</b> <span>HP</span></span>
         </span>
       </button>
-      ${detailsButton(definition, unit.specialArt, unit.soaked)}
+      ${detailsButton(definition, unitArt(unit), unit.soaked)}
       ${badge ? `<button type="button" class="fresh-mark" aria-label="${badge[1]}" aria-describedby="fresh-${unit.uid}">${badge[0]}</button>
         <span class="fresh-tip" id="fresh-${unit.uid}" role="tooltip">${badge[1]}</span>` : ""}
     </div>`;
@@ -1409,12 +1450,12 @@ function hand(side, choices, step) {
         <button type="button" data-id="${escape(entry.id)}" class="hand-card ${elementClass(definition.element)}${active ? "" : " inspect-only"}"
           ${cue ? `data-play-now="${cue}"` : ""} data-action="choose-card" data-value="${entry.uid}" data-key="card-${entry.uid}"
           ${cue ? `aria-description="${cue} now"` : ""} aria-label="${escape(accessibleCardName(definition))}, ${price} mana${explanation ? ", " + escape(explanation) : ""}${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement || needsDefeat ? `, ${type}` : ""}" aria-pressed="${picked}">
-          ${cardArt(definition, entry.specialArt)}
+          ${cardArt(definition, unitArt(entry))}
           ${cardTrim(definition,definition.cost,escape)}
           ${cue ? `<span class="play-now" aria-hidden="true">${cue}</span>` : ""}
           ${handSeals(seals,free,opening,price,needsAttunement)}
           ${free ? '<span class="gambit-tag">Free this turn</span>' : ""}
-        </button>${detailsButton(definition, entry.specialArt)}</div>`;
+        </button>${detailsButton(definition, unitArt(entry))}</div>`;
     }).join("") : '<p class="empty-hand">Your hand is empty.</p>'}</div>
     <button type="button" class="pile-button" data-pile="deck" data-browse="deck" data-side="${side}"><span>Deck <b>${player.deck.length}</b></span></button>
     <button type="button" class="pile-button" data-pile="discard" data-browse="discard" data-side="${side}"><span>Discard <b>${player.discard.length}</b></span></button>
@@ -1988,7 +2029,7 @@ document.addEventListener("pointerdown", event => {
   const choice = dragChoice(uid);
   if (!choice) return;
   handDrag = { source, uid, pointer: event.pointerId, x: event.clientX, y: event.clientY,
-    table: source.closest('.sunset'), portrait: choice.definition.type === "Unit" ? cardArt(choice.definition, choice.entry.specialArt) : "",
+    table: source.closest('.sunset'), portrait: choice.definition.type === "Unit" ? cardArt(choice.definition, unitArt(choice.entry)) : "",
     zones: dropZones(choice) };
 });
 
@@ -2234,7 +2275,7 @@ async function moveRecycleCard(entry, origin, destination, pile, stage) {
     flight.className = "recycle-flight";
     flight.dataset.stage = stage;
     flight.setAttribute("aria-hidden", "true");
-    flight.innerHTML = `${cardArt(definition, entry.specialArt)}<strong>${escape(definition.name)}</strong>`;
+    flight.innerHTML = `${cardArt(definition, unitArt(entry))}<strong>${escape(definition.name)}</strong>`;
     document.body.append(flight);
     const pose = (bounds, size, tilt) =>
       `translate(${bounds.x + bounds.width / 2}px, ${bounds.y + bounds.height / 2}px) translate(-50%, -50%) scale(${size}) rotate(${tilt}deg)`;
@@ -2341,7 +2382,7 @@ async function tidalDraw(arena, step, side) {
       const entry = step.tidal.faces?.[i];
       if (entry) {
         const def = card(entry.id);
-        tile.innerHTML = `${cardArt(def, entry.specialArt)}<b>${escape(def.name)}</b>`;
+        tile.innerHTML = `${cardArt(def, unitArt(entry))}<b>${escape(def.name)}</b>`;
       } else tile.textContent = "✦";
       const offset = i - (count - 1) / 2;
       const pose = (left, top, zoom, angle) =>
@@ -2385,7 +2426,7 @@ async function gambitReveal(arena, owner, side) {
     panel.querySelectorAll(".gambit-flip").forEach((slot, index) => {
       const entry = cards[index];
       const definition = card(entry.id);
-      slot.insertAdjacentHTML("beforeend", `<div class="gambit-front">${cardArt(definition, entry.specialArt)}
+      slot.insertAdjacentHTML("beforeend", `<div class="gambit-front">${cardArt(definition, unitArt(entry))}
         <b>${escape(definition.name)}</b></div>`);
     });
     panel.classList.add("revealed");
@@ -2409,7 +2450,7 @@ function cardReveal(arena, step, side) {
   panel.dataset.card = definition.id;
   panel.dataset.source = side === move.side ? "friendly" : "rival";
   const owner = nameOf(move.side);
-  const art = cardArt(definition, move.entry.specialArt);
+  const art = cardArt(definition, unitArt(move.entry));
   if (stopped) {
     panel.classList.add("stopped");
     panel.innerHTML = `${art}<div><small>${escape(stage)}</small><strong>${escape(definition.name)}</strong></div>`;
@@ -2468,6 +2509,7 @@ function command(op,...args){
 const engineQueue = [];
 let engineTimer;
 function resetEngine() {
+  localViews.reset();
   clearTimeout(engineTimer);
   engineTimer = undefined;
   engineQueue.length = 0;
@@ -2715,7 +2757,7 @@ function advance(change, recycleUid) {
 
       const title = move ? card(move.entry.id).name : "Battlefield";
       const action = move ? `${stage} · ${nameOf(move.side)}` : "Action resolving";
-      strip.innerHTML = `<div class="action-replay" data-stage="${stage}">${move ? cardArt(card(move.entry.id), move.entry.specialArt) : ""}
+      strip.innerHTML = `<div class="action-replay" data-stage="${stage}">${move ? cardArt(card(move.entry.id), unitArt(move.entry)) : ""}
         <div><small>${escape(action)}</small><strong>${escape(title)}</strong></div></div>`;
       const message = hit ? warningText(hit) : step.order ? "Resolve · " + step.order : move ? [stage, pendingMessage(move)].join(" · ") : "";
       if (stage === "Deployed") {
@@ -3450,7 +3492,7 @@ function installInspector() {
       : [...player.discard].reverse();
     pile.innerHTML = `<header class="section-head"><h2 id="pile-title">${deck ? 'Deck · A–Z' : 'Discard'} (${entries.length})</h2>
       <form method="dialog"><button>Close</button></form></header>
-      ${entries.map(entry => button('card-details',escape(card(entry.id).name),{value:entry.id,specialArt:entry.specialArt})).join('') || '<p>Empty pile</p>'}`;
+      ${entries.map(entry => button('card-details',escape(card(entry.id).name),{value:entry.id,specialArt:unitArt(entry)})).join('') || '<p>Empty pile</p>'}`;
     pile.showModal();
   });
   new MutationObserver(() => {

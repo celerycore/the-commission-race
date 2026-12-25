@@ -1243,3 +1243,47 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
 }
 #app>.coach:not(.match-dialogue) section:has(>p) strong{font-size:.9em}
 #app>.coach:not(.match-dialogue) section>p[role=status]{grid-row:1;text-align:right;color:#a6f8ef}
+
+/* A field presentation choice never replaces a target or its status controls. */
+#card-details .unit-view-control { width:100%;min-height:44px;margin-bottom:.6em }
+#battlefields .field-entry:is([data-form=runner],[data-form=wg]) .card-info-button { opacity:.9 }
+#battlefields .field-card:has(.unit-sprite) {
+  background:url(art/slot-source.webp) 23.25% 29% / 709% 519% no-repeat;
+}
+#battlefields .rival-side .field-card:has(.unit-sprite) { background-position:77.35% 29% }
+#battlefields .field-artwork:has(.unit-sprite) { overflow:visible;border:none;pointer-events:none }
+#battlefields .field-artwork:has(.unit-sprite) > .card-art { visibility:hidden }
+#battlefields .unit-sprite {
+  position:absolute;pointer-events:none;left:50%;bottom:19%;translate:-50% 0;
+  width:250%;aspect-ratio:400/260;
+  background:url(art/flicker-field.webp) 14.285714% var(--sprite-y) / 800% 500% no-repeat;
+  image-rendering:pixelated;
+}
+#battlefields .unit-sprite:before {
+  content:"";position:absolute;inset:90% 32% 3%;z-index:-1;
+  background:radial-gradient(ellipse,#160d21ba,transparent 72%);
+}
+#battlefields .rival-side .unit-sprite { scale:-1 1 }
+#battlefields .is-exhausted .unit-sprite { background-position-x:57.142857% }
+@media (prefers-reduced-motion:no-preference) {
+  #battlefields .unit-sprite.switching-view { animation:unit-ready .32s steps(1,end) }
+  #battlefields .effect-leaving .unit-sprite { animation:unit-down .45s steps(1,end) forwards }
+}
+@keyframes unit-ready { from {background-position-x:0%} }
+@keyframes unit-down {
+  0% {background-position-x:71.428571%}
+  35% {background-position-x:85.714286%}
+  65%,100% {background-position-x:100%}
+}
+
+#battlefields .unit-sprite.guard-sprite {
+  background-image:url(art/guard-field.webp);
+  background-size:800% 200%;
+  background-position-x:0%;
+}
+#battlefields .is-blocking .guard-sprite { background-position-x:14.285714% }
+#battlefields .is-exhausted .guard-sprite { background-position-x:57.142857% }
+@media (prefers-reduced-motion:no-preference) {
+  #battlefields .guard-sprite.switching-view { animation-name:guard-set }
+}
+@keyframes guard-set { from {background-position-x:14.285714%} }
