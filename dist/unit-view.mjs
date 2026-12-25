@@ -41,7 +41,7 @@ export function strikePose(entry,duration) {
   const frame = (column,offset) => ({
     backgroundPositionX: column*100/7 + "%", offset, easing:"steps(1,end)"
   });
-  sprite.animate([frame(sprite.classList?.contains("guard-sprite") ? 1 : 0,0),frame(2,.16),frame(3,.42),frame(2,.68),frame(sprite.classList?.contains("guard-sprite") ? 0 : 1,1)], duration);
+  sprite.animate([frame(sprite.classList?.contains("guard-sprite") ? 1 : 0,0),frame(2,.16),frame(3,.38),frame(2,.76),frame(sprite.classList?.contains("guard-sprite") ? 0 : 1,1)], duration);
 }
 
 // Measure each actor before combat. A tile can be clipped by its parent or
@@ -90,12 +90,12 @@ export function flySprite(origin,aim,paired,duration,preview=false) {
   layer.setAttribute("aria-hidden","true");
   layer.dataset.origin = origin.dataset.battleTarget;
   layer.style.cssText = `position:fixed;pointer-events:none;z-index:10000;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`;
-  const actor = sprite.cloneNode(false);
+  const actor = document.createElement("span");
   actor.className = guard ? "unit-sprite guard-sprite" : "unit-sprite";
   Object.assign(actor.style, {
-    display:"block",width:"100%",height:"100%",imageRendering:"pixelated",
+    display:"block",visibility:"visible",opacity:"1",width:"100%",height:"100%",imageRendering:"pixelated",
     backgroundImage:style.backgroundImage,backgroundSize:style.backgroundSize,
-    backgroundPositionY:style.backgroundPositionY,backgroundRepeat:"no-repeat",
+    backgroundPositionX:"42.857143%",backgroundPositionY:style.backgroundPositionY,backgroundRepeat:"no-repeat",
     transform:rival?"scaleX(-1)":"none",filter:"drop-shadow(0 3px 2px #120a1c80)"
   });
   // Keep the home pose hidden even if the board redraws during the return.
@@ -108,7 +108,7 @@ export function flySprite(origin,aim,paired,duration,preview=false) {
     transform:`translate3d(${x*f}px,${y*f}px,0)`,offset,easing
   });
   const move = layer.animate([key(0,0),key(-.04,.09,"ease-in-out"),key(1,.46),
-    key(1,.66,"ease-in-out"),key(0,1)],duration);
+    key(1,.72,"ease-in-out"),key(0,1)],duration);
   if (preview) actor.animate([
     {backgroundPositionX:"28.571429%",easing:"steps(1,end)"},
     {backgroundPositionX:guard?"14.285714%":"0%",offset:.7,easing:"steps(1,end)"}

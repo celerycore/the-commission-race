@@ -79,7 +79,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
     page.evaluate("""() => {
       const home = () => document.querySelector('.field-entry .unit-sprite');
       const start = home().getBoundingClientRect();
-      window.travel = {step:0, strike:0, hit:false, double:false};
+      window.travel = {step:0, strike:0, hit:false, double:false, frames:{}};
       function sample() {
         const layer = document.querySelector('.sprite-flight');
         if (layer) {
@@ -88,6 +88,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
           travel[phase] = Math.max(travel[phase],dx);
           if (home() && getComputedStyle(home()).visibility === 'visible') travel.double = true;
           const actor = layer.firstElementChild;
+          const style = getComputedStyle(actor);
+          if (phase==='strike') {
+            const pose = style.visibility + " " + style.backgroundPositionX;
+            travel.frames[pose] = Math.max(travel.frames[pose] || 0,Math.round(dx));
+          }
           if (phase==='strike' && dx > 100 && getComputedStyle(actor).visibility==='visible'
               && Math.abs(parseFloat(getComputedStyle(actor).backgroundPositionX)-300/7)<.1)
             travel.hit = true;
