@@ -1287,3 +1287,24 @@ body:has(.sunset) :is(#battle-action,#card-details,#duel-menu,#battle-log,#pile-
   #battlefields .guard-sprite.switching-view { animation-name:guard-set }
 }
 @keyframes guard-set { from {background-position-x:14.285714%} }
+
+/* Anchor stance changes to the feet. The shadow and slot never travel. */
+@media (prefers-reduced-motion:no-preference) {
+  #battlefields .field-entry:not(.effect-leaving) .field-card:not(.is-exhausted,.is-blocking) .unit-sprite {
+    transform-origin:50% 94%;
+    animation:sprite-breathe 1.65s steps(5,end) infinite;
+  }
+  #battlefields .field-entry:not(.effect-leaving) .field-card:not(.is-exhausted,.is-blocking) .unit-sprite.switching-view {
+    animation:unit-ready .32s steps(1,end),sprite-breathe 1.65s .32s steps(5,end) infinite;
+  }
+  #battlefields .field-entry:not(.effect-leaving) .field-card.is-attacking .unit-sprite {
+    background-position-x:0%;
+  }
+  #battlefields .field-entry:not(.effect-leaving) .field-card.is-attacking .guard-sprite {
+    background-position-x:14.285714%;
+  }
+}
+@keyframes sprite-breathe {
+  0%,100% { transform:scaleY(1) }
+  50% { transform:scaleY(.956) }
+}

@@ -43,7 +43,7 @@ test("strike poses use the existing contact duration and ignore ordinary cards",
   strikePose({querySelector:()=>({animate(frames,ms){
     calls++;
     assert.equal(ms,420);
-    assert.deepEqual(frames.map(f=>Math.round(parseFloat(f.backgroundPositionX)*7/100)),[0,2,3,0,1]);
+    assert.deepEqual(frames.map(f=>Math.round(parseFloat(f.backgroundPositionX)*7/100)),[0,2,3,2,1]);
   }})},420);
   assert.equal(calls,1);
 });
@@ -72,4 +72,19 @@ test("Gate and Patrol use corresponding portraits and sprites",()=>{
   views.toggle(0,copies[0]);
   assert.equal(views.active(0,copies[1]),false);
   assert.equal(visualArt(a),a.specialArt);
+});
+
+import {travelPlan, onlineSprites} from "../dist/unit-view.mjs";
+test("sprite travels in either direction and approaches the real impact point",()=>{
+  const a={left:10,top:260,width:100,height:100}, b={...a,left:310,top:60};
+  const direct=travelPlan(a,b,false,35),pair=travelPlan(a,b,true,35);
+  assert.ok(direct.x>260 && direct.y < -160);
+  assert.ok(pair.x>100 && pair.x<150);
+  assert.equal(travelPlan(b,a,false,35).x,-direct.x);
+  assert.ok(Number.isFinite(travelPlan(a,a,false,35).x));
+});
+test("network snapshots do not replay an old clash",()=>{
+  const arena={querySelector(){throw Error("unexpected replay")}};
+  onlineSprites(arena,{lastClash:[{}]},1);
+  onlineSprites(arena,{lastClash:[]},0);
 });

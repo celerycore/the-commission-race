@@ -40,7 +40,7 @@ import { rivalStep } from "./rival.mjs?v=dawn1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=latest274";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=dawn1";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=unitview1";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=motion2";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -108,7 +108,7 @@ let notice = "";
 let view = "duel";
 const gallery = { type: "", sort: "number", order: "desc", layout: "grid", query: "", element: "", gcOnly: false, tokensOnly: false };
 const catalogDate = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
-import { visualArt, unitViews, spriteRow, spriteMarkup } from "./unit-view.mjs";
+import { onlineSprites, visualArt, unitViews, spriteRow, spriteMarkup } from "./unit-view.mjs?v=motion2";
 const localViews = unitViews();
 const artChapter = () => scripted() ? chapterMatch.n : 0;
 const unitArt = unit => visualArt(unit,artChapter());
@@ -2621,11 +2621,18 @@ function showWorkshopHealing(before) {
   if (audible) playSampleEvents("WorkshopHeal", 0, 1);
 }
 
+function maskFlights(keys) {
+  for (const key of keys || []) {
+    const sprite = app.querySelector('[data-battle-target="'+key+'"] .unit-sprite');
+    if (sprite) sprite.animate([{opacity:0},{opacity:0}],900);
+  }
+}
 function advance(change, recycleUid) {
   if (showingEffects) return;
   const before = actor(game);
   const previousPhase = game.phase;
   const previousLog = game.log[0];
+  const hadClash = game.lastClash?.length;
   const priorSounds = {...game.combatSounds};
   const priorBreaks = game.glassBreaks;
   const priorBoosts = totalBoosts(game);
@@ -2682,7 +2689,10 @@ function advance(change, recycleUid) {
   playSampleEvents("Attune", priorAttunes, game.elementAttunes);
   playSampleEvents("ManaBoost", priorBoosts, totalBoosts(game));
   playSampleEvents("Heal", priorRecoveries, game.manaRecoveries);
-  if(mode==="online"){input=emptyInput();closeActionPopup();render();showWorkshopHealing(priorHealing);return}
+  if(mode==="online"){
+    const moving=onlineSprites(arena,game,hadClash);
+    input=emptyInput();closeActionPopup();render();maskFlights(moving);showWorkshopHealing(priorHealing);return
+  }
   if (inCommission()) saveRun();
   if (effects.length) captureStep("", null);
   popupTrigger = null;
@@ -2805,7 +2815,8 @@ function start(randomized = false) {
             playSampleEvents("ManaBoost", totalBoosts(game), totalBoosts(next))
             playSampleEvents("Heal", game.manaRecoveries, next.manaRecoveries)
           }
-          game=next;input=emptyInput();render();systemNotice();showWorkshopHealing(priorHealing)
+          const moving=next.roomRound===game.roomRound && onlineSprites(app.querySelector(".arena"),next,game.lastClash?.length);
+          game=next;input=emptyInput();render();maskFlights(moving);systemNotice();showWorkshopHealing(priorHealing)
         }
       },
       exit:restartSetup,current:()=>game,
