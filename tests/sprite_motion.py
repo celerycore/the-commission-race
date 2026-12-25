@@ -52,8 +52,57 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       check(onlineSprites(arena,clash,0).length===2,'paired strike');
       const moving=[...document.querySelectorAll('.sprite-flight')];
       for(const el of moving) {
-        const anim=el.getAnimations()[0];anim.pause();anim.currentTime=450;
+        const anim=el.getAnimations()[0];anim.pause();anim.currentTime=anim.effect.getTiming().duration*.5;
       }
       check(rect(moving[0]).left>initial+80 && rect(moving[1]).left<rect(b.firstChild).left-80,'both moved');
     }""")
+
+    # Drive actual duel controls, including the render between declaring and hitting.
+    page = browser.new_page(viewport={"width":390, "height":820}, reduced_motion="no-preference")
+    page.goto(f"http://127.0.0.1:{server.server_port}/?chapter=1", wait_until="domcontentloaded")
+    def click(name):
+        page.get_by_role("button", name=name, exact=True).click()
+
+    def lesson(action):
+        page.locator(f'#app:not([inert]) .lesson-focus[data-action="{action}"]').first.click()
+
+    for name in ["Catch the flask", "Next ▸", "Next ▸", "Take Gart’s chair"]:
+        click(name)
+    lesson("choose-card")
+    lesson("cast")
+    click("Details for Workshop Guard")
+    click("Show this unit as a sprite")
+    page.locator(".field-entry .unit-sprite").wait_for()
+    for action in ["deploy", "attacks", "attune", "deploy"]:
+        lesson(action)
+    page.locator('.lesson-focus[data-action="attack-unit"]').wait_for()
+    page.evaluate("""() => {
+      const home = () => document.querySelector('.field-entry .unit-sprite');
+      const start = home().getBoundingClientRect();
+      window.travel = {step:0, strike:0, hit:false, double:false};
+      function sample() {
+        const layer = document.querySelector('.sprite-flight');
+        if (layer) {
+          const dx = layer.getBoundingClientRect().left - start.left;
+          const phase = layer.dataset.motion;
+          travel[phase] = Math.max(travel[phase],dx);
+          if (home() && getComputedStyle(home()).visibility === 'visible') travel.double = true;
+          const actor = layer.firstElementChild;
+          if (phase==='strike' && dx > 100 && getComputedStyle(actor).visibility==='visible'
+              && Math.abs(parseFloat(getComputedStyle(actor).backgroundPositionX)-300/7)<.1)
+            travel.hit = true;
+        }
+        requestAnimationFrame(sample);
+      }
+      sample();
+    }""")
+    lesson("attack-unit")
+    page.wait_for_function("travel.step > 18")
+    lesson("attacks")
+    page.get_by_role("button", name="Continue", exact=True).wait_for()
+    page.locator(".sprite-flight").wait_for(state="detached")
+    measured = page.evaluate("travel")
+    print("Guard melee", measured)
+    assert measured["hit"] and not measured["double"], measured
+    page.locator(".field-entry .unit-sprite").wait_for()
     browser.close()

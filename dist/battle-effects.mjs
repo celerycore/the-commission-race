@@ -208,7 +208,7 @@ function showMarker(host, frame, result, duration) {
 
 // Strike geometry is sampled before either Unit moves. Simultaneous counters
 // share one contact point, then both cards return to their own slots.
-async function combatContact(arena, frame, markers, duration) {
+async function combatContact(arena, frame, markers, duration, returns) {
   const hits = [];
   for (const [key, result] of frame.targets) {
     if (!result.strike) continue;
@@ -219,24 +219,27 @@ async function combatContact(arena, frame, markers, duration) {
     hits.push({host, origin, hp, aim:hp || host, result, damage:result.labels.some(label => /^−[1-9]\d* HP/.test(label))});
   }
   if (!hits.length) return 0;
-  const moving = !reduceMotion();
   const sprites = hits.some(h=>h.origin?.querySelector(".unit-sprite"));
+  const moving = !reduceMotion() || (sprites && meleeMotion() && typeof Element.prototype.animate === "function");
   const windup = sprites ? Math.round(duration*.46) : Math.min(210, Math.round(duration * .28));
   const traveled = new Set();
   if (moving) {
     for (const {origin, aim, host, result} of hits) {
       if (!origin) continue;
-      markers.push(showStrike(arena, origin, aim, result.strike, duration));
+      if (!reduceMotion()) markers.push(showStrike(arena, origin, aim, result.strike, duration));
       const a = origin.getBoundingClientRect(), b = aim.getBoundingClientRect();
       const dx = b.left+b.width/2-a.left-a.width/2, dy = b.top+b.height/2-a.top-a.height/2;
       const distance = Math.max(1, Math.hypot(dx,dy));
       const fraction = hits.some(h=>h.origin===host) ? .42 : Math.max(.3,1-a.width*.68/distance);
       const move = t => dx*t+"px "+dy*t+"px";
       if (traveled.has(origin)) continue;
-      if (flySprite(origin,aim,hits.some(h=>h.origin===host),duration)) {
+      const motion = flySprite(origin,aim,hits.some(h=>h.origin===host),duration);
+      if (motion) {
+        returns.push(motion.finished.catch(()=>{}));
         traveled.add(origin);
         continue;
       }
+      if (reduceMotion()) continue;
       origin.animate([
         {translate:"0px 0px",scale:1},
         {translate:move(-6/distance),scale:1.08,offset:.15,easing:"ease-in"},
@@ -252,6 +255,7 @@ async function combatContact(arena, frame, markers, duration) {
   if (hits.some(h => h.result.strike.blocked && !h.hp)) cues.add("Blocked");
   for (const cue of cues) playSampleEvents(cue, 0, 1);
   if (!moving) return 0;
+  if (reduceMotion()) return windup;
   for (const {host,hp,aim,damage} of hits) {
     seal(arena,aim);
     if (!damage) continue;
@@ -288,7 +292,7 @@ async function combatContact(arena, frame, markers, duration) {
   return windup;
 }
 
-import { flySprite } from "./unit-view.mjs?v=motion2";
+import { flySprite, meleeMotion } from "./unit-view.mjs?v=melee3";
 function showStrike(arena, from, to, strike, duration) {
   const bounds = arena.getBoundingClientRect();
   const origin = from.getBoundingClientRect();
@@ -334,7 +338,9 @@ async function playBattleEffects(arena, effects, announcement, action = "", cine
       continue;
     }
     const statusCue = statusCues.includes(frame.style);
-    const duration = statusCue ? 1650 : frame.style === "clash"
+    const melee = frame.style === "clash" && meleeMotion() && [...frame.targets.values()].some(
+      hit => hit.strike && arena.querySelector(`[data-battle-target="${hit.strike.origin}"] .unit-sprite`));
+    const duration = melee ? 1320 : statusCue ? 1650 : frame.style === "clash"
       ? Math.max(700, Math.min(budget, 1050))
       : Math.min(budget, frame.style === "targeted" ? 550 : 1050);
     const message = frame.style === "targeted" && action ? action : summarize(frame);
@@ -382,7 +388,8 @@ async function playBattleEffects(arena, effects, announcement, action = "", cine
       (arena.closest(".sunset") || arena).append(notice);
       markers.push(notice);
     }
-    const elapsed = await combatContact(arena, frame, markers, duration);
+    const returns = [];
+    const elapsed = await combatContact(arena, frame, markers, duration, returns);
     for (const [key, result] of frame.targets) {
       const host = arena.querySelector(`[data-battle-target="${key}"]`);
       if (!host || frame.cue?.empty) continue;
@@ -408,6 +415,7 @@ async function playBattleEffects(arena, effects, announcement, action = "", cine
       markers.push(marker);
     }
     await new Promise((resolve) => setTimeout(resolve, duration - elapsed));
+    await Promise.all(returns);
     banner.classList.remove("deploy-trigger");
     for (const marker of markers) marker.remove();
   }

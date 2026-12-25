@@ -40,7 +40,7 @@ import { rivalStep } from "./rival.mjs?v=dawn1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=latest274";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=dawn1";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=motion2";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=melee3";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -108,7 +108,7 @@ let notice = "";
 let view = "duel";
 const gallery = { type: "", sort: "number", order: "desc", layout: "grid", query: "", element: "", gcOnly: false, tokensOnly: false };
 const catalogDate = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
-import { onlineSprites, visualArt, unitViews, spriteRow, spriteMarkup } from "./unit-view.mjs?v=motion2";
+import { enableMeleeMotion, meleeMotion, stepForward, cancelStep, onlineSprites, visualArt, unitViews, spriteRow, spriteMarkup } from "./unit-view.mjs?v=melee3";
 const localViews = unitViews();
 const artChapter = () => scripted() ? chapterMatch.n : 0;
 const unitArt = unit => visualArt(unit,artChapter());
@@ -691,6 +691,19 @@ function showCardDetails(id, specialArt, soaked, source) {
         cardDetails.close();
       };
       cardDetailsContent.querySelector(".details-body").prepend(control);
+      if (!meleeMotion()) {
+        const motion = document.createElement("button");
+        motion.type = "button";
+        motion.className = "unit-view-control";
+        motion.textContent = "Enable melee movement for this session";
+        motion.onclick = () => {
+          enableMeleeMotion();
+          motion.remove();
+          if (localViews.active(seat,unit)) cardDetails.close();
+          else control.click();
+        };
+        control.after(motion);
+      }
     }
   }
   cardDetails.showModal();
@@ -2621,12 +2634,6 @@ function showWorkshopHealing(before) {
   if (audible) playSampleEvents("WorkshopHeal", 0, 1);
 }
 
-function maskFlights(keys) {
-  for (const key of keys || []) {
-    const sprite = app.querySelector('[data-battle-target="'+key+'"] .unit-sprite');
-    if (sprite) sprite.animate([{opacity:0},{opacity:0}],900);
-  }
-}
 function advance(change, recycleUid) {
   if (showingEffects) return;
   const before = actor(game);
@@ -2690,8 +2697,8 @@ function advance(change, recycleUid) {
   playSampleEvents("ManaBoost", priorBoosts, totalBoosts(game));
   playSampleEvents("Heal", priorRecoveries, game.manaRecoveries);
   if(mode==="online"){
-    const moving=onlineSprites(arena,game,hadClash);
-    input=emptyInput();closeActionPopup();render();maskFlights(moving);showWorkshopHealing(priorHealing);return
+    onlineSprites(arena,game,hadClash);
+    input=emptyInput();closeActionPopup();render();showWorkshopHealing(priorHealing);return
   }
   if (inCommission()) saveRun();
   if (effects.length) captureStep("", null);
@@ -2815,8 +2822,8 @@ function start(randomized = false) {
             playSampleEvents("ManaBoost", totalBoosts(game), totalBoosts(next))
             playSampleEvents("Heal", game.manaRecoveries, next.manaRecoveries)
           }
-          const moving=next.roomRound===game.roomRound && onlineSprites(app.querySelector(".arena"),next,game.lastClash?.length);
-          game=next;input=emptyInput();render();maskFlights(moving);systemNotice();showWorkshopHealing(priorHealing)
+          next.roomRound===game.roomRound && onlineSprites(app.querySelector(".arena"),next,game.lastClash?.length);
+          game=next;input=emptyInput();render();systemNotice();showWorkshopHealing(priorHealing)
         }
       },
       exit:restartSetup,current:()=>game,
@@ -3250,7 +3257,11 @@ document.addEventListener("click", (event) => {
     case "attack-unit":
       input.preview = uid;
       input.attackers = toggle(input.attackers, uid);
+      cancelStep(unitKey(uid));
       render();
+      if (input.attackers.includes(uid)) {
+        stepForward(app.querySelector(`[data-battle-target="${unitKey(uid)}"]`));
+      }
       break;
     case "attacks":{
     const act=()=>advance(()=>command("lockAttacks",input.attackers))
