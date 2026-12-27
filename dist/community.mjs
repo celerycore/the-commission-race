@@ -176,7 +176,7 @@ export function install(cards,presets){
 // Community Alpha 3.1 — Attunement Cycle
 for(const [id,element,cost,attack,hp,subtype,race,prefix,ability,flavor,traits] of [
  ["hellfire-courier","Fire",3,2,1,"Courier","Demon","On Deploy, deal 3 damage to target Unit or Workshop.","you may pay 5 Mana to return this card from the field or your Discard to your hand.","Special delivery! Oh, you already received one? Well, here's another!",{enter:{kind:"damage",target:"any",amount:3}}],
- ["abyssal-songstress","Water",1,0,2,"Siren","Merfolk","","you may return another target allied non-token Unit to its owner's hand. If you do, draw 1 card.","The sailors of Veylport know better than to answer a familiar voice coming from beneath the waves."],
+ ["abyssal-songstress","Water",1,0,2,"Siren","Siren","","you may return another target allied non-token Unit to its owner's hand. If you do, draw 1 card.","The sailors of Veylport know better than to answer a familiar voice coming from beneath the waves."],
  ["gale-piercer","Wind",3,7,6,"Lancer","Beastkin","Pierce.","Break 2 Mana Capacity of your Workshop. If you can't, sacrifice this Unit.","You said to break through their defenses. You never said anything about the Workshop!",{pierce:true}],
  ["turncoat-sentinel","Earth",1,2,3,"Sentinel","Construct","Rush.","the player whose Workshop has the most HP gains control of this Unit. On a tie or if the receiving field is full, control stays unchanged.","Its loyalty is absolute. Unfortunately, so is its arithmetic.",{rush:true}],
  ["permafrost-maiden","Ice",3,2,2,"Mage","Human","","deal 2 damage to each rival Unit that Thawed this turn. If no rival Units Thawed this turn, Freeze target rival Unit.","The first night takes your warmth. The second takes everything else."],
