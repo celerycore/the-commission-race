@@ -40,7 +40,7 @@ import { rivalStep } from "./rival.mjs?v=dawn1";
 import { cardCatalog, catalogEntry, catalogNumber } from "./card-catalog.mjs?v=latest274";
 import { mechanics, relatedMechanics } from "./glossary.mjs?v=dawn1";
 import { playSampleEvents, playSound, setSoundEnabled, soundEnabled, unlockSound } from "./sound.mjs?v=time1";
-import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=melee3";
+import { announceTurn, arrivals, playBattleEffects, showFieldCue } from "./battle-effects.mjs?v=reactions1";
 
 const app = document.querySelector("#app");
 const rules = document.querySelector("#rules");
@@ -108,7 +108,7 @@ let notice = "";
 let view = "duel";
 const gallery = { type: "", sort: "number", order: "desc", layout: "grid", query: "", element: "", gcOnly: false, tokensOnly: false };
 const catalogDate = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
-import { enableMeleeMotion, meleeMotion, stepForward, cancelStep, onlineSprites, visualArt, unitViews, spriteRow, spriteMarkup } from "./unit-view.mjs?v=melee3";
+import { enableMeleeMotion, meleeMotion, stepForward, cancelStep, onlineSprites, visualArt, unitViews, spriteRow, spriteMarkup } from "./unit-view.mjs?v=reactions1";
 const localViews = unitViews();
 const artChapter = () => scripted() ? chapterMatch.n : 0;
 const unitArt = unit => visualArt(unit,artChapter());
@@ -2697,7 +2697,7 @@ function advance(change, recycleUid) {
   playSampleEvents("ManaBoost", priorBoosts, totalBoosts(game));
   playSampleEvents("Heal", priorRecoveries, game.manaRecoveries);
   if(mode==="online"){
-    onlineSprites(arena,game,hadClash);
+    onlineSprites(arena,game,hadClash,effects);
     input=emptyInput();closeActionPopup();render();showWorkshopHealing(priorHealing);return
   }
   if (inCommission()) saveRun();

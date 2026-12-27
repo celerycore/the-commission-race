@@ -284,7 +284,7 @@ async function combatContact(arena, frame, markers, duration, returns) {
       }
     } else {
       host.querySelector(".field-card")?.animate(shake,210);
-      host.querySelector(".unit-sprite")?.animate([
+      host.querySelector(".guard-sprite")?.animate([
         {backgroundPositionX:"71.428571%"},{backgroundPositionX:"71.428571%"}
       ],160);
     }
@@ -292,7 +292,7 @@ async function combatContact(arena, frame, markers, duration, returns) {
   return windup;
 }
 
-import { flySprite, meleeMotion } from "./unit-view.mjs?v=melee3";
+import { flySprite, meleeMotion, reactToImpact } from "./unit-view.mjs?v=reactions1";
 function showStrike(arena, from, to, strike, duration) {
   const bounds = arena.getBoundingClientRect();
   const origin = from.getBoundingClientRect();
@@ -410,6 +410,9 @@ async function playBattleEffects(arena, effects, announcement, action = "", cine
           ], {duration:270,easing:"ease-out"});
         }
       }
+      reactToImpact(host, result.labels, {
+        duration: Math.min(result.leaves ? 155 : 460, duration - elapsed)
+      });
       const marker = showMarker(host, frame, result, duration);
       if (customHit) marker.querySelector(".battle-effect-shapes")?.remove();
       markers.push(marker);

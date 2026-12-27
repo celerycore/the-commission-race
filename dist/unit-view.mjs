@@ -70,7 +70,7 @@ export function stepForward(origin) {
   flySprite(origin,origin,false,680,true);
 }
 
-export function flySprite(origin,aim,paired,duration,preview=false) {
+export function flySprite(origin,aim,paired,duration,preview=false,stationary=false) {
   const sprite = origin?.querySelector(".unit-sprite");
   if (!sprite || !aim || typeof sprite.animate !== "function") return false;
   const id = origin.dataset.battleTarget;
@@ -82,7 +82,7 @@ export function flySprite(origin,aim,paired,duration,preview=false) {
   const rival = Boolean(origin.closest(".rival-side"));
   const guard = sprite.classList.contains("guard-sprite");
   const reach = box.width * (paired ? .10 : .16);
-  const {x,y} = preview
+  const {x,y} = stationary ? {x:0,y:0} : preview
     ? {x:(rival ? -1 : 1)*box.width*.33,y:0}
     : travelPlan(box,target.getBoundingClientRect(),paired,reach);
   const layer = document.createElement("div");
@@ -95,7 +95,7 @@ export function flySprite(origin,aim,paired,duration,preview=false) {
   Object.assign(actor.style, {
     display:"block",visibility:"visible",opacity:"1",width:"100%",height:"100%",imageRendering:"pixelated",
     backgroundImage:style.backgroundImage,backgroundSize:style.backgroundSize,
-    backgroundPositionX:"42.857143%",backgroundPositionY:style.backgroundPositionY,backgroundRepeat:"no-repeat",
+    backgroundPositionX:stationary ? style.backgroundPositionX : "42.857143%",backgroundPositionY:style.backgroundPositionY,backgroundRepeat:"no-repeat",
     transform:rival?"scaleX(-1)":"none",filter:"drop-shadow(0 3px 2px #120a1c80)"
   });
   // Keep the home pose hidden even if the board redraws during the return.
@@ -113,7 +113,7 @@ export function flySprite(origin,aim,paired,duration,preview=false) {
     {backgroundPositionX:"28.571429%",easing:"steps(1,end)"},
     {backgroundPositionX:guard?"14.285714%":"0%",offset:.7,easing:"steps(1,end)"}
   ],duration);
-  else strikePose(layer,duration);
+  else if (!stationary) strikePose(layer,duration);
   // Leave the actual target, its badges and its hit box in the field.
   sprite.style.visibility = "hidden";
   const cleanup = () => {
@@ -122,14 +122,46 @@ export function flySprite(origin,aim,paired,duration,preview=false) {
     layer.remove();
     sprite.style.removeProperty("visibility");
   };
-  flights.set(id,{preview,cleanup});
+  flights.set(id,{preview,cleanup,actor});
   move.onfinish = move.oncancel = cleanup;
   return move;
 }
 
+// Only actual damage and explicit prevention are impact cues. Gaining Ward,
+// a missed attack and a zero-power strike are not protection events.
+export function impactPose(labels) {
+  if (labels.some(label => /^−[1-9]\d* HP/.test(label))) return "hit";
+  if (labels.some(label => /^(Damage prevented|Ward absorbed [1-9]\d*)$/.test(label))) return "protected";
+}
+
+const reactions = new WeakMap();
+export function reactToImpact(host,labels,{duration=460,delay=0,snapshot=false}={}) {
+  const pose = impactPose(labels);
+  if (!pose || duration <= 0 || !meleeMotion()) return;
+  const home = host.querySelector(".unit-sprite:not(.guard-sprite)");
+  if (!home || !home.animate) return;
+  const id = host.dataset.battleTarget;
+  // Network snapshots replace the board at once. Keep a stationary target
+  // at its old tile when it has no counterattack flight of its own.
+  if (snapshot && !flights.has(id)) flySprite(host,host,false,delay+duration,false,true);
+  const sprite = flights.get(id)?.actor || home;
+  const frame = (column,offset) => ({
+    backgroundImage:'url("./art/flicker-reactions.webp")',
+    backgroundSize:"600% 500%", backgroundPositionX:column*20+"%",
+    offset, easing:"steps(1,end)"
+  });
+  const frames = pose === "hit"
+    ? [frame(0,0),frame(1,.22),frame(2,.58),frame(2,1)]
+    : [frame(3,0),frame(4,.14),frame(5,.73),frame(5,1)];
+  reactions.get(sprite)?.cancel();
+  const animation = sprite.animate(frames,{duration,delay});
+  reactions.set(sprite,animation);
+  return animation;
+}
+
 // Online moves redraw immediately. Use the old geometry, never pause priority
 // or broadcast local view choices. Ignore duplicate snapshots of the same clash.
-export function onlineSprites(arena,game,before) {
+export function onlineSprites(arena,game,before,effects=game.battleEffects || []) {
   if (!arena || !game.lastClash?.length || before || !meleeMotion()) return;
   const find = key => arena.querySelector('[data-battle-target="'+key+'"]');
   const moving = [];
@@ -140,6 +172,11 @@ export function onlineSprites(arena,game,before) {
     const counter = blocker && damageToAttacker>0 && b.querySelector(".unit-sprite");
     if (flySprite(a,b,Boolean(counter),1320)) moving.push(a.dataset.battleTarget);
     if (counter && flySprite(b,a,Boolean(a.querySelector(".unit-sprite")),1320)) moving.push(b.dataset.battleTarget);
+  }
+  for (const effect of effects) {
+    if (!effect.strike) continue;
+    const host = find(effect.target);
+    if (host) reactToImpact(host,[effect.label],{delay:650,snapshot:true});
   }
   return moving;
 }

@@ -30,8 +30,30 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       const b=side('wg','u2',302,215,true);
       const workshop=side('other','p1',302,55,true);
       const rect=e=>e.getBoundingClientRect();
-      const source=a.querySelector('.unit-sprite');
-      check(getComputedStyle(source).backgroundImage.includes('flicker-field'),'atlas');
+      check(getComputedStyle(a.firstElementChild).backgroundImage.includes('flicker-field'),'atlas');
+      const {reactToImpact,impactPose}=await import('/unit-view.mjs');
+      check(!impactPose(['0 damage','+2 Ward','Sleep prevented']),'non-damage cues');
+      check(impactPose(['Damage prevented'])==='protected','prevention');
+      check(!reactToImpact(b,['−1 HP']),'guard keeps its own frames');
+      const atlas=new Image();
+      atlas.src='/art/flicker-reactions.webp';
+      await atlas.decode();
+      check(atlas.naturalWidth*5*260===atlas.naturalHeight*6*400,'reaction grid');
+      for(let i=0;i<5;i++){
+        a.innerHTML=spriteMarkup({id:'runner',specialArt:i?'alternate-'+i:'regular'});
+        for(const [label,column] of [['−1 HP · Ward absorbed 2',1],['Ward absorbed 1',4]]){
+          const reaction=reactToImpact(a,[label]);
+          reaction.pause();reaction.currentTime=180;
+          const style=getComputedStyle(a.firstElementChild);
+          check(style.backgroundImage.includes('flicker-reactions'),'reaction texture');
+          check(parseFloat(style.backgroundPositionX)===column*20,'contact column');
+          check(parseFloat(style.backgroundPositionY)===i*25,'variant row');
+          reaction.finish();
+          check(style.backgroundImage.includes('flicker-field'),'home restored');
+        }
+      }
+      a.innerHTML=spriteMarkup({id:'runner'});
+      const source=a.querySelector(".unit-sprite");
       const initial=rect(source).left;
       const effects=[{kind:'clash',target:'p1',name:'Rival',source:'Flicker Blade',label:'−1 HP',
                       strike:{origin:'u1',lane:1,blocked:false,counter:false}}];
@@ -55,6 +77,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
         const anim=el.getAnimations()[0];anim.pause();anim.currentTime=anim.effect.getTiming().duration*.5;
       }
       check(rect(moving[0]).left>initial+80 && rect(moving[1]).left<rect(b.firstChild).left-80,'both moved');
+      const recoil=reactToImpact(a,['−1 HP']);
+      check(recoil.effect.target===moving[0].firstElementChild,'react on moving actor');
+    }""")
+    page.emulate_media(reduced_motion="reduce")
+    page.evaluate("""async () => {
+      const {reactToImpact}=await import('/unit-view.mjs');
+      if(reactToImpact(document.querySelector('[data-battle-target="u1"]'),['−1 HP']))
+        throw Error('reduced motion');
     }""")
 
     # Drive actual duel controls, including the render between declaring and hitting.
