@@ -13,3 +13,10 @@ dialog.room-dialog.cycle31{width:min(93vw,420px);max-height:87dvh;overflow:auto;
 .cycle31 p,.cycle31 small{white-space:pre-line;font:14px/1.4 system-ui;display:block}
 dialog.cycle31 button{display:block;width:100%;height:auto;white-space:normal;text-align:left;padding:10px;margin:6px 0;min-height:44px;overflow:auto}
 .cycle31 img{float:left;width:48px;margin-right:10px;border-radius:5px}
+
+/* Fill portrait frames without stretching wider cycle art. Keep full art uncropped. */
+.look-art > .card-art.prism31 > img,
+#card-details .details-portrait .card-art.prism31 > img {
+  object-fit: cover;
+  object-position: center;
+}
