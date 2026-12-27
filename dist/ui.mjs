@@ -379,7 +379,7 @@ function cardArt(definition, specialArt, soaked) {
   if (path && definition.id === "apotheosis") return residentArt(path);
   if (path) {
     const fallback = definition.soakedArt || ["velmira-vaelthorne", "petrification", "mandatory-break", "draw-bow"].includes(definition.id) ? `<span class="card-art ${definition.type === "Unit" ? "unit" : "tactic"}-art" style="--art-x: ${(ELEMENTS.indexOf(definition.element) % 4) * (100 / 3)}%; --art-y: ${ELEMENTS.indexOf(definition.element) < 4 ? 0 : 100}%"></span>` : "";
-    return `<span class="card-art" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
+    return `<span class="card-art${definition.cycle31?" prism31":""}" aria-hidden="true" style="--art-scale: ${definition.artScale ?? 1}">
       ${fallback}<img src="${escape(path)}${definition.id === "draw-bow" ? "?v=portrait2" : ["astraeum-spark-adept", "astraeum-stormcaller"].includes(definition.id) ? "?v=1.5.12" : ""}" alt="" draggable="false" onerror="${potionArtError(definition, "this.remove()")}"></span>`;
   }
   const index = ELEMENTS.indexOf(definition.element);
@@ -1024,7 +1024,7 @@ function setup() {
   const lists = decks().filter((deck) => validDeck(deck.cards));
   const needsEdits = custom.some((deck) => !validDeck(deck.cards));
   return `<section class="setup panel${portraitSetup.matches ? " duel-lobby" : ""}">
-    <header class="section-head"><div><p class="eyebrow">Community Alpha 3</p><h2>Set up a match</h2></div>
+    <header class="section-head"><div><p class="eyebrow">Community Alpha 3.1 · Attunement Cycle</p><h2>Set up a match</h2></div>
       ${button("view", "Build a deck", { value: "builder" })}</header>
     <div class="setup-grid">
       ${setupDeck("yours", options.mode === "local" ? "Workshop A deck" : "Your deck", lists)}
@@ -1858,8 +1858,8 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
           const options = [player.loss && "recover capacity", !allAttuned && "attune an element"].filter(Boolean);
           prompt = "Mana Boost blocked. " + (options.length ? "Choose to " + options.join(" or ") + "." : "Continue to Deployment.");
         }
-        controls = (player.loss?button("attune","Recover +1",{value:"recover"}):"")+(boost ? button("attune", "Mana Boost", { value: "mana", accessible: `Mana Boost. Increase mana and capacity by 1. ${MAX_MANA_BOOSTS - player.manaBoosts} boosts left.` }) : "") +
-          (allAttuned ? (player.boostBlocked && player.loss ? "" : button("attune", "Continue to Deployment", { value: "skip", primary: true })) : !boost ? button("attune","Auto",{value:"auto",primary:true,accessible:"Auto · Attune a random available element"}) : "");
+        controls = (player.loss&&player.capacity<12?button("attune","Recover +1",{value:"recover"}):"")+(boost ? button("attune", "Mana Boost", { value: "mana", accessible: `Mana Boost. Increase mana and capacity by 1. ${MAX_MANA_BOOSTS - player.manaBoosts} boosts left.` }) : "") +
+          (allAttuned ? (player.boostBlocked && player.loss && player.capacity<12 ? "" : button("attune", "Continue to Deployment", { value: "skip", primary: true })) : !boost ? button("attune","Auto",{value:"auto",primary:true,accessible:"Auto · Attune a random available element"}) : "");
         break;
       }
       case "deploy":
@@ -2144,6 +2144,7 @@ let lastTurn = 0;
 const fieldSnapshot = arena => new Map([...arena.querySelectorAll(".field-entry")].map(({dataset:d}) =>
   [d.battleTarget, {time: d.time + ":" + d.until, form: d.form}]));
 function render({ focus = false, resetHand = false } = {}) {
+  queueMicrotask(showCyclePopup)
   document.querySelector(".confirm-element[open]")?.close()
   clearLight()
   clearDrag();
@@ -2933,6 +2934,7 @@ function setBlock(uid) {
 
 function expireDecision() {
   if (!game || !isHuman() || cover !== null) return;
+  const pending=game.requests?.[0];if(pending?.cycleOrder||pending?.cycleCard){advance(()=>command("decide",pending.choices.find(x=>x.id==="no")?.id??pending.choices[0].id));return}
   switch (game.phase) {
     case "mulligan": advance(() => command("mulligan", input.mulligan)); break;
     case "attune": {
@@ -3528,3 +3530,34 @@ function installInspector() {
   }
 }
 installInspector();
+
+function showCyclePopup(){
+ const prior=document.querySelector("dialog.cycle31")
+ const req=game?.requests?.[0]
+ if(prior&&prior.request===req&&prior.open&&view==="duel")return
+ prior?.close()
+ if(view!=="duel"||game?.phase==="over"||!(req?.cycleCard||req?.cycleOrder)||cover!==null||!isHuman()||showingEffects)return
+ const dlg=pick(req.title,req.choices,id=>{
+   if(game.requests?.[0]===req)advance(()=>command("decide",id))
+ })
+ dlg.request=req
+ dlg.classList.add("cycle31")
+ dlg.oncancel=e=>e.preventDefault()
+ const info=document.createElement("p")
+ info.textContent=game.players.map(p=>p.name+" · "+p.hp+" HP · "+p.capacity+" Capacity · "+p.mana+" Mana").join("\n")
+ if(req.cycleOrder)info.textContent+="\nConditions are checked when you resolve each ability."
+ else info.textContent+="\n"+card(req.cycleCard).rule
+ dlg.querySelector("h3").after(info)
+ dlg.querySelectorAll("button").forEach((b,i)=>{
+   const id=req.choices[i].artId
+   if(!id)return
+   const d=card(id),img=new Image()
+   img.src=d.art;img.alt="";b.prepend(img)
+   if(req.cycleOrder){
+     const text=document.createElement("small")
+     text.textContent=d.rule
+     if(id==="tax-collector"&&game.players[req.side].capacity>=game.players[1-req.side].capacity)text.textContent+="\nCurrently ineligible"
+     b.append(text)
+   }
+ })
+}

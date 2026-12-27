@@ -608,6 +608,7 @@ function draw(game, side, count) {
 }
 
 function triggerOnThaw(game, side, unit) {
+  unit.thawTurn=game.players[side].thawTurn=game.turn
   const definition = card(unit.id);
   log(game, game.players[side].name + "’s " + (unit.hidden ? "hidden Unit" : definition.name) + " thaws.");
   if (definition.onThaw) {
@@ -635,7 +636,7 @@ function resumeAfterThaw(game, next) {
     if (checkWin(game)) return;
   }
   game.thawResume = null;
-  if (next === "block") beginBlocking(game);
+  if(next==="cycle31")openCycle(game); else if (next === "block") beginBlocking(game);
   else if (next === "combat") combat(game);
   else if (next === "after-damage") {
     const defender = game.players[other(game.active)];
@@ -763,11 +764,10 @@ function startTurn(game, side) {
   if (game.turn > 1) draw(game, side, 1);
   if (checkWin(game)) return;
   player.baseCapacity = Math.min(BASE_MANA_CAP, player.baseCapacity + 1);
-  player.capacity = Math.min(MAX_MANA, Math.max(0,player.baseCapacity + player.manaBoosts-(player.loss||0)));
+  player.capacity = Math.min(MAX_MANA, Math.max(0,player.baseCapacity + player.manaBoosts + (player.taxBonus||0)-(player.loss||0)));
   player.mana = player.capacity;
-  log(game, `Attunement Step: ${player.name} readies ${player.mana} mana (${player.baseCapacity} base + ${player.manaBoosts} bonus).`);
-  const next = player.loss || missingAffinities(player).length>0 || manaBoostAmount(player) > 0 ? "attune" : "start-deployment";
-  resumeAfterThaw(game, next);
+  log(game, `Attunement Step: ${player.name} readies ${player.mana} mana (${player.baseCapacity} base + ${player.manaBoosts + (player.taxBonus||0)} bonus).`);
+  resumeAfterThaw(game, "cycle31");
 }
 
 function mulligan(game, ids) {
@@ -824,6 +824,7 @@ function beginDeployment(game) {
 }
 
 function recoverCapacity(game, player, source = "") {
+  if(player.capacity>=MAX_MANA)return
   game.manaRecoveries = (game.manaRecoveries || 0) + 1;
   player.recoveredCapacityCount=(player.recoveredCapacityCount||0)+1;
   player.loss--;
@@ -834,11 +835,11 @@ function recoverCapacity(game, player, source = "") {
 }
 
 function attune(game, choice) {
-  if (game.phase !== "attune") return false;
+  if (game.phase !== "attune" || game.requests?.length) return false;
   const player = game.players[game.active];
-  if (choice === "skip" && player.boostBlocked && player.loss) return false;
+  if (choice === "skip" && player.boostBlocked && player.loss && player.capacity<MAX_MANA) return false;
   if(player.broken?.[choice])return false
-  if (choice === "recover" && player.loss) {
+  if (choice === "recover" && player.loss && player.capacity<MAX_MANA) {
     recoverCapacity(game, player);
   }
   else if (choice === "mana") {
@@ -1182,7 +1183,7 @@ function cleanDefeated(game, afterRemoval) {
     if (defeated.length) game.lastDefeatTurn = game.turn;
     for (const unit of defeated) {
       const definition = card(unit.id);
-      if (!definition.token) player.discard.push(bare(unit));
+      if (!definition.token) game.players[unit.originalSide??side].discard.push(bare(unit));
       discardAttachments(game, side, unit);
       fallen.push({ unit, definition, side });
       log(game, `${definition.name} is defeated.`);
@@ -1261,7 +1262,7 @@ function moveUnitsOffField(game, moves, source) {
     const player = game.players[side];
     battleEffect(game, unit, source, label, "leave");
     player.board = player.board.filter((entry) => entry.uid !== unit.uid);
-    if(label==="Deleted"&&unit.id==="apotheosis"&&!unit.blank)restore(game,player,unit);else if (!card(unit.id).token) destination?.push(bare(unit));
+    if(label==="Deleted"&&unit.id==="apotheosis"&&!unit.blank)restore(game,player,unit);else if (!card(unit.id).token) {const owner=game.players[unit.originalSide??side]; (destination===player.hand?owner.hand:destination===player.discard?owner.discard:destination)?.push(bare(unit));}
     discardAttachments(game, side, unit);
   }
   for (const { side, unit } of moves) triggerUnitLeave(game, side, unit);
@@ -2574,6 +2575,8 @@ export function decide(g,id){
  }
  if(!r.choices.some(c=>c.id===id))return false
  g.requests.shift()
+ if(r.cycleOrder)return resolveCycle(g,Number(id))
+ if(r.cycleUid!=null)return resolveCycle(g,r.cycleUid,id)
  if(r.guild) return guildDecision(g,r,id);
  const p=g.players[r.side],u=findUnit(g,+id)?.unit
  if(r.detachFrom != null){
@@ -2733,7 +2736,7 @@ function finishPassage(g,s,u){
 }
 
 function windRecover(g,p,source){
- if(!p.loss)return false
+ if(!p.loss||p.capacity>=MAX_MANA)return false
  p.recoveredCapacityCount=(p.recoveredCapacityCount||0)+1
  p.loss--
  p.capacity++
@@ -2992,4 +2995,104 @@ function finishGlitch(g,start){
   if(g.requests?.length){g.requests[0].resumeGlitch=u.uid;return}
  }
  openWindow(g,"deployment")
+}
+
+// Snapshot sources only. Conditions and targets are evaluated on resolution.
+function openCycle(g){
+ const p=g.players[g.active]
+ g.phase="attune"
+ g.cycleQueue=[...p.board.filter(u=>!u.hidden&&!u.blank&&!stopped(u)&&card(u.id).cycle31),
+   ...p.discard.filter(u=>u.id==="hellfire-courier")].map(({uid,id})=>({uid,id}))
+ resolveCycle(g)
+}
+function resolveCycle(g,uid,answer){
+ const s=g.active,p=g.players[s],q=g.players[1-s],queue=g.cycleQueue
+ const option=(id,label,artId)=>({id:String(id),label,artId})
+ if(uid==null){
+   for(let j=queue.length-1;j>=0;j--){
+     const x=queue[j]
+     if(!p.board.some(t=>t.uid===x.uid)&&!(x.id==="hellfire-courier"&&p.discard.some(t=>t.uid===x.uid)))queue.splice(j,1)
+   }
+   if(!queue.length){
+     delete g.cycleQueue
+     const skip=g.skipRegular
+     delete g.skipRegular
+     resumeAfterThaw(g,skip||!(p.loss&&p.capacity<MAX_MANA||missingAffinities(p).length||manaBoostAmount(p))?"start-deployment":"attune")
+     return true
+   }
+   if(queue.length>1){
+     ask(g,s,"Choose an ability to resolve",queue.map(x=>option(x.uid,card(x.id).name,x.id)),{cycleOrder:true})
+     return true
+   }
+   uid=queue[0].uid
+ }
+ const i=queue.findIndex(x=>x.uid===uid)
+ if(i<0)return false
+ const d=card(queue[i].id),u=p.board.find(x=>x.uid===uid),di=p.discard.findIndex(x=>x.uid===uid)
+ const prompt=(choices,optional=true)=>{
+   if(optional)choices.push(option("no","Decline"))
+   ask(g,s,d.name,choices,{cycleUid:uid,cycleCard:d.id})
+   return true
+ }
+ const note=t=>log(g,d.name+" · "+t)
+ if(answer==null)note("Resolving")
+ if(answer==="no")note("Declined")
+ else if(u||d.id==="hellfire-courier"&&di>=0)switch(d.id){
+ case "tax-collector":
+   if(p.capacity>=q.capacity){note("No Capacity deficit");break}
+   if(!answer)return prompt(Array.from({length:Math.min(3,MAX_MANA-p.capacity)},(_,i)=>option(i+1,"+"+(i+1)+" Mana Capacity")))
+   p.taxBonus=(p.taxBonus||0)+Number(answer)
+   p.capacity+=Number(answer);p.mana+=Number(answer);g.skipRegular=true
+   note("+"+answer+" Capacity and Mana. Skip regular Attunement.")
+   break
+ case "gale-piercer":
+   if(p.capacity<2||p.foundation){sacrificeUnit(g,s,u);note("Sacrificed");break}
+   for(let n=0;n<2;n++)timeEffect(g,s,"loss",workshopKey(s),d,u)
+   break
+ case "inkspire-reaper":
+   draw(g,s,1);p.hp--;note("Drew 1 and took 1 unpreventable Workshop damage")
+   break
+ case "turncoat-sentinel":
+   if(q.hp>p.hp&&q.board.length<FIELD_LIMIT){
+     u.originalSide??=s
+     p.board.splice(p.board.indexOf(u),1);q.board.push(u)
+     note(q.name+" gains control")
+   }else note("Control unchanged")
+   break
+ case "hellfire-courier":
+   if(p.mana<5){note("Insufficient Mana");break}
+   if(!answer)return prompt([option("pay","Pay 5 Mana to return to hand")])
+   spendMana(p,5)
+   if(u)moveUnitsOffField(g,[{side:s,unit:u,label:"Returned",destination:p.hand}],d)
+   else p.hand.push(p.discard.splice(di,1)[0])
+   note("Paid 5 Mana to return to hand")
+   break
+ default:{
+   const ice=d.element==="Ice",water=d.element==="Water"
+   if(ice&&q.thawTurn===g.turn){
+     for(const t of q.board.filter(t=>t.thawTurn===g.turn))hitWithCard(g,t,2,d)
+     note("Dealt 2 damage to each Thawed rival Unit");break
+   }
+   if(d.element==="Lightning"&&(u.exhausted||!canFight(u)||u.stunnedUntil!=null))break
+   const valid=(water?p:q).board.filter(t=>!t.hidden&&canTarget(t)&&!immuneTo(t,d)&&
+     (!water||t!==u&&!card(t.id).token)&&(!ice||statusCanAffect("freeze",t)))
+   if(!valid.length){note("No eligible Unit");break}
+   if(!answer)return prompt(valid.map(t=>option(t.uid,(water?"Return ":ice?"Freeze ":"Exhaust to hit ")+card(t.id).name+" #"+t.uid,t.id)),!ice)
+   const t=valid.find(x=>x.uid===Number(answer))
+   if(!t)break
+   note(card(t.id).name+" #"+t.uid)
+   if(d.element==="Lightning")u.exhausted=true
+   if(triggerFragile(g,unitKey(t.uid),d,s))break
+   if(water){
+     moveUnitsOffField(g,[{side:s,unit:t,label:"Returned",destination:g.players[t.originalSide??s].hand}],d)
+     draw(g,s,1)
+   }else if(ice)applyFreeze(g,s,t,d)
+   else hitWithCard(g,t,t.stunnedUntil!=null?2:1,d)
+ }
+ }
+ queue.splice(i,1)
+ cleanDefeated(g)
+ syncSiren(g)
+ if(checkWin(g))return true
+ return resolveCycle(g)
 }

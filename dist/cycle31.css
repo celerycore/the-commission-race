@@ -1,0 +1,15 @@
+@property --cycle-angle { syntax:"<angle>";inherits:false;initial-value:0deg }
+@keyframes spectre31 {to{--cycle-angle:360deg}}
+.prism31::after {
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
+ padding:clamp(2px,.3vw,4px);border-radius:inherit;
+ background:conic-gradient(from var(--cycle-angle),#ff6194,#ffbd46,#fff676,#66ffad,#4cedff,#8582ff,#e077ff,#ff6194);
+ mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+ mask-composite:exclude;animation:spectre31 5s linear infinite
+}
+@media(prefers-reduced-motion:reduce){.prism31::after{animation:none}}
+dialog.room-dialog.cycle31{width:min(93vw,420px);max-height:87dvh;overflow:auto;padding:16px;color:#fff5db;background:#211b30;border:1px solid #d6af65;border-radius:16px}
+.cycle31::backdrop{background:#09071dbf}
+.cycle31 p,.cycle31 small{white-space:pre-line;font:14px/1.4 system-ui;display:block}
+dialog.cycle31 button{display:block;width:100%;height:auto;white-space:normal;text-align:left;padding:10px;margin:6px 0;min-height:44px;overflow:auto}
+.cycle31 img{float:left;width:48px;margin-right:10px;border-radius:5px}

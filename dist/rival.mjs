@@ -720,7 +720,7 @@ function rivalStep(game) {
         return definition.type !== "Unit" || definition.cost >= 4;
       }).map((entry) => entry.uid));
     case "attune": {
-      if(player.loss)return attune(game,"recover")
+      if(player.loss&&player.capacity<12)return attune(game,"recover")
       const choices = missingAffinities(player);
       choices.sort((a, b) => affinityValue(player, b) - affinityValue(player, a));
       const boost = manaBoostAmount(player);

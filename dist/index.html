@@ -9,7 +9,7 @@
   
   
   
-  <title>Commissioner’s Race · Community Alpha 3</title>
+  <title>Commissioner’s Race · Community Alpha 3.1 · Attunement Cycle</title>
 
   <link rel="stylesheet" href="./styles.css?v=day1">
   <link rel="stylesheet" href="./commission.css?v=1.5.11">
@@ -35,7 +35,7 @@
     #battle-log textarea {width:100%;box-sizing:border-box;font-size:1rem;user-select:text}
     #battle-log ol {max-height:45dvh;user-select:text;line-height:1.45}
   </style>
-</head>
+<link rel="stylesheet" href="./cycle31.css"></head>
 <body>
   <button type="button" id="sound-note" aria-label="Game sound" aria-pressed="true"><i class="ruby" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></i><span aria-hidden="true">♪</span></button>
   <header class="masthead">
@@ -132,7 +132,7 @@
   <dialog id="battle-log" class="match-log" aria-labelledby="battle-log-title">
     <header class="section-head"><h2 id="battle-log-title">Battle Log</h2><form method="dialog"><button autofocus>Close</button></form></header>
     <div class="match-summary"></div>
-    <div class="copy-controls"><button type="button" id="copy-match" title="Copy chronological match report · Community Alpha 3 (551d924)">Copy match details</button> <small role="status"></small></div>
+    <div class="copy-controls"><button type="button" id="copy-match" title="Copy chronological match report · Community Alpha 3.1 · Attunement Cycle (551d924)">Copy match details</button> <small role="status"></small></div>
     <div hidden><textarea readonly aria-label="Match details" rows="4"></textarea></div>
     <ol aria-label="Battle events"></ol>
   </dialog>
@@ -158,28 +158,29 @@
   <script type="importmap">
 {
   "imports": {
-    "./rival.mjs?v=dawn1": "./rival.mjs?v=chihiro1",
-    "./glossary.mjs?v=dawn1": "./glossary.mjs?v=chihiro1",
-    "./glossary.mjs?v=mana5": "./glossary.mjs?v=chihiro1",
-    "./effect-help.mjs?v=mana5": "./effect-help.mjs?v=chihiro1",
-    "./community.mjs?v=dawn1": "./community.mjs?v=chihiro1",
-    "./game.mjs?v=tempest3": "./game.mjs?v=chihiro1",
-    "./cards.mjs?v=tempest3": "./cards.mjs?v=chihiro1",
-    "./cards.mjs?v=dawn1": "./cards.mjs?v=chihiro1",
-    "./game.mjs?v=dawn1": "./game.mjs?v=chihiro1",
-    "./card-catalog.mjs?v=dawn1": "./card-catalog.mjs?v=chihiro1",
-    "./commission.mjs?v=wind3a": "./commission.mjs?v=chihiro1",
-    "./commission-ui.mjs?v=capacity3": "./commission-ui.mjs?v=chihiro1",
-    "./game.mjs?v=capacity3": "./game.mjs?v=chihiro1",
-    "./game.mjs?v=matchlog1": "./game.mjs?v=chihiro1",
-    "./game.mjs?v=wind3a": "./game.mjs?v=chihiro1",
-    "./cards.mjs?v=alpha1": "./cards.mjs?v=chihiro1",
-    "./cards.mjs?v=light-alpha3a": "./cards.mjs?v=chihiro1",
-    "./cards.mjs?v=wind3a": "./cards.mjs?v=chihiro1"
+    "./community.mjs?v=latest274":"./community.mjs?v=cycle31", "./cards.mjs?v=latest274":"./cards.mjs?v=cycle31", "./card-catalog.mjs?v=latest274":"./card-catalog.mjs?v=cycle31",
+    "./rival.mjs?v=dawn1": "./rival.mjs?v=cycle31",
+    "./glossary.mjs?v=dawn1": "./glossary.mjs?v=cycle31",
+    "./glossary.mjs?v=mana5": "./glossary.mjs?v=cycle31",
+    "./effect-help.mjs?v=mana5": "./effect-help.mjs?v=cycle31",
+    "./community.mjs?v=dawn1": "./community.mjs?v=cycle31",
+    "./game.mjs?v=tempest3": "./game.mjs?v=cycle31",
+    "./cards.mjs?v=tempest3": "./cards.mjs?v=cycle31",
+    "./cards.mjs?v=dawn1": "./cards.mjs?v=cycle31",
+    "./game.mjs?v=dawn1": "./game.mjs?v=cycle31",
+    "./card-catalog.mjs?v=dawn1": "./card-catalog.mjs?v=cycle31",
+    "./commission.mjs?v=wind3a": "./commission.mjs?v=cycle31",
+    "./commission-ui.mjs?v=capacity3": "./commission-ui.mjs?v=cycle31",
+    "./game.mjs?v=capacity3": "./game.mjs?v=cycle31",
+    "./game.mjs?v=matchlog1": "./game.mjs?v=cycle31",
+    "./game.mjs?v=wind3a": "./game.mjs?v=cycle31",
+    "./cards.mjs?v=alpha1": "./cards.mjs?v=cycle31",
+    "./cards.mjs?v=light-alpha3a": "./cards.mjs?v=cycle31",
+    "./cards.mjs?v=wind3a": "./cards.mjs?v=cycle31"
   }
 }
   </script>
-  <script type="module" src="./ui.mjs?v=reactions1"></script>
+  <script type="module" src="./ui.mjs?v=cycle31"></script>
 </body>
 </html>
 
