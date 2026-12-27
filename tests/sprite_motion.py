@@ -110,12 +110,33 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       const home = () => document.querySelector('.field-entry .unit-sprite');
       const start = home().getBoundingClientRect();
       window.travel = {step:0, strike:0, hit:false, double:false, frames:{}};
-      function sample() {
+      // Sample the actual strike at contact even when CI drops animation frames.
+      // Restore the original times so the live travel and cleanup still run.
+      const contact = new MutationObserver(() => {
+        const layer = document.querySelector('.sprite-flight[data-motion="strike"]');
+        if (!layer) return;
+        const move = layer.getAnimations()[0];
+        const pose = layer.firstElementChild.getAnimations()[0];
+        if (!move || !pose) return;
+        contact.disconnect();
+        const times = [move.currentTime, pose.currentTime];
+        try {
+          const midpoint = move.effect.getTiming().duration * .5;
+          move.currentTime = midpoint;
+          pose.currentTime = midpoint;
+          sample(false);
+        } finally {
+          move.currentTime = times[0];
+          pose.currentTime = times[1];
+        }
+      });
+      contact.observe(document.body, {childList:true, subtree:true});
+      function sample(schedule = true) {
         const layer = document.querySelector('.sprite-flight');
         if (layer) {
           const dx = layer.getBoundingClientRect().left - start.left;
           const phase = layer.dataset.motion;
-          travel[phase] = Math.max(travel[phase],dx);
+          if (schedule !== false) travel[phase] = Math.max(travel[phase],dx);
           if (home() && getComputedStyle(home()).visibility === 'visible') travel.double = true;
           const actor = layer.firstElementChild;
           const style = getComputedStyle(actor);
@@ -127,7 +148,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
               && Math.abs(parseFloat(getComputedStyle(actor).backgroundPositionX)-300/7)<.1)
             travel.hit = true;
         }
-        requestAnimationFrame(sample);
+        if (schedule !== false) requestAnimationFrame(sample);
       }
       sample();
     }""")
