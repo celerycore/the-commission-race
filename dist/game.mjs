@@ -2575,8 +2575,11 @@ export function decide(g,id){
  }
  if(!r.choices.some(c=>c.id===id))return false
  g.requests.shift()
- if(r.cycleOrder)return resolveCycle(g,Number(id))
- if(r.cycleUid!=null)return resolveCycle(g,r.cycleUid,id)
+ if(r.cycleOrder||r.cycleUid!=null){
+   const choice=r.choices.find(c=>c.id===id)
+   if(choice.cancelUid!=null)return resolveCycle(g,choice.cancelUid,"no")
+   return r.cycleOrder?resolveCycle(g,Number(id)):resolveCycle(g,r.cycleUid,id)
+ }
  if(r.guild) return guildDecision(g,r,id);
  const p=g.players[r.side],u=findUnit(g,+id)?.unit
  if(r.detachFrom != null){
@@ -3008,6 +3011,8 @@ function openCycle(g){
 function resolveCycle(g,uid,answer){
  const s=g.active,p=g.players[s],q=g.players[1-s],queue=g.cycleQueue
  const option=(id,label,artId)=>({id:String(id),label,artId})
+ const cancel=x=>({...option("cancel:"+x.uid,"Cancel "+card(x.id).name),cancelUid:x.uid})
+ const optional=x=>["tax-collector","hellfire-courier","abyssal-songstress","thunderstruck-duelist"].includes(x.id)
  if(uid==null){
    for(let j=queue.length-1;j>=0;j--){
      const x=queue[j]
@@ -3021,7 +3026,11 @@ function resolveCycle(g,uid,answer){
      return true
    }
    if(queue.length>1){
-     ask(g,s,"Choose an ability to resolve",queue.map(x=>option(x.uid,card(x.id).name,x.id)),{cycleOrder:true})
+     const choices=queue.flatMap(x=>{
+       const next=option(x.uid,"Resolve next · "+card(x.id).name,x.id)
+       return optional(x)?[next,cancel(x)]:[next]
+     })
+     ask(g,s,"Attunement · Order of resolution",choices,{cycleOrder:true})
      return true
    }
    uid=queue[0].uid
@@ -3029,8 +3038,8 @@ function resolveCycle(g,uid,answer){
  const i=queue.findIndex(x=>x.uid===uid)
  if(i<0)return false
  const d=card(queue[i].id),u=p.board.find(x=>x.uid===uid),di=p.discard.findIndex(x=>x.uid===uid)
- const prompt=(choices,optional=true)=>{
-   if(optional)choices.push(option("no","Decline"))
+ const prompt=choices=>{
+   if(optional(queue[i]))choices.push(cancel(queue[i]))
    ask(g,s,d.name,choices,{cycleUid:uid,cycleCard:d.id})
    return true
  }
@@ -3077,7 +3086,7 @@ function resolveCycle(g,uid,answer){
    const valid=(water?p:q).board.filter(t=>!t.hidden&&canTarget(t)&&!immuneTo(t,d)&&
      (!water||t!==u&&!card(t.id).token)&&(!ice||statusCanAffect("freeze",t)))
    if(!valid.length){note("No eligible Unit");break}
-   if(!answer)return prompt(valid.map(t=>option(t.uid,(water?"Return ":ice?"Freeze ":"Exhaust to hit ")+card(t.id).name+" #"+t.uid,t.id)),!ice)
+   if(!answer)return prompt(valid.map(t=>option(t.uid,(water?"Return ":ice?"Freeze ":"Exhaust to hit ")+card(t.id).name+" #"+t.uid,t.id)))
    const t=valid.find(x=>x.uid===Number(answer))
    if(!t)break
    note(card(t.id).name+" #"+t.uid)

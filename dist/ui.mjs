@@ -2934,7 +2934,7 @@ function setBlock(uid) {
 
 function expireDecision() {
   if (!game || !isHuman() || cover !== null) return;
-  const pending=game.requests?.[0];if(pending?.cycleOrder||pending?.cycleCard){advance(()=>command("decide",pending.choices.find(x=>x.id==="no")?.id??pending.choices[0].id));return}
+  const pending=game.requests?.[0];if(pending?.cycleOrder||pending?.cycleCard){advance(()=>command("decide",pending.choices.find(x=>x.cancelUid!=null&&x.cancelUid===pending.cycleUid)?.id??pending.choices[0].id));return}
   switch (game.phase) {
     case "mulligan": advance(() => command("mulligan", input.mulligan)); break;
     case "attune": {
@@ -3182,6 +3182,7 @@ document.addEventListener("click", (event) => {
     }
     case "resolve-choice":{
       const req=game.requests?.[0]
+      if(req?.cycleOrder||req?.cycleCard){showCyclePopup();break}
       pick(req?.title||"Abilities",req?.choices||abilities(game),id=>advance(()=>command("decide",id)))
       break
     }
@@ -3532,7 +3533,7 @@ function installInspector() {
 installInspector();
 
 function showCyclePopup(){
- const prior=document.querySelector("dialog.cycle31")
+ const prior=document.querySelector("dialog.cycle31[open]")
  const req=game?.requests?.[0]
  if(prior&&prior.request===req&&prior.open&&view==="duel")return
  prior?.close()
@@ -3545,11 +3546,12 @@ function showCyclePopup(){
  dlg.oncancel=e=>e.preventDefault()
  const info=document.createElement("p")
  info.textContent=game.players.map(p=>p.name+" · "+p.hp+" HP · "+p.capacity+" Capacity · "+p.mana+" Mana").join("\n")
- if(req.cycleOrder)info.textContent+="\nConditions are checked when you resolve each ability."
+ if(req.cycleOrder)info.textContent+="\nChoose which effect resolves next. Cancel skips only that card. Conditions are checked at resolution."
  else info.textContent+="\n"+card(req.cycleCard).rule
  dlg.querySelector("h3").after(info)
  dlg.querySelectorAll("button").forEach((b,i)=>{
-   const id=req.choices[i].artId
+   const {artId:id,cancelUid}=req.choices[i]
+   if(cancelUid!=null){b.style.color="#ffcebf";b.style.marginBottom="16px";return}
    if(!id)return
    const d=card(id),img=new Image()
    img.src=d.art;img.alt="";b.prepend(img)
