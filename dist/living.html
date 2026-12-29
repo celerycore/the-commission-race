@@ -217,12 +217,83 @@ body:has(#gate:not([hidden])) #sound-note{display:none!important}
 .gems32 i{width:6px;height:6px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#635669}
 .gems32 i.on{background:linear-gradient(120deg,#fff,#64efff 55%,#1772bb)}
 [data-motion="Minimal"] #app *,[data-motion="Minimal"] #app *::before,[data-motion="Minimal"] #app *::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition:none!important}
+#gate,body:has(.sunset){background:radial-gradient(ellipse at 35% 22%,#184343,#0a1921 55%,#040c14)}
+#gate article{padding:12px 0}
+#gate h1{font:normal 36px Georgia!important;color:#ffedca;letter-spacing:-1px}
+#gate #versus{margin:3vh auto;perspective:850px;gap:6%;width:94%}
+#gate #versus .box,#gate .case{margin:0;padding:0;min-width:0;background:none;box-shadow:none;border:none;color:#ffedca;font-size:14px;flex:1;display:block;line-height:1.2}
+#gate #versus img,#gate .case img{border-radius:6px;width:100%;aspect-ratio:2/3;height:auto;object-fit:cover;box-sizing:border-box;display:block;border:2px solid #bf9a65;box-shadow:0 2px #1a222e,0 4px #a58152,0 7px #132129,0 9px #735a37,0 19px 22px #000a;transform:perspective(500px) rotateY(13deg) rotateX(5deg);margin:0 0 20px}
+#gate #versus .box+ .box img{transform:perspective(500px) rotateY(-13deg) rotateX(5deg);border-color:#79beba}
+#gate #versus small{font-size:11px;color:#9bede3;letter-spacing:0}
+#gate #versus b{top:35%;pointer-events:none}
+#gate #motion32{display:inline-block;width:48%;margin-left:10px;background:#0c2229;border-color:#346168}
+#gate #begin32,#gate #useDeck{background:linear-gradient(#ffe6a8,#e3b875);color:#20190e}
+#library32,#list32{position:absolute;inset:0;background:radial-gradient(ellipse at top,#163e42,#07131c 73%);overflow:auto;overscroll-behavior:contain;padding:0 5% 28px}
+#library32 header,#list32 header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#0b1f26;z-index:5;padding:10px 0;color:#ffe4ad}
+#gate button.back32{margin:0;width:auto;background:#16363b;color:#dcf6ec;border:1px solid #487374;padding:0 14px;font-size:14px}
+#boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 6%;padding:22px 1%}
+#gate .case{width:100%;font-size:12px;align-self:start}
+#gate .case img{transform:perspective(450px) rotateY(-14deg) rotateX(6deg);margin-bottom:16px}
+#gate .case.chosen img{outline:2px solid #78ffdf;outline-offset:3px}
+#gate .case:active img,#gate .box:active img{transform:scale(1.05)!important}
+#list32{z-index:7}
+#spread{display:flex;width:90%;margin:24px auto;justify-content:center;perspective:620px}
+#spread img{width:39%;aspect-ratio:2/3;border-radius:8px;box-shadow:0 9px 15px #0009;object-fit:cover;border:1px solid #dbb877}
+#spread img+img{margin-left:-20%}
+#gate #useDeck{position:sticky;bottom:6px;width:100%;z-index:2}
+#list32 p{font-size:13px;color:#c6e1dc}
+#gate .row32{display:flex;align-items:center;gap:10px;width:100%;font-size:13px;text-align:left;background:none;border:none;border-bottom:1px solid #325256;color:#ffefd4;margin:0;padding:7px}
+.row32 img{width:35px;border-radius:3px}.row32 span{margin-left:auto}
+#gate .row32[aria-expanded=true]{color:#82ffda}
+#app .sunset,#app:has(>.coach) .sunset{background:linear-gradient(90deg,#030c15,#0c242c 50%,#030c15)!important}
+#app .sunset:before,#app .sunset:after{display:none!important}
+#app #battlefields{background:radial-gradient(ellipse at 50% 67%,#265458 0,#123538 36%,#06151e 82%);box-shadow:inset 0 0 24px #0008}
+#battlefields:before{content:"";position:absolute;pointer-events:none;width:79%;aspect-ratio:1;top:66%;left:50%;translate:-50% -50%;border:1px solid #cda45b77;border-radius:50%;background:repeating-conic-gradient(#f8cd7e6b 0 1deg,transparent 1deg 6deg),radial-gradient(circle,transparent 47%,#fed58b55 47.5%,transparent 48%);mask:radial-gradient(circle,#000 0 3%,transparent 3% 26%,#000 26% 27%,transparent 27% 45%,#000 45% 48%,transparent 48% 64%,#000 64%);opacity:.56}
+#app #battlefields .empty-slot:before{background:linear-gradient(150deg,#06172099,#11242666)!important;border:1px solid #91dacc52;box-shadow:inset 0 3px 8px #0007,0 1px #bdfff31a;border-radius:7px}
+#app #battlefields .rival-side .empty-slot:before{border-color:#edac8450;background:#2b172433!important}
+#app #battlefields .empty-slot:after{content:"";display:block;position:absolute;inset:50% auto auto 50%;translate:-50% -50%;width:9px;height:9px;border:1px solid #c8e9c057;transform:rotate(45deg);background:none;mask:none}
+#app #battlefields .workshop{background:linear-gradient(0deg,#081820 22%,transparent 95%),var(--hero) 50% 12%/cover;box-shadow:inset 0 0 18px #021115}
+.viewer-side{--hero:var(--you)}.rival-side{--hero:var(--them)}
+#app #phase-title{background:#091c22eb;border:1px solid #b18e59;color:#ffe6ae;border-radius:5px;left:32%;width:36%;height:5%}
+#app .sunset .turn-progress{background:#071319;border-block:1px solid #97794c}
+#app .sunset .mana-panel{border-radius:50%;background:radial-gradient(circle at 34% 20%,#87f8ff,#116f95 40%,#081a40 78%);box-shadow:0 0 0 2px #b79555,inset 0 0 6px #061331}
+#app .sunset .decision-controls button:not(.extra){background:linear-gradient(#f9da95,#bf8a46);color:#201b10;text-shadow:none;border:1px solid #ffeaba;box-shadow:0 3px #70502b;border-radius:8px}
+#app .sunset .duel-tools button,#app .sunset .pile-button{color:#e9cf9f;text-shadow:none;background:#10262e;border:1px solid #446269;border-radius:6px}
+#app .sunset .pile-button{bottom:1%;height:7%;width:21%;box-shadow:0 -2px #b19564,0 -5px #0a1820,0 -6px #866d46}
+#app .sunset .pile-button:before{display:none}
+#app .sunset .pile-button span{inset:0;width:100%;rotate:none}
+#app .sunset .hand-entry{rotate:calc(var(--tilt)*1.3);translate:0 calc(var(--lift)*1.5px)}
+#app .sunset .hand-entry:has([aria-pressed=true]){translate:0 -1dvh;scale:1.08;rotate:0deg}
+#app .sunset .hand-card,#app #battlefields .field-card{box-shadow:0 2px #ddc284,0 4px #18110d,0 9px 10px #0009}
+#app>.coach{background:#0c212b;border-block:1px solid #816844}
+#app .sunset .lane-lines .lane-ray{stroke:#ffe08e;stroke-width:3;stroke-dasharray:10 5}
+#app .sunset .summon-fx{visibility:hidden}
+.flight32{position:fixed;z-index:180;pointer-events:none;border-radius:6px;box-shadow:0 10px 18px #000b,0 0 0 1px #f1cf8a;transform-style:preserve-3d;background:#102932}
+.flight32:after,.flight32 img{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;backface-visibility:hidden;object-fit:cover}
+.flight32:after{content:"✧";display:grid;place-items:center;color:#f9d98d;font:34px Georgia;background:radial-gradient(circle,#204c51,#09212d);box-shadow:inset 0 0 0 3px #082029,inset 0 0 0 4px #c6ab74;transform:rotateY(180deg)}
+#gate [hidden]{display:none!important}
+#app:has(>.coach) .sunset{background:linear-gradient(transparent 0 64.5%,#071920 64.5%)!important}
+#app .sunset .pile-button{height:20%;bottom:4%;min-height:30px}
+#app .sunset .duel-tools button{rotate:none;transform:none}
+#gate label{display:flex;align-items:center;justify-content:center}
+#gate #motion32{margin:0 0 0 12px}
+#gate #useDeck{box-shadow:0 0 0 6px #0b2027}
+#gate #list32{padding-bottom:18px}
+#gate #deckTitle{font-size:14px;text-align:left}
+#gate #boxes{background:linear-gradient(90deg,#08121900,#96d1ba09,#08121900)}
+#app .battle-strike:after{content:"";position:absolute;top:50%;left:0;width:26px;height:7px;border-radius:100%;background:linear-gradient(90deg,transparent,#ffc367,white);box-shadow:0 0 14px #ffab37;animation:shoot32 210ms ease-in both}
+@keyframes shoot32{0%{left:0;opacity:0}20%{opacity:1}100%{left:95%;opacity:1}}
+#app .effect-leaving .field-artwork{animation:vanish32 .42s ease-in forwards}
+@keyframes vanish32{to{clip-path:inset(92% 0 0);opacity:0}}
+#app .battle-effect-label{font-weight:800;text-shadow:0 2px 2px #040916}
+#gate .case:focus-visible,#gate .box:focus-visible{outline:2px solid #f1d08c}
 </style>
 <dialog id="rotatePhone" role="status"><div><small>Commissioner’s Race</small><h2>Turn your device upright</h2>Portrait mode only</div></dialog>
 <div id="gate"><article><small>Commissioner’s Race · 3.2 Preview</small>
 <h1>Living Battlefield</h1>
-<div id="versus"><figure><img alt="" src="art/aelune-battle-witch.webp"><figcaption>Aelune’s Strategems<small>You · Fire</small></figcaption></figure>
-<figure><img alt="" src="art/pool/glacial-wolf.webp"><figcaption>Glacial Sanctuary<small>Rival · Ice</small></figcaption></figure><b>VS</b></div>
+<div id="versus"></div>
+<section hidden id="library32"><header><strong id="shelfTitle"></strong><button class="back32" id="back32">Back</button></header><div id="boxes"></div></section>
+<section hidden id="list32"><header><strong id="deckTitle"></strong><button class="back32" id="closeList">Back</button></header><div id="spread"></div><p id="deckRole"></p><div id="rows32"></div><button id="useDeck">Use this deck</button></section>
 <label>Motion <select id="motion32"><option>Balanced</option><option>Full</option><option>Fast</option><option>Minimal</option></select></label>
 <button id="begin32" disabled>Preparing duel…</button></article></div>
 <script type="module">
@@ -278,6 +349,114 @@ function burst(el,color,cold){
   a.onfinish=a.oncancel=()=>{dot.remove();running.delete(a)};
  }
 }
+import {presets,card} from './cards.mjs?v=latest274';
+const leads={ 'aelune-strategems':'aelune',control:'edelweiss',riona:'riona',gart:'gart',reclaim:'evelyne','pure-dark':'evelyne','riki-edelweiss':'riki','unbound-tempest':'vela','eternal-winter':'ylva','ebb-flow':'shizuku','unmoving-hour':'mizuki',stormguard:'fenna','guiding-light':'noelle-sanctis','scorched-earth':'mira-golden-howitzer'};
+const decks=presets.filter(d=>d.cards.length===21).map(d=>{
+ const cards=[...new Set(d.cards)].map(card);
+ const face=cards.find(c=>c.id===leads[d.id]&&c.art)||cards.find(c=>c.art&&c.named)||cards.find(c=>c.art);
+ return {...d,face,unique:cards};
+});
+const picks=['aelune-strategems','control'].map(id=>decks.find(d=>d.id===id));
+let side=0;
+function showPicks(){
+ $('#versus').innerHTML=picks.map((d,i)=>'<button class="box" data-side="'+i+'"><img src="'+d.face.art+'" alt="">'+d.name+'<small>'+(i?'Rival':'You')+' · Change deck</small></button>').join('')+'<b>VS</b>';
+ for(const [i,d] of picks.entries())root.style.setProperty(i?'--them':'--you','url("'+d.face.art+'")');
+}
+showPicks();
+const library=$('#library32'),list=$('#list32');
+$('#boxes').innerHTML=decks.map((d,i)=>'<button class="case" data-index="'+i+'"><img loading="lazy" src="'+d.face.art+'" alt="">'+d.name+'</button>').join('');
+$('#versus').onclick=e=>{
+ const box=e.target.closest('.box');if(!box)return;
+ side=+box.dataset.side;
+ $('#shelfTitle').textContent=side?'Rival deck':'Your deck';
+ library.hidden=false;library.scrollTop=0;
+ [...$('#boxes').children].forEach((el,i)=>{
+  el.classList.toggle('chosen',decks[i]===picks[side]);
+  if(i<9)play(el,[{transform:'translateY(32px) rotateY(-35deg)',opacity:0},{transform:'none',opacity:1}],290+45*i);
+ });
+};
+$('#back32').onclick=()=>library.hidden=true;
+$('#closeList').onclick=()=>list.hidden=true;
+$('#boxes').onclick=e=>{
+ const box=e.target.closest('.case');if(!box)return;
+ const d=decks[box.dataset.index],from=center(box.querySelector('img'));
+ $('#deckTitle').textContent=d.name;
+ $('#deckRole').textContent=d.role+' · '+d.cards.length+' cards';
+ $('#spread').innerHTML=[...d.unique.filter(c=>c!==d.face&&c.art).slice(0,2),d.face].map(c=>'<img src="'+c.art+'" alt="'+c.name+'">').join('');
+ $('#rows32').replaceChildren();
+ for(const c of d.unique){
+  const row=document.createElement('button'),info=document.createElement('p');
+  row.className='row32';row.ariaExpanded='false';
+  row.innerHTML='<img alt="" src="'+(c.art||d.face.art)+'">'+c.name+'<span>×'+d.cards.filter(id=>id===c.id).length+'</span>';
+  info.hidden=true;info.textContent=[c.element,c.type,c.cost+' mana',c.text||c.rule].filter(Boolean).join(' · ');
+  row.onclick=()=>{info.hidden=!info.hidden;row.ariaExpanded=String(!info.hidden);const face=$('#spread img:last-child');face.src=c.art||d.face.art;face.alt=c.name;
+   play(face,[{transform:'rotateY(84deg) scale(.8)'},{transform:'rotate(10deg)'}],350)};
+  $('#rows32').append(row,info);
+ }
+ list.hidden=false;list.scrollTop=0;
+ [...$('#spread').children].forEach((el,i)=>{
+  const [x,y]=center(el),angle=(i-1)*10;
+  el.style.transform='rotate('+angle+'deg)';
+  play(el,[{transform:'translate('+(from[0]-x)+'px,'+(from[1]-y)+'px) scale(.63) rotateY(78deg)'},{transform:'translate('+(1-i)*60+'px,0) scale(1.04)',offset:.58},{transform:el.style.transform}],610+80*i)
+ });
+ $('#useDeck').onclick=()=>{
+  picks[side]=d;showPicks();list.hidden=library.hidden=true;
+  play($('#versus').children[side],[{transform:'translateY(-32px) rotateY(-65deg) scale(1.12)'},{transform:'none'}],480);
+ };
+};
+function applyDecks(){
+ for(const [i,key] of ['yours','rival'].entries()){
+  const trigger=$('#'+key);
+  if(trigger.value===picks[i].id)continue;
+  trigger.click();
+  const choice=[...document.querySelectorAll('dialog.deck-shelf[open] .shelf-box')].find(b=>b.value===picks[i].id);
+  if(!choice){$('dialog.deck-shelf[open]')?.close();return false}
+  choice.click();
+ }
+ return true;
+}
+const flying=new Map();
+// Let a player interrupt a deal without leaving a ghost over a selection.
+function endDeal(){
+ for(const [key,a] of flying)if(key.startsWith('h'))a.finish();
+}
+app.addEventListener('pointerdown',endDeal,true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
+function fly(el,from,deal,delay=0){
+ if(document.hidden||wide.matches||!from||!el.animate||motion.value==='Minimal'||running.size>=14)return;
+ const id=el.dataset.uid,rect=el.getBoundingClientRect(),art=el.querySelector('img');
+ if(!art||rect.right<0||rect.left>innerWidth)return;
+ const dx=from[0]-rect.left-rect.width/2,dy=from[1]-rect.top-rect.height/2;
+ const ghost=document.createElement('div');
+ ghost.className='flight32';ghost.ariaHidden='true';
+ ghost.style.cssText='left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px;height:'+rect.height+'px';
+ const face=new Image();face.src=art.currentSrc||art.src;ghost.append(face);
+ document.body.append(ghost);
+ const rate=motion.value==='Fast'?.45:motion.value==='Full'?1.15:1;
+ const a=ghost.animate([
+ {transform:'perspective(650px) translate('+dx+'px,'+dy+'px) rotateY('+(deal?180:0)+'deg) scale(.65)'},
+ {transform:'perspective(650px) translate('+dx*.48+'px,'+(dy*.47-(deal?65:25))+'px) rotateY('+(deal?86:0)+'deg) scale(1.33)',offset:.4},
+ {transform:'perspective(650px) translate(0,-9px) scale(1.08)',offset:.82},
+ {transform:'perspective(650px) translate(0,0) scale(1)'}
+ ],{delay:delay*rate,duration:(deal?570:480)*rate,easing:'ease-in-out',fill:'backwards'});
+ const key=(deal?'h':'f')+id;
+ running.add(a);flying.set(key,a);el.style.opacity='0';
+ a.onfinish=a.oncancel=()=>{
+  running.delete(a);ghost.remove();
+  if(flying.get(key)!==a)return;
+  flying.delete(key);
+  const dest=$((deal?'.hand-entry':'.field-entry')+'[data-uid="'+id+'"]');
+  if(dest){dest.style.opacity='';if(!deal)shock(dest,dest.closest('.rival-side')?'#8cdbff':'#ffd590')}
+ };
+}
+function shock(target,color){
+ if(!target||motion.value==='Minimal'||wide.matches||document.hidden||!target.animate||running.size>=16)return;
+ const [x,y]=center(target),ring=document.createElement('div');
+ ring.style.cssText='position:fixed;pointer-events:none;z-index:188;left:'+x+'px;top:'+y+'px;translate:-50% -50%;width:90px;height:90px;border-radius:50%;border:3px solid '+color+';box-shadow:0 0 16px '+color+',inset 0 0 24px '+color;
+ document.body.append(ring);
+ const a=ring.animate([{transform:'scale(.12)',opacity:1},{transform:'scale(1.55)',opacity:0}],{duration:motion.value==='Fast'?215:440,easing:'ease-out'});
+ running.add(a);a.onfinish=a.oncancel=()=>{ring.remove();running.delete(a)};
+}
 let hand=new Map(),field=new Map(),mana,raf=0;
 function refresh(){
  raf=0;
@@ -291,13 +470,14 @@ function refresh(){
  for(const el of board.querySelectorAll('.hand-entry')){
    const id=el.dataset.uid;
    next.set(id,center(el));
-   if(!hand.has(id))travel(el,deck,360);
+   if(!hand.has(id))fly(el,deck,true,(next.size-1)*85);
+   if(flying.has('h'+id))el.style.opacity='0';
  }
  for(const el of board.querySelectorAll('.field-entry[data-uid]')){
    const id=el.dataset.uid,card=el.querySelector('.field-card'), exhausted=card?.classList.contains('is-exhausted');
-   units.set(id,{pos:center(el),exhausted});
+   if(flying.has("f"+id))el.style.opacity="0";units.set(id,{pos:center(el),exhausted});
    if(!field.has(id)){
-     travel(el,hand.get(id),340);
+     fly(el,hand.get(id)||[innerWidth*.77,innerHeight*.1],false);
      const color=card?.matches('.fire')?'#ff8539':card?.matches('.ice,.water')?'#75e8ff':'#ffdb87';
      if(card?.matches('.fire,.ice,.water'))burst(el,color,!card.matches('.fire'));
      play(card,[{boxShadow:'0 0 0 transparent'},{boxShadow:'0 0 17px '+color},{boxShadow:'0 0 0 transparent'}],580);
@@ -326,7 +506,7 @@ const cues=new MutationObserver(records=>{
  for(const record of records)for(const el of record.addedNodes){
   if(el.nodeType!==1)continue;
   if(el.matches('.battle-effect')){
-   const badge=el.querySelector('.battle-effect-label');
+   shock(el.parentElement.querySelector('.workshop-hp')||el.parentElement,el.matches('.effect-blocked-hit')?'#69f4ff':'#ffae52');const badge=el.querySelector('.battle-effect-label');
    play(badge,[{scale:'.82'},{scale:'1.15'},{scale:'1'}],260);
   }
   if(el.matches('.battle-strike')&&motion.value==='Full'){
@@ -345,7 +525,7 @@ function start(){
  if(wide.matches||begin.disabled)return;
  const button=$('[data-action=start]');
  if(!button||button.disabled)return;
- const first=$('[data-setting=first]');
+ if(!applyDecks()){begin.textContent='Choose a different deck';return}const first=$('[data-setting=first]');
  if(first){first.value='0';first.dispatchEvent(new Event('change',{bubbles:true}))}
  begin.disabled=true;for(const el of document.body.children)el.inert=false;gate.hidden=true;guard();$('[data-action=start]').click();schedule();
 }
