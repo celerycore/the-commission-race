@@ -329,6 +329,16 @@ body:has(#gate:not([hidden])) #sound-note{display:none!important}
 .lid32{position:absolute;inset:-2px 0 auto;height:13%;border-radius:6px 6px 3px 3px;background:linear-gradient(#ffffff37,transparent),var(--sleeve);box-shadow:0 2px #f4cf8b,0 5px 6px #0007;transform-origin:top;pointer-events:none;color:#ffe7a9;display:grid;place-items:center}
 #gate .case:active .lid32,#gate .box:active .lid32{transform:rotateX(110deg)}
 #app .sunset .hand-entry:has([aria-pressed=true]) .hand-card{filter:drop-shadow(0 9px 5px #0009)}
+#gate #quality32{width:48%;margin:0 0 5px 12px;background:#0c2229;color:#fff1cf;border:1px solid #477878;border-radius:6px;padding:6px}
+#gate article{margin:auto}
+html[data-quality=low] .flight32{box-shadow:0 2px 4px #0008;transform-style:flat}
+html[data-quality=low] .flight32:after{display:none}
+html[data-quality=low] #app .sunset .hand-card,html[data-quality=low] #app #battlefields .field-card{filter:none;box-shadow:0 2px 3px #0008}
+html[data-quality=low] #app .sunset .choosing32 .hand-card{outline:2px solid #77f5e1}
+html[data-quality=low] #app .sunset .choosing32 .hand-card[aria-pressed=true]{outline:3px solid #ffce60}
+html[data-quality=low] #battlefields:before{display:none}
+html[data-quality=low] #app #battlefields{background:linear-gradient(90deg,#103336 50%,#271825 50%)}
+html[data-quality=low] #app .prism31:after,html[data-quality=low] #app .prism31:before{animation:none!important}
 </style>
 <dialog id="rotatePhone" role="status"><div><small>Commissioner’s Race</small><h2>Turn your device upright</h2>Portrait mode only</div></dialog>
 <div id="gate"><article><small>Commissioner’s Race · 3.2 Preview</small>
@@ -336,11 +346,19 @@ body:has(#gate:not([hidden])) #sound-note{display:none!important}
 <div id="versus"></div>
 <section hidden id="library32"><header><strong id="shelfTitle"></strong><button class="back32" id="back32">Back</button></header><input id="find32" type="search" placeholder="Search decks or cards" aria-label="Search decks or cards"><div id="boxes"></div></section>
 <section hidden id="list32"><header><strong id="deckTitle"></strong><button class="back32" id="closeList">Back</button></header><div id="spread"></div><p id="deckRole"></p><div id="curve32"></div><div id="rows32"></div><button id="useDeck">Use this deck</button></section>
-<label>Sleeve <select id="sleeve32"><option>Tide</option><option>Ember</option><option>Twilight</option></select></label><br><label>Motion <select id="motion32"><option>Balanced</option><option>Full</option><option>Fast</option><option>Minimal</option></select></label>
+<label>Quality <select id="quality32"><option value="auto">Auto</option><option value="low">Low · 2D</option></select></label><label>Sleeve <select id="sleeve32"><option>Tide</option><option>Ember</option><option>Twilight</option></select></label><br><label>Motion <select id="motion32"><option>Balanced</option><option>Full</option><option>Fast</option><option>Minimal</option></select></label>
 <button id="begin32" disabled>Preparing duel…</button></article></div>
 <script type="module">
 const $=s=>document.querySelector(s), root=document.documentElement, gate=$('#gate'),app=$('#app'),begin=$('#begin32'),motion=$('#motion32');
 const wide=matchMedia('(orientation:landscape)'),reduced=matchMedia('(prefers-reduced-motion:reduce)');
+const quality=$('#quality32');
+const low=()=>quality.value==='low';
+try{if(localStorage.getItem('cr.quality')==='low')quality.value='low'}catch{}
+root.dataset.quality=quality.value;
+quality.onchange=()=>{
+ root.dataset.quality=quality.value;
+ try{localStorage.setItem('cr.quality',quality.value)}catch{}
+};
 motion.value=reduced.matches?'Minimal':'Balanced';
 motion.onchange=()=>root.dataset.motion=motion.value;
 motion.onchange();
@@ -379,6 +397,7 @@ function travel(el,from,duration){
 }
 // Only animate on a new arrival. No background render loop or particle pool.
 function burst(el,color,cold){
+ if(low())return;
  if(motion.value==='Minimal'||motion.value==='Fast'||!el.animate||running.size>10)return;
  const [x,y]=center(el),r=el.getBoundingClientRect();
  const count=cheap?2:motion.value==='Full'?6:3;
@@ -422,7 +441,7 @@ $('#versus').onclick=e=>{
  search32.value='';search32.oninput();library.hidden=false;library.scrollTop=0;
  [...$('#boxes').children].forEach((el,i)=>{
   el.classList.toggle('chosen',decks[i]===picks[side]);
-  if(i<9)play(el,[{transform:'translateY(32px) rotateY(-35deg)',opacity:0},{transform:'none',opacity:1}],290+45*i);
+  if(!low()&&i<9)play(el,[{transform:'translateY(32px) rotateY(-35deg)',opacity:0},{transform:'none',opacity:1}],290+45*i);
  });
 };
 $('#back32').onclick=()=>library.hidden=true;
@@ -473,6 +492,7 @@ function fitLids(){
 }
 fitLids();
 function openBox(box,layer){
+ if(low())return;
  const img=box.querySelector('img'),r=img.getBoundingClientRect();
  const shell=document.createElement('div');
  shell.style.cssText='position:fixed;pointer-events:none;z-index:18;perspective:450px;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';
@@ -533,6 +553,7 @@ function makeLight(){
  return {canvas,gl,time:gl.getUniformLocation(program,'t')};
 }
 function sweep(y){
+ if(low())return;
  stopLight();
  if(!['Balanced','Full'].includes(motion.value))return;
  if(!attempted){attempted=true;try{light=makeLight()}catch{light=null}}
@@ -703,6 +724,7 @@ function createTable(){
 }
 const stills=new Map();
 function solid(host,img,angle=0,count=0){
+ if(low())return;
  if(!host||host.querySelector('.solid32')||motion.value==='Minimal'||wide.matches||document.hidden)return;
  if(img&&!img.naturalWidth){
   if(!img.complete)img.addEventListener('load',()=>{
@@ -739,6 +761,7 @@ function surfaces(board){
   pile.style.setProperty('--stack',Math.min(count,21)*.55+'px');
   solid(pile,null,Math.PI,count);
  }
+ if(low())return;
  for(const img of board.querySelectorAll('.hand-card>.card-art>img,.field-artwork>.card-art>img')){
   solid(img.parentElement,img);
  }
@@ -789,14 +812,17 @@ function fly(el,from,deal,delay=0,opening=false,box){
  const rate=motion.value==='Fast'?.45:motion.value==='Full'?1.15:1;
  const frame=(x,y,flip,size,offset)=>({transform:'perspective(700px) translate3d('+x+'px,'+y+'px,0) rotateY('+(out?0:flip)+'deg) scale('+size+')',offset});
  const peak=opening?dy*.43-40:-Math.min(145,innerHeight*.19);
- const frames=deal?[
+ const frames=low()?[
+  {transform:'translate('+dx+'px,'+dy+'px) scale(.75)',opacity:.4},
+  {transform:'translate(0,0) scale(1)',opacity:1}
+ ]:deal?[
   frame(dx,dy,180,.65,0),frame(dx*.82,dy*.7+peak*.34,152,.94,.2),
   frame(dx*.54,peak,75,1.23,.4),frame(dx*.34,peak-6,0,opening?1.18:1.45,.56),
   frame(dx*.12,peak*.58,0,1.18,.75),frame(0,2,0,.985,.94),frame(0,0,0,1,1)
  ]:[frame(dx,dy,0,.72,0),frame(dx*.48,dy*.47-25,0,1.26,.4),frame(0,-6,0,1.04,.84),frame(0,0,0,1,1)];
- const a=ghost.animate(frames,{delay:delay*rate,duration:(deal?(opening?640:770):490)*rate,easing:'cubic-bezier(.32,.04,.26,1)',fill:'backwards'});
+ const a=ghost.animate(frames,{delay:delay*rate*(low()?.55:1),duration:(low()?360:deal?(opening?640:770):490)*rate,easing:'cubic-bezier(.32,.04,.26,1)',fill:'backwards'});
  if(out)follow(a,out,art,deal);
- ghost.animate([{filter:'drop-shadow(0 3px 2px #0009)'},{filter:'drop-shadow(0 15px 8px #0008)',offset:.48},{filter:'drop-shadow(0 2px 1px #0009)'}],{delay:delay*rate,duration:a.effect.getTiming().duration});
+ if(!low())ghost.animate([{filter:'drop-shadow(0 3px 2px #0009)'},{filter:'drop-shadow(0 15px 8px #0008)',offset:.48},{filter:'drop-shadow(0 2px 1px #0009)'}],{delay:delay*rate,duration:a.effect.getTiming().duration});
  const key=(deal?'h':'f')+id;
  running.add(a);flying.set(key,a);el.style.opacity='0';
  a.onfinish=a.oncancel=()=>{
@@ -808,6 +834,7 @@ function fly(el,from,deal,delay=0,opening=false,box){
  };
 }
 function shock(target,color){
+ if(low())return;
  if(!target||motion.value==='Minimal'||wide.matches||document.hidden||!target.animate||running.size>=16)return;
  const [x,y]=center(target),ring=document.createElement('div');
  ring.style.cssText='position:fixed;pointer-events:none;z-index:188;left:'+x+'px;top:'+y+'px;translate:-50% -50%;width:90px;height:90px;border-radius:50%;border:3px solid '+color+';box-shadow:0 0 16px '+color+',inset 0 0 24px '+color;
@@ -865,7 +892,7 @@ function refresh(){
      if(lift&&out&&img&&gpu)follow(lift,out,img,false);
    }
    else if(hand.size!==entries.length&&Math.abs(old[0]-x)>1)play(el,[{transform:'translateX('+(old[0]-x)+'px)'},{transform:'none'}],390);
-   else if(changed&&focus)play(el,[{transform:'none'},{transform:'translateY(-5px)',offset:.45},{transform:'none'}],380);
+   else if(!low()&&changed&&focus)play(el,[{transform:'none'},{transform:'translateY(-5px)',offset:.45},{transform:'none'}],380);
    if(flying.has('h'+id))el.style.opacity='0';
  }
  if(entries.length&&((focus&&(!choosing||changed))||arrivals))sweep(next.values().next().value[1]);
@@ -914,7 +941,7 @@ const cues=new MutationObserver(records=>{
 });
 new MutationObserver(()=>{
  cues.disconnect();
- const arena=$('.arena');
+ const arena=low()?null:$('.arena');
  if(arena)cues.observe(arena,{childList:true,subtree:true});
 }).observe(app,{childList:true});
 wide.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);
