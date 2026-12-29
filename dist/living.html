@@ -305,12 +305,16 @@ body:has(#gate:not([hidden])) #sound-note{display:none!important}
 #app .sunset[data-phase=mulligan] #hand-cards{overflow:visible!important}
 #app .sunset[data-phase=mulligan] .hand-entry{rotate:calc(var(--tilt)*1.8);translate:0 calc(var(--lift)*6px);scale:1.13}
 #app .sunset[data-phase=mulligan] .hand-entry:has([aria-pressed=true]){translate:0 -14px;rotate:0deg;z-index:12;filter:drop-shadow(0 0 5px #ffab56)}
-.open32{position:absolute;inset:8% 3% auto;text-align:center;color:#ffedbf;font:600 clamp(17px,5vw,25px) Georgia;pointer-events:none}
+.open32{position:absolute;inset:4% 3% auto;text-align:center;color:#ffedbf;font:600 clamp(17px,5vw,25px) Georgia;pointer-events:none}
 .open32 small{display:block;color:#8ef1d8;font:11px system-ui;letter-spacing:3px;margin-bottom:7px}
 #app .sunset[data-phase=mulligan] .pile-button{display:none!important}
 .openStats{position:absolute;top:45%;width:100%;text-align:center;font:14px system-ui;color:#ffe2a1;pointer-events:none}
 #app .sunset[data-phase=mulligan] #phase-title{visibility:hidden}
 .openStats:after{content:"Tap cards to replace them";display:block;color:#d3efed;font-size:12px;margin-top:6px}
+.handLight{position:fixed;left:50%;translate:-50% -50%;width:min(100vw,540px);height:min(38vw,22dvh);pointer-events:none;z-index:179}
+#app .sunset .choosing32 .hand-card{outline:2px solid #77f5e1;outline-offset:1px;box-shadow:0 0 12px #49ebceaa,0 6px 10px #001}
+#app .sunset .choosing32 .hand-card[aria-pressed=true]{outline:3px solid #ffe197;box-shadow:0 0 16px #ffb649}
+#app .sunset .choosing32 .hand-entry:has([aria-pressed=true]){z-index:15}
 </style>
 <dialog id="rotatePhone" role="status"><div><small>Commissioner’s Race</small><h2>Turn your device upright</h2>Portrait mode only</div></dialog>
 <div id="gate"><article><small>Commissioner’s Race · 3.2 Preview</small>
@@ -457,6 +461,59 @@ function applyDecks(){
  }
  return true;
 }
+// One small, transient light layer. Cards and input stay in the DOM.
+let light,lightFrame=0,attempted=false;
+function stopLight(){
+ cancelAnimationFrame(lightFrame);
+ if(light)light.canvas.hidden=true;
+}
+function makeLight(){
+ const canvas=document.createElement('canvas');
+ canvas.width=320;canvas.height=112;canvas.className='handLight';canvas.ariaHidden='true';
+ const gl=canvas.getContext('webgl',{depth:false,antialias:false,powerPreference:'low-power'});
+ if(!gl)return;
+ const program=gl.createProgram();
+ for(const [kind,source] of [[gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'],
+ [gl.FRAGMENT_SHADER,`precision mediump float;
+ uniform float t;
+ void main(){
+ vec2 uv=gl_FragCoord.xy/vec2(320.,112.);
+ float x=uv.x-0.5;
+ float y=uv.y-0.75+0.55*x*x;
+ float d=uv.x-1.5*t+0.25;
+ float a=sin(t*3.14159)*exp(-29.*d*d)*(0.26*exp(-25.*y*y)+0.64*exp(-2400.*y*y));
+ gl_FragColor=vec4(vec3(0.43,1.,0.91)*a,a);
+ }`]]){
+ const shader=gl.createShader(kind);gl.shaderSource(shader,source);gl.compileShader(shader);
+ gl.attachShader(program,shader);gl.deleteShader(shader);
+ }
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))return;
+ gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const pos=gl.getAttribLocation(program,'p');
+ gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+ canvas.addEventListener('webglcontextlost',()=>{stopLight();canvas.remove();light=null});
+ document.body.append(canvas);
+ return {canvas,gl,time:gl.getUniformLocation(program,'t')};
+}
+function sweep(y){
+ stopLight();
+ if(!['Balanced','Full'].includes(motion.value))return;
+ if(!attempted){attempted=true;try{light=makeLight()}catch{light=null}}
+ if(!light)return;
+ const {canvas,gl,time}=light;
+ canvas.style.top=y+'px';canvas.hidden=false;
+ const start=performance.now();
+ function tick(now){
+  if(now-start>=660||document.hidden||wide.matches||motion.value==='Minimal'){stopLight();return}
+  gl.uniform1f(time,Math.max(0,now-start)/660);gl.drawArrays(gl.TRIANGLES,0,3);
+  lightFrame=requestAnimationFrame(tick);
+ }
+ lightFrame=requestAnimationFrame(tick);
+}
+document.addEventListener('visibilitychange',stopLight);
+wide.addEventListener('change',stopLight);
 const flying=new Map();
 // Let a player interrupt a deal without leaving a ghost over a selection.
 function endDeal(){
@@ -464,9 +521,9 @@ function endDeal(){
 }
 app.addEventListener('pointerdown',endDeal,true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
-function fly(el,from,deal,delay=0){
+function fly(el,from,deal,delay=0,opening=false,box){
  if(document.hidden||wide.matches||!from||!el.animate||motion.value==='Minimal'||running.size>=14)return;
- const id=el.dataset.uid,rect=el.getBoundingClientRect(),art=el.querySelector('img');
+ const id=el.dataset.uid,rect=box||el.getBoundingClientRect(),art=el.querySelector('img');
  if(!art||rect.right<0||rect.left>innerWidth)return;
  const dx=from[0]-rect.left-rect.width/2,dy=from[1]-rect.top-rect.height/2;
  const ghost=document.createElement('div');
@@ -475,12 +532,14 @@ function fly(el,from,deal,delay=0){
  const face=new Image();face.src=art.currentSrc||art.src;ghost.append(face);
  document.body.append(ghost);
  const rate=motion.value==='Fast'?.45:motion.value==='Full'?1.15:1;
- const a=ghost.animate([
- {transform:'perspective(650px) translate('+dx+'px,'+dy+'px) rotateY('+(deal?180:0)+'deg) scale(.65)'},
- {transform:'perspective(650px) translate('+dx*.48+'px,'+(dy*.47-(deal?65:25))+'px) rotateY('+(deal?86:0)+'deg) scale(1.33)',offset:.4},
- {transform:'perspective(650px) translate(0,-9px) scale(1.08)',offset:.82},
- {transform:'perspective(650px) translate(0,0) scale(1)'}
- ],{delay:delay*rate,duration:(deal?570:480)*rate,easing:'ease-in-out',fill:'backwards'});
+ const frame=(x,y,flip,size,offset)=>({transform:'perspective(700px) translate3d('+x+'px,'+y+'px,0) rotateY('+flip+'deg) scale('+size+')',offset});
+ const peak=opening?dy*.43-40:-Math.min(145,innerHeight*.19);
+ const frames=deal?[
+  frame(dx,dy,180,.65,0),frame(dx*.82,dy*.7+peak*.34,152,.94,.2),
+  frame(dx*.54,peak,75,1.23,.4),frame(dx*.34,peak-6,0,opening?1.18:1.45,.56),
+  frame(dx*.12,peak*.58,0,1.18,.75),frame(0,2,0,.985,.94),frame(0,0,0,1,1)
+ ]:[frame(dx,dy,0,.72,0),frame(dx*.48,dy*.47-25,0,1.26,.4),frame(0,-6,0,1.04,.84),frame(0,0,0,1,1)];
+ const a=ghost.animate(frames,{delay:delay*rate,duration:(deal?(opening?640:770):490)*rate,easing:'cubic-bezier(.32,.04,.26,1)',fill:'backwards'});
  const key=(deal?'h':'f')+id;
  running.add(a);flying.set(key,a);el.style.opacity='0';
  a.onfinish=a.oncancel=()=>{
@@ -500,12 +559,13 @@ function shock(target,color){
  running.add(a);a.onfinish=a.oncancel=()=>{ring.remove();running.delete(a)};
 }
 let hand=new Map(),field=new Map(),mana,raf=0;
-let lastStep='',picked32='';
+let choosing=false,lastStep='',picked32='';
 function refresh(){
  raf=0;
  const board=$('.duel-layout');
  if(!board){
-   if($('[data-action=start]')){gate.hidden=false;begin.disabled=false;begin.textContent='Start duel';lastStep=picked32="";hand.clear();field.clear();mana=undefined;guard()}
+   stopLight();
+   if($('[data-action=start]')){gate.hidden=false;begin.disabled=false;begin.textContent='Start duel';choosing=false;lastStep=picked32="";hand.clear();field.clear();mana=undefined;guard()}
    return;
  }
  if(wide.matches||document.hidden)return;
@@ -524,15 +584,30 @@ function refresh(){
   if(lastStep.includes('/mulligan/')&&!opening)play($('#battlefields'),[{opacity:0},{opacity:1}],650);
  }
  const selected=[...board.querySelectorAll('.hand-card[aria-pressed=true]')].map(c=>c.dataset.value);
- const deck=center($('[data-pile=deck]')),next=new Map(),units=new Map();
- for(const el of board.querySelectorAll('.hand-entry')){
-   const id=el.dataset.uid;
-   next.set(id,center(el));
-   if(hand.has(id)&&lastStep.includes('/mulligan/')&&!opening)travel(el,hand.get(id),610);
-   if(selected.includes(id)&&!picked32.includes('|'+id+'|'))play(el,[{transform:'translateY(18px) scale(.92)'},{transform:'translateY(-6px) scale(1.06)',offset:.65},{transform:'none'}],320);
-   if(!hand.has(id))fly(el,deck,true,(next.size-1)*85);
+ const rail=board.querySelector('.hand-scroll');
+ const focus=opening||selected.length>0||!!rail?.querySelector('[data-play-now]');
+ const changed=selected.join('|')!==picked32;
+ const deck=opening?[innerWidth*.16,innerHeight*.76]:center($('[data-pile=deck]'));
+ const next=new Map(),units=new Map();
+ // Read the entire hand before any style writes. Delay only new arrivals.
+ const entries=Array.from(board.querySelectorAll('.hand-entry'),el=>{
+  const box=el.getBoundingClientRect(),id=el.dataset.uid;
+  next.set(id,[box.x+box.width/2,box.y+box.height/2]);
+  return {el,id,box};
+ });
+ rail?.classList.toggle('choosing32',focus);
+ let arrivals=0;
+ for(const {el,id,box} of entries){
+   const old=hand.get(id),[x,y]=next.get(id);
+   if(!old)fly(el,deck,true,Math.min(4,arrivals++)*82,opening,box);
+   else if(lastStep.includes('/mulligan/')&&!opening)travel(el,old,610);
+   else if(changed&&selected.includes(id))play(el,[{transform:'translateY(14px) scale(.96)'},{transform:'translateY(-3px) scale(1.03)',offset:.7},{transform:'none'}],370);
+   else if(hand.size!==entries.length&&Math.abs(old[0]-x)>1)play(el,[{transform:'translateX('+(old[0]-x)+'px)'},{transform:'none'}],390);
+   else if(changed&&focus)play(el,[{transform:'none'},{transform:'translateY(-5px)',offset:.45},{transform:'none'}],380);
    if(flying.has('h'+id))el.style.opacity='0';
  }
+ if(entries.length&&((focus&&(!choosing||changed))||arrivals))sweep(next.values().next().value[1]);
+ choosing=focus;
  for(const el of board.querySelectorAll('.field-entry[data-uid]')){
    const id=el.dataset.uid,card=el.querySelector('.field-card'), exhausted=card?.classList.contains('is-exhausted');
    if(flying.has("f"+id))el.style.opacity="0";units.set(id,{pos:center(el),exhausted});
@@ -555,7 +630,7 @@ function refresh(){
   if(mana!==undefined&&mana!==n)play(label,[{scale:'1.22',color:n<mana?'#ffc565':'#86faff'},{scale:'1'}],300);
   mana=n;
  }
- lastStep=step;picked32='|'+selected.join('|')+'|';
+ lastStep=step;picked32=selected.join('|');
  hand=next;field=units;
 }
 // Keep cached hand coordinates current after a horizontal swipe.
