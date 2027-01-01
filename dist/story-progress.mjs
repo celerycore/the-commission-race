@@ -9,10 +9,10 @@ export function progress(){
  const done=Array.isArray(list)?[...new Set(list.filter(valid))]:[]
  const next=[1,2,3,4,5,6,7].find(i=>!done.includes(i))
  const returning=!!saved||done.length>0||!!read('cr-grand-commission-v1')||!!read('metarikor-decks-v2')?.length||!!read('cr-workshop-config-v1')
- return {done,returning,chapter:valid(saved?.chapter)?saved.chapter:next||1,line:[2,4,6].includes(saved?.line)?saved.line:2}
+ return {done,returning,hasStory:valid(saved?.chapter)||done.length>0,practice:saved?.practice===true,chapter:valid(saved?.chapter)?saved.chapter:next||1,line:[2,4,6].includes(saved?.line)?saved.line:2}
 }
-export function remember(chapter,line=2){
- memory={chapter,line}
+export function remember(chapter,line=2,practice=false){
+ memory={chapter,line,practice}
  try{localStorage.setItem(key,JSON.stringify(memory))}catch{}
 }
 export function complete(n){
@@ -24,5 +24,5 @@ export function complete(n){
 export function entry(query){
  const direct=Number(new URLSearchParams(query).get('chapter'))
  if(Number.isInteger(direct)&&direct>0&&direct<=7)return direct
- return progress().returning?0:1
+ return 0
 }

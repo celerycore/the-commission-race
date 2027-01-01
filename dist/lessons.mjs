@@ -1,7 +1,7 @@
 import {card,presets} from './cards.mjs?v=light-alpha3a'
 import {newGame,mulligan,lockAttacks,normalizeConfig} from './game.mjs?v=matchlog1'
 export const lessons=[
-["You’re Hired!","Gart","Gart","Quick, catch that flask! The blue one!","Miko","I’m Miko. Here, let me take that. Master Gart, weren’t you going to interview them first?","Gart","That was the interview. You’ll run our Workshop in the Race, Kōbōchō. That means you’re in charge. Ours is on the left. Get the one on the right down to zero hearts and we win."],
+["You’re Hired!","Gart","Gart","Quick, catch that flask! The blue one!","Miko","I’m Miko. Here, let me take that. Master Gart, weren’t you going to interview them first?","Gart","That was the interview. You’re our Workshop Assistant, Kōbōchō! Keep yours on the left standing. Get mine on the right down to zero hearts. I’ve left you just three."],
 ["Nothing Is Free","Miko","Miko","About your wages, Kōbōchō… First, let’s try paying for this Raider. It costs 2 Mana. We have 1. Suggestions, Master Gart?","Gart","Put it on my tab?","Miko","Your tab has its own shelf. Kōbōchō, can you find one more Mana? I’d like to see what we’re paying for."],
 ["Protect the Workshop!","Mizuki","Mizuki","Mizuki Harrow. I heard you got the Raiders walking. Did anyone show them how to stop? Gart, what’s rattling behind me?","Gart","It’s the good glassware. I’m trying to hold it very still.","Mizuki","Stay behind me. If that Raider gets through, we lose the Workshop. Let’s put a Shield in its way."],
 ["A Little Firepower","Aelune","Aelune","Good afternoon, Kōbōchō. I’m Aelune, Guildmaster of the Capital Guild. Shall we try a little Fire magic?","Gart","Just a moment. I only just put the glasses back.","Aelune","Then open the window, Gart. We’ll aim for my Workshop. Kōbōchō, see the +1 on Firebrand and the lock on Fireball?"],
@@ -21,8 +21,8 @@ export const questions=[
  ['What if I get stuck?', 'Tap Ask Gart under my portrait. I’ll explain the move and your cards. I draw the line at telling you how to beat me.']
 ]
 export const catches=[
- ['Catch the flask','Good hands! You’re hired. I’m Gart Bernstein. Welcome to Falkirk Ruins Workshop!'],
- ['Catch both','Both? Oh, that’s where my tea went. You’re hired. I’m Gart Bernstein. Welcome to Falkirk Ruins Workshop!']
+ ['Catch the flask','Good hands! You’re hired. I’m Gart Bernstein. I’m hiring for Falkirk Ruins Workshop!'],
+ ['Catch both','Both? Oh, that’s where my tea went. You’re hired. I’m Gart Bernstein. I’m hiring for Falkirk Ruins Workshop!']
 ]
 export function practice(n,pairs,conf){
  const ids=pairs.concat('acolyte'),enemy=ids.slice()
@@ -54,6 +54,6 @@ export function practice(n,pairs,conf){
  }
  for(const p of [a,b])p.deck.sort((x,y)=>x.uid-y.uid)
  if(n===3)a.deck.unshift(take(a,'ps'))
- g.log=[{turn:g.turn,activeName:g.players[g.active].name,text:'Falkirk Ruins · '+lessons[n-1][0]}]
+ g.log=[{turn:g.turn,activeName:g.players[g.active].name,text:(n===1?'Capital Adventurers’ Guild · Practice · ':'Falkirk Ruins · ')+lessons[n-1][0]}]
  return g
 }

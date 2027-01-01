@@ -7,6 +7,7 @@ import {progress} from "./story-progress.mjs"
 import {showDialogue} from "./dialogue.mjs?v=coach1"
 import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs?v=lesson4c"
 function scripted(){return chapterMatch?.duel===game&&chapterMatch?.n>0&&chapterMatch.n<7}
+import {guildMenu} from './guild.mjs?v=guild1'
 import {entry} from "./story-progress.mjs"
 import {confirmSkip} from "./skip.mjs?v=day1"
 import {coach} from "./guide.mjs?v=lesson4c"
@@ -2280,7 +2281,7 @@ async function moveRecycleCard(entry, origin, destination, pile, stage) {
   pile?.classList.add("recycle-pile-active");
   let flight;
   try {
-    if (!origin || !destination || !Element.prototype.animate || typeof matchMedia !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!origin || !destination || !Element.prototype.animate || typeof matchMedia !== "function" || (document.documentElement.classList.contains("guild-low") || matchMedia("(prefers-reduced-motion: reduce)").matches)) {
       await new Promise((resolve) => setTimeout(resolve, 150));
       return;
     }
@@ -2389,7 +2390,7 @@ async function tidalDraw(arena, step, side) {
     };
     const [x,y] = center(mine ? '[data-pile="deck"]' : ".tidal-deck");
     const [tx,ty] = center(mine ? ".hand-scroll" : ".tidal-hand");
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = (document.documentElement.classList.contains("guild-low") || matchMedia("(prefers-reduced-motion: reduce)").matches);
     for (let i = 0; i < count; i++) {
       const tile = document.createElement("div");
       tile.className = "tidal-card";
@@ -2609,7 +2610,7 @@ const restoredTotals = state => state.players.map(p => p.workshopRestored ?? 0);
 
 function showWorkshopHealing(before) {
   if (!before || document.hidden) return;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = (document.documentElement.classList.contains("guild-low") || matchMedia("(prefers-reduced-motion: reduce)").matches);
   let audible = false;
   restoredTotals(game).forEach((total, side) => {
     const gain = total - before[side];
@@ -3351,19 +3352,21 @@ app.addEventListener("change", (event) => {
 });
 
 render();
-function openGraduation(ch=0){
+function openGraduation(ch=0,resume=false){
   if(game || document.querySelector('dialog[open]'))return;
   const {graduation}=chapterStory;
   const story=graduation((duel,final,n=7)=>{
     chapterMatch={duel,final,story,n};
     if (n === 4) prepareFireball();
     activateDuel(duel,"solo",0);
-  },ch,{unlock:unlockStarter,edit:editStarter,home:()=>{view="duel";render()}});
+  },ch,{resume,main:()=>guildMenu(openGraduation),unlock:unlockStarter,edit:editStarter,home:()=>{view="duel";render()}});
 }
 const chapterButton=document.getElementById("graduation");
 if(chapterButton){
   chapterButton.onclick=()=>openGraduation();
   const ch=entry(location.search)
+  const state=progress()
+  if(!ch && (!state.returning || state.hasStory || new URLSearchParams(location.search).has("menu"))) guildMenu(openGraduation)
   if(ch){
     openGraduation(ch)
     const url=new URL(location.href)

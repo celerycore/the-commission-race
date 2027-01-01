@@ -38,13 +38,13 @@ function helpButton(app,name){
 export function assist(app,s,g,line,paint){
  const focus=app.querySelector('.lesson-focus')
  if(!focus)return
- const button=helpButton(app,'Show me')
+ const button=helpButton(app,s.guild?'Hint':'Show me')
  button.setAttribute('aria-label','Show me how to do this')
  const hand=document.createElement('div')
  hand.className='story-hand'
  hand.setAttribute('aria-hidden','true')
  app.append(hand)
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const reduced=globalThis.document?.documentElement?.classList.contains('guild-low')||matchMedia('(prefers-reduced-motion: reduce)').matches
  const timers=[]
  const wait=(ms,fn)=>timers.push(setTimeout(fn,ms))
  let level=0,animation
@@ -85,7 +85,7 @@ export function assist(app,s,g,line,paint){
   table.classList.add('story-pulse')
   paint(stage)
   if(stage>=3){
-   line.textContent=s.help||s.text
+   line.textContent=(s.guild?'Miko · ':'')+(s.help||s.text)
    line.parentElement.scrollTop=0
   }
   if(stage===4){
@@ -95,6 +95,11 @@ export function assist(app,s,g,line,paint){
  }
  button.onclick=()=>show(4)
  function missed(event){
+  if(s.guild && g.turn>1 && event.target.closest('.hand-entry,.hand-card') && !event.target.closest('.card-info-button')){
+   show(3)
+   line.textContent='Miko · That one’s in hand. The field Guard is ready.'
+   return
+  }
   const el=event.target.closest('button,.empty-slot,.field-entry,.workshop')
   if(!el||el===focus||el.closest('.lesson-focus,.tutorial-skip,.card-info-button'))return
   if(!el.matches('.lesson-locked,.empty-slot,.field-entry,.workshop,[data-action=inspect-unit]'))return

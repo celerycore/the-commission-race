@@ -12,7 +12,7 @@ export function coach(app,match,g,input,human,chosen,ready,canAttack,spoken){
   if(g.winner===null)return 'A draw! Tap Continue to try again.'
   if(g.winner!==0)return 'Let’s try another round. Tap Continue.'
   if(n===7)return 'You beat me! Tap Talk to Gart. I have a question.'
-  return ['','Your Guard landed the final hit! Tap Continue.','Paid in full. Tap Continue.','Shield still standing. Tap Continue.','A very small fire. Tap Continue.','You saw the opening. Tap Continue.','Not a drop spilled! Tap Continue to face Gart.'][n]
+  return ['','Your Guard landed 3 damage. No blocker! Tap Continue.','Paid in full. Tap Continue.','Shield still standing. Tap Continue.','A very small fire. Tap Continue.','You saw the opening. Tap Continue.','Not a drop spilled! Tap Continue to face Gart.'][n]
  }
  if(n===7&&!g.requests?.length&&!chosen){
   if(!human)return ['Where did I put that card?','Miko, you’re standing in my light.','Hang on. I had a perfectly good plan a moment ago.'][g.turn%3]
@@ -26,9 +26,9 @@ export function coach(app,match,g,input,human,chosen,ready,canAttack,spoken){
  }
  if(!human&&n===1){
   if(g.active===0)return 'Nobody in the way! Watch our Guard hit for 3.'
-  if(phase==='attune')return 'Their turn to choose. Keep an eye on their Mana.'
-  if(phase==='deploy')return 'They took Mana Boost. Now watch them pass.'
-  return 'No rival Units can attack. Your turn is next.'
+  if(phase==='attune')return 'My turn! Watch my Mana go from 1 to 2.'
+  if(phase==='deploy')return 'I took Mana Boost. I forgot to hire anyone.'
+  return 'No Units, no attack. Your turn next!'
  }
  if(!human&&n===3)return g.active===1?'Another Raider. Keep that fresh Shield close.':'We hit back. Watch their hearts.'
  if(!human)return g.active===1?'Watch your rival. Save Mana for an Interrupt.':'Give them a moment to respond.'

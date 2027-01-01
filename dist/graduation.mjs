@@ -10,10 +10,10 @@ const lessonRetries=["","Let’s give the Guard another go. Deploy him, skip the
 
 import {practice,lessons,questions,catches} from "./lessons.mjs?v=lesson4c";
 import {perform} from "./stage.mjs";
-export function graduation(launch,chapter=0,{unlock,edit,home}={}){
+export function graduation(launch,chapter=0,{unlock,edit,home,main,resume}={}){
   let n=chapter;
   const dialog=document.createElement("dialog");
-  dialog.setAttribute("aria-label","Your first day at Falkirk Ruins");
+  dialog.setAttribute("aria-label","Your first day at the Capital Adventurers’ Guild");
   dialog.style.cssText="padding:0;border:1px solid #cba576;border-radius:16px;width:min(94vw,760px);max-height:94dvh;background:#191a2b;color:#fff2d6;overflow:auto";
   document.body.append(dialog);
   const host=document.createElement("div");
@@ -41,7 +41,7 @@ header button{flex-shrink:0}header{background:#10232bef;padding:5px 9px;border-b
 .speech{background:linear-gradient(116deg,#163e40fa,#111427fa);border:1px solid #d8b475;border-radius:4px 20px 4px 20px;padding:14px;position:relative}
 .speech b{display:inline-block;margin-top:-32px;padding:5px 25px;background:#ffedc8;color:#413119;border:2px solid #bd8c48;border-radius:24px;font-size:18px}
 .speech p{margin:8px 0 14px;min-height:4.2em;line-height:1.45}
-footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer button{padding:9px 13px}
+footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer button{padding:9px 13px}button{min-height:44px}.speech small{display:block;margin-top:8px;color:#ffe3a3}
 @keyframes arrive{from{opacity:.4;transform:translateX(12px)}}
 @media(prefers-reduced-motion:reduce){.stage img[src="gart.png"]{object-position:75% center}.stage img{animation:none}}
 @media(max-height:500px){section.vn{grid-template-columns:40% 60%;grid-template-rows:auto 1fr;height:auto;min-height:89dvh}header{grid-column:1/-1}.speech{align-self:center;margin-top:15px}.stage{height:65dvh}}
@@ -76,10 +76,11 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     if(c.flavor){const em=document.createElement("em");em.textContent="“"+c.flavor+"”";row.append(em)}
   }
   function menu(){
-    if(n===6)conf=normalizeConfig();n=0;page("FALKIRK RUINS WORKSHOP");node("h1","Your first day");node("small","A couple of months after Tales from the Atelier · Falkirk Ruins")
-    const {done,chapter,line}=progress()
+    if(n===6)conf=normalizeConfig();n=0;page("CAPITAL ADVENTURERS’ GUILD");node("h1","Your first day");node("small","A couple of months after Tales from the Atelier · Falkirk Ruins Workshop")
+    const {done,chapter,line,practice:inPractice}=progress()
+    if(main)action("Main menu",()=>{close();main()})
     if(done.includes(7))action("Deck Lab · Add Gart to a copy",teach)
-    if(done.length<7)action("Continue · Chapter "+chapter+" · "+lessons[chapter-1][0],()=>{n=chapter;opening(line)},true)
+    if(done.length<7)action((inPractice?"Restart practice":line>2?"Resume scene":"Continue")+" · Chapter "+chapter+" · "+lessons[chapter-1][0],()=>{n=chapter;resumeStory()},true)
     node("small",done.length+" / 7 complete · Replay any chapter")
     lessons.forEach(([title,mentor],i)=>action((done.includes(i+1)?"✓ ":"")+String(i+1).padStart(2,"0")+"   "+title+"  ·  "+mentor,()=>{if(n===6)conf=normalizeConfig();n=i+1;opening()},false))
   }
@@ -91,11 +92,20 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     const box=node("div","","speech");box.append(node("b",who),node("p",line))
     const foot=node("footer","");box.append(foot);return foot
   }
+  function resumeStory(){
+    const saved=progress()
+    if(saved.practice && n<7){
+      if(n===6){conf=normalizeConfig();config()}else train()
+    } else opening(saved.line)
+  }
   function opening(i=2){
     if(n===6&&i===2)conf=normalizeConfig()
     remember(n,i)
     const lines=lessons[n-1],foot=speak(lines[i],lines[i+1],lines[0])
-    if(n===1&&i===2)foot.parentNode.insertBefore(node("small","Return anytime from Story in the lobby."),foot)
+    if(n===1&&i===2){
+      const intro=node("small","Capital Adventurers’ Guild  ·  A flask rolls across Mizuki’s register.")
+      foot.parentNode.insertBefore(intro,foot.parentNode.querySelector("p"))
+    }
     if(n===1&&i===2){
       catches.forEach(([label,reply],index)=>foot.append(action(label,()=>{
         const buttons=speak('Gart',reply,lines[0])
@@ -116,6 +126,7 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     }
   }
   function train(){
+    remember(n,6,true)
     current=practice(n,pairs,conf)
     passEmptyInterrupts(current)
     dialog.close()
@@ -185,8 +196,9 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     if(n<7){
       const win=duel.winner===0
       if(win)mark()
-      const foot=speak(lessons[n-1][1],win?lessonWins[n]:lessonRetries[n],win?"Back at the Workshop":"Another chance")
+      const foot=speak(lessons[n-1][1],win?lessonWins[n]:lessonRetries[n],win?(n===1?"Guild practice complete":"Back at the Workshop"):"Another chance")
       foot.append(action(win?"Play again":"Try again",n===6?config:train))
+      if(win)foot.append(action("Back to Story",menu))
       if(win)foot.append(action(lessons[n][0]+" ▸",()=>{if(n===6)conf=normalizeConfig();n++;opening()},true))
       return
     }
@@ -218,9 +230,10 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     page("THE END OF YOUR FIRST DAY",true);
     node("h1","Welcome to the Workshop");node("p","Miko  ·  First, let’s make a copy of your 21-card starter. Swap Lantern Acolyte for Gart in the copy. I’ll keep the original safe in the lobby.")
     action("Put Gart in my deck",teach,true)
+    if(main)action("Main menu",()=>{close();main()})
     action("Go to lobby",lobby)
     action("Face Gart again",()=>{count=18;opening()});
   }
-  if(n)opening();else menu();
+  if(n){if(resume)resumeStory();else opening()}else menu();
   return {finish,close};
 }

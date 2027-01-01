@@ -427,6 +427,7 @@ async function playBattleEffects(arena, effects, announcement, action = "", cine
 
 
 const reduceMotion = () => typeof Element.prototype.animate !== "function" ||
+  globalThis.document?.documentElement?.classList?.contains("guild-low") ||
   (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
 function transient(parent, className, frames, duration) {
   const node = document.createElement("div");

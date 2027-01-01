@@ -28,6 +28,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         return board.locator("#battlefields").evaluate("e => e.offsetWidth")
 
     page.goto(base)
+    page.locator("#guild-home .guild-story").tap()
+    page.get_by_text("Catch both",exact=True).wait_for()
     page.get_by_role("button",name="Skip",exact=True).click()
     page.locator("#tutorial-exit").get_by_text("Cancel").click()
     page.get_by_role("button",name="Skip",exact=True).click()
@@ -37,7 +39,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
     for entry in ("", "chapter-7.html", "?chapter=7"):
         page.goto(base + entry)
         if not entry:
-            page.locator("#graduation").click()
+            page.locator("#guild-home .guild-list").click()
             assert page.url == base
             page.get_by_text("The Real Deal", exact=False).click()
         for _ in range(2):
@@ -93,6 +95,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
         required(action)
     page.locator("[data-action=graduation-result]").wait_for()
     assert "Your Guard landed" in page.locator(".coach").inner_text()
+    page.locator("[data-action=graduation-result]").tap()
+    page.get_by_text("Back to Story",exact=True).tap()
+    page.get_by_text("Main menu",exact=True).tap()
+    assert "Nothing Is Free" in page.locator("#guild-home .guild-story").inner_text()
     page.goto(base+"?chapter=3")
     for _ in range(2):
         page.get_by_text("Next ▸",exact=True).click()

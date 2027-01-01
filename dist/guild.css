@@ -1,0 +1,47 @@
+body:has(#guild-home[open]){overflow:hidden}
+#guild-home::backdrop{background:radial-gradient(ellipse at top,#204947,#101925 78%)}
+#guild-home{
+ width:min(100vw,470px);height:min(100dvh,960px);max-width:none;max-height:none;
+ border:none;border-radius:0;margin:auto;overflow:auto;padding:0;background:#142334;color:#fff5d7;
+ font:16px/1.25 'Guild Ledger',system-ui,sans-serif;box-shadow:0 0 64px #0007;
+}
+#guild-home>section{display:flex;flex-direction:column;min-height:100%;height:100%;padding:0;background:none}
+#guild-home .guild-portrait{
+ position:relative;flex:1 0 146px;overflow:hidden;isolation:isolate;
+ background:radial-gradient(ellipse at 50% 100%,#abc0916b,#103934bd 80%),url(atelier.webp) center 38% /cover;
+}
+#guild-home .guild-portrait:before{
+ content:"";position:absolute;left:50%;top:58%;width:min(80%,43dvh);aspect-ratio:1;
+ transform:translate(-50%,-50%);border:1px solid #f3d38c99;border-radius:50%;
+ box-shadow:0 0 0 8px #ffdfa322,0 0 0 9px #ffe39655;
+}
+#guild-home .guild-portrait canvas{position:absolute;inset:0;margin:auto;object-fit:contain;object-position:center bottom;width:100%;height:98%}
+#guild-home .guild-choices{
+ display:grid;gap:clamp(7px,1.35dvh,15px);padding:14px 6% max(12px,env(safe-area-inset-bottom));
+ background:linear-gradient(#20394a,#121d2d);text-align:center;border-top:1px solid #dbbb72;
+}
+#guild-home h1{margin:0;font:700 clamp(21px,6.2vw,30px)/1.2 Georgia,serif;color:#fff1cc}
+#guild-home p{margin:0 0 4px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#efcd88}
+#guild-home .guild-choices button{
+ display:block;width:100%;min-height:44px;background:#152738;color:#fff4dd;border:1px solid #b99865;
+ border-radius:10px;font:inherit;padding:9px 3px;touch-action:manipulation;cursor:pointer;
+}
+#guild-home .guild-choices button[hidden]{display:none}
+#guild-home .guild-choices>.guild-story,#guild-home .guild-choices>.guild-run{font-size:20px;min-height:clamp(50px,7.5dvh,80px)}
+#guild-home .guild-choices .guild-feature{background:linear-gradient(110deg,#fff0b7,#ebba62);color:#172937;font-weight:bold}
+#guild-home button small{display:block;margin-top:3px;font:14px/1.25 'Guild Ledger',system-ui;color:inherit}
+#guild-home .guild-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#guild-home .guild-choices .guild-list{background:transparent;border:0;font-size:14px;color:#ffdb98}
+#guild-home .guild-choices button:focus-visible{outline:3px solid #77dbef;outline-offset:2px}
+#guild-home .guild-choices button:active{transform:translateY(2px)}
+#app .guild-state{
+ position:absolute;top:2%;left:50%;transform:translateX(-50%);background:#92edff;color:#122331;
+ padding:1px 4px;pointer-events:none;border-radius:4px;font:bold clamp(10px,2.9vw,13px)/1.15 system-ui;z-index:5;
+}
+#app .guild-drill .tutorial-skip:after{content:"Practice";position:absolute;left:0;top:100%;margin-top:3px;background:#172b3a;color:#fff6e0;padding:2px 4px;border-radius:4px;font-size:10px;pointer-events:none}
+#app .guild-drill .hand-scroll:has(.lesson-card){box-shadow:inset 0 0 12px #f9d98655}
+@media(prefers-reduced-motion:no-preference){
+ #app .guild-deal .lesson-card .hand-card{animation:guild-deal .45s ease-out}
+ @keyframes guild-deal{from{transform:translate(-28vw,25%) rotate(-14deg) scale(.52);opacity:.25}}
+}
+html.guild-low #app .sunset *,html.guild-low #app .story-hand,html.guild-low #sound-note .ruby{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:0s!important}

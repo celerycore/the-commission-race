@@ -37,16 +37,16 @@ export function firstDay(match,g,s){
  }
  if(match.n===1){
   switch(action){
-   case 'choose-card':s.demonstrate=true;return cue('Your cards are at the bottom. Tap the Guard to pick him.',mana,'Tap Workshop Guard in your hand at the bottom.')
-   case 'cast':return cue('Tap Deploy Guard. He’ll join our side for 2 Mana.',mana+', '+target,'Tap Deploy Guard on the right. He’ll land on the left.')
+   case 'choose-card':s.demonstrate=true;return cue('My Workshop has 3 HP. Tap the Guard in your hand.',own+', '+rival+', '+mana,'Tap Workshop Guard in your hand at the bottom.')
+   case 'cast':return cue('2 Mana buys 3 attack and 1 HP. Tap Deploy Guard.',mana+', '+target,'Tap Deploy Guard on the right. He’ll land on the left.')
    case 'deploy':return first?
-    cue('There he is! We spent both Mana. Tap End Deploy.',guard+', '+mana,'End Deploy means we’re done playing cards for now.'):
-    cue('Our Guard is ready. Tap End Deploy to start the attack.',guard+', '+turn)
+    cue('Both Mana spent. He’s New. Tap End Deploy.',guard+', '+mana,'End Deploy means we’re done playing cards for now.'):
+    cue('We have 3 damage already. Tap End Deploy.',guard+', '+turn)
    case 'attacks':return s.ids.length?
-    cue('Tap Attack. Their hearts drop to zero and we win!',rival+' .workshop-hp, '+guard+' .field-stats','An open path! Tap Attack to hit their Workshop.'):
-    cue('✨ means new. He needs a turn. Tap Skip Attack.',guard,'Tap Skip Attack. He’ll be ready on our next turn.')
-   case 'attune':return cue('Our Mana refilled! Tap Mana Boost for 1 more.',mana,'Mana pays for cards. Boost raises our limit by 1, too.')
-   case 'attack-unit':return cue('Tap our Guard on the left. His sword means 3 damage.',guard+', '+rival,'Tap the Guard on the field to choose him as an attacker.')
+    cue('No blocker! Tap Attack to deal 3 damage.',rival+' .workshop-hp, '+guard+' .field-stats','An open path! Tap Attack to hit their Workshop.'):
+    cue('New Units can block. Attack next turn. Tap Skip Attack.',guard,'Tap Skip Attack. He’ll be ready on our next turn.')
+   case 'attune':return cue('Refilled to 3. Tap Mana Boost for 4 Mana.',mana,'Boost adds 1 Mana and 1 Capacity. Four uses per duel.')
+   case 'attack-unit':return cue('Tap our Guard on the left. His sword means 3 damage.',guard+', '+rival,'Tap the ready Guard on the left, not the card in hand.','Which Guard can hit my Workshop?')
   }
  }
  if(match.n===2&&first){
@@ -114,6 +114,22 @@ export function clearLight(){
  cancelAnimationFrame(frame)
 }
 export function spotlight(app,match,g,s,page,resume){
+ if(match.n===1){
+  const table=app.querySelector('.sunset')
+  table?.classList.add('guild-drill')
+  if(s) s.guild=true
+  if(s?.action==='choose-card'&&!match.dealt){
+   table?.classList.add('guild-deal')
+   match.dealt=true
+  }
+  const unit=app.querySelector(guard)
+  if(unit && g.phase!=='over' && !g.players[0].board[0]?.exhausted){
+   const tag=document.createElement('span')
+   tag.className='guild-state'
+   tag.textContent=g.players[0].board[0]?.fresh?'New':'Ready'
+   unit.append(tag)
+  }
+ }
  const bar=app.querySelector('.coach')
  if(!bar||g.phase==='over'||(!page&&!s))return
  const label=bar.querySelector('strong'),line=bar.querySelector('span')
