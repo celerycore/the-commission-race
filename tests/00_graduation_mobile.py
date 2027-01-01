@@ -67,6 +67,21 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root))) 
     page.locator(".tutorial-skip").click()
     page.locator("#tutorial-exit").get_by_text("Skip to lobby").click()
     page.locator('button[data-action="start"]').wait_for()
+    page.goto(base)
+    home = page.locator("#guild-home")
+    assert "Restart practice" in home.locator(".guild-story").inner_text()
+    home.locator(".guild-settings").tap()
+    home.locator(".guild-motion").tap()
+    assert home.locator(".guild-motion").get_attribute("aria-pressed") == "true"
+    home.locator(".guild-story").tap()
+    assert battlefield() == width
+    page.locator(".lesson-focus[data-action=choose-card]").wait_for()
+    page.goto(base)
+    home.locator(".guild-settings").tap()
+    assert home.locator(".guild-motion").get_attribute("aria-pressed") == "true"
+    home.locator(".guild-motion").tap()
+    home.locator(".guild-tools [data-tab=duel]").tap()
+    page.locator('button[data-action="start"]').wait_for()
     page.goto(base+"?chapter=1")
     page.get_by_text("Catch the flask",exact=True).click()
     for _ in range(2):

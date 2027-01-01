@@ -234,6 +234,10 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     action("Go to lobby",lobby)
     action("Face Gart again",()=>{count=18;opening()});
   }
-  if(n){if(resume)resumeStory();else opening()}else menu();
+  // A practice restart launches the duel immediately. Let the caller store
+  // this story's finish/close callbacks before it can receive the duel.
+  if(n && resume)queueMicrotask(()=>{if(dialog.isConnected)resumeStory()})
+  else if(n)opening()
+  else menu()
   return {finish,close};
 }

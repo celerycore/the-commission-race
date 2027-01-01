@@ -51,7 +51,7 @@ export async function perform(stage,who,words){
  const data=await cache.get(who),{pic,uv,alpha,xy}=data
  if(!stage.isConnected)return
  stage.replaceChildren(canvas)
- const start=performance.now(),still=document.documentElement.classList.contains('guild-low')||matchMedia('(prefers-reduced-motion: reduce)').matches
+ const start=performance.now(),still=document.documentElement?.classList?.contains('guild-low')||matchMedia('(prefers-reduced-motion: reduce)').matches
  let last=-1
  function frame(now){
  if(!canvas.isConnected)return
@@ -71,7 +71,7 @@ export async function perform(stage,who,words){
  ctx.drawImage(pic,uv[u]*pic.width,uv[u+1]*pic.height,(uv[u+4]-uv[u])*pic.width,(uv[u+5]-uv[u+1])*pic.height,0,y,512,512-y)
  }
  }
- if(!still&&!document.documentElement.classList.contains('guild-low'))requestAnimationFrame(frame)
+ if(!still&&!document.documentElement?.classList?.contains('guild-low'))requestAnimationFrame(frame)
  }
  frame(start)
 }
