@@ -27,7 +27,7 @@ export function coach(app,match,g,input,human,chosen,ready,canAttack,spoken){
  if(!human&&n===1){
   if(g.active===0)return 'Nobody in the way! Watch our Guard hit for 3.'
   if(phase==='attune')return 'My turn! Watch my Mana go from 1 to 2.'
-  if(phase==='deploy')return 'I took Mana Boost. I forgot to hire anyone.'
+  if(phase==='deploy')return 'Mana Boost! I’m at 2. I’ll deploy nothing.'
   return 'No Units, no attack. Your turn next!'
  }
  if(!human&&n===3)return g.active===1?'Another Raider. Keep that fresh Shield close.':'We hit back. Watch their hearts.'
@@ -62,7 +62,7 @@ export function coach(app,match,g,input,human,chosen,ready,canAttack,spoken){
  }
  const text=spoken||line()||'Follow the highlighted battlefield prompt.'
  const key=who+text
- if(key!==last){
+ if(key!==last||!guide.querySelector('strong').textContent.startsWith(who)){
  guide=document.createElement('aside');guide.className='coach'
  guide.innerHTML='<div></div><section><strong></strong><span></span></section>'
  guide.querySelector('strong').textContent=who+'  ·  '+lessons[n-1][0]

@@ -7,7 +7,7 @@ body:has(#guild-home[open]){overflow:hidden}
 }
 #guild-home>section{display:flex;flex-direction:column;min-height:100%;height:100%;padding:0;background:none}
 #guild-home .guild-portrait{
- position:relative;flex:1 0 146px;overflow:hidden;isolation:isolate;
+ position:relative;flex:1 0 115px;overflow:hidden;isolation:isolate;
  background:radial-gradient(ellipse at 50% 100%,#abc0916b,#103934bd 80%),url(atelier.webp) center 38% /cover;
 }
 #guild-home .guild-portrait:before{
@@ -34,14 +34,94 @@ body:has(#guild-home[open]){overflow:hidden}
 #guild-home .guild-choices .guild-list{background:transparent;border:0;font-size:14px;color:#ffdb98}
 #guild-home .guild-choices button:focus-visible{outline:3px solid #77dbef;outline-offset:2px}
 #guild-home .guild-choices button:active{transform:translateY(2px)}
-#app .guild-state{
- position:absolute;top:2%;left:50%;transform:translateX(-50%);background:#92edff;color:#122331;
- padding:1px 4px;pointer-events:none;border-radius:4px;font:bold clamp(10px,2.9vw,13px)/1.15 system-ui;z-index:5;
+/* The music dock moves into the topmost dialog. Preserve its tap area. */
+body:has(.guild-scene[open],.guild-drill) #sound-note{height:44px!important}
+body:has(.guild-scene[open],.guild-drill) #sound-note .ruby{scale:.7 .54}
+body:has(.guild-scene[open],.guild-drill) #sound-note span{font-size:18px}
+#guild-home .guild-choices:has(.guild-motion:not([hidden])){gap:6px;padding-block:8px}
+
+/* The first drill needs no element choices or capacity recovery controls. */
+#app .guild-drill .guild-practice{
+ position:absolute;top:calc(6% - var(--guideH));left:50%;translate:-50% 0;z-index:4;
+ font:clamp(10px,2.7vw,13px)/1.2 system-ui;color:#ffe1a1;background:#192135ed;
+ padding:2px 4px;border-radius:6px;pointer-events:none
 }
-#app .guild-drill .tutorial-skip:after{content:"Practice";position:absolute;left:0;top:100%;margin-top:3px;background:#172b3a;color:#fff6e0;padding:2px 4px;border-radius:4px;font-size:10px;pointer-events:none}
-#app .guild-drill .hand-scroll:has(.lesson-card){box-shadow:inset 0 0 12px #f9d98655}
+#app .guild-drill #battlefields .workshop h3{
+ display:block;position:absolute;bottom:22%;left:6%;width:87%;margin:0;
+ padding:2px 0;text-align:center;font:clamp(10px,calc(3 * var(--u)),15px)/1.15 system-ui;
+ background:#0b1e2df7;border:1px solid #c5ac70;color:#fff0c6;border-radius:8px;white-space:nowrap
+}
+#app .guild-drill #battlefields .battlefield{top:37.3%}
+#app .guild-drill .attune-cue{inset-block:32% 48%}
+#app .guild-drill .duel-cue{inset-block:62% 4%}
+#app .guild-drill .arena-message,
+#app .guild-drill .hand-card :is(.seal,.play-now){display:none}
+#app .guild-drill .guild-mana{
+ position:absolute;left:21%;width:39%;z-index:5;top:65%;height:9%;display:grid;align-content:center;text-align:center;
+ background:linear-gradient(#162132f5,#152637);color:#ffedc4;border:1px solid #caab66;border-radius:9px;
+ font:clamp(13px,calc(3.7 * var(--u)),18px)/1.3 system-ui
+}
+#app .guild-mana small{color:#afefff;font-size:.78em}
+#app .guild-drill .decision-controls button[data-action]{
+ inset:65% 1% auto auto;width:37%;height:9%;min-height:44px;padding:0 4px;
+ background:linear-gradient(#244674,#101e37);border:1px solid #f9cf83;border-radius:10px;
+ font:clamp(12px,calc(3.5 * var(--u)),17px)/1.15 system-ui;letter-spacing:0
+}
+#app .guild-drill .decision-controls button.lesson-locked{opacity:1;color:#ccd6e5;border-color:#837959}
+#app .guild-drill .hand-card .jewel-cost{
+ background:radial-gradient(at 40% 30%,#2994df,#04275f);border-radius:50%;border:1px solid #b4eaff;
+}
+#app .guild-drill .hand-card .scroll-name{bottom:14%}
+#app .guild-drill .hand-card .scroll-name span{inset-inline:3%}
+#app .guild-drill .guild-stats{
+ position:absolute;bottom:1.5%;left:3%;width:94%;border-radius:0 0 4px 4px;
+ background:#132239;color:#fff1bf;font:18cqw/1.35 system-ui
+}
+#app .guild-drill .hand-card.lesson-locked{opacity:1}
+#app .guild-drill .hand-entry:has(.hand-card:not([data-play-now],[aria-pressed=true])):after{
+ content:"In hand";position:absolute;left:115%;top:42%;white-space:nowrap;border-radius:6px;
+ padding:4px 6px;font-size:clamp(11px,calc(3 * var(--u)),14px);color:#fff1c2;background:#142637ec
+}
+#app .guild-drill .empty-hand{color:#fff1cd;padding:6px 12px;background:#102235e8;border-radius:6px}
+#app .guild-drill #battlefields .field-entry .guild-state{
+ position:absolute;top:23%;left:100%;translate:6px 0;border:1px solid #90e8ff;
+ pointer-events:none;border-radius:4px;z-index:5;font-weight:bold;
+ background:#0b3148;color:#bcf5ff;padding:3px 5px;font-size:clamp(11px,calc(3.3 * var(--u)),15px)
+}
+#app .guild-drill #battlefields .field-entry[data-strike] .guild-state{top:5%}
+#app .guild-drill #battlefields .field-card[data-action=explain-guard]~.guild-state{top:15%}
+#app .guild-drill #battlefields .field-entry:has([data-action=explain-guard]) .guild-state:after{
+ content:" · Ready next turn";white-space:nowrap
+}
+#app .guild-drill #battlefields .lane-lines .direct{color:#ffde85}
+#app .guild-drill .guild-damage{
+ position:absolute;top:54%;left:50%;translate:-50% 0;padding:4px 8px;border-radius:6px;
+ background:#162437;border:1px solid #ffda86;color:#ffefc7;font-size:clamp(12px,calc(3.6 * var(--u)),16px);
+ pointer-events:none;z-index:3
+}
+#app .guild-drill .hand-scroll{--card-w:min(calc(21.5 * var(--u)),calc(12 * var(--h)))}
+#app .guild-drill.guild-watch button.lesson-focus{outline:none!important;box-shadow:none!important;filter:none}
+#app .sunset.guild-drill.story-active[data-turn="1"][data-phase=deploy] .mana-panel:after{display:none}
+#app:has(.guild-drill)>.coach>div{flex:0 0 var(--guideH)}
+#app:has(.guild-drill)>.coach section{font-size:clamp(12px,calc(3.4 * var(--u)),16px);line-height:1.13}
+#app:has(.guild-drill)>.coach section strong{margin-bottom:1px}
+
+/* Open the practice box beside the deck and deal straight into the hand. */
 @media(prefers-reduced-motion:no-preference){
- #app .guild-deal .lesson-card .hand-card{animation:guild-deal .45s ease-out}
- @keyframes guild-deal{from{transform:translate(-28vw,25%) rotate(-14deg) scale(.52);opacity:.25}}
+ html:not(.guild-low) #app .guild-deal .player-hand:before{
+  content:"✦";position:absolute;left:5%;bottom:23%;width:17%;height:45%;z-index:2;
+  display:grid;place-items:center;background:linear-gradient(130deg,#236461,#122639);
+  color:#ffd889;border:2px solid #f1c477;outline:1px solid #dbad64;outline-offset:-6px;
+  border-radius:5px;box-shadow:0 7px #372415;transform-origin:50% 0;
+  animation:guild-open 1.3s both
+ }
+ html:not(.guild-low) #app .guild-deal .lesson-card .hand-card{animation:guild-deal .55s .35s ease-out backwards}
+ html:not(.guild-low) #app .guild-refill .hand-entry{animation:guild-deal .45s .7s ease-out backwards}
+ @keyframes guild-open{0%,20%{transform:perspective(210px) rotateX(0)}65%,100%{transform:perspective(210px) rotateX(115deg);opacity:0}}
+ @keyframes guild-deal{from{transform:translate(-29vw,20%) rotate(-14deg) scale(.6);opacity:.1}}
 }
 html.guild-low #app .sunset *,html.guild-low #app .story-hand,html.guild-low #sound-note .ruby{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:0s!important}
+@media(prefers-reduced-motion:no-preference){
+ html.guild-low #app :is(.guild-deal,.guild-refill) .hand-card{animation:guild-slide .16s ease-out!important}
+ @keyframes guild-slide{from{translate:-12px 0}}
+}

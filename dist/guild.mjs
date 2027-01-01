@@ -10,7 +10,7 @@ try{if(localStorage.getItem('cr-guild-quality')==='low')setQuality(true)}catch{}
 
 // The menu shares the live lobby controls, deck store and music crystal.
 export function guildMenu(openStory){
- const {done,chapter,line,practice}=progress()
+ const {done,chapter,line,practice,aside}=progress()
  const graduated=done.includes(7)
  const menu=document.createElement('dialog')
  menu.id='guild-home'
@@ -32,8 +32,9 @@ export function guildMenu(openStory){
  </section>`
  const find=q=>menu.querySelector(q)
  const story=find('.guild-story'),run=find('.guild-run')
- const label=practice?'Restart practice':line>2?'Resume scene':chapter===1?'Guided match':'Continue'
- story.querySelector('small').textContent=graduated?'Replay your first day':lessons[chapter-1][0]+' · '+label
+ const replay=graduated&&!practice&&!aside&&line===2
+ const label=practice?'Restart practice':line>2||aside?'Resume scene':chapter===1?'Guided match':'Continue'
+ story.querySelector('small').textContent=replay?'Replay your first day':lessons[chapter-1][0]+' · '+label
  if(graduated){
   story.before(run)
   story.removeAttribute('autofocus')
@@ -41,7 +42,7 @@ export function guildMenu(openStory){
  }
  ;(graduated?run:story).classList.add('guild-feature')
  const close=()=>{menu.close();menu.remove()}
- story.onclick=()=>{close();openStory(graduated?0:chapter,!graduated)}
+ story.onclick=()=>{close();openStory(replay?0:chapter,!replay)}
  find('.guild-list').onclick=()=>{close();openStory(0)}
  function tab(name){
   close()
@@ -60,7 +61,12 @@ export function guildMenu(openStory){
   quality.setAttribute('aria-pressed',String(low))
   quality.textContent='Low 2D · '+(low?'On':'Off')
  }
- quality.onclick=()=>{setQuality(!document.documentElement.classList.contains('guild-low'));sync()}
+ quality.onclick=()=>{
+  setQuality(!document.documentElement.classList.contains('guild-low'))
+  sync()
+  // A still portrait has no pending frame to resume when motion is enabled.
+  perform(find('.guild-portrait'),'Gart','')
+ }
  sync()
  menu.oncancel=e=>{e.preventDefault();close()}
  document.body.append(menu)

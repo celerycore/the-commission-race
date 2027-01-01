@@ -6,6 +6,7 @@ import {starterDeck,editStep} from "./starter.mjs"
 import {progress} from "./story-progress.mjs"
 import {showDialogue} from "./dialogue.mjs?v=coach1"
 import {lessonStep,validMove,rivalLesson,hint} from "./script.mjs?v=lesson4c"
+function guildDrill(){return chapterMatch?.duel===game && chapterMatch?.n===1}
 function scripted(){return chapterMatch?.duel===game&&chapterMatch?.n>0&&chapterMatch.n<7}
 import {guildMenu} from './guild.mjs?v=guild1'
 import {entry} from "./story-progress.mjs"
@@ -1202,8 +1203,8 @@ function workshop(side, boardTargets, pendingTarget) {
   const health = Math.ceil(4 * player.hp / player.maxHP);
   const canTarget = boardTargets.has(key);
   return `<header data-health="${Math.max(0,health)}" style="--life:${Math.max(0,player.hp/player.maxHP*100)}%" class="workshop ${pendingTarget === key ? "interrupt-target" : ""} ${side === game.active && game.turn ? "turn-player" : ""}${canTarget ? " can-target" : ""}" data-battle-target="${key}">
-    ${capacityBadge(player)}
-    <div class="workshop-title"><h3>${escape(player.name)}</h3>
+    ${guildDrill() ? "" : capacityBadge(player)}
+    <div class="workshop-title"><h3>${escape(player.name)}${guildDrill()&&side===1?` · ${player.mana} Mana`:""}</h3>
       <span class="workshop-hp" title="Maximum HP ${player.maxHP}; ${escape(player.config.modules.map(id=>FACILITIES[id].name+(facilityReady(player,id)?" (ready)":" (used)")).join(", ")||"No facilities")}" aria-label="${Math.max(0, player.hp)} of ${player.maxHP} HP">${Math.max(0, player.hp)}<small>/${player.maxHP}</small></span><i class="health-fill"></i></div>
     ${!canTarget ? `<button type="button" class="house-info" popovertarget="house-${side}" aria-label="Inspect ${escape(player.name)} · ${player.loss||0} broken Mana Capacity · ${player.loss||0} Recovery Points"></button>
     <div popover id="house-${side}" class="workshop-counts">
@@ -1466,6 +1467,7 @@ function hand(side, choices, step) {
           ${cue ? `aria-description="${cue} now"` : ""} aria-label="${escape(accessibleCardName(definition))}, ${price} mana${explanation ? ", " + escape(explanation) : ""}${choice?.deleteCosts ? ", alternate cost available" : ""}${recycleLabel ? `, ${recycleLabel}` : needsAttunement || needsDefeat ? `, ${type}` : ""}" aria-pressed="${picked}">
           ${cardArt(definition, unitArt(entry))}
           ${cardTrim(definition,definition.cost,escape)}
+          ${guildDrill()?`<span class="guild-stats">${definition.attack} / ${definition.hp}</span>`:""}
           ${cue ? `<span class="play-now" aria-hidden="true">${cue}</span>` : ""}
           ${handSeals(seals,free,opening,price,needsAttunement)}
           ${free ? '<span class="gambit-tag">Free this turn</span>' : ""}
@@ -1512,7 +1514,8 @@ function resources(side) {
         : facilities.length ? button("duel-menu", "Facilities") : ""}
       </div>
     </div>
-    <div class="affinity-rail" aria-label="Element attunement">${ELEMENTS.map(element=>{
+    ${guildDrill()?`<div class="guild-mana">Mana<small>${MAX_MANA_BOOSTS-player.manaBoosts} boosts left</small></div>`:
+    `<div class="affinity-rail" aria-label="Element attunement">${ELEMENTS.map(element=>{
       const ready = player.affinities.includes(element),broken=player.broken?.[element];
       const style = `affinity-state ${elementClass(element)}${ready ? " attuned" : ""}`;
       const icon = mark(element, { iconOnly: true }) + (broken ? '<span class="break-symbol" aria-hidden="true">🚫</span>' : ready ? '<span class="attuned-check">✓</span>' : "");
@@ -1523,7 +1526,7 @@ function resources(side) {
       }
       return `<span class="${style}" title="${element}: ${broken ? "attunement broken" : ready ? "attuned" : "unattuned"}">${icon}</span>`;
     }).join("")}</div>
-    ${attune ? "" : '<button class="affinity-info" type="button" popovertarget="house-'+side+'" aria-label="Show attunements"></button>'}
+    ${attune ? "" : '<button class="affinity-info" type="button" popovertarget="house-'+side+'" aria-label="Show attunements"></button>'}`}
   </section>`;
 }
 
@@ -1868,6 +1871,10 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         prompt = chosen?.returnTargets?.length ? `${input.returns.length} to return · Select Deploy to confirm.`
           : chosen && boardTargets.size && !playReady(chosen) ? "Choose a highlighted target."
           : chosen ? `${chosen.definition.name} selected.` : choices.length ? "Tap or drag a card to deploy." : manaActions(game).length ? "Use a mana action to gain Usable Mana." : "No cards can be deployed.";
+        if (guildDrill()) {
+          controls=button("deploy", game.turn===1 && game.players[0].hand.length ? "Select card" : "End Deploy", {primary:true})
+          break
+        }
         controls = actionButtons(button("choose-playable", "Deploy", { disabled: !choices.length, primary: Boolean(chosen), accessible: chosen ? "Deploy" : "Show playable cards", key: "choose-playable" })) +
           button("deploy", phase === "post-deploy" ? "End Turn" : "End Deploy", { primary: !chosen });
         break;
@@ -1886,7 +1893,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
         break;
       case "attack":
         prompt = eligibleAttackers(game).length ? `Select ready Units · ${input.attackers.length} selected.` : "No ready Units can attack.";
-        controls = button("attacks", input.attackers.length ? "Attack" : "Skip Attack", { primary: true });
+        controls = button("attacks", input.attackers.length ? "Attack" : guildDrill() && eligibleAttackers(game).length ? "Select Unit" : "Skip Attack", { primary: true });
         break;
       case "block": {
         const lane = lanes.find(({ attacker }) => attacker.uid === input.lane);
@@ -1929,7 +1936,7 @@ function actionPanel(chosen, boardTargets, lanes, choices) {
     prompt = chosen.modes ? "" : pairTargets(chosen).length && !ready ? (input.sourceUnit ? "Tap the second Unit" : "Tap the first Unit") : chosen.returnTargets?.length ? `${input.returns.length} selected to return` :
       count ? `Sacrifice ${input.sacrifices.length}/${count} Units` :
       ready ? targetLabel(game,input.target,cardEffect(chosen.definition,chosen.selectedMode?.id)) : "Tap a highlighted target.";
-    controls = button("cancel-play","Cancel") + button("cast",
+    controls = (guildDrill() ? "" : button("cancel-play","Cancel")) + button("cast",
       phase==="interrupt" ? "Queue Interrupt" : input.sacrifices.length ? "Sacrifice" : scripted()&&chosen.entry.id==="wg" ? "Deploy Guard" : "Deploy",
       {key:"confirm-cast",primary:true,disabled:!ready || (!input.sacrifices.length && game.players[actor(game)].mana < chosen.cost)});
   }
@@ -1970,11 +1977,13 @@ function matchView(step) {
   const message = hit ? warningText(hit) : pending && game.window.queue.length > 1
     ? `Resolve · ${queueText(game.window.queue)}` : pending ? pendingMessage(pending) : effectSummary || game.log[0]?.text || "";
 
-  return `<div class="duel-layout battlefield-screen sunset${hit ? " incoming-hit" : ""}" data-phase="${game.phase}" data-turn="${game.turn}" data-priority="${isHuman()?"self":"rival"}" data-chosen="${Boolean(chosen)}" data-recycle="${Boolean(chosen?.canRecycle)}" data-targeting="${boardTargets.size>0}">
+  return `<div class="duel-layout battlefield-screen sunset${guildDrill()?" guild-drill":""}${hit ? " incoming-hit" : ""}" data-phase="${game.phase}" data-turn="${game.turn}" data-priority="${isHuman()?"self":"rival"}" data-chosen="${Boolean(chosen)}" data-recycle="${Boolean(chosen?.canRecycle)}" data-targeting="${boardTargets.size>0}">
+    ${guildDrill()?'<span class="guild-practice">Practice</span>':""}
     ${chapterMatch?.duel===game && game.phase!=="over" ? '<button type="button" class="tutorial-skip" data-action="restart" aria-label="Skip">Skip</button>' : ""}
     ${recycleButton(chosen)}
     <section class="arena battlefield-frame" id="battlefields" aria-label="Battlefield">
       ${turnProgress()}
+      ${guildDrill() && step?.action==="attacks" && step.ids.length ? `<span class="guild-damage">${power(game.players[0].board[0],game)} damage</span>` : ""}
       <p class="arena-message" ${hit ? 'role="alert"' : ""} title="${escape(message)}">${escape(message)}</p>
       ${battlefield(side, lanes, boardTargets, { liveCombat })}
       ${battlefield(other(side), lanes, boardTargets, { liveCombat, opposing: true })}
@@ -3083,7 +3092,11 @@ document.addEventListener("click", (event) => {
     case "save": teaching=false;saveDeck(); render(); return;
     case "use": {
       const id = saveDeck();
-      if (id) { teaching=false;options.yours = id; view = "duel"; restartSetup(); }
+      if (id) {
+        const returnToGuild=teaching
+        teaching=false;options.yours = id; view = "duel"; restartSetup()
+        if(returnToGuild)guildMenu(openGraduation)
+      }
       return;
     }
     case "workshops": app.querySelector("#workshop-sheet").showModal(); return;

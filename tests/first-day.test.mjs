@@ -148,3 +148,41 @@ test('blocking preview survives idle hints and Fire needs only a highlight',asyn
  end()
  assert.equal(pending.size,0)
 })
+
+test('first practice offers exactly eight moves and leaves the second Guard in hand',()=>{
+ const {events,g}=playScene(1)
+ assert.deepEqual(events.map(e=>e.action),[
+  'choose-card','cast','deploy','attacks','attune','deploy','attack-unit','attacks'
+ ])
+ assert.equal(events[6].independent,true)
+ assert.equal(events[6].value,events[0].value)
+ const [us,gart]=g.players
+ assert.deepEqual([us.hp,gart.hp,us.mana,us.capacity,us.manaBoosts],[20,0,4,4,1])
+ assert.deepEqual(us.hand.map(c=>c.id),['wg'])
+ assert.notEqual(us.hand[0].uid,events[6].value)
+ assert.equal(gart.mana,2)
+ assert.equal(gart.board.length,0)
+})
+
+test('story saves keep old practice checkpoints and award only the first clear',async t=>{
+ const store=new Map([
+  ['atelierLessons','[1,1,2,0,9]'],
+  ['cr-story-v1','{"chapter":3,"line":6,"practice":true}']
+ ])
+ const original=globalThis.localStorage
+ globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}
+ t.after(()=>{if(original)globalThis.localStorage=original;else delete globalThis.localStorage})
+ const {progress,remember,complete}=await import('../dist/story-progress.mjs')
+ assert.deepEqual(progress().done,[1,2])
+ assert.equal(progress().practice,true)
+ assert.equal(complete(3),true)
+ assert.equal(progress().chapter,4)
+ assert.equal(progress().practice,false)
+ remember(1,2,false,'both')
+ assert.equal(progress().aside,'both')
+ assert.equal(complete(1),false)
+ assert.equal(progress().chapter,4)
+ assert.equal(complete(7),true)
+ assert.equal(complete(7),false)
+ assert.deepEqual(JSON.parse(store.get('atelierLessons')),[1,2,3,7])
+})

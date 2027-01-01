@@ -37,16 +37,29 @@ export function firstDay(match,g,s){
  }
  if(match.n===1){
   switch(action){
-   case 'choose-card':s.demonstrate=true;return cue('My Workshop has 3 HP. Tap the Guard in your hand.',own+', '+rival+', '+mana,'Tap Workshop Guard in your hand at the bottom.')
-   case 'cast':return cue('2 Mana buys 3 attack and 1 HP. Tap Deploy Guard.',mana+', '+target,'Tap Deploy Guard on the right. He’ll land on the left.')
+   case 'choose-card':
+    s.demonstrate=true
+    s.watch=[
+     [own+' h3, '+own+' .workshop-hp','Keep your Workshop standing.'],
+     [rival+' h3, '+rival+' .workshop-hp','Get mine down to zero. Just 3 HP to go!'],
+     ['.hand-scroll','Here’s your hand. One Guard for practice.']
+    ]
+    return cue('Tap Workshop Guard in your hand.',mana,'Tap Workshop Guard at the bottom.')
+   case 'cast':return cue('2 Mana buys 3 attack and 1 HP. Tap Deploy Guard.',mana+', '+hand+', '+target,'Tap Deploy Guard. Any free space works.')
    case 'deploy':return first?
     cue('Both Mana spent. He’s New. Tap End Deploy.',guard+', '+mana,'End Deploy means we’re done playing cards for now.'):
-    cue('We have 3 damage already. Tap End Deploy.',guard+', '+turn)
+    cue('Boost made it 4/4. Keep it! Tap End Deploy.',guard+', '+mana,'Our first Guard can deal 3. Tap End Deploy.')
    case 'attacks':return s.ids.length?
     cue('No blocker! Tap Attack to deal 3 damage.',rival+' .workshop-hp, '+guard+' .field-stats','An open path! Tap Attack to hit their Workshop.'):
     cue('New Units can block. Attack next turn. Tap Skip Attack.',guard,'Tap Skip Attack. He’ll be ready on our next turn.')
-   case 'attune':return cue('Refilled to 3. Tap Mana Boost for 4 Mana.',mana,'Boost adds 1 Mana and 1 Capacity. Four uses per duel.')
-   case 'attack-unit':return cue('Tap our Guard on the left. His sword means 3 damage.',guard+', '+rival,'Tap the ready Guard on the left, not the card in hand.','Which Guard can hit my Workshop?')
+   case 'attune':
+    s.watch=[
+     [guard,'Your turn! Our Guard is ready.'],
+     [hand,'You drew another Guard. He stays in hand.'],
+     [mana,'Your turn refilled your Mana to 3/3.']
+    ]
+    return cue('Tap Mana Boost to raise 3/3 to 4/4.',mana,'Boost adds 1 Mana and 1 capacity.')
+   case 'attack-unit':return cue('Tap our Guard on the left. His sword means 3 damage.',guard+', '+rival+' .workshop-hp','Tap the ready Guard on the left.','Which Guard can hit my Workshop?')
   }
  }
  if(match.n===2&&first){
@@ -116,8 +129,8 @@ export function clearLight(){
 export function spotlight(app,match,g,s,page,resume){
  if(match.n===1){
   const table=app.querySelector('.sunset')
-  table?.classList.add('guild-drill')
-  if(s) s.guild=true
+  if(s)s.guild=true
+  if(s?.action==='attune')table.classList.add('guild-refill')
   if(s?.action==='choose-card'&&!match.dealt){
    table?.classList.add('guild-deal')
    match.dealt=true
@@ -160,7 +173,7 @@ export function spotlight(app,match,g,s,page,resume){
  svg.classList.add('tour-light')
  svg.setAttribute('aria-hidden','true')
  app.append(svg)
- let level=0
+ let level=0,watch
  function paint(){
   if(!svg.isConnected)return
   if(s?.independent&&!page&&level<1){svg.innerHTML='';return}
@@ -179,15 +192,15 @@ export function spotlight(app,match,g,s,page,resume){
    return '<rect x="'+(r.left-box.left-2)+'" y="'+(r.top-box.top-2)+'" width="'+(r.width+4)+'" height="'+(r.height+4)+'" rx="6" fill="none" stroke="'+color+'" stroke-width="2"/>'
   }
   const group=(q,c)=>q?[...app.querySelectorAll(q)].map(el=>rect(el,c)).join(''):''
-  const rings=group(page?.[2]??s?.related??related[s?.action],'#8ceaff')+(page?'':group('.lesson-focus','#ffe578'))
+  const rings=group(watch??page?.[2]??s?.related??related[s?.action],'#8ceaff')+(page||watch?'':group('.lesson-focus','#ffe578'))
   const holes=rings.replaceAll('fill="none"','fill="black"')
   const aim=page?(page[3]||page[2]):'.lesson-focus'
   const guideBox=bar.getBoundingClientRect()
   const arrows=!page?'':[...app.querySelectorAll(aim)].map(el=>pointer(el,box,guideBox,!!page)).join('')
-  svg.innerHTML='<defs><mask id="lesson-holes" maskUnits="userSpaceOnUse"><rect width="100%" height="100%" fill="white"/>'+holes+group('.coach,.tutorial-skip','black').replaceAll('fill="none"','fill="black"')+'</mask></defs><rect width="100%" height="100%" fill="#020614" opacity="'+(page?'.72':'.44')+'" mask="url(#lesson-holes)"/>'+rings+arrows
+  svg.innerHTML='<defs><mask id="lesson-holes" maskUnits="userSpaceOnUse"><rect width="100%" height="100%" fill="white"/>'+holes+group('.coach,.tutorial-skip,.guild-practice,.guild-mana,.guild-state,.guild-damage','black').replaceAll('fill="none"','fill="black"')+'</mask></defs><rect width="100%" height="100%" fill="#020614" opacity="'+(page?'.72':'.44')+'" mask="url(#lesson-holes)"/>'+rings+arrows
  }
  const refresh=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}
- if(!page)stopAssistance=assist(app,s,g,line,stage=>{level=stage;refresh()})
+ if(!page)stopAssistance=assist(app,s,g,line,(stage,context)=>{level=stage;watch=context;refresh()})
  observer=new ResizeObserver(refresh)
  observer.observe(app)
  app.querySelector('.hand-scroll')?.addEventListener('scroll',refresh)

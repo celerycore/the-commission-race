@@ -13,16 +13,18 @@ import {perform} from "./stage.mjs";
 export function graduation(launch,chapter=0,{unlock,edit,home,main,resume}={}){
   let n=chapter;
   const dialog=document.createElement("dialog");
+  dialog.className="guild-scene"
   dialog.setAttribute("aria-label","Your first day at the Capital Adventurers’ Guild");
   dialog.style.cssText="padding:0;border:1px solid #cba576;border-radius:16px;width:min(94vw,760px);max-height:94dvh;background:#191a2b;color:#fff2d6;overflow:auto";
   document.body.append(dialog);
   const host=document.createElement("div");
+  host.classList.toggle("still",document.documentElement.classList.contains("guild-low"))
   dialog.append(host);
   const root=host.attachShadow({mode:"open"});
   root.innerHTML=`<style>
     *,*::before,*::after,::placeholder,::file-selector-button{font-family:"Guild Ledger",system-ui,sans-serif!important;font-synthesis:none!important}
     *{box-sizing:border-box}section{padding:20px;display:grid;gap:10px;font:16px/1.4 Georgia,serif}
-    header{display:flex;align-items:center;justify-content:space-between;color:#f4d49f;font:12px system-ui;letter-spacing:1px}
+    header{display:flex;align-items:center;justify-content:space-between;color:#f4d49f;font:12px system-ui;letter-spacing:0}
     h1,h2,p{margin:0}h1{font:34px Georgia;color:#ffe5b6}
     .portrait{width:100%;height:clamp(120px,26dvh,260px);object-fit:cover;object-position:50% 30%;border-radius:9px}
     button,input{padding:11px;background:#303247;border:1px solid #ac926d80;border-radius:8px;color:inherit;font:15px system-ui;cursor:pointer}
@@ -32,19 +34,52 @@ export function graduation(launch,chapter=0,{unlock,edit,home,main,resume}={}){
     small{font:13px/1.4 system-ui;color:#ddd2bd}article img{width:64px;height:80px;object-fit:cover;float:left;margin-right:12px;border-radius:4px}
     article:has(img){min-height:104px}em{display:block;font-size:14px;color:#eddbbf}
   section{background:linear-gradient(#13182399,#121425fa),url(atelier.webp) center/cover;isolation:isolate;position:relative}
-section.vn{height:min(90dvh,720px);grid-template-rows:auto 1fr auto;gap:0;padding:12px;background:linear-gradient(0deg,#081822 0%,transparent 60%),url(atelier.webp) center/cover}
-header button{flex-shrink:0}header{background:#10232bef;padding:5px 9px;border-bottom:1px solid #e1b66a;gap:6px}header button{padding:8px}
+section.vn{height:min(90dvh,720px);grid-template-rows:auto minmax(100px,1fr) auto;gap:0;padding:12px;background:linear-gradient(0deg,#081822 0%,transparent 60%),url(atelier.webp) center/cover}
+header button{flex-shrink:0}header{background:#10232bef;padding:5px 36px 5px 9px;border-bottom:1px solid #e1b66a;gap:6px}header button{min-width:44px;padding:8px}
 .stage{position:relative;min-height:0;overflow:hidden;mask-image:linear-gradient(black 87%,transparent)}
 .stage img,.stage canvas{width:100%;height:100%;object-fit:contain;display:block}
 .stage img[src="gart.png"]{object-position:75% center}.stage img{animation:arrive .45s ease-out;object-fit:cover;object-position:50% 24%}
-.stage canvas{object-position:center top}
+.stage canvas{object-position:center bottom}
 .speech{background:linear-gradient(116deg,#163e40fa,#111427fa);border:1px solid #d8b475;border-radius:4px 20px 4px 20px;padding:14px;position:relative}
 .speech b{display:inline-block;margin-top:-32px;padding:5px 25px;background:#ffedc8;color:#413119;border:2px solid #bd8c48;border-radius:24px;font-size:18px}
-.speech p{margin:8px 0 14px;min-height:4.2em;line-height:1.45}
-footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer button{padding:9px 13px}button{min-height:44px}.speech small{display:block;margin-top:8px;color:#ffe3a3}
+.speech p{margin:7px 0 12px;line-height:1.45}
+footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer button{padding:9px 13px}button{min-height:44px}.speech small{display:block;margin:4px 0 10px;color:#ffe3a3}
 @keyframes arrive{from{opacity:.4;transform:translateX(12px)}}
 @media(prefers-reduced-motion:reduce){.stage img[src="gart.png"]{object-position:75% center}.stage img{animation:none}}
 @media(max-height:500px){section.vn{grid-template-columns:40% 60%;grid-template-rows:auto 1fr;height:auto;min-height:89dvh}header{grid-column:1/-1}.speech{align-self:center;margin-top:15px}.stage{height:65dvh}}
+/* Keep the desk, the choices and the crystal clear of each other on phones. */
+footer.catches{display:grid;grid-template-columns:1.15fr 1fr}
+@media(max-width:460px){
+ section.vn{padding:7px;height:92dvh}
+ header{font-size:11px;padding-left:4px}
+ header button{padding:5px;font-size:13px}
+ .speech{padding:10px}
+ .speech p{font-size:clamp(14px,2.35dvh,16px);line-height:1.28}
+ .speech b{font-size:15px;padding:3px 15px;margin:0}
+ footer button{font-size:13px;padding:6px}
+}
+
+.actor{height:100%}
+.stage:has(.register){mask-image:none}
+.register{
+ position:absolute;bottom:0;left:50%;width:min(74%,240px);height:16%;translate:-50% 0;
+ border:3px solid #754323;border-radius:12% 12% 2px 2px;box-shadow:0 2px 0 #3e251e;
+ background:linear-gradient(90deg,transparent 47%,#83543388 50%,transparent 53%),
+ repeating-linear-gradient(#ffedbe 0 5px,#dcbb82 5px 6px);
+}
+.register i{position:absolute;bottom:68%;filter:drop-shadow(0 2px 2px #29213477)}
+.flask{left:21%;width:31px;height:31px;background:radial-gradient(circle at 25% 38%,white 1px,transparent 4px),
+ linear-gradient(#dcfcffcc 36%,#63e9ff 38%,#226ecb 75%,#1b407e);
+ border:2px solid #e0ffff;border-radius:50%;rotate:-28deg}
+.flask:before{content:"";position:absolute;left:7px;top:-13px;width:9px;height:12px;border:2px solid #e0ffff;border-top:5px solid #b57639;background:#bbeeff;border-radius:2px}
+.tea{right:16%;width:32px;height:23px;border-radius:3px 3px 14px 14px;border-top:4px solid #e6ae57;background:linear-gradient(90deg,#fff6d0,#fbfcff,#d1ac7f)}
+.tea:after{content:"";position:absolute;right:-8px;top:1px;width:8px;height:9px;border:3px solid #f5e8c7;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+ :host(:not(.still)) .register:not(.caught-both,.caught-flask) .flask{animation:roll 1.2s ease-out}
+ :host(:not(.still)) .register:is(.caught-both,.caught-flask) .flask,:host(:not(.still)) .register.caught-both .tea{animation:catch .4s ease-out}
+}
+@keyframes roll{from{translate:180% 0;rotate:100deg}70%{rotate:-42deg}}
+@keyframes catch{50%{translate:0 -16px;rotate:0deg}}
 </style><section></section>`;
   const panel=root.querySelector("section");
   let conf=normalizeConfig(),count=18,name="Workshop Fundamentals",current=null;
@@ -77,10 +112,10 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
   }
   function menu(){
     if(n===6)conf=normalizeConfig();n=0;page("CAPITAL ADVENTURERS’ GUILD");node("h1","Your first day");node("small","A couple of months after Tales from the Atelier · Falkirk Ruins Workshop")
-    const {done,chapter,line,practice:inPractice}=progress()
+    const {done,chapter,line,aside,practice:inPractice}=progress()
     if(main)action("Main menu",()=>{close();main()})
     if(done.includes(7))action("Deck Lab · Add Gart to a copy",teach)
-    if(done.length<7)action((inPractice?"Restart practice":line>2?"Resume scene":"Continue")+" · Chapter "+chapter+" · "+lessons[chapter-1][0],()=>{n=chapter;resumeStory()},true)
+    if(done.length<7||inPractice||line>2||aside)action((inPractice?"Restart practice":line>2||aside?"Resume scene":"Continue")+" · Chapter "+chapter+" · "+lessons[chapter-1][0],()=>{n=chapter;resumeStory()},true)
     node("small",done.length+" / 7 complete · Replay any chapter")
     lessons.forEach(([title,mentor],i)=>action((done.includes(i+1)?"✓ ":"")+String(i+1).padStart(2,"0")+"   "+title+"  ·  "+mentor,()=>{if(n===6)conf=normalizeConfig();n=i+1;opening()},false))
   }
@@ -88,7 +123,11 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     page(label);panel.className="vn"
     panel.querySelector("header").append(action("Chapters",menu))
     const stage=node("div","","stage")
-    if(who!=="Narrator")perform(stage,who,line)
+    if(who!=="Narrator"){
+      const actor=node("div","","actor")
+      stage.append(actor)
+      perform(actor,who,line)
+    }
     const box=node("div","","speech");box.append(node("b",who),node("p",line))
     const foot=node("footer","");box.append(foot);return foot
   }
@@ -96,33 +135,46 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     const saved=progress()
     if(saved.practice && n<7){
       if(n===6){conf=normalizeConfig();config()}else train()
-    } else opening(saved.line)
+    } else if(saved.aside==='question')answerQuestion(saved.line)
+    else if(saved.aside)catchReply(saved.aside)
+    else opening(saved.line)
+  }
+  function answerQuestion(i){
+    remember(n,i,false,'question')
+    const buttons=speak(lessons[n-1][1],questions[n][1],lessons[n-1][0])
+    buttons.append(action('Got it',()=>opening(i),true))
+  }
+  function registerDesk(caught=''){
+    const desk=node("div","","register "+(caught?"caught-"+caught:""))
+    desk.setAttribute("aria-hidden","true")
+    desk.innerHTML='<i class="flask"></i><i class="tea"></i>'
+    panel.querySelector('.stage').append(desk)
+  }
+  function catchReply(choice){
+    remember(1,2,false,choice)
+    const buttons=speak('Gart',catches[choice==='both'?1:0][1],lessons[0][0])
+    registerDesk(choice)
+    buttons.append(action('Next ▸',()=>opening(4),true))
   }
   function opening(i=2){
     if(n===6&&i===2)conf=normalizeConfig()
     remember(n,i)
-    const lines=lessons[n-1],foot=speak(lines[i],lines[i+1],lines[0])
+    const lines=lessons[n-1]
     if(n===1&&i===2){
-      const intro=node("small","Capital Adventurers’ Guild  ·  A flask rolls across Mizuki’s register.")
-      foot.parentNode.insertBefore(intro,foot.parentNode.querySelector("p"))
-    }
-    if(n===1&&i===2){
-      catches.forEach(([label,reply],index)=>foot.append(action(label,()=>{
-        const buttons=speak('Gart',reply,lines[0])
-        buttons.append(action('Next ▸',()=>opening(4),true))
-      },!index)))
+      const foot=speak('Mizuki','Name here, please. And if you could keep the ink off the— Gart, that’s the practice table.',lines[0])
+      registerDesk()
+      foot.before(node('small','A blue flask rolls across the Guild register.'),node('p','Gart  ·  '+lines[i+1]))
+      foot.className='catches'
+      catches.forEach(([label],index)=>foot.append(action(label,()=>catchReply(index?'both':'flask'),!index)))
       return
     }
+    const foot=speak(lines[i],lines[i+1],lines[0])
     if(i>2)foot.append(action("Back",()=>opening(i-2)))
     if(i+2<lines.length)foot.append(action("Next ▸",()=>opening(i+2),true))
     else if(n===7)foot.append(action("Register my deck",register,true),action("Duel Gart now",()=>start(false)))
     else foot.append(action(["","Take Gart’s chair","Check the ledger","Save the glassware","Open the window","Face Edelweiss","Configure Workshop"][n],n===6?config:train,true))
     if(i===lines.length-2){
-      const [question,answer]=questions[n]
-      foot.append(action(question,()=>{
-        const buttons=speak(lines[1],answer,lines[0])
-        buttons.append(action('Got it',()=>opening(i),true))
-      }))
+      foot.append(action(questions[n][0],()=>answerQuestion(i)))
     }
   }
   function train(){
@@ -132,7 +184,6 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     dialog.close()
     launch(current,false,n)
   }
-  function mark(){complete(n)}
   function register(){
     page("DECK REGISTRATION");
     node("h1",count+" / 21");
@@ -195,15 +246,16 @@ footer{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}footer butto
     current=null;
     if(n<7){
       const win=duel.winner===0
-      if(win)mark()
+      if(win)complete(n)
       const foot=speak(lessons[n-1][1],win?lessonWins[n]:lessonRetries[n],win?(n===1?"Guild practice complete":"Back at the Workshop"):"Another chance")
+      if(win&&n===1)foot.before(node("small","Miko opens the ledger."))
       foot.append(action(win?"Play again":"Try again",n===6?config:train))
       if(win)foot.append(action("Back to Story",menu))
       if(win)foot.append(action(lessons[n][0]+" ▸",()=>{if(n===6)conf=normalizeConfig();n++;opening()},true))
       return
     }
     if(final)return epilogue();
-    if(duel.winner===0){mark();unlock();return scene(0)}
+    if(duel.winner===0){if(complete(n))unlock();return scene(0)}
     page(duel.winner===null?"DRAW":"GART WINS",true);
     node("h1","Another round?");
     node("p",duel.winner===null?"Gart　“A draw! Miko, leave the table out. I’ve just had an idea.”":"Gart　“Ha! I won! …Oh, that was close. Stay a minute, Kōbōchō. I want to see if I can get away with that twice.”");
